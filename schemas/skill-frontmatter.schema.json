@@ -166,6 +166,11 @@
                     "type": "string",
                     "enum": ["bash", "powershell"]
                   },
+                  "onFailure": {
+                    "type": "string",
+                    "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                    "enum": ["continue", "block"]
+                  },
                   "asyncRewake": {
                     "type": "boolean"
                   },

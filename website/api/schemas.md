@@ -80,6 +80,7 @@ Valid event keys for hooks configuration. All names are PascalCase.
 | `DirectoryAdded` | A directory is added to the session |
 | `PreModelSwitch` | Before switching models |
 | `PostModelSwitch` | After switching models |
+| `PreSkillShellCommand` | Before a skill's injected shell command runs; can block it |
 | `PreToolUse` | Before a tool call executes; can block it |
 | `PostToolUse` | After a tool call succeeds |
 | `PostToolUseFailure` | After a tool call fails |

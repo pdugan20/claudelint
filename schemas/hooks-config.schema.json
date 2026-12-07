@@ -112,6 +112,9 @@
         "PreModelSwitch": {
           "$ref": "#/$defs/matcherGroupArray"
         },
+        "PreSkillShellCommand": {
+          "$ref": "#/$defs/matcherGroupArray"
+        },
         "PostModelSwitch": {
           "$ref": "#/$defs/matcherGroupArray"
         }
@@ -188,6 +191,11 @@
           "type": "string",
           "description": "Shell to use for command-type hooks. Defaults to bash.",
           "enum": ["bash", "powershell"]
+        },
+        "onFailure": {
+          "type": "string",
+          "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+          "enum": ["continue", "block"]
         },
         "url": {
           "type": "string",

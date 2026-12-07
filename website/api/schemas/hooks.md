@@ -51,6 +51,7 @@ Each event maps to an array of matcher objects:
 | `args` | string[] | no | Direct executable arguments; bypasses shell interpretation |
 | `asyncRewake` | boolean | no | Wake Claude after an asynchronous hook |
 | `shell` | string | no | Shell form: `bash` or `powershell` |
+| `onFailure` | string | no | `continue` or `block`: whether the triggering action goes ahead when a `command`, `http`, or `mcp_tool` hook fails |
 
 ## Example
 
