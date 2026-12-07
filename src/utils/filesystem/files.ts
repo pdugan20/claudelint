@@ -1,9 +1,11 @@
 import { glob } from 'glob';
 import { readFile, stat } from 'fs/promises';
-import { dirname, join, resolve } from 'path';
+import { homedir } from 'os';
+import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
 import {
   CLAUDE_MD_PATTERNS,
+  AGENTS_MD_BLOCKING_FILES,
   SKILL_PATTERNS,
   AGENT_PATTERNS,
   OUTPUT_STYLE_PATTERNS,
@@ -95,6 +97,74 @@ export async function findClaudeMdFiles(basePath: string = process.cwd()): Promi
   }
 
   return [...new Set(allFiles)]; // Remove duplicates
+}
+
+/**
+ * Whether a directory has a file that makes Claude Code read CLAUDE.md instead of AGENTS.md.
+ * The user's own ~/.claude/CLAUDE.md does not count.
+ */
+async function hasAgentsMdBlockingFile(directory: string): Promise<boolean> {
+  const userClaudeMd = join(homedir(), '.claude', 'CLAUDE.md');
+  for (const name of AGENTS_MD_BLOCKING_FILES) {
+    const candidate = join(directory, name);
+    if (candidate !== userClaudeMd && (await fileExists(candidate))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Find the AGENTS.md files Claude Code reads by default (Project instructions set to
+ * "claude-md-or-agents-md"), per https://code.claude.com/docs/en/memory#agents-md:
+ *
+ * - None, when the project root or any directory above it has a CLAUDE.md,
+ *   .claude/CLAUDE.md, or CLAUDE.local.md.
+ * - Otherwise the root AGENTS.md and .claude/AGENTS.md, plus each subdirectory AGENTS.md
+ *   whose directory has none of those three files of its own.
+ * - Never anything under a .agents/ directory.
+ */
+export async function findAgentsMdFiles(basePath: string = process.cwd()): Promise<string[]> {
+  const root = resolve(basePath);
+
+  let directory = root;
+  while (true) {
+    if (await hasAgentsMdBlockingFile(directory)) {
+      return [];
+    }
+    const parent = dirname(directory);
+    if (parent === directory) {
+      break;
+    }
+    directory = parent;
+  }
+
+  const agentsMdFiles: string[] = [];
+  for (const file of await findFiles('**/AGENTS.md', root)) {
+    // glob matches case-insensitively on macOS and Windows; keep results identical everywhere.
+    if (basename(file) !== 'AGENTS.md') {
+      continue;
+    }
+
+    const fileDirectory = dirname(file);
+    const segments = relative(root, file).split(sep);
+    if (segments.includes('.agents')) {
+      continue;
+    }
+
+    const isRootFile = fileDirectory === root || fileDirectory === join(root, '.claude');
+    if (isRootFile) {
+      agentsMdFiles.push(file);
+      continue;
+    }
+
+    const isNestedClaudeDirectory = basename(fileDirectory) === '.claude';
+    if (!isNestedClaudeDirectory && !(await hasAgentsMdBlockingFile(fileDirectory))) {
+      agentsMdFiles.push(file);
+    }
+  }
+
+  return agentsMdFiles;
 }
 
 /**

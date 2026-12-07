@@ -6,9 +6,11 @@
  */
 
 import { writeFile, mkdir } from 'fs/promises';
+import os from 'os';
 import { basename, join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 import {
+  findAgentsMdFiles,
   findClaudeMdFiles,
   findSkillDirectories,
   findAgentFiles,
@@ -105,6 +107,77 @@ describe('Recursive File Discovery', () => {
 
       const files = await findClaudeMdFiles(getTestDir());
       expect(files).toHaveLength(0);
+    });
+  });
+
+  describe('findAgentsMdFiles', () => {
+    const relativeNames = (files: string[]) =>
+      files.map((file) => file.replace(getTestDir() + '/', '')).sort();
+
+    async function writeTree(paths: string[]): Promise<void> {
+      for (const path of paths) {
+        await mkdir(join(getTestDir(), path, '..'), { recursive: true });
+        await writeFile(join(getTestDir(), path), '# Instructions');
+      }
+    }
+
+    it('finds root, .claude, and subdirectory AGENTS.md files when no CLAUDE.md exists', async () => {
+      await writeTree(['AGENTS.md', '.claude/AGENTS.md', 'packages/api/AGENTS.md']);
+
+      const files = await findAgentsMdFiles(getTestDir());
+      expect(relativeNames(files)).toEqual([
+        '.claude/AGENTS.md',
+        'AGENTS.md',
+        'packages/api/AGENTS.md',
+      ]);
+    });
+
+    it.each(['CLAUDE.md', '.claude/CLAUDE.md', 'CLAUDE.local.md'])(
+      'finds nothing when the project root has %s',
+      async (claudeFile) => {
+        await writeTree([claudeFile, 'AGENTS.md', 'packages/api/AGENTS.md']);
+
+        expect(await findAgentsMdFiles(getTestDir())).toEqual([]);
+      }
+    );
+
+    it('finds nothing when a directory above the project root has a CLAUDE.md', async () => {
+      await writeTree(['CLAUDE.md', 'project/AGENTS.md']);
+
+      expect(await findAgentsMdFiles(join(getTestDir(), 'project'))).toEqual([]);
+    });
+
+    it("ignores the user's own ~/.claude/CLAUDE.md", async () => {
+      const homedir = jest.spyOn(os, 'homedir').mockReturnValue(getTestDir());
+      try {
+        await writeTree(['.claude/CLAUDE.md', 'project/AGENTS.md']);
+
+        const files = await findAgentsMdFiles(join(getTestDir(), 'project'));
+        expect(files.map((file) => basename(file))).toEqual(['AGENTS.md']);
+      } finally {
+        homedir.mockRestore();
+      }
+    });
+
+    it('skips a subdirectory AGENTS.md when that subdirectory has its own CLAUDE.md', async () => {
+      await writeTree(['AGENTS.md', 'web/CLAUDE.local.md', 'web/AGENTS.md', 'api/AGENTS.md']);
+
+      const files = await findAgentsMdFiles(getTestDir());
+      expect(relativeNames(files)).toEqual(['AGENTS.md', 'api/AGENTS.md']);
+    });
+
+    it('skips .agents/ directories and subdirectory .claude/AGENTS.md files', async () => {
+      await writeTree(['AGENTS.md', '.agents/skills/AGENTS.md', 'api/.claude/AGENTS.md']);
+
+      const files = await findAgentsMdFiles(getTestDir());
+      expect(relativeNames(files)).toEqual(['AGENTS.md']);
+    });
+
+    it('matches the AGENTS.md filename exactly', async () => {
+      await writeTree(['AGENTS.md', 'docs/agents.md']);
+
+      const files = await findAgentsMdFiles(getTestDir());
+      expect(relativeNames(files)).toEqual(['AGENTS.md']);
     });
   });
 

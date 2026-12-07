@@ -74,4 +74,37 @@ Content here.`
       expect(result.valid).toBe(true);
     });
   });
+
+  describe('AGENTS.md discovery', () => {
+    async function validateProject(): Promise<Awaited<ReturnType<ClaudeMdValidator['validate']>>> {
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        return await new ClaudeMdValidator().validate();
+      } finally {
+        process.chdir(originalCwd);
+      }
+    }
+
+    const agentsMdErrors = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
+      result.errors.filter((error) => error.file?.endsWith('AGENTS.md'));
+
+    it('validates AGENTS.md when the project has no CLAUDE.md', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject();
+
+      expect(agentsMdErrors(result)).not.toHaveLength(0);
+    });
+
+    it('skips AGENTS.md when a CLAUDE.md makes Claude Code read it instead', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject();
+
+      expect(result.valid).toBe(true);
+      expect(agentsMdErrors(result)).toHaveLength(0);
+    });
+  });
 });
