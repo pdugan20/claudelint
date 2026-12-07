@@ -1,5 +1,5 @@
 {
-  "total": 116,
+  "total": 118,
   "categoryCount": 10,
   "categories": {
     "claude-md": {
@@ -12,7 +12,7 @@
     },
     "settings": {
       "display": "Settings",
-      "count": 5
+      "count": 6
     },
     "hooks": {
       "display": "Hooks",
@@ -24,7 +24,7 @@
     },
     "plugin": {
       "display": "Plugin",
-      "count": 14
+      "count": 15
     },
     "agents": {
       "display": "Agents",
@@ -43,5 +43,5 @@
       "count": 1
     }
   },
-  "generatedAt": "2026-10-04T16:17:47.898Z"
+  "generatedAt": "2026-12-07T23:17:31.123Z"
 }
