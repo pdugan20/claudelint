@@ -202,7 +202,7 @@ export class InitWizard {
   private async promptConfiguration(info: ProjectInfo, hooksFlag: boolean): Promise<WizardAnswers> {
     const answers = await inquirer.prompt([
       {
-        type: 'list',
+        type: 'select',
         name: 'configStyle',
         message: 'Which configuration would you like to start with?',
         choices: [
@@ -246,7 +246,7 @@ export class InitWizard {
           answers.ignorePatterns && answers.ignorePatterns.includes('__custom__'),
       },
       {
-        type: 'list',
+        type: 'select',
         name: 'outputFormat',
         message: 'Default output format:',
         choices: ['stylish', 'compact', 'json'],
@@ -269,7 +269,7 @@ export class InitWizard {
       },
     ]);
 
-    return answers as WizardAnswers;
+    return answers;
   }
 
   /**
