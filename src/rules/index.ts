@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 119
+ * Rules registered: 120
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -73,6 +73,7 @@ import { rule as plugin_components_wrong_location_rule } from './plugin/plugin-c
 import { rule as plugin_dependency_not_allowlisted_rule } from './plugin/plugin-dependency-not-allowlisted';
 import { rule as plugin_dependency_string_with_marketplace_rule } from './plugin/plugin-dependency-string-with-marketplace';
 import { rule as plugin_description_required_rule } from './plugin/plugin-description-required';
+import { rule as plugin_engines_invalid_range_rule } from './plugin/plugin-engines-invalid-range';
 import { rule as plugin_hook_missing_plugin_root_rule } from './plugin/plugin-hook-missing-plugin-root';
 import { rule as plugin_invalid_marketplace_manifest_rule } from './plugin/plugin-invalid-marketplace-manifest';
 import { rule as plugin_invalid_version_rule } from './plugin/plugin-invalid-version';
@@ -195,6 +196,7 @@ RuleRegistry.register(plugin_components_wrong_location_rule);
 RuleRegistry.register(plugin_dependency_not_allowlisted_rule);
 RuleRegistry.register(plugin_dependency_string_with_marketplace_rule);
 RuleRegistry.register(plugin_description_required_rule);
+RuleRegistry.register(plugin_engines_invalid_range_rule);
 RuleRegistry.register(plugin_hook_missing_plugin_root_rule);
 RuleRegistry.register(plugin_invalid_marketplace_manifest_rule);
 RuleRegistry.register(plugin_invalid_version_rule);
@@ -317,6 +319,7 @@ export {
   plugin_dependency_not_allowlisted_rule,
   plugin_dependency_string_with_marketplace_rule,
   plugin_description_required_rule,
+  plugin_engines_invalid_range_rule,
   plugin_hook_missing_plugin_root_rule,
   plugin_invalid_marketplace_manifest_rule,
   plugin_invalid_version_rule,
