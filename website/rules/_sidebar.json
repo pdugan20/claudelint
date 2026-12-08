@@ -298,6 +298,10 @@
       {
         "text": "hooks-missing-script",
         "link": "/rules/hooks/hooks-missing-script"
+      },
+      {
+        "text": "hooks-pre-skill-shell-command-unsupported-type",
+        "link": "/rules/hooks/hooks-pre-skill-shell-command-unsupported-type"
       }
     ]
   },
