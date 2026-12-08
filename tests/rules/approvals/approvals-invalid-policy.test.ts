@@ -190,6 +190,25 @@ describe('approvals-invalid-policy', () => {
           filePath,
           errors: [{ message: 'Policy file reuses a YAML node through an alias' }],
         },
+        // Keys copied with use are checked after the copy, and an empty use copies nothing
+        {
+          content:
+            'version: 1\nlocals:\n  strict:\n    verdict: { claude: comments, seats: 2 }\nrules:\n' +
+            '  - purpose: "No paths anywhere."\n    use: ["@strict"]\n' +
+            '  - purpose: "Empty use."\n    paths: ["docs/**"]\n    use: []\n',
+          filePath,
+          errors: [
+            { message: 'rules.1: A rule needs at least one of verdict, advisory, or findings' },
+            { message: 'rules.0.paths: A rule needs paths' },
+          ],
+        },
+        {
+          content:
+            'version: 1\nlocals:\n  strict:\n    verdict: { claude: comments, seats: 2 }\nrules:\n' +
+            '  - purpose: "No paths anywhere."\n    use: ["@strict"]\n',
+          filePath,
+          errors: [{ message: 'rules.0.paths: A rule needs paths' }],
+        },
         // Not YAML
         {
           content: 'version: 1\nrules: [\n',

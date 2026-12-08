@@ -134,9 +134,9 @@ export const ApprovalsRuleSchema = z
     run: Run.optional(),
   })
   .superRefine((rule, context) => {
-    // `use` can copy paths, verdict, advisory, and findings from a local, so a rule that
-    // uses a local may leave them out.
-    const copiesKeys = rule.use !== undefined;
+    // A rule that copies keys with `use` is checked for them after the copy, in the file's
+    // refinement, where the locals are known. An empty `use` copies nothing.
+    const copiesKeys = (rule.use?.length ?? 0) > 0;
 
     if (!copiesKeys && rule.paths === undefined) {
       context.addIssue({ code: 'custom', path: ['paths'], message: 'A rule needs paths' });
@@ -210,6 +210,55 @@ function resolveVerdict(rule: ApprovalsRule, locals: Record<string, unknown>): V
   }
 
   return hasVerdict ? merged : undefined;
+}
+
+/**
+ * The keys a rule that uses locals ends up with: its own keys plus the ones `use` copies.
+ * Undefined when a referenced local isn't a map in this file, such as one from a parent policy
+ * file, since the copied keys can't be known.
+ */
+function keysAfterUse(
+  rule: ApprovalsRule,
+  locals: Record<string, unknown>
+): Set<string> | undefined {
+  const keys = new Set(
+    Object.entries(rule)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key)
+  );
+  for (const reference of rule.use ?? []) {
+    const local = locals[reference.slice(1)];
+    if (!isObject(local)) return undefined;
+    for (const key of Object.keys(COPYABLE_RULE_KEYS)) {
+      if (local[key] !== undefined) keys.add(key);
+    }
+  }
+  return keys;
+}
+
+/** A rule needs paths, and at least one of verdict, advisory, or findings, after use copies keys */
+function checkKeysAfterUse(
+  rule: ApprovalsRule,
+  index: number,
+  locals: Record<string, unknown>,
+  context: z.RefinementCtx
+): void {
+  const keys = keysAfterUse(rule, locals);
+  if (keys === undefined) return;
+  if (!keys.has('paths')) {
+    context.addIssue({
+      code: 'custom',
+      path: ['rules', index, 'paths'],
+      message: 'A rule needs paths',
+    });
+  }
+  if (!['verdict', 'advisory', 'findings'].some((key) => keys.has(key))) {
+    context.addIssue({
+      code: 'custom',
+      path: ['rules', index],
+      message: 'A rule needs at least one of verdict, advisory, or findings',
+    });
+  }
 }
 
 /** "In a rule's verdict, write claude, and write seats unless claude is blocks" */
@@ -291,6 +340,9 @@ export const ApprovalsPolicySchema = z
   .superRefine((policy, context) => {
     checkUsedLocals(policy, context);
     policy.rules.forEach((rule, index) => {
+      if ((rule.use?.length ?? 0) > 0) {
+        checkKeysAfterUse(rule, index, policy.locals ?? {}, context);
+      }
       const verdict = resolveVerdict(rule, policy.locals ?? {});
       if (verdict !== undefined) {
         checkRuleVerdict(verdict, index, context);

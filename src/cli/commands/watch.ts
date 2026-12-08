@@ -34,6 +34,19 @@ function getTriggeredValidators(filePath: string): string[] {
 }
 
 /**
+ * Whether a changed file can affect validation. YAML files count only when a validator's
+ * trigger names them, so unrelated YAML such as lockfiles and workflows doesn't start a run of
+ * every validator.
+ */
+export function isWatchedFile(filename: string): boolean {
+  const extension = extname(filename);
+  if (['.md', '.json', '.sh'].includes(extension)) {
+    return true;
+  }
+  return ['.yml', '.yaml'].includes(extension) && getTriggeredValidators(filename).length > 0;
+}
+
+/**
  * Register the watch command
  */
 export function registerWatchCommand(program: Command): void {
@@ -67,10 +80,9 @@ export function registerWatchCommand(program: Command): void {
           if (!filename) return;
 
           const fullPath = resolve(cwd, filename);
-          const ext = extname(filename);
 
           // Only watch relevant file types
-          if (!['.md', '.json', '.sh'].includes(ext)) return;
+          if (!isWatchedFile(filename)) return;
 
           // Skip node_modules and cache
           if (filename.includes('node_modules') || filename.includes('.claudelint-cache')) {
