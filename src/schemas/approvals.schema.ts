@@ -183,6 +183,21 @@ export const ApprovalsRuleSchema = z
 type Verdict = z.infer<typeof ApprovalsVerdictSchema>;
 type ApprovalsRule = z.infer<typeof ApprovalsRuleSchema>;
 
+/** The fields a verdict can have */
+const VERDICT_FIELDS = ['claude', 'seats', 'max_age'] as const;
+
+/**
+ * Copy only a verdict's fields. A local's other keys are reported by checkUsedLocals, and
+ * copying every key would let one large local multiply the work across every rule that uses it.
+ */
+function copyVerdictFields(target: Verdict, source: Record<string, unknown>): void {
+  for (const field of VERDICT_FIELDS) {
+    if (source[field] !== undefined) {
+      (target as Record<string, unknown>)[field] = source[field];
+    }
+  }
+}
+
 /**
  * The verdict a rule ends up with: `use` copies verdicts from locals key by key, and the
  * rule's own fields replace them. Undefined when this file alone can't tell, such as when a
@@ -197,7 +212,7 @@ function resolveVerdict(rule: ApprovalsRule, locals: Record<string, unknown>): V
     if (local === undefined) return undefined;
     if (!isObject(local) || local.verdict === undefined) continue;
     if (!isObject(local.verdict)) return undefined;
-    Object.assign(merged, local.verdict);
+    copyVerdictFields(merged, local.verdict);
     hasVerdict = true;
   }
 
@@ -205,7 +220,7 @@ function resolveVerdict(rule: ApprovalsRule, locals: Record<string, unknown>): V
     typeof rule.verdict === 'string' ? locals[rule.verdict.slice(1)] : rule.verdict;
   if (typeof rule.verdict === 'string' && !isObject(ownVerdict)) return undefined;
   if (isObject(ownVerdict)) {
-    Object.assign(merged, ownVerdict);
+    copyVerdictFields(merged, ownVerdict);
     hasVerdict = true;
   }
 
