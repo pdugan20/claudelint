@@ -24,6 +24,9 @@ export const SettingsHookSchema = z.object({
   async: z.boolean().optional(),
   asyncRewake: z.boolean().optional(),
   shell: z.enum(['bash', 'powershell']).optional(),
+  // Documented on command, http, and mcp_tool hooks. With "block", the action that
+  // triggered the hook does not go ahead when the hook fails or times out.
+  onFailure: z.enum(['continue', 'block']).optional(),
   // http hook fields
   url: z.string().optional(),
   headers: z.record(z.string(), z.string()).optional(),
@@ -54,6 +57,7 @@ export const SettingsHooksSchema = z.object({
   DirectoryAdded: z.array(SettingsHookMatcherSchema).optional(),
   PostModelSwitch: z.array(SettingsHookMatcherSchema).optional(),
   PreModelSwitch: z.array(SettingsHookMatcherSchema).optional(),
+  PreSkillShellCommand: z.array(SettingsHookMatcherSchema).optional(),
   PreToolUse: z.array(SettingsHookMatcherSchema).optional(),
   PostToolUse: z.array(SettingsHookMatcherSchema).optional(),
   PostToolUseFailure: z.array(SettingsHookMatcherSchema).optional(),
@@ -107,6 +111,8 @@ export const PermissionsSchema = z.object({
     .optional(),
   disableBypassPermissionsMode: z.enum(['disable']).optional(),
   blockReadsOutsideWorkingDirectories: z.boolean().optional(),
+  blockWritesOutsideWorkingDirectories: z.boolean().optional(),
+  denyInsteadOfPrompting: z.boolean().optional(),
   additionalDirectories: z.array(z.string()).optional(),
 });
 
@@ -231,6 +237,7 @@ export const SandboxSchema = z.object({
   credentials: SandboxCredentialsSchema.optional(),
   network: SandboxNetworkSchema.optional(),
   allowAppleEvents: z.boolean().optional(),
+  allowNestedUserNamespaces: z.boolean().optional(),
   bwrapPath: z.string().optional(),
   socatPath: z.string().optional(),
   enableWeakerNetworkIsolation: z.boolean().optional(),
@@ -403,10 +410,13 @@ export const SettingsSchema = z.object({
   allowManagedHooksOnly: z.boolean().optional(),
   allowManagedMcpServersOnly: z.boolean().optional(),
   allowManagedPermissionRulesOnly: z.boolean().optional(),
+  allowedAdminConsoleOrgUUIDs: z.union([z.string(), z.array(z.string())]).optional(),
   allowedChannelPlugins: z.array(z.record(z.string(), z.unknown())).optional(),
   allowedHttpHookUrls: z.array(z.string()).optional(),
   allowedMcpServers: z.array(z.record(z.string(), z.unknown())).optional(),
   askUserQuestionTimeout: z.string().optional(),
+  attributionProject: z.string().optional(),
+  attributionProjectPolicy: z.object({ default: z.string() }).optional(),
   autoCompactEnabled: z.boolean().optional(),
   autoMemoryDirectory: z.string().optional(),
   autoMemoryEnabled: z.boolean().optional(),
@@ -430,15 +440,19 @@ export const SettingsSchema = z.object({
   disableBundledSkills: z.boolean().optional(),
   disableClaudeAiConnectors: z.boolean().optional(),
   disableDeepLinkRegistration: z.string().optional(),
+  disableDirectMcpSkills: z.boolean().optional(),
   disableRemoteControl: z.boolean().optional(),
+  disableRemotePreviewScripts: z.boolean().optional(),
   disableSideloadFlags: z.boolean().optional(),
   disableSkillShellExecution: z.boolean().optional(),
+  disableWindowsBashCommandSplit: z.boolean().optional(),
   disableWorkflows: z.boolean().optional(),
   disabledMcpjsonServers: z.array(z.string()).optional(),
   editorMode: z.string().optional(),
   effortLevel: z.string().optional(),
   enableArtifact: z.boolean().optional(),
   enabledMcpjsonServers: z.array(z.string()).optional(),
+  enforceAnthropicSignIn: z.boolean().optional(),
   enforceAvailableModels: z.boolean().optional(),
   fallbackModel: z.array(z.string()).optional(),
   fastModePerSessionOptIn: z.boolean().optional(),
@@ -452,6 +466,7 @@ export const SettingsSchema = z.object({
   forceRemoteSettingsRefresh: z.boolean().optional(),
   gcpAuthRefresh: z.string().optional(),
   httpHookAllowedEnvVars: z.array(z.string()).optional(),
+  idleCompaction: z.boolean().optional(),
   includeGitInstructions: z.boolean().optional(),
   inputNeededNotifEnabled: z.boolean().optional(),
   minimumVersion: z.string().optional(),
@@ -589,8 +604,18 @@ export const SettingsSchema = z.object({
     })
     .optional(),
   sshHostAllowlist: z.array(z.string()).optional(),
+  sshHostCommands: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        command: z.string(),
+        sshIdentityFile: z.string().optional(),
+        startDirectory: z.string().optional(),
+      })
+    )
+    .optional(),
   subagentPromptCacheTtl: z.enum(['5m', '1h']).optional(),
-  subagentStatusLine: z.object({ type: z.literal('command'), command: z.string() }).optional(),
   switchModelsOnFlag: z.boolean().optional(),
   syncClaudeAiSkills: z.boolean().optional(),
   taskOutputMaxChars: z.number().int().positive().optional(),
@@ -605,6 +630,7 @@ export const SettingsSchema = z.object({
       symlinkDirectories: z.array(z.string()).optional(),
       sparsePaths: z.array(z.string()).optional(),
       bgIsolation: z.enum(['worktree', 'none']).optional(),
+      location: z.string().optional(),
     })
     .optional(),
 });
@@ -854,6 +880,10 @@ const PluginConfigPathsSchema = z.union([
   z.array(z.union([z.string(), z.record(z.string(), z.unknown())])),
 ]);
 
+// "The Claude Code versions that the plugin works on, as a semver range under the
+// `claude-code` key" -- documented for plugin.json and marketplace entries alike.
+const PluginEnginesSchema = z.object({ 'claude-code': z.string().optional() });
+
 /**
  * Plugin manifest schema (plugin.json)
  * Based on official spec: https://code.claude.com/docs/en/plugins-reference#complete-schema
@@ -867,12 +897,9 @@ export const PluginManifestSchema = z.object({
   supportUrl: z.string().url().startsWith('https://').optional(),
   privacyPolicyUrl: z.string().url().startsWith('https://').optional(),
   termsOfServiceUrl: z.string().url().startsWith('https://').optional(),
-  settings: z
-    .object({
-      agent: z.string().optional(),
-      subagentStatusLine: z.object({ type: z.literal('command'), command: z.string() }).optional(),
-    })
-    .optional(),
+  engines: PluginEnginesSchema.optional(),
+  // Informational: `claude plugin validate` lists these hosts, and they allow or block nothing.
+  network: z.object({ hosts: z.array(z.string()).optional() }).optional(),
   types: z.string().optional(),
   displayName: z.string().optional(),
   defaultEnabled: z.boolean().optional(),
@@ -982,12 +1009,7 @@ export const MarketplacePluginSourceSchema = z.union([
  * Based on: https://code.claude.com/docs/en/plugin-marketplaces#plugin-entries
  */
 export const MarketplacePluginEntrySchema = z.object({
-  settings: z
-    .object({
-      agent: z.string().optional(),
-      subagentStatusLine: z.object({ type: z.literal('command'), command: z.string() }).optional(),
-    })
-    .optional(),
+  engines: PluginEnginesSchema.optional(),
   types: z.string().optional(),
   relevance: z.record(z.string(), z.unknown()).optional(),
   headers: z.record(z.string(), z.string()).optional(),

@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 116
+ * Rule count: 118
  */
 
 /**
@@ -88,12 +88,14 @@ export type RuleId =
   | 'plugin-missing-component-paths'
   | 'plugin-missing-file'
   | 'plugin-name-required'
+  | 'plugin-settings-deprecated'
   | 'plugin-version-required'
   | 'settings-file-path-not-found'
   | 'settings-invalid-env-var'
   | 'settings-invalid-permission'
   | 'settings-permission-empty-pattern'
   | 'settings-permission-invalid-rule'
+  | 'settings-subagent-status-line-deprecated'
   | 'skill-agent'
   | 'skill-allowed-tools'
   | 'skill-allowed-tools-not-used'
@@ -211,12 +213,14 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'plugin-missing-component-paths',
   'plugin-missing-file',
   'plugin-name-required',
+  'plugin-settings-deprecated',
   'plugin-version-required',
   'settings-file-path-not-found',
   'settings-invalid-env-var',
   'settings-invalid-permission',
   'settings-permission-empty-pattern',
   'settings-permission-invalid-rule',
+  'settings-subagent-status-line-deprecated',
   'skill-agent',
   'skill-allowed-tools',
   'skill-allowed-tools-not-used',

@@ -276,6 +276,10 @@
       {
         "text": "settings-permission-invalid-rule",
         "link": "/rules/settings/settings-permission-invalid-rule"
+      },
+      {
+        "text": "settings-subagent-status-line-deprecated",
+        "link": "/rules/settings/settings-subagent-status-line-deprecated"
       }
     ]
   },
@@ -402,6 +406,10 @@
       {
         "text": "plugin-name-required",
         "link": "/rules/plugin/plugin-name-required"
+      },
+      {
+        "text": "plugin-settings-deprecated",
+        "link": "/rules/plugin/plugin-settings-deprecated"
       },
       {
         "text": "plugin-version-required",

@@ -67,6 +67,10 @@ export const AgentFrontmatterSchema = z.object({
 
   maxTurns: z.number().int().positive().optional(),
 
+  // "a token count of `100000` or more ... Write the value as a plain integer"
+  // (docs-baseline/sub-agents.md, Subagent auto-compact window)
+  autoCompactWindow: z.number().int().min(100000).optional(),
+
   // Each entry is either a string reference to a configured server, or an inline
   // definition { serverName: { type, command, ... } } per the MCP server schema
   mcpServers: z.array(z.union([z.string(), z.record(z.string(), MCPServerSchema)])).optional(),

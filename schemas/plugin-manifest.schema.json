@@ -645,28 +645,26 @@
       "format": "starts_with",
       "pattern": "^https:\\/\\/.*"
     },
-    "settings": {
+    "engines": {
       "type": "object",
+      "description": "Claude Code versions the plugin works on, as a semver range under the claude-code key",
       "properties": {
-        "agent": {
+        "claude-code": {
           "type": "string"
-        },
-        "subagentStatusLine": {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "command"
-            },
-            "command": {
-              "type": "string"
-            }
-          },
-          "required": ["type", "command"],
-          "additionalProperties": false
         }
-      },
-      "additionalProperties": false
+      }
+    },
+    "network": {
+      "type": "object",
+      "description": "Hosts the plugin reaches; listed by claude plugin validate and never enforced",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     },
     "types": {
       "type": "string"

@@ -57,6 +57,7 @@ Each entry in the `plugins` array:
 | `relevance` | object | no | Plugin recommendation signals |
 | `headers` | object | no | Headers for archive downloads |
 | `headersHelper` | string | no | Command printing archive authentication headers |
+| `engines` | object | no | Claude Code versions the plugin works on, as a semver range under `claude-code` |
 
 ## Plugin Source
 

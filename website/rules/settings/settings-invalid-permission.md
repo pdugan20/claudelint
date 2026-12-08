@@ -36,7 +36,7 @@ Permission using valid tool names
 
 ## How To Fix
 
-Check the tool name against the list of valid tools: Agent, Artifact, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, Glob, Grep, ListAgents, ListMcpResourcesTool, LSP, Monitor, NotebookEdit, PowerShell, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, ReportFindings, ScheduleWakeup, SendFeedback, SendMessage, SendUserFile, ShareOnboardingGuide, Skill, TaskCreate, TaskGet, TaskList, SubagentHandback, TaskOutput, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write, Task, SlashCommand. For MCP servers, use the mcp__ prefix followed by the server name.
+Check the tool name against the list of valid tools: Agent, Artifact, AskUserQuestion, Bash, CronCreate, CronDelete, CronList, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, Glob, Grep, ListAgents, ListMcpResourcesTool, ListPlugins, ListSkills, LSP, Monitor, NotebookEdit, PowerShell, propose_skills, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, REPL, ReportFindings, ScheduleWakeup, SearchPlugins, SearchSkills, SendFeedback, SendMessage, SendUserFile, ShareOnboardingGuide, Skill, SuggestPluginInstall, SuggestSkills, TaskCreate, TaskGet, TaskList, SubagentHandback, TaskOutput, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write, Task, SlashCommand. For MCP servers, use the mcp__ prefix followed by the server name.
 
 ## Options
 

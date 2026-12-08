@@ -55,6 +55,12 @@
         },
         "blockReadsOutsideWorkingDirectories": {
           "type": "boolean"
+        },
+        "blockWritesOutsideWorkingDirectories": {
+          "type": "boolean"
+        },
+        "denyInsteadOfPrompting": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -118,6 +124,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -214,6 +225,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -308,6 +324,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -404,6 +425,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -498,6 +524,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -594,6 +625,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -688,6 +724,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -784,6 +825,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -878,6 +924,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -974,6 +1025,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -1068,6 +1124,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -1164,6 +1225,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -1258,6 +1324,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -1354,6 +1425,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -1448,6 +1524,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -1544,6 +1625,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -1638,6 +1724,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -1734,6 +1825,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -1828,6 +1924,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -1924,6 +2025,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2018,6 +2124,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -2114,6 +2225,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2208,6 +2324,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -2304,6 +2425,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2398,6 +2524,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -2494,6 +2625,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2588,6 +2724,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -2684,6 +2825,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2778,6 +2924,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -2874,6 +3025,11 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -2968,6 +3124,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -3064,6 +3225,111 @@
                       "type": "string",
                       "enum": ["bash", "powershell"]
                     },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "allowedEnvVars": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "server": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["type"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["hooks"],
+            "additionalProperties": false
+          }
+        },
+        "PreSkillShellCommand": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "matcher": {
+                "type": "string"
+              },
+              "hooks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["command", "http", "mcp_tool", "prompt", "agent"]
+                    },
+                    "if": {
+                      "type": "string"
+                    },
+                    "timeout": {
+                      "type": "number"
+                    },
+                    "statusMessage": {
+                      "type": "string"
+                    },
+                    "once": {
+                      "type": "boolean"
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "async": {
+                      "type": "boolean"
+                    },
+                    "asyncRewake": {
+                      "type": "boolean"
+                    },
+                    "shell": {
+                      "type": "string",
+                      "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
+                    },
                     "url": {
                       "type": "string"
                     },
@@ -3158,6 +3424,11 @@
                     "shell": {
                       "type": "string",
                       "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                      "enum": ["continue", "block"]
                     },
                     "url": {
                       "type": "string"
@@ -3488,6 +3759,9 @@
           "type": "boolean"
         },
         "allowAppleEvents": {
+          "type": "boolean"
+        },
+        "allowNestedUserNamespaces": {
           "type": "boolean"
         },
         "bwrapPath": {
@@ -4179,6 +4453,19 @@
     "allowManagedPermissionRulesOnly": {
       "type": "boolean"
     },
+    "allowedAdminConsoleOrgUUIDs": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
     "allowedChannelPlugins": {
       "type": "array",
       "items": {
@@ -4207,6 +4494,19 @@
     },
     "askUserQuestionTimeout": {
       "type": "string"
+    },
+    "attributionProject": {
+      "type": "string"
+    },
+    "attributionProjectPolicy": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "type": "string"
+        }
+      },
+      "required": ["default"],
+      "additionalProperties": false
     },
     "autoCompactEnabled": {
       "type": "boolean"
@@ -4300,13 +4600,22 @@
     "disableDeepLinkRegistration": {
       "type": "string"
     },
+    "disableDirectMcpSkills": {
+      "type": "boolean"
+    },
     "disableRemoteControl": {
+      "type": "boolean"
+    },
+    "disableRemotePreviewScripts": {
       "type": "boolean"
     },
     "disableSideloadFlags": {
       "type": "boolean"
     },
     "disableSkillShellExecution": {
+      "type": "boolean"
+    },
+    "disableWindowsBashCommandSplit": {
       "type": "boolean"
     },
     "disableWorkflows": {
@@ -4332,6 +4641,9 @@
       "items": {
         "type": "string"
       }
+    },
+    "enforceAnthropicSignIn": {
+      "type": "boolean"
     },
     "enforceAvailableModels": {
       "type": "boolean"
@@ -4398,6 +4710,9 @@
       "items": {
         "type": "string"
       }
+    },
+    "idleCompaction": {
+      "type": "boolean"
     },
     "includeGitInstructions": {
       "type": "boolean"
@@ -4981,23 +5296,34 @@
         "type": "string"
       }
     },
+    "sshHostCommands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "sshIdentityFile": {
+            "type": "string"
+          },
+          "startDirectory": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "command"],
+        "additionalProperties": false
+      }
+    },
     "subagentPromptCacheTtl": {
       "type": "string",
       "enum": ["5m", "1h"]
-    },
-    "subagentStatusLine": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string",
-          "const": "command"
-        },
-        "command": {
-          "type": "string"
-        }
-      },
-      "required": ["type", "command"],
-      "additionalProperties": false
     },
     "switchModelsOnFlag": {
       "type": "boolean"
@@ -5057,6 +5383,9 @@
         "bgIsolation": {
           "type": "string",
           "enum": ["worktree", "none"]
+        },
+        "location": {
+          "type": "string"
         }
       },
       "additionalProperties": false
