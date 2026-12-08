@@ -238,7 +238,7 @@ Tell claudelint which project instruction files Claude Code reads, so it validat
 }
 ```
 
-Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
+Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. `claudelint format` uses the same option to decide which `AGENTS.md` files to format. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
 
 ## package.json Configuration
 

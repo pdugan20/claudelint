@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 120
+ * Rules registered: 122
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -46,6 +46,7 @@ import { rule as commands_deprecated_directory_rule } from './commands/commands-
 import { rule as hooks_invalid_config_rule } from './hooks/hooks-invalid-config';
 import { rule as hooks_invalid_event_rule } from './hooks/hooks-invalid-event';
 import { rule as hooks_missing_script_rule } from './hooks/hooks-missing-script';
+import { rule as hooks_pre_skill_shell_command_unsupported_type_rule } from './hooks/hooks-pre-skill-shell-command-unsupported-type';
 import { rule as lsp_command_bare_name_rule } from './lsp/lsp-command-bare-name';
 import { rule as lsp_extension_missing_dot_rule } from './lsp/lsp-extension-missing-dot';
 import { rule as lsp_invalid_transport_rule } from './lsp/lsp-invalid-transport';
@@ -74,6 +75,7 @@ import { rule as plugin_components_wrong_location_rule } from './plugin/plugin-c
 import { rule as plugin_dependency_not_allowlisted_rule } from './plugin/plugin-dependency-not-allowlisted';
 import { rule as plugin_dependency_string_with_marketplace_rule } from './plugin/plugin-dependency-string-with-marketplace';
 import { rule as plugin_description_required_rule } from './plugin/plugin-description-required';
+import { rule as plugin_engines_invalid_range_rule } from './plugin/plugin-engines-invalid-range';
 import { rule as plugin_hook_missing_plugin_root_rule } from './plugin/plugin-hook-missing-plugin-root';
 import { rule as plugin_invalid_marketplace_manifest_rule } from './plugin/plugin-invalid-marketplace-manifest';
 import { rule as plugin_invalid_version_rule } from './plugin/plugin-invalid-version';
@@ -169,6 +171,7 @@ RuleRegistry.register(commands_deprecated_directory_rule);
 RuleRegistry.register(hooks_invalid_config_rule);
 RuleRegistry.register(hooks_invalid_event_rule);
 RuleRegistry.register(hooks_missing_script_rule);
+RuleRegistry.register(hooks_pre_skill_shell_command_unsupported_type_rule);
 RuleRegistry.register(lsp_command_bare_name_rule);
 RuleRegistry.register(lsp_extension_missing_dot_rule);
 RuleRegistry.register(lsp_invalid_transport_rule);
@@ -197,6 +200,7 @@ RuleRegistry.register(plugin_components_wrong_location_rule);
 RuleRegistry.register(plugin_dependency_not_allowlisted_rule);
 RuleRegistry.register(plugin_dependency_string_with_marketplace_rule);
 RuleRegistry.register(plugin_description_required_rule);
+RuleRegistry.register(plugin_engines_invalid_range_rule);
 RuleRegistry.register(plugin_hook_missing_plugin_root_rule);
 RuleRegistry.register(plugin_invalid_marketplace_manifest_rule);
 RuleRegistry.register(plugin_invalid_version_rule);
@@ -292,6 +296,7 @@ export {
   hooks_invalid_config_rule,
   hooks_invalid_event_rule,
   hooks_missing_script_rule,
+  hooks_pre_skill_shell_command_unsupported_type_rule,
   lsp_command_bare_name_rule,
   lsp_extension_missing_dot_rule,
   lsp_invalid_transport_rule,
@@ -320,6 +325,7 @@ export {
   plugin_dependency_not_allowlisted_rule,
   plugin_dependency_string_with_marketplace_rule,
   plugin_description_required_rule,
+  plugin_engines_invalid_range_rule,
   plugin_hook_missing_plugin_root_rule,
   plugin_invalid_marketplace_manifest_rule,
   plugin_invalid_version_rule,

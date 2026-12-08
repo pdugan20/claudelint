@@ -298,6 +298,10 @@
       {
         "text": "hooks-missing-script",
         "link": "/rules/hooks/hooks-missing-script"
+      },
+      {
+        "text": "hooks-pre-skill-shell-command-unsupported-type",
+        "link": "/rules/hooks/hooks-pre-skill-shell-command-unsupported-type"
       }
     ]
   },
@@ -374,6 +378,10 @@
       {
         "text": "plugin-description-required",
         "link": "/rules/plugin/plugin-description-required"
+      },
+      {
+        "text": "plugin-engines-invalid-range",
+        "link": "/rules/plugin/plugin-engines-invalid-range"
       },
       {
         "text": "plugin-hook-missing-plugin-root",

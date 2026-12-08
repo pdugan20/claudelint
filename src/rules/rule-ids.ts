@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 120
+ * Rule count: 122
  */
 
 /**
@@ -54,6 +54,7 @@ export type RuleId =
   | 'hooks-invalid-config'
   | 'hooks-invalid-event'
   | 'hooks-missing-script'
+  | 'hooks-pre-skill-shell-command-unsupported-type'
   | 'lsp-command-bare-name'
   | 'lsp-extension-missing-dot'
   | 'lsp-invalid-transport'
@@ -82,6 +83,7 @@ export type RuleId =
   | 'plugin-dependency-not-allowlisted'
   | 'plugin-dependency-string-with-marketplace'
   | 'plugin-description-required'
+  | 'plugin-engines-invalid-range'
   | 'plugin-hook-missing-plugin-root'
   | 'plugin-invalid-marketplace-manifest'
   | 'plugin-invalid-version'
@@ -181,6 +183,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'hooks-invalid-config',
   'hooks-invalid-event',
   'hooks-missing-script',
+  'hooks-pre-skill-shell-command-unsupported-type',
   'lsp-command-bare-name',
   'lsp-extension-missing-dot',
   'lsp-invalid-transport',
@@ -209,6 +212,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'plugin-dependency-not-allowlisted',
   'plugin-dependency-string-with-marketplace',
   'plugin-description-required',
+  'plugin-engines-invalid-range',
   'plugin-hook-missing-plugin-root',
   'plugin-invalid-marketplace-manifest',
   'plugin-invalid-version',

@@ -516,6 +516,35 @@ describe('Recursive File Discovery', () => {
       expect(result.shell.length).toBeGreaterThanOrEqual(1);
     });
 
+    it('includes the AGENTS.md files the CLAUDE.md validator checks', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents');
+
+      const result = await findAllFormattableFiles(getTestDir());
+
+      expect(result.markdown.map((file) => basename(file))).toEqual(['AGENTS.md']);
+    });
+
+    it('leaves AGENTS.md out when a CLAUDE.md makes Claude Code read it instead', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Claude');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents');
+
+      const result = await findAllFormattableFiles(getTestDir());
+
+      expect(result.markdown.map((file) => basename(file))).toEqual(['CLAUDE.md']);
+    });
+
+    it('includes AGENTS.md beside CLAUDE.md when configured to read both files', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Claude');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents');
+
+      const result = await findAllFormattableFiles(getTestDir(), 'claude-md-and-agents-md');
+
+      expect(result.markdown.map((file) => basename(file)).sort()).toEqual([
+        'AGENTS.md',
+        'CLAUDE.md',
+      ]);
+    });
+
     it('should find nested CLAUDE.md files', async () => {
       await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Root');
       await mkdir(join(getTestDir(), 'src'), { recursive: true });
