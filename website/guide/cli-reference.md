@@ -562,12 +562,16 @@ claudelint format [options]
 | `--fix` | Apply formatting fixes | `true` |
 | `--fix-dry-run` | Preview what would be fixed without writing | `false` |
 | `-v, --verbose` | Show detailed output per file | `false` |
+| `-c, --config <path>` | Path to configuration file | Auto-detect |
+| `--no-config` | Disable configuration file loading | - |
 
 **Modes:**
 
 - **Default** (no flags): Apply fixes and write corrected files
 - `--check`: Report pass/fail without modifying files
 - `--fix-dry-run`: Report which files would change, without writing
+
+The command formats the same `AGENTS.md` files the CLAUDE.md validator checks, so the configuration's [`instructionFiles`](/guide/configuration#instruction-files) option applies here too.
 
 **Examples:**
 
