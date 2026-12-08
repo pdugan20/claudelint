@@ -18,7 +18,7 @@ import { WATCH_TRIGGERS } from '../../utils/filesystem/patterns';
 /**
  * Determine which validators to run based on changed file
  */
-function getTriggeredValidators(filePath: string): string[] {
+export function getTriggeredValidators(filePath: string): string[] {
   const triggered: string[] = [];
 
   for (const [validatorId, patterns] of Object.entries(WATCH_TRIGGERS)) {

@@ -79,7 +79,7 @@ const Findings = z.strictObject({
   resolution: z.union([
     PeopleList,
     z.record(z.string(), PeopleList),
-    z.array(z.strictObject({ if: z.string().max(4096).optional(), from: PeopleList })).max(16),
+    z.array(z.strictObject({ if: Condition.optional(), from: PeopleList })).max(16),
   ]),
 });
 
@@ -192,18 +192,32 @@ function checkPathPatterns(
 }
 
 /**
- * The paths a rule copies with `use` when it has none of its own: the last local that has
- * paths wins, as with verdict fields. Undefined when no local in this file provides them.
+ * The value a rule copies with `use` for a key it doesn't write itself: the last local that has
+ * the key wins, as with verdict fields. Undefined when no local in this file provides it.
  */
-function pathsFromUse(rule: ApprovalsRule, locals: Record<string, unknown>): unknown {
-  let paths: unknown;
+function copiedFromUse(
+  rule: ApprovalsRule,
+  locals: Record<string, unknown>,
+  key: keyof typeof COPYABLE_RULE_KEYS
+): unknown {
+  let value: unknown;
   for (const reference of rule.use ?? []) {
     const local = locals[reference.slice(1)];
-    if (isObject(local) && local.paths !== undefined) {
-      paths = local.paths;
+    if (isObject(local) && local[key] !== undefined) {
+      value = local[key];
     }
   }
-  return paths;
+  return value;
+}
+
+/**
+ * How many overrides a rule ends up with: its own list or the one it copies with `use`, either
+ * written in place or as a "@name" reference to a local. Zero when this file alone can't tell.
+ */
+function overrideCountAfterUse(rule: ApprovalsRule, locals: Record<string, unknown>): number {
+  const overrides = rule.override ?? copiedFromUse(rule, locals, 'override');
+  const list = typeof overrides === 'string' ? locals[overrides.slice(1)] : overrides;
+  return Array.isArray(list) ? list.length : 0;
 }
 
 type Verdict = z.infer<typeof ApprovalsVerdictSchema>;
@@ -385,7 +399,7 @@ export const ApprovalsPolicySchema = z
         checkKeysAfterUse(rule, index, policy.locals ?? {}, context);
       }
       if (rule.paths === undefined) {
-        const copiedPaths = pathsFromUse(rule, policy.locals ?? {});
+        const copiedPaths = copiedFromUse(rule, policy.locals ?? {}, 'paths');
         if (Array.isArray(copiedPaths)) {
           const patterns = copiedPaths.filter(
             (pattern): pattern is string => typeof pattern === 'string'
@@ -399,7 +413,7 @@ export const ApprovalsPolicySchema = z
       }
     });
     const overrideCount = policy.rules.reduce(
-      (count, rule) => count + (Array.isArray(rule.override) ? rule.override.length : 0),
+      (count, rule) => count + overrideCountAfterUse(rule, policy.locals ?? {}),
       0
     );
     if (overrideCount > 128) {

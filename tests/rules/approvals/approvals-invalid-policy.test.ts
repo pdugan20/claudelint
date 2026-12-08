@@ -51,6 +51,11 @@ rules:
     findings:
       resolution:
         claude/code_review: [acme/leads, "!pr/authors"]
+  - purpose: "Docs findings can be resolved by anyone."
+    paths: ["docs/**"]
+    findings:
+      resolution:
+        - { if: true, from: humans }
   - purpose: "A release branch is blocked."
     paths: ["**"]
     if: "pr/base = 'release/**'"
@@ -223,6 +228,20 @@ describe('approvals-invalid-policy', () => {
             '  - purpose: "Copied paths."\n    use: ["@scope"]\n    verdict: { claude: comments, seats: 1 }\n',
           filePath,
           errors: [{ message: 'rules.0.paths: A pattern can\'t end with "/"' }],
+        },
+        // Overrides copied from a local count toward the file's 128
+        {
+          content:
+            'version: 1\nlocals:\n  reviewed:\n    override:\n' +
+            '      - { if: "claude/code_review = pass", verdict: { seats: 1 } }\n'.repeat(16) +
+            'rules:\n' +
+            Array.from(
+              { length: 9 },
+              (_, index) =>
+                `  - purpose: "Rule ${index}."\n    paths: ["**"]\n    use: ["@reviewed"]\n    verdict: { claude: comments, seats: 2 }\n`
+            ).join(''),
+          filePath,
+          errors: [{ message: 'A file can have at most 128 overrides, not 144' }],
         },
         // Not YAML
         {

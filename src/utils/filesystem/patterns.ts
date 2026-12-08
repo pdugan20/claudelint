@@ -150,7 +150,7 @@ export const WATCH_TRIGGERS: Record<string, string[]> = {
   'output-styles': ['.md'],
   lsp: ['lsp.json'],
   commands: ['.md'],
-  approvals: ['approvals.yml', 'approvals.yaml', 'def.yml'],
+  approvals: ['approvals.yml', 'approvals.yaml', 'def.yml', 'prompt.md'],
 };
 
 // ---------------------------------------------------------------------------
