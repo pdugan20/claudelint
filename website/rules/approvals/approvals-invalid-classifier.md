@@ -8,7 +8,7 @@ description: "Classifier def.yml must match the Claude Approvals definition form
 
 ## Rule Details
 
-A custom classifier lives in `.claude/classifiers/<name>/def.yml`. This rule checks the definition against the [classifier reference](https://code.claude.com/docs/en/approvals-classifiers#classifier-definition-file-keys): the required `version`, `description`, and `model`, a `prompt` key or a `prompt.md` beside `def.yml`, output names and values, input ranges and `merge` values, the `tools` entries, and `budget`. It also checks the 64 KiB size limit.
+A custom classifier lives in `.claude/classifiers/<name>/def.yml`. This rule checks the definition against the [classifier reference](https://code.claude.com/docs/en/approvals-classifiers#classifier-definition-file-keys): the required `version`, `description`, and `model`, a `prompt` key or a `prompt.md` beside `def.yml`, output names and values, input ranges and `merge` values, the `tools` entries, and `budget`. It also checks the 64 KiB size limit. A definition that reuses a node through a YAML anchor and alias is reported without further checks.
 
 ### Incorrect
 

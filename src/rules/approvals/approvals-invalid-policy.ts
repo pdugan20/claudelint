@@ -9,7 +9,7 @@ import { Buffer } from 'buffer';
 import { basename } from 'path';
 import { Rule } from '../../types/rule';
 import { ApprovalsPolicySchema } from '../../schemas/approvals.schema';
-import { parseYaml } from '../../utils/formats/yaml';
+import { parseYaml, reusesYamlNode } from '../../utils/formats/yaml';
 
 /** "Keep each file within these limits, or Approvals refuses it": one policy file, 448 KiB */
 const MAX_POLICY_BYTES = 448 * 1024;
@@ -42,7 +42,9 @@ export const rule: Rule = {
         '`nested`, and `run` values, and the documented limits on file size, rules, overrides, ' +
         'patterns, and seats. Unknown keys are errors, because Approvals refuses them. Values ' +
         'written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions ' +
-        'are checked for type and length only.',
+        'are checked for type and length only. A file that reuses a node through a YAML anchor and ' +
+        'alias is reported without further checks, because Approvals warns about aliases and they ' +
+        'can multiply the work of checking the file.',
       examples: {
         incorrect: [
           {
@@ -91,6 +93,11 @@ export const rule: Rule = {
       policy = parseYaml(fileContent);
     } catch (error) {
       context.report({ message: error instanceof Error ? error.message : String(error) });
+      return;
+    }
+
+    if (reusesYamlNode(policy)) {
+      context.report({ message: 'Policy file reuses a YAML node through an alias' });
       return;
     }
 

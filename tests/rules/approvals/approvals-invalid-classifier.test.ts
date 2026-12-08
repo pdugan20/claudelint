@@ -75,6 +75,13 @@ describe('approvals-invalid-classifier', () => {
       ].map((testCase) => (testCase.filePath === '' ? { ...testCase, filePath: promptMdDefinition } : testCase)),
 
       invalid: [
+        // A node reused through a YAML alias
+        {
+          content:
+            CHANGE_RISK + '  urgency: { type: ordinal, values: &levels [low, high] }\n  impact: { type: ordinal, values: *levels }\n',
+          filePath,
+          errors: [{ message: 'Classifier definition reuses a YAML node through an alias' }],
+        },
         // Missing model
         {
           content: CHANGE_RISK.replace('model: opus\n', ''),

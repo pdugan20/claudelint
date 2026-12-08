@@ -10,7 +10,7 @@ import { existsSync } from 'fs';
 import { basename, dirname, join } from 'path';
 import { Rule } from '../../types/rule';
 import { ClassifierDefinitionSchema } from '../../schemas/approvals.schema';
-import { parseYaml } from '../../utils/formats/yaml';
+import { parseYaml, reusesYamlNode } from '../../utils/formats/yaml';
 import { isObject } from '../../utils/type-guards';
 
 /** "Write a classifier's definition in def.yml, which can be up to 64 KiB" */
@@ -43,7 +43,8 @@ export const rule: Rule = {
         '[classifier reference](https://code.claude.com/docs/en/approvals-classifiers#classifier-definition-file-keys): ' +
         'the required `version`, `description`, and `model`, a `prompt` key or a `prompt.md` ' +
         'beside `def.yml`, output names and values, input ranges and `merge` values, the ' +
-        '`tools` entries, and `budget`. It also checks the 64 KiB size limit.',
+        '`tools` entries, and `budget`. It also checks the 64 KiB size limit. A definition that ' +
+        'reuses a node through a YAML anchor and alias is reported without further checks.',
       examples: {
         incorrect: [
           {
@@ -98,6 +99,11 @@ export const rule: Rule = {
       definition = parseYaml(fileContent);
     } catch (error) {
       context.report({ message: error instanceof Error ? error.message : String(error) });
+      return;
+    }
+
+    if (reusesYamlNode(definition)) {
+      context.report({ message: 'Classifier definition reuses a YAML node through an alias' });
       return;
     }
 

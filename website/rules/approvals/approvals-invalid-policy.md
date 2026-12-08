@@ -8,7 +8,7 @@ description: ".claude/approvals.yml must match the Claude Approvals policy forma
 
 ## Rule Details
 
-A policy file, `.claude/approvals.yml`, tells Claude Approvals who has to approve a pull request. This rule parses the file and checks it against the [policy file reference](https://code.claude.com/docs/en/approvals-policy): the top-level and rule keys, `verdict`, `override`, `findings`, and `reuse` shapes, the `mode`, `nested`, and `run` values, and the documented limits on file size, rules, overrides, patterns, and seats. Unknown keys are errors, because Approvals refuses them. Values written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions are checked for type and length only.
+A policy file, `.claude/approvals.yml`, tells Claude Approvals who has to approve a pull request. This rule parses the file and checks it against the [policy file reference](https://code.claude.com/docs/en/approvals-policy): the top-level and rule keys, `verdict`, `override`, `findings`, and `reuse` shapes, the `mode`, `nested`, and `run` values, and the documented limits on file size, rules, overrides, patterns, and seats. Unknown keys are errors, because Approvals refuses them. Values written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions are checked for type and length only. A file that reuses a node through a YAML anchor and alias is reported without further checks, because Approvals warns about aliases and they can multiply the work of checking the file.
 
 ### Incorrect
 

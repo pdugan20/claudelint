@@ -161,6 +161,15 @@ describe('approvals-invalid-policy', () => {
           filePath,
           errors: [{ message: "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks" }],
         },
+        // A node reused through a YAML alias, which can multiply validation work
+        {
+          content:
+            'version: 1\nrules:\n' +
+            '  - purpose: "One."\n    paths: &all ["**"]\n    verdict: { claude: comments, seats: 1 }\n' +
+            '  - purpose: "Two."\n    paths: *all\n    verdict: { claude: comments, seats: 2 }\n',
+          filePath,
+          errors: [{ message: 'Policy file reuses a YAML node through an alias' }],
+        },
         // Not YAML
         {
           content: 'version: 1\nrules: [\n',

@@ -71,3 +71,20 @@ export function isValidYaml(content: string): boolean {
 export function stringifyYaml(obj: unknown): string {
   return yaml.dump(obj);
 }
+
+/**
+ * Whether a parsed YAML value reaches the same object or array more than once. js-yaml
+ * resolves an alias to the anchored node itself, so this is how an alias shows after parsing.
+ * Validating such a value can repeat work for every reference, so check this first on files
+ * that may come from untrusted pull requests. Each node is visited once.
+ */
+export function reusesYamlNode(value: unknown, seen: Set<object> = new Set()): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  if (seen.has(value)) {
+    return true;
+  }
+  seen.add(value);
+  return Object.values(value).some((child) => reusesYamlNode(child, seen));
+}
