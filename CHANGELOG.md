@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.0](https://github.com/pdugan20/claudelint/compare/v0.10.0...v0.11.0) (2026-12-08)
+
+### Features
+
+* sync December upstream schemas, warn on removed keys, and repair init ([#294](https://github.com/pdugan20/claudelint/issues/294)) ([342ace5](https://github.com/pdugan20/claudelint/commit/342ace55dfc7c8c008f95db894c44f2bf6dd27cf))
+* validate AGENTS.md files and add the instructionFiles option ([#295](https://github.com/pdugan20/claudelint/issues/295)) ([1aeca64](https://github.com/pdugan20/claudelint/commit/1aeca647e873c8a40339fa7b25d584f1018e94e3))
+
+### Bug Fixes
+
+* resolve open Dependabot security alerts ([#278](https://github.com/pdugan20/claudelint/issues/278)) ([848256b](https://github.com/pdugan20/claudelint/commit/848256b5c0d2811fcc31e1d59720dd15b9266222))
+
+### Continuous Integration
+
+* adopt the repository quality baseline ([#277](https://github.com/pdugan20/claudelint/issues/277)) ([c019fbc](https://github.com/pdugan20/claudelint/commit/c019fbcb2b647fcfcfa32c022ba49c200fb43545))
+
 ## [0.10.0](https://github.com/pdugan20/claudelint/compare/v0.9.0...v0.10.0) (2026-10-04)
 
 ### Features
