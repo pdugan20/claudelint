@@ -46,7 +46,8 @@ The `plugin.json` file lives in the `.claude-plugin/` directory and declares the
 | `supportUrl` | string | no | HTTPS support URL for the directory listing |
 | `privacyPolicyUrl` | string | no | HTTPS privacy policy URL for the directory listing |
 | `termsOfServiceUrl` | string | no | HTTPS terms URL for the directory listing |
-| `settings` | object | no | Plugin defaults for `agent` and command-based `subagentStatusLine` |
+| `engines` | object | no | Claude Code versions the plugin works on, as a semver range under `claude-code` (for example `">=2.1.400"`) |
+| `network` | object | no | Hosts the plugin reaches, in `hosts`; listed by `claude plugin validate` and never enforced |
 | `types` | string | no | Path to mod state and noun TypeScript declarations |
 
 `userConfig` options accept `type`, `title`, `description`, `required`, `default`,

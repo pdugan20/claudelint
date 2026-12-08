@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 116
+ * Rules registered: 118
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -80,12 +80,14 @@ import { rule as plugin_marketplace_files_not_found_rule } from './plugin/plugin
 import { rule as plugin_missing_component_paths_rule } from './plugin/plugin-missing-component-paths';
 import { rule as plugin_missing_file_rule } from './plugin/plugin-missing-file';
 import { rule as plugin_name_required_rule } from './plugin/plugin-name-required';
+import { rule as plugin_settings_deprecated_rule } from './plugin/plugin-settings-deprecated';
 import { rule as plugin_version_required_rule } from './plugin/plugin-version-required';
 import { rule as settings_file_path_not_found_rule } from './settings/settings-file-path-not-found';
 import { rule as settings_invalid_env_var_rule } from './settings/settings-invalid-env-var';
 import { rule as settings_invalid_permission_rule } from './settings/settings-invalid-permission';
 import { rule as settings_permission_empty_pattern_rule } from './settings/settings-permission-empty-pattern';
 import { rule as settings_permission_invalid_rule_rule } from './settings/settings-permission-invalid-rule';
+import { rule as settings_subagent_status_line_deprecated_rule } from './settings/settings-subagent-status-line-deprecated';
 import { rule as skill_agent_rule } from './skills/skill-agent';
 import { rule as skill_allowed_tools_not_used_rule } from './skills/skill-allowed-tools-not-used';
 import { rule as skill_allowed_tools_rule } from './skills/skill-allowed-tools';
@@ -199,12 +201,14 @@ RuleRegistry.register(plugin_marketplace_files_not_found_rule);
 RuleRegistry.register(plugin_missing_component_paths_rule);
 RuleRegistry.register(plugin_missing_file_rule);
 RuleRegistry.register(plugin_name_required_rule);
+RuleRegistry.register(plugin_settings_deprecated_rule);
 RuleRegistry.register(plugin_version_required_rule);
 RuleRegistry.register(settings_file_path_not_found_rule);
 RuleRegistry.register(settings_invalid_env_var_rule);
 RuleRegistry.register(settings_invalid_permission_rule);
 RuleRegistry.register(settings_permission_empty_pattern_rule);
 RuleRegistry.register(settings_permission_invalid_rule_rule);
+RuleRegistry.register(settings_subagent_status_line_deprecated_rule);
 RuleRegistry.register(skill_agent_rule);
 RuleRegistry.register(skill_allowed_tools_not_used_rule);
 RuleRegistry.register(skill_allowed_tools_rule);
@@ -318,12 +322,14 @@ export {
   plugin_missing_component_paths_rule,
   plugin_missing_file_rule,
   plugin_name_required_rule,
+  plugin_settings_deprecated_rule,
   plugin_version_required_rule,
   settings_file_path_not_found_rule,
   settings_invalid_env_var_rule,
   settings_invalid_permission_rule,
   settings_permission_empty_pattern_rule,
   settings_permission_invalid_rule_rule,
+  settings_subagent_status_line_deprecated_rule,
   skill_agent_rule,
   skill_allowed_tools_not_used_rule,
   skill_allowed_tools_rule,

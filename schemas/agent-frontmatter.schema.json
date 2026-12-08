@@ -54,6 +54,11 @@
       "description": "Maximum number of agentic turns",
       "exclusiveMinimum": 0
     },
+    "autoCompactWindow": {
+      "type": "integer",
+      "description": "Auto-compact window for this subagent, in tokens (100000 or more)",
+      "minimum": 100000
+    },
     "mcpServers": {
       "type": "array",
       "description": "MCP servers available to this agent. Each entry is either a string reference to a configured server or an inline definition object.",
@@ -151,6 +156,11 @@
                   "shell": {
                     "type": "string",
                     "enum": ["bash", "powershell"]
+                  },
+                  "onFailure": {
+                    "type": "string",
+                    "description": "Whether the triggering action goes ahead when the hook fails: continue or block",
+                    "enum": ["continue", "block"]
                   },
                   "asyncRewake": {
                     "type": "boolean"

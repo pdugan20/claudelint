@@ -25,6 +25,8 @@ The `settings.json` file configures Claude Code behavior. It can be located at `
 | `disableBypassPermissionsMode` | string   | no       | Set to `"disable"` to prevent bypass                          |
 | `additionalDirectories`        | string[] | no       | Extra directories to allow access to                          |
 | `blockReadsOutsideWorkingDirectories` | boolean | no | Block file reads outside the working directories |
+| `blockWritesOutsideWorkingDirectories` | boolean | no | Make Write, Edit, and NotebookEdit refuse paths outside the working directories in every permission mode |
+| `denyInsteadOfPrompting` | boolean | no | Deny tool calls that would otherwise wait on a permission prompt (user or managed settings) |
 
 ### Attribution
 
@@ -48,6 +50,7 @@ The `settings.json` file configures Claude Code behavior. It can be located at `
 | `credentials`               | object   | no       | Credential file and env var protection                       |
 | `network`                   | object   | no       | Network restrictions (see below)                             |
 | `allowAppleEvents` | boolean | no | Permit Apple Events on macOS |
+| `allowNestedUserNamespaces` | boolean | no | Let sandboxed commands on Linux and WSL2 create user namespaces (user or managed settings) |
 | `bwrapPath` | string | no | Managed bubblewrap executable path |
 | `socatPath` | string | no | Managed socat executable path |
 | `enableWeakerNetworkIsolation` | boolean | no | Permit macOS TLS trust service access |
@@ -256,8 +259,8 @@ Every top-level key `SettingsSchema` models, generated from the schema itself. D
 | `skipDangerousModePermissionPrompt` | boolean | no | Dismiss the bypass-permissions introduction prompt |
 | `spellcheck` | object | no | Spellcheck enabled state, checker, language, and color |
 | `sshHostAllowlist` | string[] | no | Allowed SSH hosts |
+| `sshHostCommands` | object[] | no | Desktop SSH connections whose host comes from a command: `id`, `name`, `command`, optional `sshIdentityFile` and `startDirectory` |
 | `subagentPromptCacheTtl` | string | no | Subagent prompt cache TTL: 5m or 1h |
-| `subagentStatusLine` | object | no | Command-based subagent status line |
 | `switchModelsOnFlag` | boolean | no | Allow model switching on feature flag changes |
 | `syncClaudeAiSkills` | boolean | no | Sync skills from claude.ai |
 | `taskOutputMaxChars` | number | no | Positive integer task output limit; runtime clamps to its supported range |
@@ -266,4 +269,12 @@ Every top-level key `SettingsSchema` models, generated from the schema itself. D
 | `timeZone` | string | no | IANA time zone for clock display |
 | `vimInsertModeRemaps` | object | no | Map two-character sequences to `<Esc>` |
 | `workflowSizeGuideline` | string | no | Workflow size: unrestricted, small, medium, or large |
-| `worktree` | object | no | baseRef (fresh or head), symlinkDirectories, sparsePaths, and bgIsolation (worktree or none) |
+| `worktree` | object | no | baseRef (fresh or head), symlinkDirectories, sparsePaths, bgIsolation (worktree or none), and location (Desktop SSH worktree folder) |
+| `allowedAdminConsoleOrgUUIDs` | string \| string[] | no | (Managed settings only) Enterprise Admin Console organizations whose settings a managed machine accepts |
+| `attributionProject` | string | no | claude.ai Project UUID or ID that usage reports group this usage under |
+| `attributionProjectPolicy` | object | no | (Managed settings only) Organization default Project for usage reports, in `default` |
+| `disableDirectMcpSkills` | boolean | no | (Managed settings only) Turn skills from MCP servers off (`true`) or on (`false`) for the organization |
+| `disableRemotePreviewScripts` | boolean | no | (Managed settings only) Stop scripts in desktop HTML previews for SSH and WSL sessions |
+| `disableWindowsBashCommandSplit` | boolean | no | (Managed settings only) Pass long Bash commands on Windows as a single argument |
+| `enforceAnthropicSignIn` | boolean | no | (Managed settings only) Require a claude.ai or Enterprise Admin Console sign-in |
+| `idleCompaction` | boolean | no | **Default**: `true`. Compact long conversations while the session is idle |

@@ -26,6 +26,7 @@ Agent files are flat `.md` files (e.g., `.claude/agents/code-reviewer.md`). The 
 | `memory`          | string             | no       | `user`, `project`, or `local`                                                                                                                                      |
 | `effort`          | string             | no       | [Effort level](/api/schemas#effort-levels): `low`, `medium`, `high`, `xhigh`, or `max`                                                                             |
 | `maxTurns`        | number             | no       | Maximum agent turns (positive integer)                                                                                                                             |
+| `autoCompactWindow` | number | no | Auto-compact window for this subagent, a whole number of tokens of at least 100000 |
 | `mcpServers`      | (string\|object)[] | no       | MCP server references or inline definitions                                                                                                                        |
 | `color`           | string             | no       | [Display color](/api/schemas#agent-colors): `red`, `blue`, `green`, `yellow`, `purple`, `orange`, `pink`, or `cyan`                                                |
 | `omitClaudeMd` | boolean | no | Omit user, project, and local instructions for a subagent; managed policy still applies |

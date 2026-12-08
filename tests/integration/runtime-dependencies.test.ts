@@ -107,4 +107,35 @@ describe('built runtime dependencies', () => {
     `)
     ).toBe('passed\n');
   });
+
+  it('asks the interactive init questions with prompt types the installed inquirer registers', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'claudelint-init-prompts-'));
+    try {
+      const output = run(
+        `
+        const assert = require('node:assert/strict');
+        const inquirer = require('inquirer').default;
+        const registeredTypes = Object.keys(inquirer.prompt.prompts);
+        const askedTypes = [];
+        inquirer.prompt = async (questions) => {
+          for (const question of questions) {
+            assert.ok(registeredTypes.includes(question.type),
+              'prompt type "' + question.type + '" is not registered by inquirer');
+            askedTypes.push(question.type);
+          }
+          return { configStyle: 'manual', ignorePatterns: [], outputFormat: 'stylish',
+            addNpmScripts: false, setupHooks: false };
+        };
+        const { InitWizard } = require('./dist/cli/init-wizard.js');
+        new InitWizard(process.argv[1]).run({}).then(() => {
+          console.log('asked: ' + askedTypes.join(','));
+        });
+      `,
+        [directory]
+      );
+      expect(output).toContain('asked: select,checkbox,input,select,confirm,confirm');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });

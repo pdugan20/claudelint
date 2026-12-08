@@ -808,28 +808,14 @@
         "headersHelper": {
           "type": "string"
         },
-        "settings": {
+        "engines": {
           "type": "object",
+          "description": "Claude Code versions the plugin works on, as a semver range under the claude-code key",
           "properties": {
-            "agent": {
+            "claude-code": {
               "type": "string"
-            },
-            "subagentStatusLine": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "const": "command"
-                },
-                "command": {
-                  "type": "string"
-                }
-              },
-              "required": ["type", "command"],
-              "additionalProperties": false
             }
-          },
-          "additionalProperties": false
+          }
         },
         "types": {
           "type": "string"
