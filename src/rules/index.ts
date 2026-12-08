@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 118
+ * Rules registered: 119
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -44,6 +44,7 @@ import { rule as commands_deprecated_directory_rule } from './commands/commands-
 import { rule as hooks_invalid_config_rule } from './hooks/hooks-invalid-config';
 import { rule as hooks_invalid_event_rule } from './hooks/hooks-invalid-event';
 import { rule as hooks_missing_script_rule } from './hooks/hooks-missing-script';
+import { rule as hooks_pre_skill_shell_command_unsupported_type_rule } from './hooks/hooks-pre-skill-shell-command-unsupported-type';
 import { rule as lsp_command_bare_name_rule } from './lsp/lsp-command-bare-name';
 import { rule as lsp_extension_missing_dot_rule } from './lsp/lsp-extension-missing-dot';
 import { rule as lsp_invalid_transport_rule } from './lsp/lsp-invalid-transport';
@@ -165,6 +166,7 @@ RuleRegistry.register(commands_deprecated_directory_rule);
 RuleRegistry.register(hooks_invalid_config_rule);
 RuleRegistry.register(hooks_invalid_event_rule);
 RuleRegistry.register(hooks_missing_script_rule);
+RuleRegistry.register(hooks_pre_skill_shell_command_unsupported_type_rule);
 RuleRegistry.register(lsp_command_bare_name_rule);
 RuleRegistry.register(lsp_extension_missing_dot_rule);
 RuleRegistry.register(lsp_invalid_transport_rule);
@@ -286,6 +288,7 @@ export {
   hooks_invalid_config_rule,
   hooks_invalid_event_rule,
   hooks_missing_script_rule,
+  hooks_pre_skill_shell_command_unsupported_type_rule,
   lsp_command_bare_name_rule,
   lsp_extension_missing_dot_rule,
   lsp_invalid_transport_rule,

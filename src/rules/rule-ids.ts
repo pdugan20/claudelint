@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 118
+ * Rule count: 119
  */
 
 /**
@@ -52,6 +52,7 @@ export type RuleId =
   | 'hooks-invalid-config'
   | 'hooks-invalid-event'
   | 'hooks-missing-script'
+  | 'hooks-pre-skill-shell-command-unsupported-type'
   | 'lsp-command-bare-name'
   | 'lsp-extension-missing-dot'
   | 'lsp-invalid-transport'
@@ -177,6 +178,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'hooks-invalid-config',
   'hooks-invalid-event',
   'hooks-missing-script',
+  'hooks-pre-skill-shell-command-unsupported-type',
   'lsp-command-bare-name',
   'lsp-extension-missing-dot',
   'lsp-invalid-transport',
