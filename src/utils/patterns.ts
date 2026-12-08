@@ -70,6 +70,8 @@ export function isValidSemver(version: string): boolean {
 
 /** One version in a range: up to three parts, each a number or x, X or *. */
 const RANGE_PART = '(?:[xX*]|0|[1-9]\\d*)';
+/** A prerelease identifier: a number without leading zeros, or text with a non-digit. */
+const RANGE_PRERELEASE_ID = '(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)';
 const RANGE_VERSION =
   'v?' +
   RANGE_PART +
@@ -77,7 +79,11 @@ const RANGE_VERSION =
   RANGE_PART +
   '(?:\\.' +
   RANGE_PART +
-  '(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?)?';
+  '(?:-' +
+  RANGE_PRERELEASE_ID +
+  '(?:\\.' +
+  RANGE_PRERELEASE_ID +
+  ')*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?)?';
 const RANGE_COMPARATOR_RE = new RegExp('^(?:<=|>=|<|>|=|~>?|\\^)?' + RANGE_VERSION + '$');
 const RANGE_HYPHEN_RE = new RegExp('^' + RANGE_VERSION + '\\s+-\\s+' + RANGE_VERSION + '$');
 

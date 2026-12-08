@@ -165,6 +165,8 @@ describe('Regex patterns', () => {
       '2',
       'v2.1.0',
       '2.1.0-rc.1',
+      '1.2.3-0',
+      '1.2.3+001',
       '2.1.0 - 2.3.0',
       '>=2.1.0 || ^3',
       '',
@@ -172,7 +174,7 @@ describe('Regex patterns', () => {
       expect(isValidSemverRange(range)).toBe(true);
     });
 
-    it.each(['latest', 'abc', '>=', '2.1.0.0', '01.2.3', '=>2.1.0', '>>2', '1.2.3 || latest', '2.1.0 -'])(
+    it.each(['latest', 'abc', '>=', '2.1.0.0', '01.2.3', '=>2.1.0', '>>2', '1.2.3 || latest', '2.1.0 -', '>=2.1.0-01', '2.1.0-rc.01'])(
       'rejects %j',
       (range) => {
         expect(isValidSemverRange(range)).toBe(false);
