@@ -68,6 +68,38 @@ export function isValidSemver(version: string): boolean {
   return SEMVER_RE.test(version);
 }
 
+/** One version in a range: up to three parts, each a number or x, X or *. */
+const RANGE_PART = '(?:[xX*]|0|[1-9]\\d*)';
+const RANGE_VERSION =
+  'v?' +
+  RANGE_PART +
+  '(?:\\.' +
+  RANGE_PART +
+  '(?:\\.' +
+  RANGE_PART +
+  '(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?)?';
+const RANGE_COMPARATOR_RE = new RegExp('^(?:<=|>=|<|>|=|~>?|\\^)?' + RANGE_VERSION + '$');
+const RANGE_HYPHEN_RE = new RegExp('^' + RANGE_VERSION + '\\s+-\\s+' + RANGE_VERSION + '$');
+
+/**
+ * Validate a semver range in the node-semver grammar, as used by npm and by a plugin's
+ * engines["claude-code"]: comparators such as ">=2.1.0", "^2.1" or "~2.1.0", x-ranges such
+ * as "2.x", hyphen ranges such as "2.1.0 - 2.3.0", and "||" alternatives. Like node-semver, an
+ * empty range means any version.
+ *
+ * @see https://github.com/npm/node-semver#ranges
+ */
+export function isValidSemverRange(range: string): boolean {
+  return range.split('||').every((alternative) => {
+    // node-semver allows whitespace between an operator and its version: ">= 2.1.0".
+    const normalized = alternative.trim().replace(/(<=|>=|<|>|=|~>?|\^)\s+/g, '$1');
+    if (normalized === '' || RANGE_HYPHEN_RE.test(normalized)) {
+      return true;
+    }
+    return normalized.split(/\s+/).every((comparator) => RANGE_COMPARATOR_RE.test(comparator));
+  });
+}
+
 /**
  * Check if a matched @-reference is a real import path vs a decorator/tag.
  *

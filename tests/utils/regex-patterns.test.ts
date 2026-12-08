@@ -12,6 +12,7 @@ import {
   escapeRegExp,
   containsEnvVar,
   isValidSemver,
+  isValidSemverRange,
   isImportPath,
 } from '../../src/utils/patterns';
 
@@ -148,6 +149,35 @@ describe('Regex patterns', () => {
       expect(isValidSemver('1.0')).toBe(false);
       expect(isValidSemver('v1.0.0')).toBe(false);
     });
+  });
+
+  describe('isValidSemverRange', () => {
+    it.each([
+      '>=2.1.400',
+      '>= 2.1.0',
+      '>=2.1.0 <3.0.0',
+      '^2.1',
+      '~2.1.0',
+      '~>2.1',
+      '2.x',
+      '2.1.*',
+      '*',
+      '2',
+      'v2.1.0',
+      '2.1.0-rc.1',
+      '2.1.0 - 2.3.0',
+      '>=2.1.0 || ^3',
+      '',
+    ])('accepts %j', (range) => {
+      expect(isValidSemverRange(range)).toBe(true);
+    });
+
+    it.each(['latest', 'abc', '>=', '2.1.0.0', '01.2.3', '=>2.1.0', '>>2', '1.2.3 || latest', '2.1.0 -'])(
+      'rejects %j',
+      (range) => {
+        expect(isValidSemverRange(range)).toBe(false);
+      }
+    );
   });
 
   describe('isImportPath', () => {

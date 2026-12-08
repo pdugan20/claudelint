@@ -59,6 +59,7 @@
     "plugin-dependency-not-allowlisted": "error",
     "plugin-dependency-string-with-marketplace": "error",
     "plugin-description-required": "warn",
+    "plugin-engines-invalid-range": "error",
     "plugin-hook-missing-plugin-root": "error",
     "plugin-invalid-marketplace-manifest": "error",
     "plugin-invalid-version": "warn",

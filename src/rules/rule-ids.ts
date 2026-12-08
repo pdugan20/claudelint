@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 118
+ * Rule count: 119
  */
 
 /**
@@ -80,6 +80,7 @@ export type RuleId =
   | 'plugin-dependency-not-allowlisted'
   | 'plugin-dependency-string-with-marketplace'
   | 'plugin-description-required'
+  | 'plugin-engines-invalid-range'
   | 'plugin-hook-missing-plugin-root'
   | 'plugin-invalid-marketplace-manifest'
   | 'plugin-invalid-version'
@@ -205,6 +206,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'plugin-dependency-not-allowlisted',
   'plugin-dependency-string-with-marketplace',
   'plugin-description-required',
+  'plugin-engines-invalid-range',
   'plugin-hook-missing-plugin-root',
   'plugin-invalid-marketplace-manifest',
   'plugin-invalid-version',

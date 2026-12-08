@@ -376,6 +376,10 @@
         "link": "/rules/plugin/plugin-description-required"
       },
       {
+        "text": "plugin-engines-invalid-range",
+        "link": "/rules/plugin/plugin-engines-invalid-range"
+      },
+      {
         "text": "plugin-hook-missing-plugin-root",
         "link": "/rules/plugin/plugin-hook-missing-plugin-root"
       },
