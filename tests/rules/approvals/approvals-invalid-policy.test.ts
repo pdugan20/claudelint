@@ -85,6 +85,13 @@ describe('approvals-invalid-policy', () => {
             '  - purpose: "Long."\n    paths: ["docs/**"]\n    verdict: { claude: comments, seats: 1, max_age: 83d }\n',
           filePath,
         },
+        // A rule's own paths replace a local's, so the local's paths aren't what applies
+        {
+          content:
+            'version: 1\nlocals:\n  scope:\n    paths: ["infra/"]\n    verdict: { claude: comments, seats: 1 }\nrules:\n' +
+            '  - purpose: "Own paths."\n    paths: ["infra/**"]\n    use: ["@scope"]\n',
+          filePath,
+        },
         // .yaml is read where .yml is absent
         { content: STARTER_POLICY, filePath: '/repo/services/billing/.claude/approvals.yaml' },
         // Other YAML files are left alone
@@ -208,6 +215,14 @@ describe('approvals-invalid-policy', () => {
             '  - purpose: "No paths anywhere."\n    use: ["@strict"]\n',
           filePath,
           errors: [{ message: 'rules.0.paths: A rule needs paths' }],
+        },
+        // Paths copied from a local get the same pattern checks
+        {
+          content:
+            'version: 1\nlocals:\n  scope:\n    paths: ["infra/"]\nrules:\n' +
+            '  - purpose: "Copied paths."\n    use: ["@scope"]\n    verdict: { claude: comments, seats: 1 }\n',
+          filePath,
+          errors: [{ message: 'rules.0.paths: A pattern can\'t end with "/"' }],
         },
         // Not YAML
         {

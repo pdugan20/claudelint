@@ -154,31 +154,57 @@ export const ApprovalsRuleSchema = z
     }
 
     if (Array.isArray(rule.paths)) {
-      const patterns = rule.paths;
-      if (patterns.some((pattern) => pattern.endsWith('/'))) {
-        context.addIssue({
-          code: 'custom',
-          path: ['paths'],
-          message: 'A pattern can\'t end with "/". Write "dir/**" to match a folder',
-        });
-      }
-      const included = patterns.filter((pattern) => !pattern.startsWith('!'));
-      if (included.length === 0) {
-        context.addIssue({
-          code: 'custom',
-          path: ['paths'],
-          message: 'A rule needs at least one pattern without "!"',
-        });
-      }
-      if (included.length > 256) {
-        context.addIssue({
-          code: 'custom',
-          path: ['paths'],
-          message: 'A rule can have at most 256 patterns, not counting "!" items',
-        });
-      }
+      checkPathPatterns(rule.paths, ['paths'], context);
     }
   });
+
+/**
+ * The documented pattern rules: "infra/ is refused", "A rule needs at least one pattern with
+ * no !", and at most 256 patterns, not counting "!" items.
+ */
+function checkPathPatterns(
+  patterns: string[],
+  path: PropertyKey[],
+  context: z.RefinementCtx
+): void {
+  if (patterns.some((pattern) => pattern.endsWith('/'))) {
+    context.addIssue({
+      code: 'custom',
+      path,
+      message: 'A pattern can\'t end with "/". Write "dir/**" to match a folder',
+    });
+  }
+  const included = patterns.filter((pattern) => !pattern.startsWith('!'));
+  if (included.length === 0) {
+    context.addIssue({
+      code: 'custom',
+      path,
+      message: 'A rule needs at least one pattern without "!"',
+    });
+  }
+  if (included.length > 256) {
+    context.addIssue({
+      code: 'custom',
+      path,
+      message: 'A rule can have at most 256 patterns, not counting "!" items',
+    });
+  }
+}
+
+/**
+ * The paths a rule copies with `use` when it has none of its own: the last local that has
+ * paths wins, as with verdict fields. Undefined when no local in this file provides them.
+ */
+function pathsFromUse(rule: ApprovalsRule, locals: Record<string, unknown>): unknown {
+  let paths: unknown;
+  for (const reference of rule.use ?? []) {
+    const local = locals[reference.slice(1)];
+    if (isObject(local) && local.paths !== undefined) {
+      paths = local.paths;
+    }
+  }
+  return paths;
+}
 
 type Verdict = z.infer<typeof ApprovalsVerdictSchema>;
 type ApprovalsRule = z.infer<typeof ApprovalsRuleSchema>;
@@ -357,6 +383,15 @@ export const ApprovalsPolicySchema = z
     policy.rules.forEach((rule, index) => {
       if ((rule.use?.length ?? 0) > 0) {
         checkKeysAfterUse(rule, index, policy.locals ?? {}, context);
+      }
+      if (rule.paths === undefined) {
+        const copiedPaths = pathsFromUse(rule, policy.locals ?? {});
+        if (Array.isArray(copiedPaths)) {
+          const patterns = copiedPaths.filter(
+            (pattern): pattern is string => typeof pattern === 'string'
+          );
+          checkPathPatterns(patterns, ['rules', index, 'paths'], context);
+        }
       }
       const verdict = resolveVerdict(rule, policy.locals ?? {});
       if (verdict !== undefined) {
