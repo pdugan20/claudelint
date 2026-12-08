@@ -9,6 +9,7 @@ import { checkPrettier, formatPrettier } from '../utils/formatters/prettier';
 import { checkMarkdownlint, fixMarkdownlint } from '../utils/formatters/markdownlint';
 import { isShellCheckAvailable, getShellCheckInstallMessage } from '../utils/system-tools';
 import { findAllFormattableFiles } from '../../utils/filesystem/files';
+import { loadConfig } from '../utils/config-loader';
 
 interface FormatSummary {
   checked: number;
@@ -30,12 +31,15 @@ export function registerFormatCommand(program: Command): void {
     .option('--fix', 'Fix formatting issues (default)')
     .option('--fix-dry-run', 'Preview what would be fixed without writing')
     .option('-v, --verbose', 'Verbose output')
+    .option('-c, --config <path>', 'Path to configuration file')
+    .option('--no-config', 'Disable configuration file loading')
     .action(
       async (options: {
         check?: boolean;
         fix?: boolean;
         fixDryRun?: boolean;
         verbose?: boolean;
+        config?: string | false;
       }) => {
         const isDryRun = options.fixDryRun === true;
         const isCheck = options.check === true || isDryRun;
@@ -44,8 +48,10 @@ export function registerFormatCommand(program: Command): void {
 
         logger.section(`Formatting Claude files (${mode} mode)`);
 
-        // Discover files using centralized patterns
-        const claudeFiles = await findAllFormattableFiles();
+        // Discover files using centralized patterns. The config's instructionFiles option
+        // decides which AGENTS.md files are formatted, matching what the validator checks.
+        const config = loadConfig({ config: options.config, verbose });
+        const claudeFiles = await findAllFormattableFiles(process.cwd(), config.instructionFiles);
 
         const summary: FormatSummary = { checked: 0, formatted: 0, errors: 0, errorFiles: [] };
         let hasErrors = false;
