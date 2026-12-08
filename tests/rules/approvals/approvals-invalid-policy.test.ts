@@ -64,6 +64,27 @@ describe('approvals-invalid-policy', () => {
         { content: STARTER_POLICY, filePath },
         { content: LOCALS_POLICY, filePath },
         { content: FULL_RULE_POLICY, filePath },
+        // A rule that copies a verdict with use and replaces only seats
+        {
+          content:
+            'version: 1\nlocals:\n  strict:\n    verdict: { claude: comments, seats: 2 }\nrules:\n' +
+            '  - purpose: "One person here."\n    paths: ["docs/**"]\n    use: ["@strict"]\n    verdict: { seats: 1 }\n',
+          filePath,
+        },
+        // A local from a parent policy file can't be resolved here, so its verdict isn't checked
+        {
+          content:
+            'version: 1\nrules:\n  - purpose: "Parent local."\n    paths: ["**"]\n    use: ["@from_parent"]\n    verdict: { seats: 1 }\n',
+          filePath: '/repo/services/billing/.claude/approvals.yml',
+        },
+        // max_age at both documented bounds
+        {
+          content:
+            'version: 1\nrules:\n' +
+            '  - purpose: "Short."\n    paths: ["**"]\n    verdict: { claude: comments, seats: 1, max_age: 1m }\n' +
+            '  - purpose: "Long."\n    paths: ["docs/**"]\n    verdict: { claude: comments, seats: 1, max_age: 83d }\n',
+          filePath,
+        },
         // .yaml is read where .yml is absent
         { content: STARTER_POLICY, filePath: '/repo/services/billing/.claude/approvals.yaml' },
         // Other YAML files are left alone
@@ -119,6 +140,26 @@ describe('approvals-invalid-policy', () => {
             { message: 'rules.0.verdict.max_age: Must be a whole number followed by s, m, h, or d' },
             { message: 'mode: Invalid option' },
           ],
+        },
+        // max_age outside 1m to 83d
+        {
+          content:
+            'version: 1\nrules:\n' +
+            '  - purpose: "Too short."\n    paths: ["**"]\n    verdict: { claude: comments, seats: 1, max_age: 30s }\n' +
+            '  - purpose: "Too long."\n    paths: ["docs/**"]\n    verdict: { claude: comments, seats: 1, max_age: 84d }\n',
+          filePath,
+          errors: [
+            { message: 'rules.0.verdict.max_age: Must be from 1m to 83d' },
+            { message: 'rules.1.verdict.max_age: Must be from 1m to 83d' },
+          ],
+        },
+        // A copied verdict that still lacks seats after the merge
+        {
+          content:
+            'version: 1\nlocals:\n  reviewers:\n    verdict: { claude: comments }\nrules:\n' +
+            '  - purpose: "No seats anywhere."\n    paths: ["**"]\n    use: ["@reviewers"]\n',
+          filePath,
+          errors: [{ message: "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks" }],
         },
         // Not YAML
         {

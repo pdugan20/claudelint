@@ -12,6 +12,7 @@
  */
 
 import { z } from 'zod';
+import { isObject } from '../utils/type-guards';
 
 /** A reference to a local, written "@name" */
 const LocalReference = z.string().regex(/^@\S+$/, 'Must be a "@name" reference to a local');
@@ -47,12 +48,24 @@ const Seats = z.union([
 ]);
 
 /** Every field is optional here: an override's verdict replaces only the fields it writes */
+/** Seconds in each max_age unit */
+const DURATION_UNIT_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400 };
+
+/** "A whole number and s, m, h, or d, from 1m to 83d". A malformed value is left to the format check. */
+function isMaxAgeInRange(value: string): boolean {
+  const match = /^([1-9]\d*)([smhd])$/.exec(value);
+  if (!match) return true;
+  const seconds = Number(match[1]) * DURATION_UNIT_SECONDS[match[2]];
+  return seconds >= 60 && seconds <= 83 * 86400;
+}
+
 export const ApprovalsVerdictSchema = z.strictObject({
   claude: z.enum(['approves', 'comments', 'blocks']).optional(),
   seats: Seats.optional(),
   max_age: z
     .string()
     .regex(/^[1-9]\d*[smhd]$/, 'Must be a whole number followed by s, m, h, or d')
+    .refine(isMaxAgeInRange, 'Must be from 1m to 83d')
     .optional(),
 });
 
@@ -154,32 +167,66 @@ export const ApprovalsRuleSchema = z
         });
       }
     }
-
-    if (typeof rule.verdict === 'object') {
-      if (rule.verdict.claude === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['verdict', 'claude'],
-          message: "A rule's verdict needs claude",
-        });
-      }
-      const blocks = rule.verdict.claude === 'blocks';
-      if (!blocks && rule.verdict.claude !== undefined && rule.verdict.seats === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['verdict', 'seats'],
-          message: "A rule's verdict needs seats unless claude is blocks",
-        });
-      }
-      if (blocks && rule.verdict.seats !== undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['verdict', 'seats'],
-          message: 'seats is refused with claude: blocks',
-        });
-      }
-    }
   });
+
+type Verdict = z.infer<typeof ApprovalsVerdictSchema>;
+type ApprovalsRule = z.infer<typeof ApprovalsRuleSchema>;
+
+/**
+ * The verdict a rule ends up with: `use` copies verdicts from locals key by key, and the
+ * rule's own fields replace them. Undefined when this file alone can't tell, such as when a
+ * rule uses a local from a parent policy file.
+ */
+function resolveVerdict(rule: ApprovalsRule, locals: Record<string, unknown>): Verdict | undefined {
+  const merged: Verdict = {};
+  let hasVerdict = false;
+
+  for (const reference of rule.use ?? []) {
+    const local = locals[reference.slice(1)];
+    if (local === undefined) return undefined;
+    if (!isObject(local) || local.verdict === undefined) continue;
+    if (!isObject(local.verdict)) return undefined;
+    Object.assign(merged, local.verdict);
+    hasVerdict = true;
+  }
+
+  const ownVerdict =
+    typeof rule.verdict === 'string' ? locals[rule.verdict.slice(1)] : rule.verdict;
+  if (typeof rule.verdict === 'string' && !isObject(ownVerdict)) return undefined;
+  if (isObject(ownVerdict)) {
+    Object.assign(merged, ownVerdict);
+    hasVerdict = true;
+  }
+
+  return hasVerdict ? merged : undefined;
+}
+
+/** "In a rule's verdict, write claude, and write seats unless claude is blocks" */
+function checkRuleVerdict(verdict: Verdict, index: number, context: z.RefinementCtx): void {
+  const path = ['rules', index, 'verdict'];
+  if (verdict.claude === undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: [...path, 'claude'],
+      message: "A rule's verdict needs claude",
+    });
+  }
+  const blocks = verdict.claude === 'blocks';
+  if (!blocks && verdict.claude !== undefined && verdict.seats === undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: [...path, 'seats'],
+      message: "A rule's verdict needs seats unless claude is blocks",
+    });
+  }
+  if (blocks && verdict.seats !== undefined) {
+    context.addIssue({
+      code: 'custom',
+      path: [...path, 'seats'],
+      message: 'seats is refused with claude: blocks',
+    });
+  }
+}
 
 /** .claude/approvals.yml */
 export const ApprovalsPolicySchema = z
@@ -195,6 +242,12 @@ export const ApprovalsPolicySchema = z
       .optional(),
   })
   .superRefine((policy, context) => {
+    policy.rules.forEach((rule, index) => {
+      const verdict = resolveVerdict(rule, policy.locals ?? {});
+      if (verdict !== undefined) {
+        checkRuleVerdict(verdict, index, context);
+      }
+    });
     const overrideCount = policy.rules.reduce(
       (count, rule) => count + (Array.isArray(rule.override) ? rule.override.length : 0),
       0
