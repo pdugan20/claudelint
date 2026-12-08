@@ -1,8 +1,9 @@
 import { glob } from 'glob';
-import { readFile, stat } from 'fs/promises';
+import { readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
+import type { ClaudeLintConfig } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
   AGENTS_MD_BLOCKING_FILES,
@@ -114,29 +115,59 @@ async function hasAgentsMdBlockingFile(directory: string): Promise<boolean> {
   return false;
 }
 
+/** Whether the directory or any directory above it has a file that blocks AGENTS.md. */
+async function hasAgentsMdBlockingFileAtOrAbove(directory: string): Promise<boolean> {
+  let current = directory;
+  while (true) {
+    if (await hasAgentsMdBlockingFile(current)) {
+      return true;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return false;
+    }
+    current = parent;
+  }
+}
+
 /**
- * Find the AGENTS.md files Claude Code reads by default (Project instructions set to
- * "claude-md-or-agents-md"), per https://code.claude.com/docs/en/memory#agents-md:
+ * Whether a CLAUDE.md beside this AGENTS.md is a symlink to it. Claude Code then reads the
+ * content once, as the CLAUDE.md that claudelint already validates.
+ */
+async function isSymlinkedFromClaudeMd(agentsMdFile: string): Promise<boolean> {
+  const target = await realpath(agentsMdFile);
+  for (const name of AGENTS_MD_BLOCKING_FILES) {
+    const candidate = join(dirname(agentsMdFile), name);
+    if ((await fileExists(candidate)) && (await realpath(candidate)) === target) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Find the AGENTS.md files Claude Code reads, per https://code.claude.com/docs/en/memory#agents-md.
+ *
+ * With Project instructions at its default, "claude-md-or-agents-md":
  *
  * - None, when the project root or any directory above it has a CLAUDE.md,
  *   .claude/CLAUDE.md, or CLAUDE.local.md.
  * - Otherwise the root AGENTS.md and .claude/AGENTS.md, plus each subdirectory AGENTS.md
  *   whose directory has none of those three files of its own.
- * - Never anything under a .agents/ directory.
+ *
+ * With "claude-md-and-agents-md", every one of those AGENTS.md files, whatever CLAUDE.md
+ * files exist, except one that a CLAUDE.md beside it symlinks to.
+ *
+ * Never anything under a .agents/ directory.
  */
-export async function findAgentsMdFiles(basePath: string = process.cwd()): Promise<string[]> {
+export async function findAgentsMdFiles(
+  basePath: string = process.cwd(),
+  instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md'
+): Promise<string[]> {
   const root = resolve(basePath);
-
-  let directory = root;
-  while (true) {
-    if (await hasAgentsMdBlockingFile(directory)) {
-      return [];
-    }
-    const parent = dirname(directory);
-    if (parent === directory) {
-      break;
-    }
-    directory = parent;
+  const readsBothFiles = instructionFiles === 'claude-md-and-agents-md';
+  if (!readsBothFiles && (await hasAgentsMdBlockingFileAtOrAbove(root))) {
+    return [];
   }
 
   const agentsMdFiles: string[] = [];
@@ -153,13 +184,19 @@ export async function findAgentsMdFiles(basePath: string = process.cwd()): Promi
     }
 
     const isRootFile = fileDirectory === root || fileDirectory === join(root, '.claude');
-    if (isRootFile) {
-      agentsMdFiles.push(file);
+    const isNestedClaudeDirectory = !isRootFile && basename(fileDirectory) === '.claude';
+    if (isNestedClaudeDirectory) {
       continue;
     }
 
-    const isNestedClaudeDirectory = basename(fileDirectory) === '.claude';
-    if (!isNestedClaudeDirectory && !(await hasAgentsMdBlockingFile(fileDirectory))) {
+    if (readsBothFiles) {
+      if (!(await isSymlinkedFromClaudeMd(file))) {
+        agentsMdFiles.push(file);
+      }
+      continue;
+    }
+
+    if (isRootFile || !(await hasAgentsMdBlockingFile(fileDirectory))) {
       agentsMdFiles.push(file);
     }
   }

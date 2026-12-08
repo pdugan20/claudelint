@@ -25,6 +25,8 @@ Claude Code reads `AGENTS.md` as project instructions when a repository has no `
 
 These follow Claude Code's default **Project instructions** setting, which reads `CLAUDE.md` files, or `AGENTS.md` files when no `CLAUDE.md` applies. An `AGENTS.md` that a `CLAUDE.md` imports is checked through that import. See [AGENTS.md](https://code.claude.com/docs/en/memory#agents-md) in the Claude Code docs.
 
+If your team sets **Project instructions** to read both files, set `"instructionFiles": "claude-md-and-agents-md"` in your [configuration](/guide/configuration#instruction-files). The validator then checks every `AGENTS.md` Claude Code reads, alongside the `CLAUDE.md` files. It skips an `AGENTS.md` that a `CLAUDE.md` beside it symlinks to, because that content is already validated as the `CLAUDE.md`.
+
 ## Rules
 
 This validator includes <RuleCount category="claude-md" /> rules. See the [CLAUDE.md rules category](/rules/claude-md/claude-md-content-too-many-sections) for the complete list.

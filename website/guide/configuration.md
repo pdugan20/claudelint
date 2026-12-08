@@ -28,7 +28,8 @@ The search starts in the current directory and walks up the directory tree until
   "overrides": [],
   "ignorePatterns": [],
   "output": {},
-  "reportUnusedDisableDirectives": false
+  "reportUnusedDisableDirectives": false,
+  "instructionFiles": "claude-md-or-agents-md"
 }
 ```
 
@@ -221,6 +222,23 @@ claudelint check-all --max-warnings 5
 # Allow unlimited warnings (ignores config)
 claudelint check-all --max-warnings 0
 ```
+
+### Instruction Files
+
+Tell claudelint which project instruction files Claude Code reads, so it validates the same `AGENTS.md` files. The values match Claude Code's **Project instructions** setting:
+
+| Value | Validated `AGENTS.md` files |
+|---|---|
+| `"claude-md-or-agents-md"` (default) | Only where no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` applies |
+| `"claude-md-and-agents-md"` | Every `AGENTS.md` Claude Code reads, alongside the `CLAUDE.md` files |
+
+```json
+{
+  "instructionFiles": "claude-md-and-agents-md"
+}
+```
+
+Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
 
 ## package.json Configuration
 

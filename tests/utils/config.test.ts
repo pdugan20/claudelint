@@ -1,4 +1,11 @@
-import { findConfigFile, loadConfig, mergeConfig, normalizeRuleConfig } from '../../src/utils/config/types';
+import {
+  ClaudeLintConfig,
+  findConfigFile,
+  loadConfig,
+  mergeConfig,
+  normalizeRuleConfig,
+  validateConfig,
+} from '../../src/utils/config/types';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
@@ -115,6 +122,32 @@ describe('Configuration utilities', () => {
         'size-warning': 'off',
         'missing-changelog': 'warn',
       });
+    });
+
+    it('inherits instructionFiles from the extended config', () => {
+      const merged = mergeConfig({}, { instructionFiles: 'claude-md-and-agents-md' });
+
+      expect(merged.instructionFiles).toBe('claude-md-and-agents-md');
+    });
+  });
+
+  describe('validateConfig', () => {
+    it('accepts both instructionFiles values', () => {
+      expect(validateConfig({ instructionFiles: 'claude-md-or-agents-md' })).toEqual([]);
+      expect(validateConfig({ instructionFiles: 'claude-md-and-agents-md' })).toEqual([]);
+    });
+
+    it('rejects an unknown instructionFiles value', () => {
+      const errors = validateConfig({
+        instructionFiles: 'claude-md' as ClaudeLintConfig['instructionFiles'],
+      });
+
+      expect(errors).toEqual([
+        expect.objectContaining({
+          severity: 'error',
+          message: expect.stringContaining("Invalid 'instructionFiles' value") as string,
+        }),
+      ]);
     });
   });
 

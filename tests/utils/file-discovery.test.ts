@@ -5,7 +5,7 @@
  * in the expected locations.
  */
 
-import { writeFile, mkdir } from 'fs/promises';
+import { writeFile, mkdir, symlink } from 'fs/promises';
 import os from 'os';
 import { basename, join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
@@ -178,6 +178,26 @@ describe('Recursive File Discovery', () => {
 
       const files = await findAgentsMdFiles(getTestDir());
       expect(relativeNames(files)).toEqual(['AGENTS.md']);
+    });
+    it('finds every AGENTS.md when configured to read both files', async () => {
+      await writeTree([
+        'CLAUDE.md',
+        'AGENTS.md',
+        'web/CLAUDE.local.md',
+        'web/AGENTS.md',
+        '.agents/skills/AGENTS.md',
+      ]);
+
+      const files = await findAgentsMdFiles(getTestDir(), 'claude-md-and-agents-md');
+      expect(relativeNames(files)).toEqual(['AGENTS.md', 'web/AGENTS.md']);
+    });
+
+    it('skips an AGENTS.md that a CLAUDE.md beside it symlinks to when reading both files', async () => {
+      await writeTree(['AGENTS.md', 'api/AGENTS.md']);
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+
+      const files = await findAgentsMdFiles(getTestDir(), 'claude-md-and-agents-md');
+      expect(relativeNames(files)).toEqual(['api/AGENTS.md']);
     });
   });
 

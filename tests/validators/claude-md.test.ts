@@ -1,4 +1,5 @@
 import { ClaudeMdValidator } from '../../src/validators/claude-md';
+import { ClaudeLintConfig } from '../../src/utils/config/types';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
@@ -76,11 +77,13 @@ Content here.`
   });
 
   describe('AGENTS.md discovery', () => {
-    async function validateProject(): Promise<Awaited<ReturnType<ClaudeMdValidator['validate']>>> {
+    async function validateProject(
+      config?: ClaudeLintConfig
+    ): Promise<Awaited<ReturnType<ClaudeMdValidator['validate']>>> {
       const originalCwd = process.cwd();
       process.chdir(getTestDir());
       try {
-        return await new ClaudeMdValidator().validate();
+        return await new ClaudeMdValidator({ config }).validate();
       } finally {
         process.chdir(originalCwd);
       }
@@ -105,6 +108,15 @@ Content here.`
 
       expect(result.valid).toBe(true);
       expect(agentsMdErrors(result)).toHaveLength(0);
+    });
+
+    it('validates AGENTS.md beside a CLAUDE.md when configured to read both files', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ instructionFiles: 'claude-md-and-agents-md' });
+
+      expect(agentsMdErrors(result)).not.toHaveLength(0);
     });
   });
 });

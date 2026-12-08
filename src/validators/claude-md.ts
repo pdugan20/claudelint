@@ -62,7 +62,7 @@ export class ClaudeMdValidator extends FileValidator {
     // default, narrowed to the VCS-changed set when --changed or --since is active.
     const instructionFiles = [
       ...(await findClaudeMdFiles(this.basePath)),
-      ...(await findAgentsMdFiles(this.basePath)),
+      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles)),
     ];
     return this.scopeToChangedFiles(instructionFiles);
   }
