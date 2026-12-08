@@ -24,6 +24,7 @@ Discovery respects `.claudelintignore`, `.gitignore` patterns, and always exclud
 | LSP | `.claude/lsp.json`, `.lsp.json` | lsp | No |
 | Plugin | `plugin.json`, `.claude-plugin/plugin.json` | plugin | No |
 | Commands | `.claude/commands/**/*`, `commands/**/*` | commands | Yes |
+| Approvals | `.claude/approvals.yml` (or `.yaml`), `.claude/classifiers/<name>/def.yml` | approvals | Yes (`**/`) for policy files |
 
 Recursive patterns (`**/`) find files in nested directories, supporting monorepo layouts where packages have their own `.claude/` directories.
 

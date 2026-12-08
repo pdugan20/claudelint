@@ -89,6 +89,7 @@ const SECTION_MAP: Record<string, string> = {
 
 const CATEGORY_DISPLAY: Record<string, string> = {
   'agents': 'Agents',
+  'approvals': 'Approvals',
   'claude-md': 'CLAUDE.md',
   'commands': 'Commands',
   'hooks': 'Hooks',

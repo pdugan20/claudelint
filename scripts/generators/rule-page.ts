@@ -23,6 +23,7 @@ const CATEGORY_DIR_MAP: Record<RuleCategory, string> = {
   Agents: 'agents',
   OutputStyles: 'output-styles',
   LSP: 'lsp',
+  Approvals: 'approvals',
 };
 
 /**
@@ -39,6 +40,7 @@ const CATEGORY_DISPLAY_MAP: Record<RuleCategory, string> = {
   Agents: 'Agents',
   OutputStyles: 'Output Styles',
   LSP: 'LSP',
+  Approvals: 'Approvals',
 };
 
 /**
@@ -216,6 +218,7 @@ function getCategoryDirForRuleId(ruleId: string): string {
     agent: 'agents',
     'output-style': 'output-styles',
     lsp: 'lsp',
+    approvals: 'approvals',
   };
 
   for (const [prefix, dir] of Object.entries(prefixMap)) {

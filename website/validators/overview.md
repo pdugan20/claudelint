@@ -66,7 +66,7 @@ Each validator targets a specific Claude Code file type and runs its rules in pa
 
 </div>
 
-Browse the sidebar for the full list of validators (Agents, LSP, Output Styles, Commands), or jump to the [Rules Reference](/rules/overview) for individual rule pages.
+Browse the sidebar for the full list of validators (Agents, LSP, Output Styles, Commands, Approvals), or jump to the [Rules Reference](/rules/overview) for individual rule pages.
 
 <style scoped>
 .validator-grid {

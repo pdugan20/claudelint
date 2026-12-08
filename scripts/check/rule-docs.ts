@@ -51,6 +51,7 @@ const VALID_VALIDATORS = [
   'Commands',
   'LSP',
   'Output Styles',
+  'Approvals',
 ];
 
 /**

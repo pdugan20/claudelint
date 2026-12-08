@@ -205,6 +205,7 @@ const VALIDATOR_NAME_MAP: Record<string, string> = {
   commands: 'Commands',
   lsp: 'LSP',
   'output-styles': 'Output Styles',
+  approvals: 'Approvals',
 };
 
 /**

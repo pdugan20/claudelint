@@ -112,6 +112,7 @@ export class RuleRegistry {
       commands: 'Commands',
       'output-styles': 'OutputStyles',
       lsp: 'LSP',
+      approvals: 'Approvals',
     };
 
     const category = categoryMap[validatorId];

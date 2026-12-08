@@ -548,5 +548,19 @@
         "link": "/rules/commands/commands-deprecated-directory"
       }
     ]
+  },
+  {
+    "text": "Approvals",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "approvals-invalid-classifier",
+        "link": "/rules/approvals/approvals-invalid-classifier"
+      },
+      {
+        "text": "approvals-invalid-policy",
+        "link": "/rules/approvals/approvals-invalid-policy"
+      }
+    ]
   }
 ]

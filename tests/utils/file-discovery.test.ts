@@ -22,6 +22,7 @@ import {
   findLspFiles,
   findPluginManifests,
   findAllFormattableFiles,
+  findApprovalsFiles,
 } from '../../src/utils/filesystem/files';
 
 describe('Recursive File Discovery', () => {
@@ -450,6 +451,45 @@ describe('Recursive File Discovery', () => {
       expect(files).toHaveLength(2);
     });
   });
+
+  describe('findApprovalsFiles', () => {
+    async function writeTree(paths: string[]): Promise<void> {
+      for (const path of paths) {
+        await mkdir(join(getTestDir(), path, '..'), { recursive: true });
+        await writeFile(join(getTestDir(), path), 'version: 1\n');
+      }
+    }
+    const relativeNames = (files: string[]) =>
+      files.map((file) => file.replace(getTestDir() + '/', '')).sort();
+
+    it('finds policy files in any directory and classifier definitions at the root', async () => {
+      await writeTree([
+        '.claude/approvals.yml',
+        'services/billing/.claude/approvals.yaml',
+        '.claude/classifiers/change_risk/def.yml',
+        'services/billing/.claude/classifiers/other/def.yml',
+      ]);
+
+      expect(relativeNames(await findApprovalsFiles(getTestDir()))).toEqual([
+        '.claude/approvals.yml',
+        '.claude/classifiers/change_risk/def.yml',
+        'services/billing/.claude/approvals.yaml',
+      ]);
+    });
+
+    it('skips approvals.yaml where approvals.yml is present', async () => {
+      await writeTree(['.claude/approvals.yml', '.claude/approvals.yaml']);
+
+      expect(relativeNames(await findApprovalsFiles(getTestDir()))).toEqual(['.claude/approvals.yml']);
+    });
+
+    it('matches the filenames exactly', async () => {
+      await writeTree(['.claude/Approvals.yml', '.claude/classifiers/risk/Def.yml']);
+
+      expect(await findApprovalsFiles(getTestDir())).toEqual([]);
+    });
+  });
+
 
   describe('findAllFormattableFiles', () => {
     it('should return categorized results', async () => {

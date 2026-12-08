@@ -98,6 +98,7 @@ const CATEGORY_DISPLAY: Record<string, string> = {
   agents: 'Agents',
   'output-styles': 'Output Styles',
   lsp: 'LSP',
+  approvals: 'Approvals',
 };
 
 /**
@@ -114,6 +115,7 @@ const CATEGORY_ORDER: string[] = [
   'lsp',
   'output-styles',
   'commands',
+  'approvals',
 ];
 
 /**

@@ -223,6 +223,7 @@ async function checkRuleDocs(): Promise<void> {
       'commands',
       'lsp',
       'output-styles',
+      'approvals',
     ];
 
     if (!validValidators.includes(validatorDir)) {

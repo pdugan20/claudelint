@@ -71,3 +71,42 @@ export function isValidYaml(content: string): boolean {
 export function stringifyYaml(obj: unknown): string {
   return yaml.dump(obj);
 }
+
+/**
+ * Load one YAML document from a file that may come from an untrusted pull request. The YAML
+ * 1.2 core schema has no merge keys, so `<<: *anchor` is an ordinary key whose value is the
+ * anchored node itself. Merge keys would copy the anchored map while parsing, and a chain of
+ * them grows quadratically before any caller can check the result. Aliases stay shared
+ * references that reusesYamlNode() finds without expanding them.
+ */
+export function parseUntrustedYaml<T = unknown>(content: string): T {
+  try {
+    const documents = yaml.loadAll(content, { schema: yaml.CORE_SCHEMA });
+    if (documents.length > 1) {
+      throw new yaml.YAMLException('expected a single document in the stream, but found more');
+    }
+    return documents[0] as T;
+  } catch (error) {
+    throw new Error(
+      `Failed to parse YAML: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    );
+  }
+}
+
+/**
+ * Whether a parsed YAML value reaches the same object or array more than once. js-yaml
+ * resolves an alias to the anchored node itself, so this is how an alias shows after parsing.
+ * Validating such a value can repeat work for every reference, so check this first on files
+ * that may come from untrusted pull requests. Each node is visited once.
+ */
+export function reusesYamlNode(value: unknown, seen: Set<object> = new Set()): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  if (seen.has(value)) {
+    return true;
+  }
+  seen.add(value);
+  return Object.values(value).some((child) => reusesYamlNode(child, seen));
+}

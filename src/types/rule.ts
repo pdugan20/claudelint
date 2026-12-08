@@ -27,7 +27,8 @@ export type RuleCategory =
   | 'Commands'
   | 'Agents'
   | 'OutputStyles'
-  | 'LSP';
+  | 'LSP'
+  | 'Approvals';
 
 /**
  * Rule severity levels
