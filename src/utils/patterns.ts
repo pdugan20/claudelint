@@ -72,8 +72,7 @@ export function isValidSemver(version: string): boolean {
 const RANGE_PART = '(?:[xX*]|0|[1-9]\\d*)';
 /** A prerelease identifier: a number without leading zeros, or text with a non-digit. */
 const RANGE_PRERELEASE_ID = '(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)';
-const RANGE_VERSION =
-  'v?' +
+const RANGE_VERSION_CORE =
   RANGE_PART +
   '(?:\\.' +
   RANGE_PART +
@@ -84,8 +83,13 @@ const RANGE_VERSION =
   '(?:\\.' +
   RANGE_PRERELEASE_ID +
   ')*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?)?';
-const RANGE_COMPARATOR_RE = new RegExp('^(?:<=|>=|<|>|=|(?:~>?|\\^)=?)?' + RANGE_VERSION + '$');
-const RANGE_HYPHEN_RE = new RegExp('^' + RANGE_VERSION + '\\s+-\\s+' + RANGE_VERSION + '$');
+// node-semver accepts any run of "=" and "v" before a version, such as "^=2.1.0", ">= =2" or
+// "v2", and also whitespace in that run at either end of a hyphen range, such as "v 2 - 3".
+const RANGE_COMPARATOR_RE = new RegExp('^(?:<=?|>=?|~>?|\\^)?[=v]*' + RANGE_VERSION_CORE + '$');
+const RANGE_HYPHEN_VERSION = '[=v\\s]*' + RANGE_VERSION_CORE;
+const RANGE_HYPHEN_RE = new RegExp(
+  '^' + RANGE_HYPHEN_VERSION + '\\s+-\\s+' + RANGE_HYPHEN_VERSION + '$'
+);
 
 /**
  * Validate a semver range in the node-semver grammar, as used by npm and by a plugin's
@@ -93,15 +97,19 @@ const RANGE_HYPHEN_RE = new RegExp('^' + RANGE_VERSION + '\\s+-\\s+' + RANGE_VER
  * x-ranges such as "2.x", hyphen ranges such as "2.1.0 - 2.3.0", and "||" alternatives. Like
  * node-semver, an empty range means any version.
  *
+ * Whitespace after an operator is ignored, so "^ =2.1.0" and "~> = 2.1.0" both pass.
+ * node-semver accepts some spaced forms and rejects others, such as "> = 2.1.0". This check
+ * accepts all of them, so a range node-semver accepts is never reported.
+ *
  * @see https://github.com/npm/node-semver#ranges
  */
 export function isValidSemverRange(range: string): boolean {
   return range.split('||').every((alternative) => {
-    // node-semver allows whitespace between an operator and its version: ">= 2.1.0", but not
-    // between two operators: "~> = 2.1.0".
     const normalized = alternative
       .trim()
-      .replace(/(<=|>=|<|>|=|(?:~>?|\^)=?)\s+(?=[vV0-9xX*])/g, '$1');
+      // Like node-semver, "~>" followed by whitespace becomes "~": "~> >2" means "~>2".
+      .replace(/~>?\s+/g, '~')
+      .replace(/([<>=~^])\s+(?=[<>=~^v0-9xX*])/g, '$1');
     if (normalized === '' || RANGE_HYPHEN_RE.test(normalized)) {
       return true;
     }
