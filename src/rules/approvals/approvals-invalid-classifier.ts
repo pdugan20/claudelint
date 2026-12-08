@@ -10,7 +10,7 @@ import { existsSync } from 'fs';
 import { basename, dirname, join } from 'path';
 import { Rule } from '../../types/rule';
 import { ClassifierDefinitionSchema } from '../../schemas/approvals.schema';
-import { parseYaml, reusesYamlNode } from '../../utils/formats/yaml';
+import { parseUntrustedYaml, reusesYamlNode } from '../../utils/formats/yaml';
 import { isObject } from '../../utils/type-guards';
 
 /** "Write a classifier's definition in def.yml, which can be up to 64 KiB" */
@@ -96,7 +96,7 @@ export const rule: Rule = {
 
     let definition: unknown;
     try {
-      definition = parseYaml(fileContent);
+      definition = parseUntrustedYaml(fileContent);
     } catch (error) {
       context.report({ message: error instanceof Error ? error.message : String(error) });
       return;

@@ -9,7 +9,7 @@ import { Buffer } from 'buffer';
 import { basename } from 'path';
 import { Rule } from '../../types/rule';
 import { ApprovalsPolicySchema } from '../../schemas/approvals.schema';
-import { parseYaml, reusesYamlNode } from '../../utils/formats/yaml';
+import { parseUntrustedYaml, reusesYamlNode } from '../../utils/formats/yaml';
 
 /** "Keep each file within these limits, or Approvals refuses it": one policy file, 448 KiB */
 const MAX_POLICY_BYTES = 448 * 1024;
@@ -90,7 +90,7 @@ export const rule: Rule = {
 
     let policy: unknown;
     try {
-      policy = parseYaml(fileContent);
+      policy = parseUntrustedYaml(fileContent);
     } catch (error) {
       context.report({ message: error instanceof Error ? error.message : String(error) });
       return;

@@ -182,6 +182,14 @@ describe('approvals-invalid-policy', () => {
             { message: 'locals.review.claude: Invalid option' },
           ],
         },
+        // A merge key copies a node during parsing, so it's caught as the alias it uses
+        {
+          content:
+            'version: 1\nlocals:\n  base: &base { claude: comments, seats: 1 }\n  copy: { <<: *base, max_age: 1d }\nrules:\n' +
+            '  - purpose: "One."\n    paths: ["**"]\n    verdict: { claude: comments, seats: 1 }\n',
+          filePath,
+          errors: [{ message: 'Policy file reuses a YAML node through an alias' }],
+        },
         // Not YAML
         {
           content: 'version: 1\nrules: [\n',
