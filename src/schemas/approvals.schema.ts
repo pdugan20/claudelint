@@ -98,7 +98,7 @@ export const ApprovalsOverrideSchema = z
   })
   .refine(
     (override) =>
-      override.use !== undefined ||
+      (override.use?.length ?? 0) > 0 ||
       override.verdict !== undefined ||
       override.reuse !== undefined ||
       override.findings !== undefined,
@@ -268,20 +268,20 @@ function resolveVerdict(rule: ApprovalsRule, locals: Record<string, unknown>): V
 }
 
 /**
- * The keys a rule that uses locals ends up with: its own keys plus the ones `use` copies.
- * Undefined when a referenced local isn't a map in this file, such as one from a parent policy
- * file, since the copied keys can't be known.
+ * The keys a rule or override that uses locals ends up with: its own keys plus the ones `use`
+ * copies. Undefined when a referenced local isn't a map in this file, such as one from a parent
+ * policy file, since the copied keys can't be known.
  */
 function keysAfterUse(
-  rule: ApprovalsRule,
+  item: { use?: string[] },
   locals: Record<string, unknown>
 ): Set<string> | undefined {
   const keys = new Set(
-    Object.entries(rule)
+    Object.entries(item)
       .filter(([, value]) => value !== undefined)
       .map(([key]) => key)
   );
-  for (const reference of rule.use ?? []) {
+  for (const reference of item.use ?? []) {
     const local = locals[reference.slice(1)];
     if (!isObject(local)) return undefined;
     for (const key of Object.keys(COPYABLE_RULE_KEYS)) {
@@ -289,6 +289,28 @@ function keysAfterUse(
     }
   }
   return keys;
+}
+
+/** An override that uses locals needs at least one of verdict, reuse, or findings after the copy */
+function checkOverrideKeysAfterUse(
+  rule: ApprovalsRule,
+  index: number,
+  locals: Record<string, unknown>,
+  context: z.RefinementCtx
+): void {
+  if (!Array.isArray(rule.override)) return;
+  rule.override.forEach((override, overrideIndex) => {
+    if (typeof override === 'string' || (override.use?.length ?? 0) === 0) return;
+    const keys = keysAfterUse(override, locals);
+    if (keys === undefined) return;
+    if (!['verdict', 'reuse', 'findings'].some((key) => keys.has(key))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['rules', index, 'override', overrideIndex],
+        message: 'An override needs at least one of verdict, reuse, or findings',
+      });
+    }
+  });
 }
 
 /** A rule needs paths, and at least one of verdict, advisory, or findings, after use copies keys */
@@ -398,6 +420,7 @@ export const ApprovalsPolicySchema = z
       if ((rule.use?.length ?? 0) > 0) {
         checkKeysAfterUse(rule, index, policy.locals ?? {}, context);
       }
+      checkOverrideKeysAfterUse(rule, index, policy.locals ?? {}, context);
       if (rule.paths === undefined) {
         const copiedPaths = copiedFromUse(rule, policy.locals ?? {}, 'paths');
         if (Array.isArray(copiedPaths)) {

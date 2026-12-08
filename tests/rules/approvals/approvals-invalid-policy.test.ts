@@ -82,6 +82,14 @@ describe('approvals-invalid-policy', () => {
             'version: 1\nrules:\n  - purpose: "Parent local."\n    paths: ["**"]\n    use: ["@from_parent"]\n    verdict: { seats: 1 }\n',
           filePath: '/repo/services/billing/.claude/approvals.yml',
         },
+        // An override can take its verdict from a local
+        {
+          content:
+            'version: 1\nlocals:\n  relaxed:\n    verdict: { seats: 1 }\nrules:\n' +
+            '  - purpose: "Two people, one after a passing review."\n    paths: ["**"]\n    verdict: { claude: comments, seats: 2 }\n' +
+            '    override:\n      - { if: "claude/code_review = pass", use: ["@relaxed"] }\n',
+          filePath,
+        },
         // max_age at both documented bounds
         {
           content:
@@ -106,13 +114,17 @@ describe('approvals-invalid-policy', () => {
       invalid: [
         // Unknown key, which Approvals refuses
         {
-          content: STARTER_POLICY.replace('    nested: inherit', '    nested: inherit\n    owner: acme'),
+          content: STARTER_POLICY.replace(
+            '    nested: inherit',
+            '    nested: inherit\n    owner: acme'
+          ),
           filePath,
           errors: [{ message: 'rules.1: Unrecognized key: "owner"' }],
         },
         // A misspelled paths key leaves the rule without paths
         {
-          content: 'version: 1\nrules:\n  - purpose: "One person."\n    path: ["**"]\n    verdict: { claude: comments, seats: 1 }\n',
+          content:
+            'version: 1\nrules:\n  - purpose: "One person."\n    path: ["**"]\n    verdict: { claude: comments, seats: 1 }\n',
           filePath,
           errors: [{ message: 'Unrecognized key: "path"' }, { message: 'A rule needs paths' }],
         },
@@ -124,7 +136,10 @@ describe('approvals-invalid-policy', () => {
             '  - purpose: "Seats with blocks."\n    paths: ["infra/**"]\n    verdict: { claude: blocks, seats: 1 }\n',
           filePath,
           errors: [
-            { message: "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks" },
+            {
+              message:
+                "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks",
+            },
             { message: 'rules.1.verdict.seats: seats is refused with claude: blocks' },
           ],
         },
@@ -149,7 +164,9 @@ describe('approvals-invalid-policy', () => {
           errors: [
             { message: 'version: Invalid input: expected 1' },
             { message: 'rules.0.verdict.seats' },
-            { message: 'rules.0.verdict.max_age: Must be a whole number followed by s, m, h, or d' },
+            {
+              message: 'rules.0.verdict.max_age: Must be a whole number followed by s, m, h, or d',
+            },
             { message: 'mode: Invalid option' },
           ],
         },
@@ -171,7 +188,12 @@ describe('approvals-invalid-policy', () => {
             'version: 1\nlocals:\n  reviewers:\n    verdict: { claude: comments }\nrules:\n' +
             '  - purpose: "No seats anywhere."\n    paths: ["**"]\n    use: ["@reviewers"]\n',
           filePath,
-          errors: [{ message: "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks" }],
+          errors: [
+            {
+              message:
+                "rules.0.verdict.seats: A rule's verdict needs seats unless claude is blocks",
+            },
+          ],
         },
         // A node reused through a YAML alias, which can multiply validation work
         {
@@ -228,6 +250,24 @@ describe('approvals-invalid-policy', () => {
             '  - purpose: "Copied paths."\n    use: ["@scope"]\n    verdict: { claude: comments, seats: 1 }\n',
           filePath,
           errors: [{ message: 'rules.0.paths: A pattern can\'t end with "/"' }],
+        },
+        // An override needs verdict, reuse, or findings after use copies keys
+        {
+          content:
+            'version: 1\nlocals:\n  scope:\n    paths: ["docs/**"]\nrules:\n' +
+            '  - purpose: "Overrides that change nothing."\n    paths: ["**"]\n    verdict: { claude: comments, seats: 2 }\n' +
+            '    override:\n      - { if: true, use: [] }\n      - { if: true, use: ["@scope"] }\n',
+          filePath,
+          errors: [
+            {
+              message:
+                'rules.0.override.0: An override needs at least one of verdict, reuse, or findings',
+            },
+            {
+              message:
+                'rules.0.override.1: An override needs at least one of verdict, reuse, or findings',
+            },
+          ],
         },
         // Overrides copied from a local count toward the file's 128
         {
