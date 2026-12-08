@@ -131,21 +131,6 @@ async function hasAgentsMdBlockingFileAtOrAbove(directory: string): Promise<bool
 }
 
 /**
- * Whether a CLAUDE.md beside this AGENTS.md is a symlink to it. Claude Code then reads the
- * content once, as the CLAUDE.md that claudelint already validates.
- */
-async function isSymlinkedFromClaudeMd(agentsMdFile: string): Promise<boolean> {
-  const target = await realpath(agentsMdFile);
-  for (const name of AGENTS_MD_BLOCKING_FILES) {
-    const candidate = join(dirname(agentsMdFile), name);
-    if ((await fileExists(candidate)) && (await realpath(candidate)) === target) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
  * Find the AGENTS.md files Claude Code reads, per https://code.claude.com/docs/en/memory#agents-md.
  *
  * With Project instructions at its default, "claude-md-or-agents-md":
@@ -156,7 +141,7 @@ async function isSymlinkedFromClaudeMd(agentsMdFile: string): Promise<boolean> {
  *   whose directory has none of those three files of its own.
  *
  * With "claude-md-and-agents-md", every one of those AGENTS.md files, whatever CLAUDE.md
- * files exist, except one that a CLAUDE.md beside it symlinks to.
+ * files exist. withoutDuplicateAgentsMd() later drops one that a CLAUDE.md symlinks to.
  *
  * Never anything under a .agents/ directory.
  */
@@ -189,19 +174,46 @@ export async function findAgentsMdFiles(
       continue;
     }
 
-    if (readsBothFiles) {
-      if (!(await isSymlinkedFromClaudeMd(file))) {
-        agentsMdFiles.push(file);
-      }
-      continue;
-    }
-
-    if (isRootFile || !(await hasAgentsMdBlockingFile(fileDirectory))) {
+    if (readsBothFiles || isRootFile || !(await hasAgentsMdBlockingFile(fileDirectory))) {
       agentsMdFiles.push(file);
     }
   }
 
   return agentsMdFiles;
+}
+
+/** The file's real path, or the path itself when it can't be resolved (a dangling symlink). */
+async function realpathOrSelf(file: string): Promise<string> {
+  try {
+    return await realpath(file);
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Drop an AGENTS.md whose real path matches another file in the list, such as a CLAUDE.md
+ * symlinked to it. Claude Code reads that content once, and it is validated as the other
+ * file. Apply this to the final validation set: when a scoped run keeps only the AGENTS.md,
+ * it stays.
+ */
+export async function withoutDuplicateAgentsMd(files: string[]): Promise<string[]> {
+  const otherRealPaths = new Set<string>();
+  for (const file of files) {
+    if (basename(file) !== 'AGENTS.md') {
+      otherRealPaths.add(await realpathOrSelf(file));
+    }
+  }
+
+  const result: string[] = [];
+  for (const file of files) {
+    const isDuplicate =
+      basename(file) === 'AGENTS.md' && otherRealPaths.has(await realpathOrSelf(file));
+    if (!isDuplicate) {
+      result.push(file);
+    }
+  }
+  return result;
 }
 
 /**

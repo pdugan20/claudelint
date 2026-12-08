@@ -1,6 +1,6 @@
 import { ClaudeMdValidator } from '../../src/validators/claude-md';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
-import { writeFile, mkdir } from 'fs/promises';
+import { writeFile, mkdir, symlink } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 
@@ -117,6 +117,15 @@ Content here.`
       const result = await validateProject({ instructionFiles: 'claude-md-and-agents-md' });
 
       expect(agentsMdErrors(result)).not.toHaveLength(0);
+    });
++    it('reports a CLAUDE.md symlinked to AGENTS.md once when reading both files', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+
+      const result = await validateProject({ instructionFiles: 'claude-md-and-agents-md' });
+
+      expect(result.errors.length).toBeGreaterThan(0);
+      expect(agentsMdErrors(result)).toHaveLength(0);
     });
   });
 });

@@ -14,7 +14,7 @@
 
 import { execSync, spawnSync } from 'child_process';
 import { join } from 'path';
-import { mkdirSync, writeFileSync, rmSync, existsSync, realpathSync } from 'fs';
+import { mkdirSync, writeFileSync, rmSync, existsSync, realpathSync, symlinkSync } from 'fs';
 import { tmpdir } from 'os';
 
 function withoutGitEnvironment(): NodeJS.ProcessEnv {
@@ -225,5 +225,29 @@ describe('--since / --changed file scoping', () => {
 
     expect(output).not.toContain('claude-md-import-missing');
     expect(exitCode).toBe(0);
+  });
+
+
+  it('validates a changed AGENTS.md that an unchanged CLAUDE.md symlinks to', () => {
+    // With instructionFiles reading both files, AGENTS.md is deduplicated against a CLAUDE.md
+    // symlinked to it. git reports only the target as changed, so the deduplication must not
+    // drop it before scoping removes the unchanged symlink, or neither file is validated.
+    mkdirSync(join(repo, 'packages/bar'), { recursive: true });
+    writeFileSync(join(repo, 'packages/bar/AGENTS.md'), CLEAN);
+    symlinkSync('AGENTS.md', join(repo, 'packages/bar/CLAUDE.md'));
+    writeFileSync(
+      join(repo, '.claudelintrc.json'),
+      JSON.stringify({ instructionFiles: 'claude-md-and-agents-md' })
+    );
+    git('add -A', repo);
+    git('commit -qm "add symlinked instructions"', repo);
+
+    writeFileSync(join(repo, 'packages/bar/AGENTS.md'), '# Bar\n\n@./missing.md\n');
+
+    const { output, exitCode } = runCLI(['check-all', '--changed'], repo);
+
+    expect(output).toContain('packages/bar/AGENTS.md');
+    expect(output).toContain('claude-md-import-missing');
+    expect(exitCode).toBe(1);
   });
 });

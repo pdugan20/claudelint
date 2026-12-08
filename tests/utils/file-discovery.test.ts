@@ -12,6 +12,7 @@ import { setupTestDir } from '../helpers/test-utils';
 import {
   findAgentsMdFiles,
   findClaudeMdFiles,
+  withoutDuplicateAgentsMd,
   findSkillDirectories,
   findAgentFiles,
   findOutputStyleFiles,
@@ -192,12 +193,32 @@ describe('Recursive File Discovery', () => {
       expect(relativeNames(files)).toEqual(['AGENTS.md', 'web/AGENTS.md']);
     });
 
-    it('skips an AGENTS.md that a CLAUDE.md beside it symlinks to when reading both files', async () => {
-      await writeTree(['AGENTS.md', 'api/AGENTS.md']);
-      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+  });
 
-      const files = await findAgentsMdFiles(getTestDir(), 'claude-md-and-agents-md');
-      expect(relativeNames(files)).toEqual(['api/AGENTS.md']);
++  describe('withoutDuplicateAgentsMd', () => {
+    it('drops an AGENTS.md that a CLAUDE.md in the list symlinks to', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Instructions');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+      const claudeMd = join(getTestDir(), 'CLAUDE.md');
+      const agentsMd = join(getTestDir(), 'AGENTS.md');
+
+      expect(await withoutDuplicateAgentsMd([claudeMd, agentsMd])).toEqual([claudeMd]);
+    });
+
+    it('keeps the AGENTS.md when the CLAUDE.md symlinked to it is not in the list', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Instructions');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+      const agentsMd = join(getTestDir(), 'AGENTS.md');
+
+      expect(await withoutDuplicateAgentsMd([agentsMd])).toEqual([agentsMd]);
+    });
+
+    it('keeps an AGENTS.md with its own content', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Claude');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents');
+      const files = [join(getTestDir(), 'CLAUDE.md'), join(getTestDir(), 'AGENTS.md')];
+
+      expect(await withoutDuplicateAgentsMd(files)).toEqual(files);
     });
   });
 

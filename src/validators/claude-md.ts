@@ -1,5 +1,10 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
-import { findAgentsMdFiles, findClaudeMdFiles, fileExists } from '../utils/filesystem/files';
+import {
+  findAgentsMdFiles,
+  findClaudeMdFiles,
+  fileExists,
+  withoutDuplicateAgentsMd,
+} from '../utils/filesystem/files';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
@@ -60,11 +65,13 @@ export class ClaudeMdValidator extends FileValidator {
 
     // Otherwise find all CLAUDE.md files and the AGENTS.md files Claude Code reads by
     // default, narrowed to the VCS-changed set when --changed or --since is active.
+    // Deduplicate after scoping, so a changed AGENTS.md is kept when an unchanged CLAUDE.md
+    // symlinked to it is scoped out.
     const instructionFiles = [
       ...(await findClaudeMdFiles(this.basePath)),
       ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles)),
     ];
-    return this.scopeToChangedFiles(instructionFiles);
+    return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
   }
 
   private async validateFile(filePath: string): Promise<void> {
