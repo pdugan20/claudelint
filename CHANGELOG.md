@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0](https://github.com/pdugan20/claudelint/compare/v0.11.0...v0.12.0) (2026-12-08)
+
+### Features
+
+* flag prompt and agent hooks on PreSkillShellCommand ([#296](https://github.com/pdugan20/claudelint/issues/296)) ([c17e99e](https://github.com/pdugan20/claudelint/commit/c17e99eaf61dcbf3af89b07db9d94efc425e3cc3))
+* format the AGENTS.md files claudelint validates ([#298](https://github.com/pdugan20/claudelint/issues/298)) ([73280be](https://github.com/pdugan20/claudelint/commit/73280bea52c1d122244aab7b54fa6874713c423e))
+* validate Claude Approvals policy files and classifiers ([#299](https://github.com/pdugan20/claudelint/issues/299)) ([98095f6](https://github.com/pdugan20/claudelint/commit/98095f635f3bd8e19fb29c4278f07e2c7c45624f))
+* validate plugin engines claude-code ranges ([#297](https://github.com/pdugan20/claudelint/issues/297)) ([2024bff](https://github.com/pdugan20/claudelint/commit/2024bff4fdf4a9bb95d68cd80ccfc5ca9f4cf811))
+
 ## [0.11.0](https://github.com/pdugan20/claudelint/compare/v0.10.0...v0.11.0) (2026-12-08)
 
 ### Features
