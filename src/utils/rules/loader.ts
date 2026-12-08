@@ -28,6 +28,7 @@ const VALID_CATEGORIES: ReadonlySet<string> = new Set<RuleCategory>([
   'Agents',
   'OutputStyles',
   'LSP',
+  'Approvals',
 ]);
 
 /**

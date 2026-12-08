@@ -81,6 +81,16 @@ export const MARKETPLACE_PATTERNS = ['.claude-plugin/marketplace.json'] as const
 /** Slash-command files */
 export const COMMANDS_PATTERNS = ['.claude/commands/**/*', 'commands/**/*'] as const;
 
+/**
+ * Claude Approvals files: a policy file in any directory's .claude folder, and the
+ * classifier definitions under the repository's .claude/classifiers/.
+ */
+export const APPROVALS_PATTERNS = [
+  '**/.claude/approvals.yml',
+  '**/.claude/approvals.yaml',
+  '.claude/classifiers/*/def.yml',
+] as const;
+
 // ---------------------------------------------------------------------------
 // Format command patterns (files the format pipeline should process)
 // ---------------------------------------------------------------------------
@@ -140,6 +150,7 @@ export const WATCH_TRIGGERS: Record<string, string[]> = {
   'output-styles': ['.md'],
   lsp: ['lsp.json'],
   commands: ['.md'],
+  approvals: ['approvals.yml', 'approvals.yaml', 'def.yml'],
 };
 
 // ---------------------------------------------------------------------------
@@ -170,6 +181,11 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
   plugin: ['**/plugin.json', '**/.claude-plugin/marketplace.json'],
   lsp: ['**/.claude/lsp.json'],
   commands: ['**/.claude/commands/**/*', 'commands/**/*'],
+  approvals: [
+    '**/.claude/approvals.yml',
+    '**/.claude/approvals.yaml',
+    '**/.claude/classifiers/*/def.yml',
+  ],
 };
 
 // ---------------------------------------------------------------------------

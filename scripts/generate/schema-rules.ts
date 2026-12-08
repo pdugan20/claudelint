@@ -229,6 +229,7 @@ function generateRuleFile(config: SchemaRuleConfig): string {
     'plugin': 'Plugin',
     'commands': 'Commands',
     'lsp': 'LSP',
+    'approvals': 'Approvals',
   };
 
   const categoryName = categoryMap[config.category] || config.category;

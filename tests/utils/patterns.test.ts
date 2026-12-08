@@ -37,6 +37,7 @@ const VALIDATOR_IDS = [
   'plugin',
   'lsp',
   'commands',
+  'approvals',
 ];
 
 describe('Centralized Pattern Constants', () => {

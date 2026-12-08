@@ -1,5 +1,5 @@
 import { glob } from 'glob';
-import { readFile, realpath, stat } from 'fs/promises';
+import { readdir, readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
@@ -15,6 +15,7 @@ import {
   LSP_PATTERNS,
   PLUGIN_PATTERNS,
   MARKETPLACE_PATTERNS,
+  APPROVALS_PATTERNS,
   FORMATTABLE_MARKDOWN,
   FORMATTABLE_JSON,
   FORMATTABLE_YAML,
@@ -338,6 +339,32 @@ export async function findMarketplaceManifests(
     allFiles.push(...files);
   }
   return allFiles;
+}
+
+/**
+ * Find Claude Approvals files: each directory's policy file and the classifier definitions.
+ * Approvals reads .claude/approvals.yaml only where .claude/approvals.yml is absent.
+ */
+export async function findApprovalsFiles(basePath: string = process.cwd()): Promise<string[]> {
+  const approvalsFiles: string[] = [];
+  for (const pattern of APPROVALS_PATTERNS) {
+    for (const file of await findFiles(pattern, basePath)) {
+      const shadowedByYml =
+        file.endsWith('.yaml') && (await fileExists(file.replace(/\.yaml$/, '.yml')));
+      if (!shadowedByYml && (await hasExactName(file, basename(pattern)))) {
+        approvalsFiles.push(file);
+      }
+    }
+  }
+  return approvalsFiles;
+}
+
+/**
+ * Whether the file's directory holds this exact filename. glob can match case-insensitively
+ * on macOS and Windows and return the pattern's spelling, so the path alone can't tell.
+ */
+async function hasExactName(file: string, name: string): Promise<boolean> {
+  return (await readdir(dirname(file))).includes(name);
 }
 
 /**

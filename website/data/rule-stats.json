@@ -1,6 +1,6 @@
 {
-  "total": 118,
-  "categoryCount": 10,
+  "total": 120,
+  "categoryCount": 11,
   "categories": {
     "claude-md": {
       "display": "CLAUDE.md",
@@ -41,7 +41,11 @@
     "commands": {
       "display": "Commands",
       "count": 1
+    },
+    "approvals": {
+      "display": "Approvals",
+      "count": 2
     }
   },
-  "generatedAt": "2026-12-07T23:17:31.123Z"
+  "generatedAt": "2026-12-08T02:26:25.472Z"
 }

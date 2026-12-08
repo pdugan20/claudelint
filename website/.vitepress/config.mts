@@ -114,6 +114,7 @@ export default defineConfig({
             { text: 'LSP', link: '/validators/lsp' },
             { text: 'Output Styles', link: '/validators/output-styles' },
             { text: 'Commands', link: '/validators/commands' },
+            { text: 'Approvals', link: '/validators/approvals' },
           ],
         },
       ],

@@ -60,6 +60,7 @@ function getCategorySlug(category: RuleCategory): string {
     Agents: 'agents',
     OutputStyles: 'output-styles',
     LSP: 'lsp',
+    Approvals: 'approvals',
   };
   return map[category];
 }

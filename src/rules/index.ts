@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 118
+ * Rules registered: 120
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -25,6 +25,8 @@ import { rule as agent_name_rule } from './agents/agent-name';
 import { rule as agent_skills_not_found_rule } from './agents/agent-skills-not-found';
 import { rule as agent_skills_rule } from './agents/agent-skills';
 import { rule as agent_tools_rule } from './agents/agent-tools';
+import { rule as approvals_invalid_classifier_rule } from './approvals/approvals-invalid-classifier';
+import { rule as approvals_invalid_policy_rule } from './approvals/approvals-invalid-policy';
 import { rule as claude_md_content_too_many_sections_rule } from './claude-md/claude-md-content-too-many-sections';
 import { rule as claude_md_file_not_found_rule } from './claude-md/claude-md-file-not-found';
 import { rule as claude_md_file_reference_invalid_rule } from './claude-md/claude-md-file-reference-invalid';
@@ -146,6 +148,8 @@ RuleRegistry.register(agent_name_rule);
 RuleRegistry.register(agent_skills_not_found_rule);
 RuleRegistry.register(agent_skills_rule);
 RuleRegistry.register(agent_tools_rule);
+RuleRegistry.register(approvals_invalid_classifier_rule);
+RuleRegistry.register(approvals_invalid_policy_rule);
 RuleRegistry.register(claude_md_content_too_many_sections_rule);
 RuleRegistry.register(claude_md_file_not_found_rule);
 RuleRegistry.register(claude_md_file_reference_invalid_rule);
@@ -267,6 +271,8 @@ export {
   agent_skills_not_found_rule,
   agent_skills_rule,
   agent_tools_rule,
+  approvals_invalid_classifier_rule,
+  approvals_invalid_policy_rule,
   claude_md_content_too_many_sections_rule,
   claude_md_file_not_found_rule,
   claude_md_file_reference_invalid_rule,

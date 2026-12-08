@@ -213,6 +213,14 @@ export function registerValidatorCommands(program: Command): void {
     displayName: 'LSP',
   });
 
+  // validate-approvals
+  createValidatorCommand(program, {
+    id: 'approvals',
+    command: 'validate-approvals',
+    description: 'Validate Claude Approvals policy files and classifier definitions',
+    displayName: 'Approvals',
+  });
+
   // validate-output-styles
   createValidatorCommand(program, {
     id: 'output-styles',

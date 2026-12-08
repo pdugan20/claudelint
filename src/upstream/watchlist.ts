@@ -134,4 +134,23 @@ export const WATCHLIST: WatchEntry[] = [
     governs: ['RulesFrontmatterSchema'],
     minFacts: 1,
   },
+  {
+    id: 'approvals-policy',
+    url: `${DOCS}/approvals-policy.md`,
+    extractors: ['field-tables'],
+    // ApprovalsPolicySchema validates YAML, not a JSON document schema, so it has no
+    // SCHEMA_REGISTRY entry. tests/upstream/approvals-keys.test.ts checks its keys against
+    // this page's key tables in both directions.
+    governs: [],
+    minFacts: 20,
+  },
+  {
+    id: 'approvals-classifiers',
+    url: `${DOCS}/approvals-classifiers.md`,
+    extractors: ['field-tables'],
+    // Same as approvals-policy: tests/upstream/approvals-keys.test.ts checks
+    // ClassifierDefinitionSchema against "Classifier definition file keys".
+    governs: [],
+    minFacts: 8,
+  },
 ];

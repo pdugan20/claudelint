@@ -1,0 +1,56 @@
+---
+description: ".claude/approvals.yml must match the Claude Approvals policy format"
+---
+
+# approvals-invalid-policy
+
+<RuleHeader description=".claude/approvals.yml must match the Claude Approvals policy format" severity="error" :fixable="false" :configurable="false" category="Approvals" />
+
+## Rule Details
+
+A policy file, `.claude/approvals.yml`, tells Claude Approvals who has to approve a pull request. This rule parses the file and checks it against the [policy file reference](https://code.claude.com/docs/en/approvals-policy): the top-level and rule keys, `verdict`, `override`, `findings`, and `reuse` shapes, the `mode`, `nested`, and `run` values, and the documented limits on file size, rules, overrides, patterns, and seats. Unknown keys are errors, because Approvals refuses them. Values written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions are checked for type and length only.
+
+### Incorrect
+
+A misspelled key and a verdict without seats
+
+```yaml
+version: 1
+rules:
+  - purpose: "A change takes two people."
+    path: ["**"]
+    verdict: { claude: comments }
+```
+
+### Correct
+
+A rule that asks for two people
+
+```yaml
+version: 1
+rules:
+  - purpose: "A change takes two people."
+    paths: ["**"]
+    verdict: { claude: comments, seats: 2 }
+```
+
+## How To Fix
+
+Correct the key or value named in the message, using the [policy file reference](https://code.claude.com/docs/en/approvals-policy).
+
+## Options
+
+This rule does not have any configuration options.
+
+## Related Rules
+
+- [`approvals-invalid-classifier`](/rules/approvals/approvals-invalid-classifier)
+
+## Resources
+
+- [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/approvals/approvals-invalid-policy.ts)
+- [Rule Tests](https://github.com/pdugan20/claudelint/blob/main/tests/rules/approvals/approvals-invalid-policy.test.ts)
+
+## Version
+
+Available since: v0.12.0

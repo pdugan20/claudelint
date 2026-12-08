@@ -34,6 +34,7 @@ const ruleIdSet = new Set<string>(ALL_RULE_IDS);
  */
 const RULE_CATEGORY_PREFIXES = [
   'agent-',
+  'approvals-',
   'claude-md-',
   'commands-',
   'hooks-',

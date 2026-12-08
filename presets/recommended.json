@@ -12,6 +12,8 @@
     "agent-skills": "error",
     "agent-skills-not-found": "error",
     "agent-tools": "error",
+    "approvals-invalid-classifier": "error",
+    "approvals-invalid-policy": "error",
     "claude-md-content-too-many-sections": "warn",
     "claude-md-file-not-found": "error",
     "claude-md-file-reference-invalid": "warn",

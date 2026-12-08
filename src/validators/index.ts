@@ -11,3 +11,4 @@ export * from './hooks';
 export * from './mcp';
 export * from './plugin';
 export * from './commands';
+export * from './approvals';
