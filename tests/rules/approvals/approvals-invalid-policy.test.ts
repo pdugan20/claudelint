@@ -170,6 +170,18 @@ describe('approvals-invalid-policy', () => {
           filePath,
           errors: [{ message: 'Policy file reuses a YAML node through an alias' }],
         },
+        // Locals are checked by how rules use them: a copied verdict and a whole verdict
+        {
+          content:
+            'version: 1\nlocals:\n  strict:\n    verdict: { claude: comments, seats: 99 }\n  review:\n    claude: maybe\n    seats: 1\nrules:\n' +
+            '  - purpose: "Copied."\n    paths: ["**"]\n    use: ["@strict"]\n' +
+            '  - purpose: "Whole verdict."\n    paths: ["docs/**"]\n    verdict: "@review"\n',
+          filePath,
+          errors: [
+            { message: 'locals.strict.verdict.seats' },
+            { message: 'locals.review.claude: Invalid option' },
+          ],
+        },
         // Not YAML
         {
           content: 'version: 1\nrules: [\n',

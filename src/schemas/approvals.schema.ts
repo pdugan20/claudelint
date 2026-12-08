@@ -105,18 +105,29 @@ export const ApprovalsOverrideSchema = z
     'An override needs at least one of verdict, reuse, or findings'
   );
 
+/**
+ * The keys `use` copies from a local into a rule: "the verdict, override, if, paths, reuse,
+ * advisory, and findings keys". A rule writes them directly too.
+ */
+const COPYABLE_RULE_KEYS = {
+  paths: Paths.optional(),
+  verdict: z.union([ApprovalsVerdictSchema, LocalReference]).optional(),
+  if: Condition.optional(),
+  override: z
+    .union([z.array(z.union([ApprovalsOverrideSchema, LocalReference])).max(16), LocalReference])
+    .optional(),
+  advisory: z.array(z.string()).max(1024).optional(),
+  reuse: Reuse.optional(),
+  findings: Findings.optional(),
+};
+
+/** A local that a rule copies with `use` */
+const UsedLocalSchema = z.object(COPYABLE_RULE_KEYS);
+
 export const ApprovalsRuleSchema = z
   .strictObject({
     purpose: Purpose,
-    paths: Paths.optional(),
-    verdict: z.union([ApprovalsVerdictSchema, LocalReference]).optional(),
-    if: Condition.optional(),
-    override: z
-      .union([z.array(z.union([ApprovalsOverrideSchema, LocalReference])).max(16), LocalReference])
-      .optional(),
-    advisory: z.array(z.string()).max(1024).optional(),
-    reuse: Reuse.optional(),
-    findings: Findings.optional(),
+    ...COPYABLE_RULE_KEYS,
     use: Use.optional(),
     mode: Mode.optional(),
     nested: Nested.optional(),
@@ -228,6 +239,42 @@ function checkRuleVerdict(verdict: Verdict, index: number, context: z.Refinement
   }
 }
 
+/**
+ * Check each local by how a rule uses it: one copied with `use` against the keys `use` copies,
+ * and one that stands for a whole verdict against the verdict schema. Each local is checked
+ * once. A name this file doesn't define comes from a parent policy file and isn't checked.
+ */
+function checkUsedLocals(
+  policy: { rules: ApprovalsRule[]; locals?: Record<string, unknown> },
+  context: z.RefinementCtx
+): void {
+  const locals = policy.locals ?? {};
+  const checked = new Set<string>();
+  const check = (reference: string, schema: z.ZodType): void => {
+    const name = reference.slice(1);
+    if (checked.has(name) || locals[name] === undefined) return;
+    checked.add(name);
+    const result = schema.safeParse(locals[name]);
+    if (result.success) return;
+    for (const issue of result.error.issues) {
+      context.addIssue({
+        code: 'custom',
+        path: ['locals', name, ...issue.path],
+        message: issue.message,
+      });
+    }
+  };
+
+  for (const rule of policy.rules) {
+    for (const reference of rule.use ?? []) {
+      check(reference, UsedLocalSchema);
+    }
+    if (typeof rule.verdict === 'string') {
+      check(rule.verdict, ApprovalsVerdictSchema);
+    }
+  }
+}
+
 /** .claude/approvals.yml */
 export const ApprovalsPolicySchema = z
   .strictObject({
@@ -242,6 +289,7 @@ export const ApprovalsPolicySchema = z
       .optional(),
   })
   .superRefine((policy, context) => {
+    checkUsedLocals(policy, context);
     policy.rules.forEach((rule, index) => {
       const verdict = resolveVerdict(rule, policy.locals ?? {});
       if (verdict !== undefined) {
