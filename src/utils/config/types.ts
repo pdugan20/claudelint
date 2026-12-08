@@ -62,7 +62,19 @@ export interface ClaudeLintConfig {
   reportUnusedDisableDirectives?: boolean;
   /** Maximum warnings before failing (0 = unlimited) */
   maxWarnings?: number;
+  /**
+   * Which project instruction files Claude Code reads, matching its Project instructions
+   * setting. The default, 'claude-md-or-agents-md', validates AGENTS.md only where no
+   * CLAUDE.md applies. Use 'claude-md-and-agents-md' when Claude Code is set to read both.
+   */
+  instructionFiles?: 'claude-md-or-agents-md' | 'claude-md-and-agents-md';
 }
+
+/** Accepted values for the instructionFiles option */
+const INSTRUCTION_FILES_VALUES: ReadonlyArray<unknown> = [
+  'claude-md-or-agents-md',
+  'claude-md-and-agents-md',
+];
 
 /**
  * Find configuration file by walking up directory tree
@@ -150,6 +162,7 @@ export function mergeConfig(
       reportUnusedDisableDirectives:
         userConfig.reportUnusedDisableDirectives ?? defaults.reportUnusedDisableDirectives ?? false,
       maxWarnings: userConfig.maxWarnings ?? defaults.maxWarnings,
+      instructionFiles: userConfig.instructionFiles ?? defaults.instructionFiles,
     },
     getConfigDirectory(userConfig)
   );
@@ -179,6 +192,18 @@ export interface ConfigValidationError {
  */
 export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[] {
   const errors: ConfigValidationError[] = [];
+
+  if (
+    config.instructionFiles !== undefined &&
+    !INSTRUCTION_FILES_VALUES.includes(config.instructionFiles)
+  ) {
+    errors.push({
+      message:
+        "Invalid 'instructionFiles' value: expected 'claude-md-or-agents-md' or " +
+        `'claude-md-and-agents-md', got ${JSON.stringify(config.instructionFiles)}`,
+      severity: 'error',
+    });
+  }
 
   // Validate extends field
   if (config.extends !== undefined) {

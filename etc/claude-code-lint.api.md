@@ -50,6 +50,7 @@ export class ClaudeLint {
 export interface ClaudeLintConfig {
     extends?: string | string[];
     ignorePatterns?: string[];
+    instructionFiles?: 'claude-md-or-agents-md' | 'claude-md-and-agents-md';
     maxWarnings?: number;
     output?: {
         format?: 'stylish' | 'json' | 'compact' | 'sarif' | 'github';

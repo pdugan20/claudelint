@@ -26,6 +26,16 @@ export const CLAUDE_MD_PATTERNS = [
   '.claude/rules/**/*.md',
 ] as const;
 
+/**
+ * Files that, in a directory, make Claude Code read CLAUDE.md instead of AGENTS.md.
+ * See findAgentsMdFiles() for how they gate AGENTS.md discovery.
+ */
+export const AGENTS_MD_BLOCKING_FILES = [
+  'CLAUDE.md',
+  '.claude/CLAUDE.md',
+  'CLAUDE.local.md',
+] as const;
+
 /** Skill directories (matched via SKILL.md presence) */
 export const SKILL_PATTERNS = ['**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'] as const;
 
@@ -120,7 +130,7 @@ export const FORMATTABLE_SHELL = [
 
 /** Maps validator IDs to filename suffixes that trigger re-validation */
 export const WATCH_TRIGGERS: Record<string, string[]> = {
-  'claude-md': ['CLAUDE.md', 'CLAUDE.local.md'],
+  'claude-md': ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'],
   skills: ['SKILL.md', '.sh'],
   settings: ['settings.json', 'settings.local.json'],
   hooks: ['hooks.json'],
@@ -142,6 +152,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     '**/CLAUDE.md',
     '**/.claude/CLAUDE.md',
     '**/CLAUDE.local.md',
+    '**/AGENTS.md',
     '**/.claude/rules/*.md',
     '**/.claude/rules/**/*.md',
   ],

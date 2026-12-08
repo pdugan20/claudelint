@@ -1,7 +1,8 @@
 /**
  * Rule: claude-md-content-too-many-sections
  *
- * Validates that CLAUDE.md files don't have excessive sections that make navigation difficult.
+ * Validates that CLAUDE.md files, and the AGENTS.md files Claude Code reads in their place,
+ * don't have excessive sections that make navigation difficult.
  * Too many sections indicate the file should be split into separate imported files.
  */
 
@@ -41,7 +42,7 @@ export const rule: Rule = {
     docs: {
       recommended: true,
       summary:
-        'Warns when a CLAUDE.md file has too many heading sections, suggesting it should be split.',
+        'Warns when a CLAUDE.md or AGENTS.md file has too many heading sections, suggesting it should be split.',
       rationale:
         'A bloated CLAUDE.md is hard for both humans and the AI to navigate, reducing instruction effectiveness.',
       details:
@@ -51,7 +52,8 @@ export const rule: Rule = {
         'are excluded from the count. The recommended approach is to split ' +
         'content into topic-specific files under `.claude/rules/` and use `@import` directives to ' +
         'include them. This keeps each file focused and easier to maintain. The rule only checks ' +
-        'top-level CLAUDE.md files, not files already in the `.claude/rules/` directory.',
+        'top-level CLAUDE.md files and the AGENTS.md files Claude Code reads in their place, not ' +
+        'files already in the `.claude/rules/` directory.',
       examples: {
         incorrect: [
           {
@@ -107,8 +109,9 @@ export const rule: Rule = {
   validate: (context) => {
     const { filePath, fileContent, options } = context;
 
-    // Only validate main CLAUDE.md files (not imported rules)
-    if (!filePath.endsWith('CLAUDE.md') || filePath.includes('.claude/rules/')) {
+    // Only validate main CLAUDE.md and AGENTS.md files (not imported rules)
+    const isMainInstructionFile = filePath.endsWith('CLAUDE.md') || filePath.endsWith('AGENTS.md');
+    if (!isMainInstructionFile || filePath.includes('.claude/rules/')) {
       return;
     }
 

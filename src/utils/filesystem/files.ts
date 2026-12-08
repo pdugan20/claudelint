@@ -1,9 +1,12 @@
 import { glob } from 'glob';
-import { readFile, stat } from 'fs/promises';
-import { dirname, join, resolve } from 'path';
+import { readFile, realpath, stat } from 'fs/promises';
+import { homedir } from 'os';
+import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
+import type { ClaudeLintConfig } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
+  AGENTS_MD_BLOCKING_FILES,
   SKILL_PATTERNS,
   AGENT_PATTERNS,
   OUTPUT_STYLE_PATTERNS,
@@ -95,6 +98,122 @@ export async function findClaudeMdFiles(basePath: string = process.cwd()): Promi
   }
 
   return [...new Set(allFiles)]; // Remove duplicates
+}
+
+/**
+ * Whether a directory has a file that makes Claude Code read CLAUDE.md instead of AGENTS.md.
+ * The user's own ~/.claude/CLAUDE.md does not count.
+ */
+async function hasAgentsMdBlockingFile(directory: string): Promise<boolean> {
+  const userClaudeMd = join(homedir(), '.claude', 'CLAUDE.md');
+  for (const name of AGENTS_MD_BLOCKING_FILES) {
+    const candidate = join(directory, name);
+    if (candidate !== userClaudeMd && (await fileExists(candidate))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether the directory or any directory above it has a file that blocks AGENTS.md. */
+async function hasAgentsMdBlockingFileAtOrAbove(directory: string): Promise<boolean> {
+  let current = directory;
+  while (true) {
+    if (await hasAgentsMdBlockingFile(current)) {
+      return true;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return false;
+    }
+    current = parent;
+  }
+}
+
+/**
+ * Find the AGENTS.md files Claude Code reads, per https://code.claude.com/docs/en/memory#agents-md.
+ *
+ * With Project instructions at its default, "claude-md-or-agents-md":
+ *
+ * - None, when the project root or any directory above it has a CLAUDE.md,
+ *   .claude/CLAUDE.md, or CLAUDE.local.md.
+ * - Otherwise the root AGENTS.md and .claude/AGENTS.md, plus each subdirectory AGENTS.md
+ *   whose directory has none of those three files of its own.
+ *
+ * With "claude-md-and-agents-md", every one of those AGENTS.md files, whatever CLAUDE.md
+ * files exist. withoutDuplicateAgentsMd() later drops one that a CLAUDE.md symlinks to.
+ *
+ * Never anything under a .agents/ directory.
+ */
+export async function findAgentsMdFiles(
+  basePath: string = process.cwd(),
+  instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md'
+): Promise<string[]> {
+  const root = resolve(basePath);
+  const readsBothFiles = instructionFiles === 'claude-md-and-agents-md';
+  if (!readsBothFiles && (await hasAgentsMdBlockingFileAtOrAbove(root))) {
+    return [];
+  }
+
+  const agentsMdFiles: string[] = [];
+  for (const file of await findFiles('**/AGENTS.md', root)) {
+    // glob matches case-insensitively on macOS and Windows; keep results identical everywhere.
+    if (basename(file) !== 'AGENTS.md') {
+      continue;
+    }
+
+    const fileDirectory = dirname(file);
+    const segments = relative(root, file).split(sep);
+    if (segments.includes('.agents')) {
+      continue;
+    }
+
+    const isRootFile = fileDirectory === root || fileDirectory === join(root, '.claude');
+    const isNestedClaudeDirectory = !isRootFile && basename(fileDirectory) === '.claude';
+    if (isNestedClaudeDirectory) {
+      continue;
+    }
+
+    if (readsBothFiles || isRootFile || !(await hasAgentsMdBlockingFile(fileDirectory))) {
+      agentsMdFiles.push(file);
+    }
+  }
+
+  return agentsMdFiles;
+}
+
+/** The file's real path, or the path itself when it can't be resolved (a dangling symlink). */
+async function realpathOrSelf(file: string): Promise<string> {
+  try {
+    return await realpath(file);
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Drop an AGENTS.md whose real path matches another file in the list, such as a CLAUDE.md
+ * symlinked to it. Claude Code reads that content once, and it is validated as the other
+ * file. Apply this to the final validation set: when a scoped run keeps only the AGENTS.md,
+ * it stays.
+ */
+export async function withoutDuplicateAgentsMd(files: string[]): Promise<string[]> {
+  const otherRealPaths = new Set<string>();
+  for (const file of files) {
+    if (basename(file) !== 'AGENTS.md') {
+      otherRealPaths.add(await realpathOrSelf(file));
+    }
+  }
+
+  const result: string[] = [];
+  for (const file of files) {
+    const isDuplicate =
+      basename(file) === 'AGENTS.md' && otherRealPaths.has(await realpathOrSelf(file));
+    if (!isDuplicate) {
+      result.push(file);
+    }
+  }
+  return result;
 }
 
 /**

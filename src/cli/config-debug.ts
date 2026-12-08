@@ -111,6 +111,13 @@ export class ConfigDebugger {
       );
       logger.newline();
     }
+
+    if (config.instructionFiles !== undefined) {
+      logger.log('Instruction files:');
+      logger.log('-'.repeat(60));
+      logger.detail(`Project instructions: ${config.instructionFiles}`);
+      logger.newline();
+    }
   }
 
   /**

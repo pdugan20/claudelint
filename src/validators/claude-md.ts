@@ -1,5 +1,10 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
-import { findClaudeMdFiles, fileExists } from '../utils/filesystem/files';
+import {
+  findAgentsMdFiles,
+  findClaudeMdFiles,
+  fileExists,
+  withoutDuplicateAgentsMd,
+} from '../utils/filesystem/files';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
@@ -14,7 +19,8 @@ import '../rules';
 export type ClaudeMdValidatorOptions = BaseValidatorOptions;
 
 /**
- * Validates CLAUDE.md files for size, format, and structure
+ * Validates CLAUDE.md files, and the AGENTS.md files Claude Code reads in their place,
+ * for size, format, and structure
  */
 export class ClaudeMdValidator extends FileValidator {
   private basePath: string;
@@ -38,7 +44,7 @@ export class ClaudeMdValidator extends FileValidator {
     this.trackValidatedFiles(files);
 
     if (files.length === 0) {
-      this.markSkipped('no CLAUDE.md');
+      this.markSkipped('no CLAUDE.md or AGENTS.md');
       return this.getResult();
     }
 
@@ -57,9 +63,15 @@ export class ClaudeMdValidator extends FileValidator {
       return [this.options.path];
     }
 
-    // Otherwise find all CLAUDE.md files, narrowed to the VCS-changed set when --changed
-    // or --since is active.
-    return this.scopeToChangedFiles(await findClaudeMdFiles(this.basePath));
+    // Otherwise find all CLAUDE.md files and the AGENTS.md files Claude Code reads by
+    // default, narrowed to the VCS-changed set when --changed or --since is active.
+    // Deduplicate after scoping, so a changed AGENTS.md is kept when an unchanged CLAUDE.md
+    // symlinked to it is scoped out.
+    const instructionFiles = [
+      ...(await findClaudeMdFiles(this.basePath)),
+      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles)),
+    ];
+    return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
   }
 
   private async validateFile(filePath: string): Promise<void> {
@@ -123,11 +135,12 @@ ValidatorRegistry.register(
   {
     id: 'claude-md',
     name: 'CLAUDE.md Validator',
-    description: 'Validates CLAUDE.md files for size, format, and structure',
+    description: 'Validates CLAUDE.md and AGENTS.md files for size, format, and structure',
     filePatterns: [
       '**/CLAUDE.md',
       '**/.claude/CLAUDE.md',
       '**/CLAUDE.local.md',
+      '**/AGENTS.md',
       '**/.claude/rules/*.md',
       '**/.claude/rules/**/*.md',
     ],

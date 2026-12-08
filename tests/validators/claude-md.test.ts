@@ -1,5 +1,6 @@
 import { ClaudeMdValidator } from '../../src/validators/claude-md';
-import { writeFile, mkdir } from 'fs/promises';
+import { ClaudeLintConfig } from '../../src/utils/config/types';
+import { writeFile, mkdir, symlink } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 
@@ -72,6 +73,59 @@ Content here.`
       const result = await validator.validate();
 
       expect(result.valid).toBe(true);
+    });
+  });
+
+  describe('AGENTS.md discovery', () => {
+    async function validateProject(
+      config?: ClaudeLintConfig
+    ): Promise<Awaited<ReturnType<ClaudeMdValidator['validate']>>> {
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        return await new ClaudeMdValidator({ config }).validate();
+      } finally {
+        process.chdir(originalCwd);
+      }
+    }
+
+    const agentsMdErrors = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
+      result.errors.filter((error) => error.file?.endsWith('AGENTS.md'));
+
+    it('validates AGENTS.md when the project has no CLAUDE.md', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject();
+
+      expect(agentsMdErrors(result)).not.toHaveLength(0);
+    });
+
+    it('skips AGENTS.md when a CLAUDE.md makes Claude Code read it instead', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject();
+
+      expect(result.valid).toBe(true);
+      expect(agentsMdErrors(result)).toHaveLength(0);
+    });
+
+    it('validates AGENTS.md beside a CLAUDE.md when configured to read both files', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ instructionFiles: 'claude-md-and-agents-md' });
+
+      expect(agentsMdErrors(result)).not.toHaveLength(0);
+    });
++    it('reports a CLAUDE.md symlinked to AGENTS.md once when reading both files', async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+
+      const result = await validateProject({ instructionFiles: 'claude-md-and-agents-md' });
+
+      expect(result.errors.length).toBeGreaterThan(0);
+      expect(agentsMdErrors(result)).toHaveLength(0);
     });
   });
 });

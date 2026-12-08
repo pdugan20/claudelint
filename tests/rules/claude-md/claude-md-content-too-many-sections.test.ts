@@ -34,6 +34,15 @@ Even more content.`,
           filePath: '/project/CLAUDE.md',
         },
 
+        // AGENTS.md exactly at threshold (40 sections)
+        {
+          content: Array(40)
+            .fill(0)
+            .map((_, i) => `## Section ${i + 1}\nContent.`)
+            .join('\n\n'),
+          filePath: '/project/AGENTS.md',
+        },
+
         // Rules file (should be ignored)
         {
           content: Array(30)
@@ -64,6 +73,20 @@ Even more content.`,
       ],
 
       invalid: [
+        // AGENTS.md read in place of CLAUDE.md
+        {
+          content: Array(45)
+            .fill(0)
+            .map((_, i) => `## Section ${i + 1}\nContent.`)
+            .join('\n\n'),
+          filePath: '/project/AGENTS.md',
+          errors: [
+            {
+              message: 'Too many sections (45, max 40)',
+            },
+          ],
+        },
+
         // Too many sections (default threshold 40)
         {
           content: Array(45)

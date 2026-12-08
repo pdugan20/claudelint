@@ -13,6 +13,7 @@ Discovery respects `.claudelintignore`, `.gitignore` patterns, and always exclud
 | File Type | Locations | Validator | Recursive |
 |---|---|---|---|
 | CLAUDE.md | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` | claude-md | Yes (`**/`) |
+| AGENTS.md | `AGENTS.md`, `.claude/AGENTS.md`, only when no `CLAUDE.md` applies ([details](/validators/claude-md#agents-md)) | claude-md | Yes (`**/AGENTS.md`) |
 | Rules | `.claude/rules/**/*.md` | claude-md | Yes |
 | Skills | `.claude/skills/<name>/SKILL.md`, `skills/<name>/SKILL.md` | skills | Yes (`**/`) for `.claude/` |
 | Agents | `.claude/agents/<name>.md`, `agents/<name>.md` | agents | No |
