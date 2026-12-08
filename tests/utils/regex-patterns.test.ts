@@ -169,6 +169,8 @@ describe('Regex patterns', () => {
       '>= =2',
       '~> >2',
       'v 2 - 3',
+      '=v2.1.0',
+      '^==2.1.0',
       '2.x',
       '2.1.*',
       '*',
@@ -184,12 +186,25 @@ describe('Regex patterns', () => {
       expect(isValidSemverRange(range)).toBe(true);
     });
 
-    it.each(['latest', 'abc', '>=', '2.1.0.0', '01.2.3', '=>2.1.0', '>>2', '1.2.3 || latest', '2.1.0 -', '>=2.1.0-01', '2.1.0-rc.01'])(
-      'rejects %j',
-      (range) => {
-        expect(isValidSemverRange(range)).toBe(false);
-      }
-    );
+    it.each([
+      'latest',
+      'abc',
+      '>=',
+      '2.1.0.0',
+      '01.2.3',
+      '=>2.1.0',
+      '>>2',
+      '1.2.3 || latest',
+      '2.1.0 -',
+      '>=2.1.0-01',
+      '2.1.0-rc.01',
+      '==2.1.0',
+      'vv2.1.0',
+      '>==2.1.0',
+      '>= =2.1.0',
+    ])('rejects %j', (range) => {
+      expect(isValidSemverRange(range)).toBe(false);
+    });
   });
 
   describe('isImportPath', () => {

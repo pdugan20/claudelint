@@ -86,6 +86,9 @@ const RANGE_VERSION_CORE =
 // node-semver accepts any run of "=" and "v" before a version, such as "^=2.1.0", ">= =2" or
 // "v2", and also whitespace in that run at either end of a hyphen range, such as "v 2 - 3".
 const RANGE_COMPARATOR_RE = new RegExp('^(?:<=?|>=?|~>?|\\^)?[=v]*' + RANGE_VERSION_CORE + '$');
+// That run is limited to "=" then "v" before a complete version without "^" or "~": node-semver
+// rejects "==2.1.0", ">==2.1.0" and "vv2.1.0" but accepts "=v2.1.0" and "^==2.1.0".
+const RANGE_REPEATED_PREFIX_RE = /^[<>]?(?!=?v?\d)[=v]+\d+\.\d+\.\d+/;
 const RANGE_HYPHEN_VERSION = '[=v\\s]*' + RANGE_VERSION_CORE;
 const RANGE_HYPHEN_RE = new RegExp(
   '^' + RANGE_HYPHEN_VERSION + '\\s+-\\s+' + RANGE_HYPHEN_VERSION + '$'
@@ -113,7 +116,12 @@ export function isValidSemverRange(range: string): boolean {
     if (normalized === '' || RANGE_HYPHEN_RE.test(normalized)) {
       return true;
     }
-    return normalized.split(/\s+/).every((comparator) => RANGE_COMPARATOR_RE.test(comparator));
+    return normalized
+      .split(/\s+/)
+      .every(
+        (comparator) =>
+          RANGE_COMPARATOR_RE.test(comparator) && !RANGE_REPEATED_PREFIX_RE.test(comparator)
+      );
   });
 }
 
