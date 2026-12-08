@@ -345,7 +345,8 @@ export async function findMarketplaceManifests(
  * Used by the format command to discover which files to process.
  */
 export async function findAllFormattableFiles(
-  basePath: string = process.cwd()
+  basePath: string = process.cwd(),
+  instructionFiles?: ClaudeLintConfig['instructionFiles']
 ): Promise<{ markdown: string[]; json: string[]; yaml: string[]; shell: string[] }> {
   const resolve = async (patterns: readonly string[]) => {
     const all: string[] = [];
@@ -356,12 +357,15 @@ export async function findAllFormattableFiles(
     return [...new Set(all)];
   };
 
-  const [markdown, json, yaml, shell] = await Promise.all([
+  const [markdown, agentsMd, json, yaml, shell] = await Promise.all([
     resolve(FORMATTABLE_MARKDOWN),
+    findAgentsMdFiles(basePath, instructionFiles),
     resolve(FORMATTABLE_JSON),
     resolve(FORMATTABLE_YAML),
     resolve(FORMATTABLE_SHELL),
   ]);
 
-  return { markdown, json, yaml, shell };
+  // Format the same AGENTS.md files the CLAUDE.md validator checks.
+  const instructionMarkdown = await withoutDuplicateAgentsMd([...markdown, ...agentsMd]);
+  return { markdown: instructionMarkdown, json, yaml, shell };
 }
