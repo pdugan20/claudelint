@@ -138,6 +138,11 @@ describe('hooks-missing-script for Codex', () => {
         },
         // A quoted path with a space stays whole.
         { filePath, content: codexCommand('python3 "$' + '{PLUGIN_ROOT}/hooks/my script.py"') },
+        // A plugin hook's git root is the consuming project's, which isn't known here.
+        {
+          filePath,
+          content: codexCommand('python3 "$(git rev-parse --show-toplevel)/scripts/consumer.py"'),
+        },
         // An output file the hook creates isn't a script.
         {
           filePath,

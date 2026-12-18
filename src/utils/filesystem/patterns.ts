@@ -79,7 +79,7 @@ export const SETTINGS_PATTERNS = ['.claude/settings.json', '.claude/settings.loc
  * Hooks configuration files: a plugin's hooks/hooks.json, and Codex's project hooks file.
  * Claude Code project hooks live in settings.json.
  */
-export const HOOKS_PATTERNS = ['hooks/hooks.json', '.codex/hooks.json'] as const;
+export const HOOKS_PATTERNS = ['hooks/hooks.json', '**/.codex/hooks.json'] as const;
 
 /** MCP configuration files */
 export const MCP_PATTERNS = ['.mcp.json', '.codex/config.toml'] as const;

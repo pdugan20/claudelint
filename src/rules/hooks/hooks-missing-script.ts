@@ -172,7 +172,8 @@ async function validateCodexCommandScripts(
   const head = command.slice(0, firstOperator(command));
   const candidates: Array<{ index: number; shown: string; path: string }> = [];
   const pluginRoot = hookFilePluginRoot(filePath);
-  const projectRoot = hookFileProjectRoot(filePath);
+  // A plugin's hooks run from the consuming project's session, so its git root is unknown.
+  const projectRoot = pluginRoot ? undefined : hookFileProjectRoot(filePath);
   for (const [regex, root] of [
     [PLUGIN_ROOT_PATH, pluginRoot],
     [GIT_ROOT_PATH, projectRoot],

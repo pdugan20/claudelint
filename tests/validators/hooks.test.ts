@@ -162,3 +162,25 @@ describe('HooksValidator with Codex hooks files', () => {
     expect(result.errors.map((e) => e.message)).toEqual(['Invalid hook type for Codex: http']);
   });
 });
+
+describe('HooksValidator with nested Codex project layers', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('finds .codex/hooks.json in a subfolder', async () => {
+    await mkdir(join(getTestDir(), 'app', '.codex'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), 'app', '.codex', 'hooks.json'),
+      JSON.stringify({ hooks: { Notification: [{ hooks: [{ type: 'command', command: 'x' }] }] } })
+    );
+    const originalCwd = process.cwd();
+    process.chdir(getTestDir());
+    try {
+      const result = await new HooksValidator().validate();
+      expect(result.warnings.map((w) => w.message)).toEqual([
+        'Unknown hook event for Codex: Notification',
+      ]);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+});
