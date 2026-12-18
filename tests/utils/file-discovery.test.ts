@@ -235,6 +235,14 @@ describe('Recursive File Discovery', () => {
         const { markdown } = await findAllFormattableFiles(getTestDir(), undefined, ['codex']);
         expect(relativeNames(markdown)).toEqual(['AGENTS.md']);
       });
+
+      it('respects .claudelintignore for the file Codex reads', async () => {
+        await writeTree(['web/AGENTS.md', 'web/AGENTS.override.md', 'api/AGENTS.md']);
+        await writeFile(join(getTestDir(), '.claudelintignore'), 'web/AGENTS.override.md\n');
+
+        const files = await findAgentsMdFiles(getTestDir(), undefined, ['codex']);
+        expect(relativeNames(files)).toEqual(['api/AGENTS.md']);
+      });
     });
   });
 

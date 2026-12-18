@@ -7,6 +7,7 @@
 
 import { Rule } from '../../types/rule';
 import { isImportPath } from '../../utils/patterns';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /**
  * Import in code block validation rule implementation
@@ -74,6 +75,11 @@ export const rule: Rule = {
   },
 
   validate: (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { fileContent } = context;
     const lines = fileContent.split('\n');
 

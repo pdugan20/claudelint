@@ -202,7 +202,9 @@ export async function findCodexInstructionFiles(
       result.push(file);
     }
   }
-  return result.sort();
+  // A folder can be found through an unignored AGENTS.md while the override Codex reads there
+  // is ignored. Drop the ignored file without falling back to the AGENTS.md it shadows.
+  return filterIgnored(result, root).sort();
 }
 
 /**

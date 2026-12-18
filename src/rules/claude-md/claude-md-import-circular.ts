@@ -10,6 +10,7 @@ import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
 import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
 import { dirname } from 'path';
 import { minimatch } from 'minimatch';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 export const rule: Rule = {
   meta: {
@@ -78,6 +79,11 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { filePath, fileContent, options } = context;
     const allowSelfReference = (options?.allowSelfReference as boolean | undefined) ?? false;
     const ignorePatterns = (options?.ignorePatterns as string[] | undefined) ?? [];

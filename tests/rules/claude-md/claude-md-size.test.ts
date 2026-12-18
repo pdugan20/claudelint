@@ -115,4 +115,21 @@ describe('claude-md-size', () => {
       ],
     });
   });
+
+  it('skips files Claude Code does not read', async () => {
+    await ruleTester.run('claude-md-size', rule, {
+      valid: [
+        { content: 'x'.repeat(45000), filePath: join(testDir, 'AGENTS.override.md') },
+        { content: 'x'.repeat(45000), filePath: join(testDir, 'AGENTS.md'), targets: ['codex'] },
+      ],
+      invalid: [
+        {
+          content: 'x'.repeat(45000),
+          filePath: join(testDir, 'AGENTS.md'),
+          targets: ['claude-code', 'codex'],
+          errors: [{ message: '(limit 40000)' }],
+        },
+      ],
+    });
+  });
 });

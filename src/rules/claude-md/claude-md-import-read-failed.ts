@@ -9,6 +9,7 @@ import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
 import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
 import { dirname } from 'path';
 import { formatError } from '../../utils/validators/helpers';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 export const rule: Rule = {
   meta: {
@@ -65,6 +66,11 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { filePath, fileContent } = context;
 
     // Extract imports from markdown content

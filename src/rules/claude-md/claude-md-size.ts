@@ -13,6 +13,7 @@
 
 import { Rule } from '../../types/rule';
 import { z } from 'zod';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /** Claude Code's per-file limit for files that load on demand, with a 200K context window. */
 export const DEFAULT_MAX_SIZE = 40000;
@@ -139,6 +140,11 @@ export const rule: Rule = {
   },
 
   validate: (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { fileContent, options } = context;
 
     const maxSize = (options as ClaudeMdSizeOptions).maxSize ?? DEFAULT_MAX_SIZE;
