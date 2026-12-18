@@ -153,6 +153,19 @@ Content here.`
       );
     });
 
+    it("runs Claude Code's checks on an AGENTS.md that CLAUDE.md imports", async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\n@AGENTS.md\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.errors
+          .filter((error) => error.ruleId === 'claude-md-import-missing')
+          .map((error) => error.file?.split('/').pop())
+      ).toEqual(['AGENTS.md']);
+    });
+
     it("runs Claude Code's checks on a changed AGENTS.md that an unchanged CLAUDE.md links to", async () => {
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
       await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));

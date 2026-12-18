@@ -3,14 +3,16 @@ import {
   findAgentsMdFiles,
   findClaudeMdFiles,
   fileExists,
+  resolvePath,
   withoutDuplicateAgentsMd,
 } from '../utils/filesystem/files';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { resolveTargets, TargetAgent } from '../utils/config/types';
-import { realpath } from 'fs/promises';
-import { resolve } from 'path';
+import { readFile, realpath } from 'fs/promises';
+import { dirname, resolve } from 'path';
+import { extractImportsWithLineNumbers } from '../utils/formats/markdown';
 
 // Auto-register all rules
 import '../rules';
@@ -107,6 +109,9 @@ export class ClaudeMdValidator extends FileValidator {
       agents.forEach((agent) => merged.add(agent));
       readersByRealPath.set(real, merged);
     }
+    if (targets.includes('claude-code')) {
+      await addImportedReaders(readersByRealPath);
+    }
 
     const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles([...readers.keys()]));
     for (const file of kept) {
@@ -178,6 +183,41 @@ async function realpathOrSelf(file: string): Promise<string> {
     return await realpath(file);
   } catch {
     return file;
+  }
+}
+
+/** How many `@path` hops to follow when finding files Claude Code reads through imports. */
+const MAX_IMPORT_HOPS = 5;
+
+/**
+ * Mark Claude Code as a reader of each discovered file it reaches through `@path` imports
+ * from a file it reads, such as an AGENTS.md that a CLAUDE.md imports with @AGENTS.md.
+ * Discovery alone gives that AGENTS.md only to Codex, since the CLAUDE.md beside it stops
+ * Claude Code from reading it directly. Keyed by real path.
+ */
+async function addImportedReaders(readersByRealPath: Map<string, Set<TargetAgent>>): Promise<void> {
+  const visited = new Set<string>();
+  let frontier = [...readersByRealPath]
+    .filter(([, agents]) => agents.has('claude-code'))
+    .map(([real]) => real);
+  for (let hop = 0; hop < MAX_IMPORT_HOPS && frontier.length > 0; hop++) {
+    const next: string[] = [];
+    for (const file of frontier) {
+      if (visited.has(file)) continue;
+      visited.add(file);
+      let content: string;
+      try {
+        content = await readFile(file, 'utf8');
+      } catch {
+        continue;
+      }
+      for (const entry of extractImportsWithLineNumbers(content)) {
+        const imported = await realpathOrSelf(resolvePath(dirname(file), entry.path));
+        readersByRealPath.get(imported)?.add('claude-code');
+        next.push(imported);
+      }
+    }
+    frontier = next;
   }
 }
 
