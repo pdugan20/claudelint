@@ -133,5 +133,16 @@ Content here.`
       const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
       expect(agentsMdErrors(withCodex)).not.toHaveLength(0);
     });
+
+    it('leaves CLAUDE.md files alone when Codex is the only target', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nSee @docs/missing.md\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nInstructions.\n');
+
+      const claudeMdErrors = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
+        result.errors.filter((error) => error.file?.endsWith('CLAUDE.md'));
+
+      expect(claudeMdErrors(await validateProject())).not.toHaveLength(0);
+      expect(claudeMdErrors(await validateProject({ targets: ['codex'] }))).toHaveLength(0);
+    });
   });
 });

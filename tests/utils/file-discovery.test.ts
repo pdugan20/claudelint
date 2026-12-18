@@ -228,6 +228,13 @@ describe('Recursive File Discovery', () => {
           'web/AGENTS.override.md',
         ]);
       });
+
+      it('formats only Codex instruction files when Codex is the only target', async () => {
+        await writeTree(['CLAUDE.md', 'AGENTS.md', '.claude/rules/api.md']);
+
+        const { markdown } = await findAllFormattableFiles(getTestDir(), undefined, ['codex']);
+        expect(relativeNames(markdown)).toEqual(['AGENTS.md']);
+      });
     });
   });
 

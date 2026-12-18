@@ -68,13 +68,11 @@ export class ClaudeMdValidator extends FileValidator {
     // default, narrowed to the VCS-changed set when --changed or --since is active.
     // Deduplicate after scoping, so a changed AGENTS.md is kept when an unchanged CLAUDE.md
     // symlinked to it is scoped out.
+    // CLAUDE.md, CLAUDE.local.md and .claude/rules/ files belong to the Claude Code target.
+    const targets = resolveTargets(this.options.config);
     const instructionFiles = [
-      ...(await findClaudeMdFiles(this.basePath)),
-      ...(await findAgentsMdFiles(
-        this.basePath,
-        this.options.config?.instructionFiles,
-        resolveTargets(this.options.config)
-      )),
+      ...(targets.includes('claude-code') ? await findClaudeMdFiles(this.basePath) : []),
+      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles, targets)),
     ];
     return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
   }

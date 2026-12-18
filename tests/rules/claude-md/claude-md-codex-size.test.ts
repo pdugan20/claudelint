@@ -125,4 +125,19 @@ describe('claude-md-codex-size', () => {
       ],
     });
   });
+
+  it('skips files inside dot-folders, which Codex does not read', async () => {
+    mkdirSync(join(root, '.claude'));
+
+    await ruleTester.run('claude-md-codex-size', rule, {
+      valid: [
+        {
+          content: 'x'.repeat(40000),
+          filePath: join(root, '.claude', 'AGENTS.md'),
+          targets: ['claude-code', 'codex'],
+        },
+      ],
+      invalid: [],
+    });
+  });
 });

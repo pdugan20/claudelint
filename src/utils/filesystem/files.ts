@@ -186,41 +186,72 @@ export async function findCodexInstructionFiles(
   basePath: string = process.cwd()
 ): Promise<string[]> {
   const root = resolve(basePath);
-  const candidates = new Map<string, Set<string>>();
+  const directories = new Set<string>();
   for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
     for (const file of await findFiles(`**/${name}`, root)) {
-      // glob matches case-insensitively on macOS and Windows; keep results identical everywhere.
-      if (basename(file) !== name) {
-        continue;
+      if (!isInsideDotFolder(root, dirname(file))) {
+        directories.add(dirname(file));
       }
-      const segments = relative(root, dirname(file)).split(sep).filter(Boolean);
-      if (segments.some((segment) => segment.startsWith('.'))) {
-        continue;
-      }
-      const names = candidates.get(dirname(file)) ?? new Set<string>();
-      names.add(name);
-      candidates.set(dirname(file), names);
     }
   }
 
   const result: string[] = [];
-  for (const [directory, names] of candidates) {
-    for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
-      const file = join(directory, name);
-      if (names.has(name) && (await getFileSizeOrZero(file)) > 0) {
-        result.push(file);
-        break;
-      }
+  for (const directory of directories) {
+    const file = await codexInstructionFileIn(directory);
+    if (file) {
+      result.push(file);
     }
   }
   return result.sort();
 }
 
-async function getFileSizeOrZero(file: string): Promise<number> {
+/**
+ * The instruction file Codex reads in a folder: the first of AGENTS.override.md and AGENTS.md
+ * that exists with this exact name and isn't empty. Undefined when there's none.
+ */
+export async function codexInstructionFileIn(directory: string): Promise<string | undefined> {
+  let entries: string[];
   try {
-    return (await stat(file)).size;
+    entries = await readdir(directory);
   } catch {
-    return 0;
+    return undefined;
+  }
+  for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
+    if (!entries.includes(name)) {
+      continue;
+    }
+    const file = join(directory, name);
+    try {
+      if ((await stat(file)).size > 0) {
+        return file;
+      }
+    } catch {
+      // A dangling symlink; try the next name.
+    }
+  }
+  return undefined;
+}
+
+/** Whether `directory` is inside a dot-folder, such as .claude/ or .agents/, below `root`. */
+export function isInsideDotFolder(root: string, directory: string): boolean {
+  return relative(root, directory)
+    .split(sep)
+    .filter(Boolean)
+    .some((segment) => segment.startsWith('.'));
+}
+
+/** The nearest folder at or above `directory` with a .git entry, which Codex treats as the project root. */
+export async function findCodexProjectRoot(directory: string): Promise<string | undefined> {
+  let current = directory;
+  while (true) {
+    if (await fileExists(join(current, '.git'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      return undefined;
+    }
+    current = parent;
   }
 }
 
@@ -502,7 +533,22 @@ export async function findAllFormattableFiles(
     resolve(FORMATTABLE_SHELL),
   ]);
 
-  // Format the same AGENTS.md files the CLAUDE.md validator checks.
-  const instructionMarkdown = await withoutDuplicateAgentsMd([...markdown, ...agentsMd]);
+  // Format the same instruction files the CLAUDE.md validator checks: Claude Code's own files
+  // only when it's a target, and the AGENTS.md files the targets read.
+  const claudeCodeTargeted = (targets ?? ['claude-code']).includes('claude-code');
+  const otherMarkdown = claudeCodeTargeted
+    ? markdown
+    : markdown.filter((file) => !isClaudeCodeInstructionFile(file));
+  const instructionMarkdown = await withoutDuplicateAgentsMd([...otherMarkdown, ...agentsMd]);
   return { markdown: instructionMarkdown, json, yaml, shell };
+}
+
+/** CLAUDE.md, CLAUDE.local.md and .claude/rules/ files, which only Claude Code reads. */
+function isClaudeCodeInstructionFile(file: string): boolean {
+  const name = basename(file);
+  return (
+    name === 'CLAUDE.md' ||
+    name === 'CLAUDE.local.md' ||
+    file.split(sep).join('/').includes('/.claude/rules/')
+  );
 }

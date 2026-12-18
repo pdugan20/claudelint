@@ -12,10 +12,15 @@
  */
 
 import { Rule } from '../../types/rule';
-import { basename, dirname, join } from 'path';
-import { stat, readFile, realpath } from 'fs/promises';
+import { basename, dirname } from 'path';
+import { readFile, realpath } from 'fs/promises';
 import { z } from 'zod';
-import { CODEX_INSTRUCTION_FILE_NAMES } from '../../utils/filesystem/files';
+import {
+  CODEX_INSTRUCTION_FILE_NAMES,
+  codexInstructionFileIn,
+  findCodexProjectRoot,
+  isInsideDotFolder,
+} from '../../utils/filesystem/files';
 
 /** Codex's default project_doc_max_bytes: 32 KiB. */
 export const DEFAULT_MAX_BYTES = 32768;
@@ -28,70 +33,25 @@ export interface ClaudeMdCodexSizeOptions {
   maxBytes?: number;
 }
 
-async function exists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The nearest folder at or above `directory` with a .git entry, which Codex treats as the project root. */
-async function findProjectRoot(directory: string): Promise<string | undefined> {
-  let current = directory;
-  while (true) {
-    if (await exists(join(current, '.git'))) {
-      return current;
-    }
-    const parent = dirname(current);
-    if (parent === current) {
-      return undefined;
-    }
-    current = parent;
-  }
-}
-
-/** Bytes of the instruction file Codex reads in a folder: the first non-empty one. */
-async function instructionBytesIn(directory: string): Promise<number> {
-  for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
-    try {
-      const size = Buffer.byteLength(await readFile(join(directory, name), 'utf8'), 'utf8');
-      if (size > 0) {
-        return size;
-      }
-    } catch {
-      // Not present; try the next name.
-    }
-  }
-  return 0;
-}
-
-const CODEX_NAMES: readonly string[] = CODEX_INSTRUCTION_FILE_NAMES;
-
 /**
  * The Codex instruction file this path is, or undefined. A CLAUDE.md that symlinks to an
  * AGENTS.md is validated under the CLAUDE.md path, so follow the link to find it.
  */
 async function codexFileFor(filePath: string): Promise<string | undefined> {
-  if (CODEX_NAMES.includes(basename(filePath))) {
+  const names: readonly string[] = CODEX_INSTRUCTION_FILE_NAMES;
+  if (names.includes(basename(filePath))) {
     return filePath;
   }
   try {
     const target = await realpath(filePath);
-    return CODEX_NAMES.includes(basename(target)) ? target : undefined;
+    return names.includes(basename(target)) ? target : undefined;
   } catch {
     return undefined;
   }
 }
 
-/** Whether Codex reads a non-empty AGENTS.override.md in this folder instead of AGENTS.md. */
-async function hasOverride(directory: string): Promise<boolean> {
-  try {
-    return (await stat(join(directory, 'AGENTS.override.md'))).size > 0;
-  } catch {
-    return false;
-  }
+async function utf8Bytes(file: string): Promise<number> {
+  return Buffer.byteLength(await readFile(file, 'utf8'), 'utf8');
 }
 
 export const rule: Rule = {
@@ -193,8 +153,16 @@ export const rule: Rule = {
     if (!codexFile) {
       return;
     }
-    // Codex reads the override instead of AGENTS.md in the same folder.
-    if (basename(codexFile) === 'AGENTS.md' && (await hasOverride(dirname(codexFile)))) {
+
+    // Apply Codex's own selection: the file must be the one Codex reads in its folder (an
+    // override replaces AGENTS.md), and outside dot-folders such as .claude/, as in discovery.
+    const directory = dirname(codexFile);
+    const root = await findCodexProjectRoot(directory);
+    if (root && isInsideDotFolder(root, directory)) {
+      return;
+    }
+    const readHere = await codexInstructionFileIn(directory);
+    if (readHere && readHere !== codexFile) {
       return;
     }
 
@@ -202,12 +170,13 @@ export const rule: Rule = {
     const ownBytes = Buffer.byteLength(fileContent, 'utf8');
 
     let aboveBytes = 0;
-    const directory = dirname(codexFile);
-    const root = await findProjectRoot(directory);
     if (root && root !== directory) {
       let current = dirname(directory);
       while (true) {
-        aboveBytes += await instructionBytesIn(current);
+        const file = await codexInstructionFileIn(current);
+        if (file) {
+          aboveBytes += await utf8Bytes(file);
+        }
         if (current === root) {
           break;
         }
