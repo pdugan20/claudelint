@@ -6,6 +6,7 @@ import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
 import { readdir } from 'fs/promises';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 
 // Auto-register all rules
 import '../rules';
@@ -23,11 +24,13 @@ export interface SkillsValidatorOptions extends BaseValidatorOptions {
  */
 export class SkillsValidator extends FileValidator {
   private basePath: string;
+  private explicitPath: boolean;
   private specificSkill?: string;
 
   constructor(options: SkillsValidatorOptions = {}) {
     super(options);
     this.basePath = options.path || process.cwd();
+    this.explicitPath = Boolean(options.path);
     this.specificSkill = options.skill;
   }
 
@@ -49,7 +52,7 @@ export class SkillsValidator extends FileValidator {
     this.trackValidatedFiles(skillFiles);
 
     if (skillDirs.length === 0) {
-      this.markSkipped('no .claude/skills/');
+      this.markSkipped('no skills in .agents/skills/, .claude/skills/ or skills/');
       return this.getResult();
     }
 
@@ -63,7 +66,9 @@ export class SkillsValidator extends FileValidator {
   }
 
   private async findSkillDirs(): Promise<string[]> {
-    const allSkillDirs = await findSkillDirectories(this.basePath);
+    const allSkillDirs = await findSkillDirectories(this.basePath, {
+      explicitPath: this.explicitPath,
+    });
 
     if (this.specificSkill) {
       // Filter to specific skill
@@ -155,7 +160,7 @@ ValidatorRegistry.register(
     id: 'skills',
     name: 'Skills Validator',
     description: 'Validates Claude Code skill directories and SKILL.md files',
-    filePatterns: ['**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
+    filePatterns: VALIDATOR_FILE_PATTERNS.skills,
     enabled: true,
   },
   (options) => new SkillsValidator(options)

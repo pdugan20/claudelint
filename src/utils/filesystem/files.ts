@@ -8,6 +8,7 @@ import {
   CLAUDE_MD_PATTERNS,
   AGENTS_MD_BLOCKING_FILES,
   SKILL_PATTERNS,
+  EXPLICIT_PATH_SKILL_PATTERNS,
   AGENT_PATTERNS,
   OUTPUT_STYLE_PATTERNS,
   SETTINGS_PATTERNS,
@@ -218,17 +219,47 @@ export async function withoutDuplicateAgentsMd(files: string[]): Promise<string[
 }
 
 /**
- * Find skill directories
+ * Find skill directories.
+ *
+ * Searches `.agents/skills`, `.claude/skills` (at any depth) and a plugin-level
+ * `skills/` folder. With `explicitPath`, `basePath` may also be a single skill folder
+ * or a folder whose children are skills.
+ *
+ * A skill reachable through more than one path, such as `.claude/skills/x` symlinked to
+ * `.agents/skills/x`, is returned once, under the path that doesn't go through a symlink
+ * inside `basePath`. That is the path Git reports changes under, so `--changed` and
+ * `--since` scoping keeps matching it. When every path goes through a symlink, the first
+ * one found in pattern order is used.
  */
-export async function findSkillDirectories(basePath: string = process.cwd()): Promise<string[]> {
-  const allFiles: string[] = [];
-  for (const pattern of SKILL_PATTERNS) {
-    const files = await findFiles(pattern, basePath);
-    allFiles.push(...files);
+export async function findSkillDirectories(
+  basePath: string = process.cwd(),
+  options: { explicitPath?: boolean } = {}
+): Promise<string[]> {
+  const patterns: string[] = [...SKILL_PATTERNS];
+  if (options.explicitPath) {
+    patterns.push(...EXPLICIT_PATH_SKILL_PATTERNS);
   }
 
-  const uniqueFiles = [...new Set(allFiles)];
-  return uniqueFiles.map((file) => dirname(file));
+  const allFiles: string[] = [];
+  for (const pattern of patterns) {
+    const files = await findFiles(pattern, basePath);
+    allFiles.push(...files.sort());
+  }
+
+  const realBase = await realpathOrSelf(basePath);
+  const byRealPath = new Map<string, string>();
+  for (const file of allFiles) {
+    const dir = dirname(file);
+    const real = await realpathOrSelf(dir);
+    const current = byRealPath.get(real);
+    if (current === undefined) {
+      byRealPath.set(real, dir);
+    } else if (real === join(realBase, relative(basePath, dir))) {
+      // This path reaches the skill without a symlink, so it is the canonical location.
+      byRealPath.set(real, dir);
+    }
+  }
+  return [...byRealPath.values()];
 }
 
 /**

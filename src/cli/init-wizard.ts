@@ -124,7 +124,9 @@ export class InitWizard {
   private detectProject(): ProjectInfo {
     return {
       hasClaudeDir: existsSync(join(this.cwd, INIT_DETECTION_PATHS.claudeDir)),
-      hasSkills: existsSync(join(this.cwd, INIT_DETECTION_PATHS.skills)),
+      hasSkills:
+        existsSync(join(this.cwd, INIT_DETECTION_PATHS.skills)) ||
+        existsSync(join(this.cwd, INIT_DETECTION_PATHS.agentsSkills)),
       hasSettings: existsSync(join(this.cwd, INIT_DETECTION_PATHS.settings)),
       hasHooks: existsSync(join(this.cwd, INIT_DETECTION_PATHS.hooks)),
       hasProjectHooks: existsSync(join(this.cwd, INIT_DETECTION_PATHS.projectHooks)),

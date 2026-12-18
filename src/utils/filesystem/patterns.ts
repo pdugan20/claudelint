@@ -36,8 +36,24 @@ export const AGENTS_MD_BLOCKING_FILES = [
   'CLAUDE.local.md',
 ] as const;
 
-/** Skill directories (matched via SKILL.md presence) */
-export const SKILL_PATTERNS = ['**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'] as const;
+/**
+ * Skill directories (matched via SKILL.md presence).
+ *
+ * `.agents/skills` is where Codex and other Agent Skills clients read project skills.
+ * It is listed first so that when `.claude/skills/<name>` is a symlink to
+ * `.agents/skills/<name>`, the skill is reported under its real location.
+ */
+export const SKILL_PATTERNS = [
+  '**/.agents/skills/*/SKILL.md',
+  '**/.claude/skills/*/SKILL.md',
+  'skills/*/SKILL.md',
+] as const;
+
+/**
+ * Extra skill patterns used when a path is given explicitly, so `--path` can point at a
+ * single skill folder or at a folder of skills such as `.agents/skills`.
+ */
+export const EXPLICIT_PATH_SKILL_PATTERNS = ['SKILL.md', '*/SKILL.md'] as const;
 
 /** Agent files (flat .md files named after the agent) */
 export const AGENT_PATTERNS = ['.claude/agents/*.md', 'agents/*.md'] as const;
@@ -101,6 +117,7 @@ export const FORMATTABLE_MARKDOWN = [
   '**/.claude/CLAUDE.md',
   '**/CLAUDE.local.md',
   '.claude/rules/**/*.md',
+  '**/.agents/skills/*/SKILL.md',
   '**/.claude/skills/*/SKILL.md',
   'skills/*/SKILL.md',
   '.claude/agents/*.md',
@@ -130,6 +147,7 @@ export const FORMATTABLE_YAML = ['.claude/**/*.{yaml,yml}'] as const;
 /** Shell scripts eligible for formatting/linting */
 export const FORMATTABLE_SHELL = [
   '.claude/**/*.sh',
+  '.agents/skills/**/*.sh',
   'skills/**/*.sh',
   '.claude/skills/**/*.sh',
 ] as const;
@@ -167,7 +185,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     '**/.claude/rules/*.md',
     '**/.claude/rules/**/*.md',
   ],
-  skills: ['**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
+  skills: ['**/.agents/skills/*/SKILL.md', '**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
   hooks: ['hooks/hooks.json'],
   mcp: ['**/.mcp.json'],
   settings: ['**/.claude/settings.json', '**/.claude/settings.local.json'],
@@ -196,6 +214,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
 export const INIT_DETECTION_PATHS = {
   claudeDir: '.claude',
   skills: '.claude/skills',
+  agentsSkills: '.agents/skills',
   settings: '.claude/settings.json',
   hooks: 'hooks/hooks.json',
   projectHooks: '.claude/hooks/hooks.json',

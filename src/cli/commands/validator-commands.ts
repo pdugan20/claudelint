@@ -91,6 +91,19 @@ export function createValidatorCommand(
       // Report results
       reporter.report(result, metadata.displayName);
 
+      // An explicit --path that matched nothing is almost always a wrong path. Reporting
+      // success there hid the problem: `validate-skills --path .agents/skills` used to
+      // check nothing and exit 0.
+      if (options.path && result.scanMetadata?.skipped) {
+        logger.newline();
+        logger.error(
+          `No ${metadata.displayName} files found under ${options.path}` +
+            (result.scanMetadata.skipReason ? ` (${result.scanMetadata.skipReason})` : '')
+        );
+        process.exitCode = 1;
+        return;
+      }
+
       // Check max warnings threshold
       const maxWarnings = options.maxWarnings ?? -1;
       if (maxWarnings >= 0) {

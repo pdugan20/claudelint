@@ -271,6 +271,71 @@ describe('Recursive File Discovery', () => {
       const dirs = await findSkillDirectories(getTestDir());
       expect(dirs).toHaveLength(0);
     });
+
+    it('should find skills in .agents/skills/', async () => {
+      const skillDir = join(getTestDir(), '.agents', 'skills', 'shared-skill');
+      await mkdir(skillDir, { recursive: true });
+      await writeFile(join(skillDir, 'SKILL.md'), '---\nname: shared-skill\n---\n# Shared');
+
+      const dirs = await findSkillDirectories(getTestDir());
+      expect(dirs).toEqual([skillDir]);
+    });
+
+    it('should return a skill symlinked from .claude/skills once, at its real location', async () => {
+      const realDir = join(getTestDir(), '.agents', 'skills', 'shared-skill');
+      await mkdir(realDir, { recursive: true });
+      await writeFile(join(realDir, 'SKILL.md'), '---\nname: shared-skill\n---\n# Shared');
+      await mkdir(join(getTestDir(), '.claude', 'skills'), { recursive: true });
+      await symlink(
+        join('..', '..', '.agents', 'skills', 'shared-skill'),
+        join(getTestDir(), '.claude', 'skills', 'shared-skill')
+      );
+
+      const dirs = await findSkillDirectories(getTestDir());
+      expect(dirs).toEqual([realDir]);
+    });
+
+    it('should return a skill once when .claude/skills is a symlink to .agents/skills', async () => {
+      const realDir = join(getTestDir(), '.agents', 'skills', 'shared-skill');
+      await mkdir(realDir, { recursive: true });
+      await writeFile(join(realDir, 'SKILL.md'), '---\nname: shared-skill\n---\n# Shared');
+      await mkdir(join(getTestDir(), '.claude'), { recursive: true });
+      await symlink(join('..', '.agents', 'skills'), join(getTestDir(), '.claude', 'skills'));
+
+      const dirs = await findSkillDirectories(getTestDir());
+      expect(dirs).toEqual([realDir]);
+    });
+
+    it('should keep the real .claude/skills path when .agents/skills links to it', async () => {
+      const realDir = join(getTestDir(), '.claude', 'skills', 'shared-skill');
+      await mkdir(realDir, { recursive: true });
+      await writeFile(join(realDir, 'SKILL.md'), '---\nname: shared-skill\n---\n# Shared');
+      await mkdir(join(getTestDir(), '.agents', 'skills'), { recursive: true });
+      await symlink(
+        join('..', '..', '.claude', 'skills', 'shared-skill'),
+        join(getTestDir(), '.agents', 'skills', 'shared-skill')
+      );
+
+      const dirs = await findSkillDirectories(getTestDir());
+      expect(dirs).toEqual([realDir]);
+    });
+
+    it('should treat an explicit path as a folder of skills or a single skill', async () => {
+      const skillsRoot = join(getTestDir(), 'vendor-skills');
+      const first = join(skillsRoot, 'first');
+      const second = join(skillsRoot, 'second');
+      await mkdir(first, { recursive: true });
+      await mkdir(second, { recursive: true });
+      await writeFile(join(first, 'SKILL.md'), '---\nname: first\n---\n# First');
+      await writeFile(join(second, 'SKILL.md'), '---\nname: second\n---\n# Second');
+
+      expect(await findSkillDirectories(skillsRoot)).toEqual([]);
+      expect(await findSkillDirectories(skillsRoot, { explicitPath: true })).toEqual([
+        first,
+        second,
+      ]);
+      expect(await findSkillDirectories(first, { explicitPath: true })).toEqual([first]);
+    });
   });
 
   describe('findAgentFiles', () => {

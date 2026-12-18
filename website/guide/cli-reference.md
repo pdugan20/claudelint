@@ -499,7 +499,7 @@ Run a specific validator instead of all at once. Usage: `claudelint validate-<ty
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--path <path>` | Custom path to the target file or directory | Auto-detect |
+| `--path <path>` | Custom path to the target file or directory. Exits with code 1 when nothing there matches the validator | Auto-detect |
 | `-v, --verbose` | Verbose output | `false` |
 | `--warnings-as-errors` | Treat warnings as errors | `false` |
 | `-c, --config <path>` | Path to configuration file | Auto-detect |
@@ -530,6 +530,10 @@ claudelint validate-claude-md --verbose --explain
 
 # Validate a specific skill
 claudelint validate-skills --skill my-skill
+
+# Validate a folder of skills, or one skill folder
+claudelint validate-skills --path .agents/skills
+claudelint validate-skills --path .agents/skills/my-skill
 
 # Validate hooks with custom path
 claudelint validate-hooks --path ./config/hooks.json
