@@ -5,6 +5,7 @@ import { SkillFrontmatterWithRefinements } from '../schemas/skill-frontmatter.sc
 import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
 import { readdir } from 'fs/promises';
+import type { Dirent } from 'fs';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { filterIgnored } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
@@ -138,22 +139,25 @@ export class SkillsValidator extends FileValidator {
   }
 
   private async checkScriptFiles(skillDir: string): Promise<void> {
-    try {
-      const entries = await readdir(skillDir, { withFileTypes: true });
-      const scriptFiles = entries.filter(
-        (entry) => entry.isFile() && SCRIPT_EXTENSIONS.some((ext) => entry.name.endsWith(ext))
-      );
+    // Scripts sit beside SKILL.md or, as the Agent Skills specification lays a skill out,
+    // anywhere under its scripts/ folder.
+    const scriptPaths = [
+      ...(await listScriptFiles(skillDir, 0)),
+      ...(await listScriptFiles(join(skillDir, 'scripts'), SCRIPTS_FOLDER_MAX_DEPTH)),
+    ];
 
-      for (const script of scriptFiles) {
-        const scriptPath = join(skillDir, script.name);
-        const content = await readFileContent(scriptPath);
-
-        // Execute ALL Skills rules on script files via category-based discovery
-        // Rules filter themselves based on file type (SKILL.md vs script files)
-        await this.executeRulesForCategory('Skills', scriptPath, content);
+    for (const scriptPath of filterIgnored(scriptPaths, this.basePath)) {
+      let content: string;
+      try {
+        content = await readFileContent(scriptPath);
+      } catch {
+        // Unreadable script - skip it, as an unreadable skill folder is skipped
+        continue;
       }
-    } catch {
-      // Directory read error - skip
+
+      // Execute ALL Skills rules on script files via category-based discovery
+      // Rules filter themselves based on file type (SKILL.md vs script files)
+      await this.executeRulesForCategory('Skills', scriptPath, content);
     }
   }
 
@@ -177,6 +181,41 @@ export class SkillsValidator extends FileValidator {
     const content = await readFileContent(metadataPath);
     await this.executeRulesForCategory('Skills', metadataPath, content);
   }
+}
+
+/** How many folders below scripts/ to look for scripts, e.g. scripts/lib/helpers/ */
+const SCRIPTS_FOLDER_MAX_DEPTH = 3;
+
+/** Folders under scripts/ that hold installed or generated code, not the skill's own scripts */
+const SKIPPED_SCRIPT_FOLDERS = new Set(['node_modules', '__pycache__', 'venv']);
+
+/**
+ * List script files in a folder, and in its subfolders down to maxDepth levels. A missing
+ * folder yields no scripts.
+ */
+async function listScriptFiles(dir: string, maxDepth: number): Promise<string[]> {
+  let entries: Dirent[];
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const scripts: string[] = [];
+  for (const entry of entries) {
+    const entryPath = join(dir, entry.name);
+    if (entry.isFile() && SCRIPT_EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
+      scripts.push(entryPath);
+    } else if (
+      entry.isDirectory() &&
+      maxDepth > 0 &&
+      !entry.name.startsWith('.') &&
+      !SKIPPED_SCRIPT_FOLDERS.has(entry.name)
+    ) {
+      scripts.push(...(await listScriptFiles(entryPath, maxDepth - 1)));
+    }
+  }
+  return scripts.sort();
 }
 
 // Register validator with factory

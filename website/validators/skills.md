@@ -11,7 +11,7 @@ The Skills validator checks Claude Code skill definitions for correctness, secur
 - SKILL.md frontmatter schema compliance
 - Required fields (name, description)
 - Version format validation
-- Shell script security (dangerous commands, eval usage)
+- Shell script security (dangerous commands, eval usage) in scripts beside `SKILL.md` and anywhere under the skill's `scripts/` folder
 - Referenced file existence
 - Documentation quality (CHANGELOG, examples, README)
 - Naming conventions
