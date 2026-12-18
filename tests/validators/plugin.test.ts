@@ -57,5 +57,70 @@ describe('PluginValidator', () => {
         process.chdir(originalCwd);
       }
     });
+
+    it('should skip a portable root plugin.json beside the Claude Code manifest', async () => {
+      await createPluginFile({ name: 'test-plugin', version: '1.0.0', description: 'Test' });
+      await writeFile(
+        join(getTestDir(), 'plugin.json'),
+        JSON.stringify({
+          $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+          name: 'test-plugin',
+          version: '1.0.0',
+          keywords: ['portable'],
+        })
+      );
+
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        const result = await new PluginValidator().validate();
+        expect(result.errors).toHaveLength(0);
+        expect(result.warnings).toHaveLength(0);
+      } finally {
+        process.chdir(originalCwd);
+      }
+    });
+
+    it('should still report a root plugin.json without the portable $schema', async () => {
+      await writeFile(
+        join(getTestDir(), 'plugin.json'),
+        JSON.stringify({ name: 'test-plugin', version: '1.0.0', description: 'Test' })
+      );
+
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        const result = await new PluginValidator().validate();
+        expect(result.errors.map((e) => e.ruleId)).toContain('plugin-json-wrong-location');
+      } finally {
+        process.chdir(originalCwd);
+      }
+    });
+
+    it('should skip a portable manifest passed directly with --path', async () => {
+      const filePath = join(getTestDir(), 'plugin.json');
+      await writeFile(
+        filePath,
+        JSON.stringify({
+          $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+          name: 'test-plugin',
+          keywords: 'not-an-array',
+        })
+      );
+
+      const result = await new PluginValidator({ path: filePath }).validate();
+      expect(result.errors).toHaveLength(0);
+    });
+
+    it('should validate .claude-plugin/plugin.json even when it declares the portable $schema', async () => {
+      const filePath = await createPluginFile({
+        $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+        version: '1.0.0',
+      });
+
+      const result = await new PluginValidator({ path: filePath }).validate();
+      expect(result.errors.length).toBeGreaterThan(0);
+      expect(result.errors.map((e) => e.message).join('\n')).toMatch(/name/);
+    });
   });
 });

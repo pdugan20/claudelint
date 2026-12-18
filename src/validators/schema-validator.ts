@@ -207,7 +207,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
     // validator also lints marketplace.json, which is not a plugin manifest). Validating those
     // against getSchema() would emit misleading structure errors, so they are routed to
     // validateSchemaExemptFile() instead, which runs the rules that do describe them.
-    if (this.isSchemaExempt(filePath)) {
+    if (this.isSchemaExempt(filePath, content)) {
       await this.validateSchemaExemptFile(filePath, content);
       return;
     }
@@ -308,6 +308,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * the schema step and `validateSemantics()`, and are handled by `validateSchemaExemptFile()`.
    *
    * @param filePath - Path to the config file being validated
+   * @param content - Raw file content, for validators that tell file shapes apart by content
    *
    * @example
    * ```typescript
@@ -316,7 +317,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * }
    * ```
    */
-  protected isSchemaExempt(_filePath: string): boolean {
+  protected isSchemaExempt(_filePath: string, _content: string): boolean {
     return false;
   }
 

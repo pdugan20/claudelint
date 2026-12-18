@@ -44,7 +44,8 @@ When building a Claude Code plugin, files use a different directory structure at
 
 ```text
 my-plugin/
-  plugin.json                       # Plugin manifest
+  .claude-plugin/
+    plugin.json                     # Plugin manifest
   skills/
     my-skill/SKILL.md               # Plugin skill
   agents/
