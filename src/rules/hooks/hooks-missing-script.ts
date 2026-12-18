@@ -9,6 +9,18 @@ import { fileExists } from '../../utils/filesystem/files';
 import { containsEnvVar } from '../../utils/patterns';
 import { basename, dirname, join, resolve } from 'path';
 import { isObject } from '../../utils/type-guards';
+import {
+  hookFilePluginRoot,
+  hookFileProjectRoot,
+  hookFileReaders,
+  isCodexHooksPath,
+} from '../../utils/formats/hook-readers';
+
+/** A path after Codex's plugin root variables, or the Claude-compatible ones it also sets. */
+const PLUGIN_ROOT_PATH =
+  /\$(?:\{(?:CLAUDE_)?PLUGIN_ROOT\}|(?:CLAUDE_)?PLUGIN_ROOT\b)(\/[^\s"'`;|&)<>$]+)/g;
+/** A path after the git-root substitution Codex's docs recommend for project hooks. */
+const GIT_ROOT_PATH = /\$\(git rev-parse --show-toplevel\)(\/[^\s"'`;|&)<>$]+)/g;
 
 /**
  * Validates hook script file existence
@@ -38,7 +50,11 @@ export const rule: Rule = {
         'It skips validation for inline shell commands ' +
         '(containing spaces or shell operators), commands with variable expansions, and absolute paths ' +
         'or commands expected to be in PATH. A missing script will cause the hook to fail at runtime, ' +
-        'breaking the intended automation workflow.',
+        'breaking the intended automation workflow. In files Codex reads, the rule also checks ' +
+        'paths after `${PLUGIN_ROOT}` (or `${CLAUDE_PLUGIN_ROOT}`) against the plugin root, ' +
+        'and paths after `$(git rev-parse --show-toplevel)` against the repository root. A ' +
+        'relative script in `.codex/hooks.json` is checked from the project root, because Codex ' +
+        'runs hook commands from the session folder.',
       examples: {
         incorrect: [
           {
@@ -76,6 +92,7 @@ export const rule: Rule = {
 
     // Navigate object-keyed format: hooks -> event -> matcher groups -> hook handlers
     if (isObject(config) && isObject(config.hooks)) {
+      const readers = hookFileReaders(filePath);
       const hooksObj = config.hooks;
       for (const matcherGroups of Object.values(hooksObj)) {
         if (!Array.isArray(matcherGroups)) continue;
@@ -86,7 +103,17 @@ export const rule: Rule = {
           for (const hook of handlers) {
             if (!isObject(hook)) continue;
             if (hook.type === 'command' && typeof hook.command === 'string') {
-              await validateCommandScript(context, filePath, hook.command);
+              if (readers.includes('claude-code')) {
+                await validateCommandScript(context, filePath, hook.command);
+              }
+              if (readers.includes('codex')) {
+                await validateCodexCommandScripts(
+                  context,
+                  filePath,
+                  hook.command,
+                  !readers.includes('claude-code')
+                );
+              }
             }
           }
         }
@@ -134,4 +161,47 @@ async function validateCommandScript(
 
   // For absolute paths or commands in PATH, we can't reliably check without executing
   // So we skip validation for those
+}
+
+/**
+ * Check the scripts a command hook in a Codex hooks file runs: paths under the plugin root
+ * or the repository root, and a single relative script in .codex/hooks.json.
+ */
+async function validateCodexCommandScripts(
+  context: Parameters<Rule['validate']>[0],
+  filePath: string,
+  command: string,
+  codexOnly: boolean
+): Promise<void> {
+  const checks: Array<[string, string]> = [];
+  const pluginRoot = hookFilePluginRoot(filePath);
+  const projectRoot = hookFileProjectRoot(filePath);
+  if (pluginRoot) {
+    for (const match of command.matchAll(PLUGIN_ROOT_PATH)) {
+      checks.push([match[0], join(pluginRoot, match[1])]);
+    }
+  }
+  if (projectRoot) {
+    for (const match of command.matchAll(GIT_ROOT_PATH)) {
+      checks.push([match[0], join(projectRoot, match[1])]);
+    }
+  }
+  const single = !/[\s&|;]/.test(command);
+  if (
+    codexOnly &&
+    single &&
+    isCodexHooksPath(filePath) &&
+    projectRoot &&
+    (command.startsWith('./') || command.startsWith('../'))
+  ) {
+    checks.push([command, resolve(projectRoot, command)]);
+  }
+  const reported = new Set<string>();
+  for (const [shown, path] of checks) {
+    if (reported.has(path)) continue;
+    if (!(await fileExists(path))) {
+      reported.add(path);
+      context.report({ message: `Hook script not found: ${shown}` });
+    }
+  }
 }

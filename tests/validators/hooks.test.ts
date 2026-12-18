@@ -108,3 +108,57 @@ describe('HooksValidator', () => {
     });
   });
 });
+
+describe('HooksValidator with Codex hooks files', () => {
+  const { getTestDir } = setupTestDir();
+
+  async function inDir<T>(run: () => Promise<T>): Promise<T> {
+    const originalCwd = process.cwd();
+    process.chdir(getTestDir());
+    try {
+      return await run();
+    } finally {
+      process.chdir(originalCwd);
+    }
+  }
+
+  it("finds .codex/hooks.json and checks it against Codex's format only", async () => {
+    await mkdir(join(getTestDir(), '.codex'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), '.codex', 'hooks.json'),
+      JSON.stringify({
+        hooks: {
+          PreModelRequest: [
+            { hooks: [{ type: 'command', command: 'echo hi', additionalContextLimit: 5000 }] },
+          ],
+          Notification: [{ hooks: [{ type: 'command', command: 'echo hi' }] }],
+        },
+      })
+    );
+
+    const result = await inDir(() => new HooksValidator().validate());
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings.map((w) => w.message)).toEqual([
+      'Unknown hook event for Codex: Notification',
+    ]);
+  });
+
+  it("finds the hooks files a plugin's Codex settings point to", async () => {
+    await mkdir(join(getTestDir(), 'hooks'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), 'plugin.json'),
+      JSON.stringify({
+        $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+        name: 'repo-policy',
+        extensions: { 'com.openai': { hooks: ['./hooks/session.json'] } },
+      })
+    );
+    await writeFile(
+      join(getTestDir(), 'hooks', 'session.json'),
+      JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'http', url: 'x' }] }] } })
+    );
+
+    const result = await inDir(() => new HooksValidator().validate());
+    expect(result.errors.map((e) => e.message)).toEqual(['Invalid hook type for Codex: http']);
+  });
+});

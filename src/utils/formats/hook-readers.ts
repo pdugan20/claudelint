@@ -1,0 +1,170 @@
+/**
+ * Which agents read a hooks file.
+ *
+ * Claude Code reads `hooks/hooks.json` in a Claude Code plugin and the hooks in its settings.
+ * Codex reads `.codex/hooks.json`, a plugin's default `hooks/hooks.json`, and the hooks files
+ * a plugin's Codex settings point to. A plugin that ships both manifests shares
+ * `hooks/hooks.json` between the two agents.
+ *
+ * Sources: https://learn.chatgpt.com/docs/hooks ("Where Codex looks for hooks",
+ * "Plugin-bundled hooks"), https://code.claude.com/docs/en/plugins-reference.
+ */
+
+import { existsSync, readFileSync } from 'fs';
+import { dirname, join, resolve } from 'path';
+import type { TargetAgent } from '../config/types';
+import { codexPluginSettingsOf } from './plugin-manifest';
+
+/** Whether a path is a project or user Codex hooks file (`.codex/hooks.json`). */
+export function isCodexHooksPath(filePath: string): boolean {
+  return /(^|[\\/])\.codex[\\/]hooks\.json$/.test(filePath);
+}
+
+interface PluginRoot {
+  root: string;
+  claude: boolean;
+  /** The plugin's Codex settings, when it has any. */
+  codex?: Record<string, unknown>;
+  /** Whether Codex loads the plugin at all: it has a Codex or portable manifest. */
+  codexPlugin: boolean;
+}
+
+function readIfExists(path: string): string | undefined {
+  try {
+    return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Describe the plugin rooted at a folder, or undefined when no manifest is there. */
+function pluginAt(root: string): PluginRoot | undefined {
+  const claude = existsSync(join(root, '.claude-plugin', 'plugin.json'));
+  const portablePath = join(root, 'plugin.json');
+  const overlayPath = join(root, '.codex-plugin', 'plugin.json');
+  const portable = readIfExists(portablePath);
+  const overlay = readIfExists(overlayPath);
+  const inline = portable ? codexPluginSettingsOf(portablePath, portable) : undefined;
+  const fromOverlay = overlay ? codexPluginSettingsOf(overlayPath, overlay) : undefined;
+  const portableManifest =
+    portable !== undefined && portable.includes('agent-plugins.org/schemas/');
+  if (!claude && !overlay && !portableManifest) {
+    return undefined;
+  }
+  return {
+    root,
+    claude,
+    // An inline extensions["com.openai"] object replaces the overlay.
+    codex: (inline ?? fromOverlay)?.settings,
+    codexPlugin: overlay !== undefined || portableManifest,
+  };
+}
+
+/** The hooks file paths a plugin's Codex settings point to, resolved from the plugin root. */
+export function codexHooksPathsOf(root: string, settings: Record<string, unknown>): string[] {
+  const value = settings['hooks'];
+  const entries = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
+  return entries
+    .filter((entry): entry is string => typeof entry === 'string' && entry.startsWith('./'))
+    .map((entry) => resolve(root, entry));
+}
+
+/** The nearest plugin root at or above a folder, looking up to three levels. */
+function findPluginRoot(folder: string): PluginRoot | undefined {
+  let current = resolve(folder);
+  for (let depth = 0; depth < 4; depth++) {
+    const plugin = pluginAt(current);
+    if (plugin) {
+      return plugin;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    current = parent;
+  }
+  return undefined;
+}
+
+/** The root of the plugin a hooks file belongs to, if it belongs to one. */
+export function hookFilePluginRoot(filePath: string): string | undefined {
+  return isCodexHooksPath(filePath) ? undefined : findPluginRoot(dirname(resolve(filePath)))?.root;
+}
+
+/**
+ * The folder Codex resolves `$(git rev-parse --show-toplevel)` and relative commands from:
+ * the nearest folder above the hooks file that holds `.git`, or the folder holding
+ * `.codex/` for a project hooks file.
+ */
+export function hookFileProjectRoot(filePath: string): string | undefined {
+  let current = dirname(resolve(filePath));
+  for (;;) {
+    if (existsSync(join(current, '.git'))) {
+      return current;
+    }
+    const parent = dirname(current);
+    if (parent === current) {
+      break;
+    }
+    current = parent;
+  }
+  return isCodexHooksPath(filePath) ? dirname(dirname(resolve(filePath))) : undefined;
+}
+
+/**
+ * The agents that read a hooks file. Files outside any known location keep the Claude
+ * Code checks claudelint has always applied.
+ */
+export function hookFileReaders(filePath: string): TargetAgent[] {
+  if (isCodexHooksPath(filePath)) {
+    return ['codex'];
+  }
+  // Claude Code settings files carry hooks too, and only Claude Code reads them.
+  if (/(^|[\\/])settings(\.local)?\.json$/.test(filePath)) {
+    return ['claude-code'];
+  }
+  const absolute = resolve(filePath);
+  const plugin = findPluginRoot(dirname(absolute));
+  if (!plugin) {
+    return ['claude-code'];
+  }
+
+  const isDefault = absolute === resolve(plugin.root, 'hooks', 'hooks.json');
+  let codex = false;
+  if (plugin.codexPlugin) {
+    const declared = plugin.codex?.['hooks'];
+    if (declared === undefined) {
+      codex = isDefault;
+    } else {
+      codex = codexHooksPathsOf(plugin.root, plugin.codex ?? {}).includes(absolute);
+    }
+  }
+  const claude = plugin.claude && isDefault;
+  const readers: TargetAgent[] = [];
+  if (claude) {
+    readers.push('claude-code');
+  }
+  if (codex) {
+    readers.push('codex');
+  }
+  if (readers.length > 0) {
+    return readers;
+  }
+  // Neither agent loads this file from where it is. Check it as the plugin's own format.
+  return plugin.claude || !plugin.codexPlugin ? ['claude-code'] : ['codex'];
+}
+
+/** Hooks files that plugin manifests under a folder point Codex to, beyond the default. */
+export function codexPluginHookFiles(pluginRoots: string[]): string[] {
+  const found = new Set<string>();
+  for (const root of pluginRoots) {
+    const plugin = pluginAt(root);
+    if (!plugin?.codex) continue;
+    for (const path of codexHooksPathsOf(root, plugin.codex)) {
+      if (path.endsWith('.json') && existsSync(path)) {
+        found.add(path);
+      }
+    }
+  }
+  return [...found];
+}

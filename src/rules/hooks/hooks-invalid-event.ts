@@ -6,6 +6,16 @@
 
 import { Rule } from '../../types/rule';
 import { VALID_HOOK_EVENTS } from '../../schemas/constants';
+import { CODEX_HOOK_EVENTS } from '../../schemas/codex-hooks.schema';
+import { hookFileReaders } from '../../utils/formats/hook-readers';
+import type { TargetAgent } from '../../utils/config/types';
+
+const EVENTS: Record<TargetAgent, readonly string[]> = {
+  'claude-code': VALID_HOOK_EVENTS,
+  codex: CODEX_HOOK_EVENTS,
+};
+
+const AGENT_NAMES: Record<TargetAgent, string> = { 'claude-code': 'Claude Code', codex: 'Codex' };
 
 /**
  * Validates hook event names
@@ -29,7 +39,12 @@ export const rule: Rule = {
       details:
         'This rule validates that the keys in the hooks object of `hooks/hooks.json`, ' +
         '`.claude/settings.json`, and `.claude/settings.local.json` correspond to recognized ' +
-        'Claude Code hook events. Valid events are: PreToolUse, PostToolUse, PostToolUseFailure, ' +
+        'hook events. Files only Codex reads, `.codex/hooks.json` and the hooks a Codex plugin ' +
+        "bundles, are checked against Codex's events: SessionStart, SessionEnd, SubagentStart, " +
+        'PreToolUse, PermissionRequest, PostToolUse, PreModelRequest, PostModelRequest, PreCompact, ' +
+        'PostCompact, UserPromptSubmit, SubagentStop, Stop and Interrupt. A plugin that ships both a ' +
+        'Claude Code and a Codex manifest shares hooks/hooks.json, so an event either agent runs is ' +
+        "accepted there. Claude Code's events include PreToolUse, PostToolUse, PostToolUseFailure, " +
         'PermissionRequest, UserPromptSubmit, Notification, Stop, StopFailure, SubagentStart, SubagentStop, ' +
         'PreCompact, PostCompact, ConfigChange, SessionStart, SessionEnd, WorktreeCreate, WorktreeRemove, ' +
         'TeammateIdle, TaskCompleted, InstructionsLoaded, Elicitation, and ElicitationResult. An unrecognized event ' +
@@ -61,7 +76,7 @@ export const rule: Rule = {
   },
 
   validate: (context) => {
-    const { fileContent } = context;
+    const { filePath, fileContent } = context;
 
     // Parse JSON
     let config: Record<string, unknown>;
@@ -74,10 +89,18 @@ export const rule: Rule = {
 
     // In object-keyed format, event names are the keys of the hooks object
     if (config.hooks && typeof config.hooks === 'object' && !Array.isArray(config.hooks)) {
+      const readers = hookFileReaders(filePath);
+      const valid = new Set(readers.flatMap((agent) => EVENTS[agent]));
+      const forWhom =
+        readers.length === 1 && readers[0] === 'codex'
+          ? ' for Codex'
+          : readers.length > 1
+            ? ` for ${readers.map((agent) => AGENT_NAMES[agent]).join(' and ')}`
+            : '';
       for (const eventName of Object.keys(config.hooks)) {
-        if (!(VALID_HOOK_EVENTS as readonly string[]).includes(eventName)) {
+        if (!valid.has(eventName)) {
           context.report({
-            message: `Unknown hook event: ${eventName}`,
+            message: `Unknown hook event${forWhom}: ${eventName}`,
           });
         }
       }

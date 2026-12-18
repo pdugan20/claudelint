@@ -75,8 +75,11 @@ export const OUTPUT_STYLE_PATTERNS = [
 /** Settings configuration files */
 export const SETTINGS_PATTERNS = ['.claude/settings.json', '.claude/settings.local.json'] as const;
 
-/** Hooks configuration files (plugin root only — project hooks live in settings.json) */
-export const HOOKS_PATTERNS = ['hooks/hooks.json'] as const;
+/**
+ * Hooks configuration files: a plugin's hooks/hooks.json, and Codex's project hooks file.
+ * Claude Code project hooks live in settings.json.
+ */
+export const HOOKS_PATTERNS = ['hooks/hooks.json', '.codex/hooks.json'] as const;
 
 /** MCP configuration files */
 export const MCP_PATTERNS = ['.mcp.json', '.codex/config.toml'] as const;
@@ -191,7 +194,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     '**/.claude/rules/**/*.md',
   ],
   skills: ['**/.agents/skills/*/SKILL.md', '**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
-  hooks: ['hooks/hooks.json'],
+  hooks: ['hooks/hooks.json', '**/.codex/hooks.json'],
   mcp: ['**/.mcp.json', '**/.codex/config.toml'],
   settings: ['**/.claude/settings.json', '**/.claude/settings.local.json'],
   agents: ['**/.claude/agents/*.md', 'agents/*.md'],

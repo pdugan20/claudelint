@@ -53,7 +53,10 @@ describe('hooks-pre-skill-shell-command-unsupported-type', () => {
           content: hooksFor('PreSkillShellCommand', [{ type: 'prompt', prompt: 'Is this safe?' }]),
           filePath: '/test/.claude/settings.json',
           errors: [
-            { message: 'PreSkillShellCommand cannot run "prompt" hooks and blocks every matched command' },
+            {
+              message:
+                'PreSkillShellCommand cannot run "prompt" hooks and blocks every matched command',
+            },
           ],
         },
 
@@ -65,7 +68,10 @@ describe('hooks-pre-skill-shell-command-unsupported-type', () => {
           ]),
           filePath: '/test/hooks/hooks.json',
           errors: [
-            { message: 'PreSkillShellCommand cannot run "agent" hooks and blocks every matched command' },
+            {
+              message:
+                'PreSkillShellCommand cannot run "agent" hooks and blocks every matched command',
+            },
           ],
         },
       ],

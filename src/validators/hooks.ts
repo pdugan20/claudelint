@@ -3,6 +3,7 @@ import { findHooksFiles } from '../utils/filesystem/files';
 import { z } from 'zod';
 import { HooksConfigSchema } from './schemas';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { hookFileReaders } from '../utils/formats/hook-readers';
 
 // Auto-register all rules
 import '../rules';
@@ -14,7 +15,8 @@ import '../rules';
 export type HooksValidatorOptions = SchemaValidatorOptions;
 
 /**
- * Validates Claude Code hooks.json files
+ * Validates hooks files for Claude Code and Codex. A file only Codex reads is checked
+ * against Codex's hook format by the Hooks rules, never against HooksConfigSchema.
  */
 export class HooksValidator extends SchemaValidator<typeof HooksConfigSchema> {
   protected findConfigFiles(basePath: string): Promise<string[]> {
@@ -27,6 +29,14 @@ export class HooksValidator extends SchemaValidator<typeof HooksConfigSchema> {
 
   protected getNoFilesMessage(): string {
     return 'no hooks.json';
+  }
+
+  protected isSchemaExempt(filePath: string): boolean {
+    return !hookFileReaders(filePath).includes('claude-code');
+  }
+
+  protected async validateSchemaExemptFile(filePath: string, content: string): Promise<void> {
+    await this.executeRulesForCategory('Hooks', filePath, content);
   }
 
   protected async validateSemantics(
@@ -49,8 +59,8 @@ ValidatorRegistry.register(
   {
     id: 'hooks',
     name: 'Hooks Validator',
-    description: 'Validates Claude Code hooks.json files',
-    filePatterns: ['hooks/hooks.json'],
+    description: 'Validates Claude Code and Codex hooks files',
+    filePatterns: ['hooks/hooks.json', '**/.codex/hooks.json'],
     enabled: true,
   },
   (options) => new HooksValidator(options)
