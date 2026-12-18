@@ -34,10 +34,9 @@ Errors grouped by validator. Each entry links to the full rule documentation.
 
 **Problem:** A CLAUDE.md or rules file is over Claude Code's per-file limit of 40,000 characters (configurable). Claude Code reads only the start of a file over the limit when it loads on demand.
 
-**Solution:** Move instructions that matter for only part of the codebase into path-scoped rules files, which load only when Claude works with matching files:
+**Solution:** Move instructions that matter for only part of the codebase into path-scoped rules files, which load only when Claude works with matching files. For example, in `.claude/rules/api-conventions.md`, with the frontmatter on the first line:
 
 ```markdown
-<!-- .claude/rules/api-conventions.md -->
 ---
 paths:
   - "src/api/**"

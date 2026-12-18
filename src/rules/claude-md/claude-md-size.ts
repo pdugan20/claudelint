@@ -75,9 +75,14 @@ export const rule: Rule = {
         ],
         correct: [
           {
+            description: 'CLAUDE.md keeps the instructions every session needs',
+            code: '# Project instructions\n\nCore project instructions go here.',
+            language: 'markdown',
+          },
+          {
             description:
-              'Core instructions in CLAUDE.md, with area-specific instructions in a path-scoped rules file that loads only for matching files',
-            code: '# CLAUDE.md\n\nCore project instructions go here.\n\n# .claude/rules/api-conventions.md\n---\npaths:\n  - "src/api/**"\n---\n\nAPI conventions go here.',
+              '.claude/rules/api-conventions.md holds area-specific instructions and loads only when Claude works with matching files. The frontmatter must start on the first line',
+            code: '---\npaths:\n  - "src/api/**"\n---\n\n# API conventions\n\nAPI conventions go here.',
             language: 'markdown',
           },
         ],

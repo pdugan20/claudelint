@@ -32,18 +32,23 @@ A CLAUDE.md over 40,000 characters with every area of the codebase inlined
 
 ### Correct
 
-Core instructions in CLAUDE.md, with area-specific instructions in a path-scoped rules file that loads only for matching files
+CLAUDE.md keeps the instructions every session needs
 
 ```markdown
-# CLAUDE.md
+# Project instructions
 
 Core project instructions go here.
+```
 
-# .claude/rules/api-conventions.md
+.claude/rules/api-conventions.md holds area-specific instructions and loads only when Claude works with matching files. The frontmatter must start on the first line
+
+```markdown
 ---
 paths:
   - "src/api/**"
 ---
+
+# API conventions
 
 API conventions go here.
 ```
