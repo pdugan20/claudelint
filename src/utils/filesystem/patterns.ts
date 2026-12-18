@@ -159,7 +159,7 @@ export const FORMATTABLE_SHELL = [
 /** Maps validator IDs to filename suffixes that trigger re-validation */
 export const WATCH_TRIGGERS: Record<string, string[]> = {
   'claude-md': ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md'],
-  skills: ['SKILL.md', '.sh'],
+  skills: ['SKILL.md', '.sh', 'openai.yaml'],
   settings: ['settings.json', 'settings.local.json'],
   hooks: ['hooks.json'],
   mcp: ['.mcp.json'],

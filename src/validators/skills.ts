@@ -6,6 +6,7 @@ import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
 import { readdir } from 'fs/promises';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { filterIgnored } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 
 // Auto-register all rules
@@ -166,6 +167,10 @@ export class SkillsValidator extends FileValidator {
     }
     const metadataPath = join(skillDir, 'agents', 'openai.yaml');
     if (!(await fileExists(metadataPath))) {
+      return;
+    }
+    // The path is built here rather than discovered, so apply .claudelintignore to it directly.
+    if (filterIgnored([metadataPath], this.basePath).length === 0) {
       return;
     }
     this.trackValidatedFiles([metadataPath]);
