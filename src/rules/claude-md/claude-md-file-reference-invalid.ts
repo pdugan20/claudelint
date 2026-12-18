@@ -13,8 +13,12 @@ import { existsSync } from 'fs';
 /**
  * Pattern to match file-like paths: must contain a / and a dot-extension,
  * or end with /. Excludes URLs, template variables, and common non-path patterns.
+ *
+ * A match can't start right after a character that belongs to a longer name, such as
+ * the dot in `Xcode.app/Contents` or the tilde in `~/.codex`. Otherwise the tail of
+ * that name is reported as a separate, missing file. Paths may start with `./` or `../`.
  */
-const FILE_PATH_REGEX = /(?<![\w/])\/?(?:\.\/|\.?[\w-]+\/)+[\w./-]+/g;
+const FILE_PATH_REGEX = /(?<![\w/.~-])\/?(?:\.\.?\/|\.?[\w-]+\/)+[\w./-]+/g;
 
 /**
  * Patterns to exclude from file reference checking.

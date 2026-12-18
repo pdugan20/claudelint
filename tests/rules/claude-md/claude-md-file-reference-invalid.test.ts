@@ -111,4 +111,37 @@ describe('claude-md-file-reference-invalid', () => {
       ],
     });
   });
+
+  it('does not split a dotted name such as Xcode.app into a separate path', async () => {
+    const claudeFile = join(testDir, 'CLAUDE.md');
+
+    await ruleTester.run('claude-md-file-reference-invalid', rule, {
+      valid: [
+        {
+          content: 'Device Hub is `Xcode.app/Contents/Applications/DeviceHub.app`.\n',
+          filePath: claudeFile,
+        },
+        {
+          content: 'Global guidance lives in `~/.codex/AGENTS.md`.\n',
+          filePath: claudeFile,
+        },
+      ],
+      invalid: [],
+    });
+  });
+
+  it('resolves paths that start with ../ against the parent directory', async () => {
+    const nestedFile = join(testDir, 'packages', 'app', 'CLAUDE.md');
+
+    await ruleTester.run('claude-md-file-reference-invalid', rule, {
+      valid: [{ content: 'Shared entry: `../../src/index.ts`.\n', filePath: nestedFile }],
+      invalid: [
+        {
+          content: 'Shared entry: `../../src/missing.ts`.\n',
+          filePath: nestedFile,
+          errors: [{ message: 'File reference "../../src/missing.ts" does not exist' }],
+        },
+      ],
+    });
+  });
 });
