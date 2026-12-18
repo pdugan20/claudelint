@@ -44,6 +44,11 @@ describe('mcp-codex-server-invalid', () => {
         { filePath, content: 'model = "gpt-5.5"\n' },
         // A project layer switching on a server defined in the user's config.toml.
         { filePath, content: '[mcp_servers.mobilebuildmcp]\nenabled = true\n' },
+        // A client secret for a client ID set in the user's config.toml.
+        {
+          filePath,
+          content: '[mcp_servers.figma.oauth]\nclient_secret = "secret"\n',
+        },
         { filePath: '/p/config.toml', content: '[mcp_servers.x]\nargs = 5\n' },
       ],
       invalid: [],
@@ -83,8 +88,12 @@ describe('mcp-codex-server-invalid', () => {
         },
         {
           filePath,
-          content: '[mcp_servers.figma]\nurl = "https://x"\noauth = { client_secret = "s" }\n',
-          errors: [{ message: 'oauth.client_secret needs a client_id' }],
+          content:
+            '[mcp_servers.figma]\nurl = "https://x"\noauth = { client_id = "", client_secret = "" }\n',
+          errors: [
+            { message: 'mcp_servers.figma.oauth.client_secret must not be empty' },
+            { message: 'oauth.client_id must not be empty when a client_secret is set' },
+          ],
         },
         {
           filePath,

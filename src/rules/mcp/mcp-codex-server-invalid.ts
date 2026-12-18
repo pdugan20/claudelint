@@ -42,9 +42,10 @@ export const rule: Rule = {
         'setting\'s type and allowed values, such as `auth = "oauth" | "chatgpt"` and ' +
         '`default_tools_approval_mode = "auto" | "prompt" | "writes" | "approve"`. It reports a ' +
         'server with both `command` and `url`, a setting for the other transport, and an ' +
-        '`oauth.client_secret` without `oauth.client_id`. A server with neither is accepted: a ' +
-        'project config can switch on a server from your user config with only ' +
-        '`enabled = true`, and Codex merges the two. The file is checked ' +
+        'empty `oauth.client_id` or `oauth.client_secret` next to a secret. Settings that can ' +
+        'come from your user config are not required here: a project config can switch on a ' +
+        'server with only `enabled = true`, or add a client secret for a client ID set in your ' +
+        'user config, and Codex merges the layers. The file is checked ' +
         'whenever it exists, whatever your `targets`, since only Codex reads it.',
       examples: {
         incorrect: [
@@ -144,8 +145,16 @@ export const rule: Rule = {
       }
 
       const oauth = server.oauth;
-      if (isObject(oauth) && oauth.client_secret !== undefined && !oauth.client_id) {
-        context.report({ message: `${where}.oauth.client_secret needs a client_id` });
+      // The client ID can come from the user's config.toml, so only an empty one is wrong.
+      if (isObject(oauth) && oauth.client_secret !== undefined) {
+        if (oauth.client_secret === '') {
+          context.report({ message: `${where}.oauth.client_secret must not be empty` });
+        }
+        if (oauth.client_id === '') {
+          context.report({
+            message: `${where}.oauth.client_id must not be empty when a client_secret is set`,
+          });
+        }
       }
     }
   },
