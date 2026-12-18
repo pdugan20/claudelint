@@ -80,7 +80,8 @@ export const rule: Rule = {
         'for Claude Code and `.codex-plugin/plugin.json` for Codex. They describe one plugin, so ' +
         'their `name` and `version` should match. This rule compares the ' +
         'manifests in each plugin folder. Each manifest reports the fields where it differs from ' +
-        'another, naming every file and its value, so the mismatch shows up even when you lint ' +
+        'another and names those files, with every value in the fix suggestion, so the mismatch ' +
+        'shows up even when you lint ' +
         'only one of the files. A field missing from a manifest ' +
         'is not compared, and a root `plugin.json` counts only when its `$schema` is an Agent ' +
         'Plugins manifest schema. Descriptions are not compared, because publishers often word ' +
@@ -127,17 +128,20 @@ export const rule: Rule = {
     }
     for (const field of FIELDS) {
       if (typeof self.manifest[field] !== 'string') continue;
+      const own = self.manifest[field];
       const values = manifests
         .filter(({ manifest }) => typeof manifest[field] === 'string')
         .map(({ path, manifest }) => ({ path, value: manifest[field] as string }));
-      if (new Set(values.map((entry) => entry.value)).size < 2) continue;
-      const listed = values
-        .map(
-          ({ path, value }) =>
-            `${relative(root, path)} has "${value.length > 40 ? value.slice(0, 37) + '...' : value}"`
-        )
-        .join(', ');
-      context.report({ message: `${field} differs across manifests: ${listed}` });
+      const others = values.filter((entry) => entry.value !== own);
+      if (others.length === 0) continue;
+      // The message names the files, which keeps it under 100 characters. The fix suggestion
+      // lists every file's value.
+      context.report({
+        message: `${field} differs from ${others.map((o) => relative(root, o.path)).join(' and ')}`,
+        fix:
+          `Use one ${field} in every manifest. Now: ` +
+          values.map(({ path, value }) => `${relative(root, path)} "${value}"`).join(', '),
+      });
     }
   },
 };

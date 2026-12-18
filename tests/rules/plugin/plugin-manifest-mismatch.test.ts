@@ -77,12 +77,10 @@ describe('plugin-manifest-mismatch', () => {
           content,
           errors: [
             {
-              message:
-                'name differs across manifests: plugin.json has "notes", .claude-plugin/plugin.json has "notes", .codex-plugin/plugin.json has "notes-app"',
+              message: 'name differs from .codex-plugin/plugin.json',
             },
             {
-              message:
-                'version differs across manifests: plugin.json has "1.2.0", .claude-plugin/plugin.json has "1.2.0", .codex-plugin/plugin.json has "1.1.0"',
+              message: 'version differs from .codex-plugin/plugin.json',
             },
           ],
         },
@@ -90,7 +88,10 @@ describe('plugin-manifest-mismatch', () => {
         {
           filePath: codex,
           content: codexContent,
-          errors: [{ message: 'name differs across manifests' }, { message: 'version differs' }],
+          errors: [
+            { message: 'name differs from plugin.json and .claude-plugin/plugin.json' },
+            { message: 'version differs from plugin.json and .claude-plugin/plugin.json' },
+          ],
         },
       ],
     });
