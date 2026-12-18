@@ -8,7 +8,12 @@ description: "Unknown key in SKILL.md frontmatter"
 
 ## Rule Details
 
-SKILL.md frontmatter supports a specific set of known keys: name, description, version, tags, allowed-tools, model, context, agent, argument-hint, disable-model-invocation, user-invocable, hooks, license, compatibility, and metadata. This rule detects any top-level keys that are not in this set. Unknown keys are silently ignored at runtime, which means typos in field names go unnoticed and the intended configuration never takes effect.
+Accepted keys depend on the `targets` in your configuration:
+
+- **Every target**: the [Agent Skills specification](https://agentskills.io/specification) fields `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, plus claudelint's own `version` and `tags`.
+- **Claude Code**: also Claude Code's fields, such as `argument-hint`, `disable-model-invocation`, `user-invocable`, `model`, `context`, `agent`, `effort`, `hooks`, `paths` and `shell`.
+
+Codex reads only the specification's fields. When Codex is the only target, a Claude Code field is reported as one Codex ignores. Any other key is reported as unknown: agents ignore it, so a typo in a field name goes unnoticed and the intended setting never takes effect.
 
 ### Incorrect
 
@@ -45,9 +50,20 @@ allowed-tools:
 ---
 ```
 
+Arbitrary values belong under metadata, which every client accepts
+
+```yaml
+---
+name: deploy
+description: Deploys the application
+metadata:
+  author: Jane Doe
+---
+```
+
 ## How To Fix
 
-Valid keys: name, description, version, tags, allowed-tools, model, context, agent, argument-hint, disable-model-invocation, user-invocable, hooks, license, compatibility, metadata. Check for typos in your field names.
+Check for typos in the field name. Move custom values under `metadata`. For a Claude Code field in a skill for Codex, remove it, or add "claude-code" to `targets` if the skill is also used in Claude Code.
 
 ## Options
 

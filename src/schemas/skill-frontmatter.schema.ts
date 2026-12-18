@@ -81,3 +81,33 @@ export const SkillFrontmatterWithRefinements = SkillFrontmatterSchema;
 
 export type SkillFrontmatter = z.infer<typeof SkillFrontmatterSchema>;
 export type SkillFrontmatterWithValidations = z.infer<typeof SkillFrontmatterWithRefinements>;
+
+/**
+ * Frontmatter fields the Agent Skills specification defines, which every Agent Skills client
+ * reads, including Claude Code and Codex. Source: https://agentskills.io/specification
+ * (docs-baseline/agent-skills-specification.md). tests/upstream/agent-skills-keys.test.ts
+ * checks this list against the specification in both directions.
+ */
+export const AGENT_SKILLS_FIELDS = [
+  'name',
+  'description',
+  'license',
+  'compatibility',
+  'metadata',
+  'allowed-tools',
+] as const;
+
+/** Fields claudelint models for its own purposes, which no agent documents. */
+export const CLAUDELINT_SKILL_FIELDS = ['version', 'tags'] as const;
+
+/**
+ * Fields only Claude Code reads: everything else in SkillFrontmatterSchema. Codex reads only
+ * the specification's fields (https://learn.chatgpt.com/docs/build-skills).
+ */
+export const CLAUDE_CODE_SKILL_FIELDS: readonly string[] = Object.keys(
+  SkillFrontmatterSchema.shape
+).filter(
+  (field) =>
+    !(AGENT_SKILLS_FIELDS as readonly string[]).includes(field) &&
+    !(CLAUDELINT_SKILL_FIELDS as readonly string[]).includes(field)
+);

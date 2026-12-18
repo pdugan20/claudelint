@@ -200,6 +200,14 @@
         "link": "/rules/skills/skill-naming-inconsistent"
       },
       {
+        "text": "skill-openai-yaml-invalid",
+        "link": "/rules/skills/skill-openai-yaml-invalid"
+      },
+      {
+        "text": "skill-openai-yaml-unknown-keys",
+        "link": "/rules/skills/skill-openai-yaml-unknown-keys"
+      },
+      {
         "text": "skill-overly-generic-name",
         "link": "/rules/skills/skill-overly-generic-name"
       },

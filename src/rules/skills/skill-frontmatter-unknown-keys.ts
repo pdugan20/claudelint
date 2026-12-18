@@ -1,32 +1,23 @@
 /**
  * Rule: skill-frontmatter-unknown-keys
  *
- * Warns when SKILL.md frontmatter contains unrecognized keys.
- * Catches typos and invalid fields that will be silently ignored.
+ * Warns when SKILL.md frontmatter contains keys none of the project's target agents read.
+ * Catches typos, and Claude Code-only fields in skills written for Codex.
+ *
+ * Accepted keys are layered: the Agent Skills specification's fields for every target,
+ * Claude Code's own fields when Claude Code is a target, and claudelint's version and tags.
  */
 
 import { Rule, RuleContext } from '../../types/rule';
 import { extractFrontmatter } from '../../utils/formats/markdown';
+import {
+  AGENT_SKILLS_FIELDS,
+  CLAUDE_CODE_SKILL_FIELDS,
+  CLAUDELINT_SKILL_FIELDS,
+} from '../../schemas/skill-frontmatter.schema';
 
-const KNOWN_KEYS = new Set([
-  'name',
-  'description',
-  'version',
-  'tags',
-  'allowed-tools',
-  'model',
-  'context',
-  'agent',
-  'argument-hint',
-  'disable-model-invocation',
-  'user-invocable',
-  'hooks',
-  // Documented in Anthropic's skills guide but not in code.claude.com docs.
-  // Claude Code doesn't parse these, but they're valid metadata conventions.
-  'license',
-  'compatibility',
-  'metadata',
-]);
+const SHARED_KEYS = new Set<string>([...AGENT_SKILLS_FIELDS, ...CLAUDELINT_SKILL_FIELDS]);
+const CLAUDE_CODE_KEYS = new Set<string>(CLAUDE_CODE_SKILL_FIELDS);
 
 export const rule: Rule = {
   meta: {
@@ -41,15 +32,21 @@ export const rule: Rule = {
     docUrl: 'https://claudelint.com/rules/skills/skill-frontmatter-unknown-keys',
     docs: {
       strict: true,
-      summary: 'Warns when SKILL.md frontmatter contains unrecognized keys.',
+      summary:
+        "Warns when SKILL.md frontmatter contains keys the project's target agents don't read.",
       rationale:
         'Unknown keys are silently ignored, which often indicates a typo in a valid key name.',
       details:
-        'SKILL.md frontmatter supports a specific set of known keys: name, description, version, tags, ' +
-        'allowed-tools, model, context, agent, argument-hint, disable-model-invocation, user-invocable, ' +
-        'hooks, license, compatibility, and metadata. This rule detects any top-level keys that are not ' +
-        'in this set. Unknown keys are silently ignored at runtime, which means typos in field names go ' +
-        'unnoticed and the intended configuration never takes effect.',
+        'Accepted keys depend on the `targets` in your configuration:\n\n' +
+        '- **Every target**: the [Agent Skills specification](https://agentskills.io/specification) ' +
+        'fields `name`, `description`, `license`, `compatibility`, `metadata` and ' +
+        "`allowed-tools`, plus claudelint's own `version` and `tags`.\n" +
+        "- **Claude Code**: also Claude Code's fields, such as `argument-hint`, " +
+        '`disable-model-invocation`, `user-invocable`, `model`, `context`, `agent`, `effort`, ' +
+        '`hooks`, `paths` and `shell`.\n\n' +
+        "Codex reads only the specification's fields. When Codex is the only target, a Claude Code " +
+        'field is reported as one Codex ignores. Any other key is reported as unknown: agents ignore ' +
+        'it, so a typo in a field name goes unnoticed and the intended setting never takes effect.',
       examples: {
         incorrect: [
           {
@@ -66,12 +63,16 @@ export const rule: Rule = {
             description: 'Frontmatter using only recognized keys',
             code: '---\nname: deploy\ndescription: Deploys the application\nallowed-tools:\n  - Bash\n---',
           },
+          {
+            description: 'Arbitrary values belong under metadata, which every client accepts',
+            code: '---\nname: deploy\ndescription: Deploys the application\nmetadata:\n  author: Jane Doe\n---',
+          },
         ],
       },
       howToFix:
-        'Valid keys: name, description, version, tags, allowed-tools, model, context, agent, ' +
-        'argument-hint, disable-model-invocation, user-invocable, hooks, license, compatibility, metadata. ' +
-        'Check for typos in your field names.',
+        'Check for typos in the field name. Move custom values under `metadata`. For a Claude ' +
+        'Code field in a skill for Codex, remove it, or add "claude-code" to `targets` if the ' +
+        'skill is also used in Claude Code.',
       relatedRules: ['skill-description', 'skill-allowed-tools'],
     },
   },
@@ -90,12 +91,17 @@ export const rule: Rule = {
       return;
     }
 
+    const targetsClaudeCode = (context.targets ?? ['claude-code']).includes('claude-code');
+
     for (const key of Object.keys(frontmatter)) {
-      if (!KNOWN_KEYS.has(key)) {
-        context.report({
-          message: `Unknown frontmatter key: "${key}"`,
-        });
+      if (SHARED_KEYS.has(key) || (targetsClaudeCode && CLAUDE_CODE_KEYS.has(key))) {
+        continue;
       }
+      context.report({
+        message: CLAUDE_CODE_KEYS.has(key)
+          ? `"${key}" is a Claude Code field, and Codex doesn't read it`
+          : `Unknown frontmatter key: "${key}"`,
+      });
     }
   },
 };

@@ -8,6 +8,46 @@ import { rule } from '../../../src/rules/skills/skill-frontmatter-unknown-keys';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-frontmatter-unknown-keys', () => {
+  const skill = (frontmatter: string) =>
+    `---\nname: my-skill\ndescription: A test skill\n${frontmatter}\n---\n\n# My Skill`;
+  const filePath = '/test/.agents/skills/my-skill/SKILL.md';
+
+  it('accepts every Claude Code field the schema models, by default', async () => {
+    await ruleTester.run('skill-frontmatter-unknown-keys', rule, {
+      valid: [
+        {
+          filePath,
+          content: skill(
+            'when_to_use: x\narguments: x\neffort: high\ndisallowed-tools: Bash\n' +
+              'background: true\npaths: src/**\nshell: bash\nlicense: MIT\n' +
+              'compatibility: Node 22\nmetadata:\n  owner: me'
+          ),
+        },
+      ],
+      invalid: [],
+    });
+  });
+
+  it('reports Claude Code fields when Codex is the only target', async () => {
+    await ruleTester.run('skill-frontmatter-unknown-keys', rule, {
+      valid: [
+        { filePath, targets: ['codex'], content: skill('license: MIT\nmetadata:\n  owner: me') },
+        { filePath, targets: ['claude-code', 'codex'], content: skill('model: sonnet') },
+      ],
+      invalid: [
+        {
+          filePath,
+          targets: ['codex'],
+          content: skill('model: sonnet\nauthor: me'),
+          errors: [
+            { message: '"model" is a Claude Code field, and Codex doesn\'t read it' },
+            { message: 'Unknown frontmatter key: "author"' },
+          ],
+        },
+      ],
+    });
+  });
+
   it('should pass for valid frontmatter keys', async () => {
     await ruleTester.run('skill-frontmatter-unknown-keys', rule, {
       valid: [
