@@ -40,7 +40,7 @@ export const rule: Rule = {
             description: 'Importing a file that exists but is not readable',
             code:
               '# CLAUDE.md\n\n' +
-              '@import .claude/rules/secrets.md\n\n' +
+              '@docs/secrets.md\n\n' +
               '# Where secrets.md has permissions set to 000 (no read access)',
             language: 'markdown',
           },
@@ -48,7 +48,7 @@ export const rule: Rule = {
         correct: [
           {
             description: 'Importing a file that exists and is readable',
-            code: '# CLAUDE.md\n\n' + '@import .claude/rules/coding-standards.md',
+            code: '# CLAUDE.md\n\n' + '@docs/coding-standards.md',
             language: 'markdown',
           },
         ],

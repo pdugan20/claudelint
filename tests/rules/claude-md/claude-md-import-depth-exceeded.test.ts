@@ -24,7 +24,7 @@ describe('claude-md-import-depth-exceeded', () => {
 
   afterEach(() => {
     try {
-      ['level1.md', 'level2.md', 'level3.md', 'level4.md'].forEach((file) => {
+      ['level1.md', 'level2.md', 'level3.md', 'level4.md', 'level5.md'].forEach((file) => {
         try {
           unlinkSync(join(rulesDir, file));
         } catch {
@@ -101,6 +101,35 @@ describe('claude-md-import-depth-exceeded', () => {
               message: 'exceeds maximum (2)',
             },
           ],
+        },
+      ],
+    });
+  });
+
+  it('follows imports four hops deep by default, as Claude Code does', async () => {
+    const mainFile = join(testDir, 'CLAUDE.md');
+    // level1 -> level2 -> level3 -> level4, so CLAUDE.md -> level1 is four hops to level4.
+    writeFileSync(join(rulesDir, 'level1.md'), '@level2.md\n\n# Level 1');
+    writeFileSync(join(rulesDir, 'level2.md'), '@level3.md\n\n# Level 2');
+    writeFileSync(join(rulesDir, 'level3.md'), '@level4.md\n\n# Level 3');
+    writeFileSync(join(rulesDir, 'level4.md'), '# Level 4\n\nNo more imports');
+
+    await ruleTester.run('claude-md-import-depth-exceeded', rule, {
+      valid: [{ content: '@.claude/rules/level1.md', filePath: mainFile }],
+      invalid: [],
+    });
+
+    // A fifth hop is past what Claude Code loads.
+    writeFileSync(join(rulesDir, 'level4.md'), '@level5.md\n\n# Level 4');
+    writeFileSync(join(rulesDir, 'level5.md'), '# Level 5');
+
+    await ruleTester.run('claude-md-import-depth-exceeded', rule, {
+      valid: [],
+      invalid: [
+        {
+          content: '@.claude/rules/level1.md',
+          filePath: mainFile,
+          errors: [{ message: 'exceeds maximum (4)' }],
         },
       ],
     });

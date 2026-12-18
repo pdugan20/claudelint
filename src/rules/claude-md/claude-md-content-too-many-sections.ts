@@ -49,9 +49,10 @@ export const rule: Rule = {
         'Large CLAUDE.md files with many sections become difficult for both humans and Claude Code to ' +
         'navigate. When the number of markdown headings exceeds the configured threshold (default: 40), ' +
         'this rule warns that the file should be reorganized. Headings inside fenced code examples ' +
-        'are excluded from the count. The recommended approach is to split ' +
-        'content into topic-specific files under `.claude/rules/` and use `@import` directives to ' +
-        'include them. This keeps each file focused and easier to maintain. The rule only checks ' +
+        'are excluded from the count. The recommended approach is to move topics into files under ' +
+        '`.claude/rules/`, which Claude Code loads without an import. Give a file `paths` ' +
+        'frontmatter when its instructions apply to specific files, so it loads only for them. ' +
+        'This keeps each file focused and easier to maintain. The rule only checks ' +
         'top-level CLAUDE.md files and the AGENTS.md files Claude Code reads in their place, not ' +
         'files already in the `.claude/rules/` directory.',
       examples: {
@@ -72,23 +73,23 @@ export const rule: Rule = {
         ],
         correct: [
           {
-            description: 'A CLAUDE.md that imports topic-specific rule files',
+            description:
+              'A short CLAUDE.md, with topics in .claude/rules/ files that Claude Code loads on its own',
             code:
               '# Project Instructions\n\n' +
               '## Overview\n\nBrief project description.\n\n' +
-              '@import .claude/rules/git.md\n' +
-              '@import .claude/rules/code-style.md\n' +
-              '@import .claude/rules/testing.md\n' +
-              '@import .claude/rules/deployment.md',
+              '## Build and Test\n\n- `npm test` runs the suite\n\n' +
+              '<!-- Also loaded: .claude/rules/git.md, .claude/rules/testing.md, and\n' +
+              '.claude/rules/api.md with paths: "src/api/**" -->',
             language: 'markdown',
           },
         ],
       },
       howToFix:
-        'Split the CLAUDE.md file into smaller, topic-specific files in the `.claude/rules/` ' +
-        'directory. Use `@import` directives in the main CLAUDE.md to include them. For example, ' +
-        'move git-related instructions to `.claude/rules/git.md` and testing guidelines to ' +
-        '`.claude/rules/testing.md`.',
+        'Move topics into files in the `.claude/rules/` directory, such as git instructions into ' +
+        "`.claude/rules/git.md`. Claude Code loads rules files on its own, so CLAUDE.md doesn't " +
+        'import them. Add `paths` frontmatter to a rules file whose instructions apply only to ' +
+        'some files, so it loads only when Claude works with them.',
       optionExamples: [
         {
           description: 'Allow up to 30 sections before warning',

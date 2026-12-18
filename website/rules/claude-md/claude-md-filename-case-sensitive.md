@@ -17,8 +17,8 @@ Two imports that differ only in case
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/Git-Workflow.md
-@import .claude/rules/git-workflow.md
+@docs/Git-Workflow.md
+@docs/git-workflow.md
 ```
 
 ### Correct
@@ -28,8 +28,8 @@ Imports with consistent, unique casing
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/git-workflow.md
-@import .claude/rules/code-style.md
+@docs/git-workflow.md
+@docs/code-style.md
 ```
 
 ## How To Fix

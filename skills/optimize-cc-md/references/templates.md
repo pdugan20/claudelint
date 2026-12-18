@@ -78,7 +78,7 @@ Main entry: `src/server.ts`. Routes in `src/routes/`.
 
 ## Template 3: Complex (Multi-Package Project)
 
-For projects with multiple packages, build systems, or deployment targets. Target: 60-100 lines, with @import references.
+For projects with multiple packages, build systems, or deployment targets. Target: 60-100 lines, with area-specific instructions in path-scoped rules files.
 
 ```markdown
 # Project Instructions
@@ -104,14 +104,9 @@ Uses pnpm workspaces. Deploy via GitHub Actions.
 
 ## Standards
 
-@import .claude/rules/typescript.md
-@import .claude/rules/testing.md
-@import .claude/rules/git-workflow.md
-
-## Architecture
-
-@import .claude/rules/api-conventions.md
-@import .claude/rules/database.md
+- Every package uses TypeScript strict mode
+- Commit messages follow Conventional Commits; open PRs against `develop`
+- TypeScript, API and database conventions are in `.claude/rules/`
 
 ## Deployment
 
@@ -121,13 +116,14 @@ Uses pnpm workspaces. Deploy via GitHub Actions.
 - Database migrations: Run `pnpm db:migrate` before deploy
 ```
 
-**Why this works:** Root CLAUDE.md stays concise with @imports for details. Each @import file is scoped (glob patterns in frontmatter). The structure mirrors the workspace layout.
+**Why this works:** Root CLAUDE.md stays concise and holds what every session needs. Conventions for one language or folder live in rules files with `paths` frontmatter, so they load only when Claude works with matching files. Rules files load on their own, so CLAUDE.md doesn't import them.
 
-**Example @import file** (`.claude/rules/typescript.md`):
+**Example rules file** (`.claude/rules/typescript.md`):
 
 ```markdown
 ---
-glob: "**/*.{ts,tsx}"
+paths:
+  - "**/*.{ts,tsx}"
 ---
 
 # TypeScript Standards

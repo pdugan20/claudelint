@@ -8,28 +8,28 @@ description: "Import statement found inside code block"
 
 ## Rule Details
 
-Claude Code processes `@import` directives to include content from other files. However, when an `@import` appears inside a fenced code block (``` or ~~~), it is treated as literal text and will not be resolved. This is almost always a mistake -- the author intended the import to be active but accidentally placed it inside a code fence. This rule scans for `@` references inside code blocks and reports them so the import can be moved outside the fence.
+Claude Code processes `@path` imports to include content from other files. However, when an `@path` import appears inside a fenced code block (``` or ~~~), it is treated as literal text and will not be resolved. This is almost always a mistake -- the author intended the import to be active but accidentally placed it inside a code fence. This rule scans for `@` references inside code blocks and reports them so the import can be moved outside the fence.
 
 ### Incorrect
 
-An @import inside a fenced code block (will not be processed)
+An `@path` import inside a fenced code block (will not be processed)
 
 ````markdown
 # CLAUDE.md
 
 ```markdown
-@import .claude/rules/testing.md
+@docs/testing.md
 ```
 ````
 
 ### Correct
 
-An @import outside of code blocks (will be processed)
+An `@path` import outside of code blocks (will be processed)
 
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/testing.md
+@docs/testing.md
 ```
 
 Documenting import syntax in a code block with explanatory text
@@ -37,7 +37,7 @@ Documenting import syntax in a code block with explanatory text
 ````markdown
 # CLAUDE.md
 
-@import .claude/rules/testing.md
+@docs/testing.md
 
 Import syntax example:
 
@@ -48,7 +48,7 @@ Import syntax example:
 
 ## How To Fix
 
-Move the `@import` directive outside of the code block. If the import is inside a code block as documentation or an example, this is a false positive and the warning can be ignored.
+Move the `@path` import outside of the code block. If the import is inside a code block as documentation or an example, this is a false positive and the warning can be ignored.
 
 ## Options
 

@@ -149,8 +149,7 @@ If manual testing reveals issues, update:
 
 - `skills/optimize-cc-md/SKILL.md` - Core workflow instructions
 - `skills/optimize-cc-md/references/size-optimization.md` - Optimization strategies
-- `skills/optimize-cc-md/references/import-patterns.md` - Import best practices
-- `skills/optimize-cc-md/references/organization-guide.md` - Organization tips
+- `skills/optimize-cc-md/references/rules-and-imports.md` - Where instructions belong, rules files and imports
 
 ## Repeatability
 

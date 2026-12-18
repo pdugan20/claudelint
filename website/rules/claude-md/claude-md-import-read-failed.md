@@ -17,7 +17,7 @@ Importing a file that exists but is not readable
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/secrets.md
+@docs/secrets.md
 
 # Where secrets.md has permissions set to 000 (no read access)
 ```
@@ -29,7 +29,7 @@ Importing a file that exists and is readable
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/coding-standards.md
+@docs/coding-standards.md
 ```
 
 ## How To Fix

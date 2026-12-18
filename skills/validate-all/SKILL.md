@@ -1,7 +1,7 @@
 ---
 name: validate-all
 description: Runs comprehensive claudelint validation on all Claude Code project files. Use when user asks to "check everything", "run all validators", "full audit", "validate my entire project", or "what's wrong with my config". Validates CLAUDE.md, skills, settings, hooks, MCP servers, and plugin manifests.
-version: 1.0.0
+version: 1.0.1
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)
@@ -37,9 +37,9 @@ Available flags:
 **What happens**:
 
 1. Skill runs `claudelint check-all`
-2. Finds CLAUDE.md exceeds 50KB (blocking issue)
+2. Finds CLAUDE.md is over the 40,000-character limit that `claude-md-size` checks
 3. Finds new skill has wrong capitalization in allowed-tools
-4. Shows both issues need fixing before plugin will load
+4. Explains that the skill error stops it from loading, and the size warning means Claude may not see all of CLAUDE.md
 
 **Result**: User identifies why plugin broke and fixes both issues
 

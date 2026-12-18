@@ -58,7 +58,7 @@ Work through each section. For any "No" answer, consider whether the CLAUDE.md s
 - [ ] Is the most important information near the top?
 - [ ] Are related instructions grouped together?
 - [ ] Does the structure use headings that match how a developer would search?
-- [ ] Are long sections split into @import files in .claude/rules/?
+- [ ] Are sections that apply to specific files in path-scoped `.claude/rules/` files instead of CLAUDE.md?
 - [ ] Is there a clear hierarchy (overview -> specifics -> edge cases)?
 
 **Recommended section order:**

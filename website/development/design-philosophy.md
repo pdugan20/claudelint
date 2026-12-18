@@ -13,7 +13,7 @@ claudelint follows the pattern established by successful linter ecosystems (ESLi
 claudelint enforces this through <RuleCount category="total" /> rules across <RuleCount category="categories" /> categories, all focused on Claude-specific validation:
 
 - Context constraints (file size limits, import depth)
-- Claude-specific syntax (`@import` statements)
+- Claude-specific syntax (`@path` imports)
 - Configuration schemas (skills frontmatter, settings, hooks)
 - Ecosystem validation (MCP servers, plugins)
 - Cross-reference integrity (files referenced actually exist)

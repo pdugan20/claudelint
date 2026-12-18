@@ -98,7 +98,7 @@ Once installed, the plugin adds 9 skills that Claude can use automatically. Ask 
 
 <SkillCard
   name="validate-cc-md"
-  description="Checks CLAUDE.md file size, @import directives, frontmatter, and section organization."
+  description="Checks CLAUDE.md file size, `@path` imports, frontmatter, and section organization."
   example="Is my CLAUDE.md ok?"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-cc-md/SKILL.md"
 />
@@ -153,14 +153,14 @@ Once installed, the plugin adds 9 skills that Claude can use automatically. Ask 
 
 <SkillCard
   name="optimize-cc-md"
-  description="Interactive workflow to reduce CLAUDE.md size, remove generic content, and organize @import files."
+  description="Interactive workflow to reduce what CLAUDE.md loads in every session, remove generic content, and move area-specific instructions into path-scoped rules files."
   example="My CLAUDE.md is too long, help me organize it"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/optimize-cc-md/SKILL.md"
 />
 
 </div>
 
-The **optimize-cc-md** skill runs a guided 3-phase workflow (validate, assess, improve) to reduce CLAUDE.md file size by extracting content into `@import` files, removing generic instructions, and reorganizing by concern. Use it when `claudelint check-all` flags `claude-md-size` violations or when your CLAUDE.md has grown large.
+The **optimize-cc-md** skill runs a guided 3-phase workflow (validate, assess, improve) to reduce what CLAUDE.md loads in every session. It moves area-specific instructions into `.claude/rules/` files with `paths` frontmatter, moves procedures into skills, and removes generic instructions. Use it when `claudelint check-all` flags `claude-md-size` violations or when your CLAUDE.md has grown large.
 
 See the [CLI Reference](/guide/cli-reference) for all available flags when using slash commands directly.
 

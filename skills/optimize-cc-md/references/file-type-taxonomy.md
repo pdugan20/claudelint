@@ -8,22 +8,22 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 
 | Property | Value |
 |----------|-------|
-| **Location** | Project root, `.claude/CLAUDE.md`, `~/.claude/CLAUDE.md` |
-| **Format** | Markdown with optional `@import` directives |
+| **Location** | Project root, `.claude/CLAUDE.md`, `CLAUDE.local.md`, subdirectories, `~/.claude/CLAUDE.md` |
+| **Format** | Markdown with optional `@path` imports |
 | **Purpose** | Project instructions and conventions for Claude |
 | **Validated by** | `claudelint validate-claude-md` |
 
-**Precedence** (highest to lowest):
+**Loading:**
 
-1. `.claude/CLAUDE.md` (project-level, most specific)
-2. `CLAUDE.md` (project root)
-3. `~/.claude/CLAUDE.md` (user-level, applies to all projects)
+- `~/.claude/CLAUDE.md` applies to every project on the machine.
+- The project's `CLAUDE.md` or `.claude/CLAUDE.md`, and `CLAUDE.local.md`, load in every session.
+- A subdirectory's CLAUDE.md loads when Claude works with files in that folder.
 
 **Key features:**
 
-- `@import` directives to include other files
-- Glob-scoped rules via `.claude/rules/*.md` with frontmatter
-- Size limits: 30KB warning, 50KB error (including imports)
+- `@path` imports, such as `@docs/git.md`, load another file along with this one
+- Path-scoped rules via `.claude/rules/*.md` with `paths` frontmatter
+- Claude Code recommends under 200 lines per file. claudelint's `claude-md-size` reports files at or over 40,000 characters
 
 ### .claude/settings.json (Permissions & Config)
 
@@ -32,7 +32,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/settings.json` (shared), `.claude/settings.local.json` (personal) |
 | **Format** | JSON |
 | **Purpose** | Permissions, environment variables, hooks, MCP servers |
-| **Validated by** | `claudelint check-settings` |
+| **Validated by** | `claudelint validate-settings` |
 
 **Key sections:**
 
@@ -48,7 +48,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | Project root |
 | **Format** | JSON |
 | **Purpose** | Model Context Protocol server definitions |
-| **Validated by** | `claudelint check-mcp` |
+| **Validated by** | `claudelint validate-mcp` |
 
 **Server types:** stdio, sse, http, websocket
 
@@ -83,28 +83,28 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 
 ## Agents
 
-### AGENT.md (Agent Definition)
+### Agent Files (Subagent Definitions)
 
 | Property | Value |
 |----------|-------|
-| **Location** | `.claude/agents/<name>/AGENT.md` or `agents/<name>/AGENT.md` |
+| **Location** | `.claude/agents/<name>.md` or `agents/<name>.md` in a plugin |
 | **Format** | Markdown with YAML frontmatter |
 | **Purpose** | Define autonomous agent with system prompt and tool access |
-| **Validated by** | `claudelint check-agents` |
+| **Validated by** | `claudelint validate-agents` |
 
 **Required frontmatter:** `name`, `description`
 **Optional frontmatter:** `model`, `tools`, `skills`, `hooks`
 
 ## Output Styles
 
-### OUTPUT_STYLE.md (Output Style Definition)
+### Output Style Files
 
 | Property | Value |
 |----------|-------|
-| **Location** | `.claude/output_styles/<name>/OUTPUT_STYLE.md` |
+| **Location** | `.claude/output-styles/<name>.md` or `output-styles/<name>.md` in a plugin |
 | **Format** | Markdown with YAML frontmatter |
 | **Purpose** | Custom output formatting rules for Claude responses |
-| **Validated by** | `claudelint check-output-styles` |
+| **Validated by** | `claudelint validate-output-styles` |
 
 ## Plugin
 
@@ -112,10 +112,10 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 
 | Property | Value |
 |----------|-------|
-| **Location** | Project root |
+| **Location** | `.claude-plugin/plugin.json` at the plugin root |
 | **Format** | JSON |
 | **Purpose** | Declare plugin components for Claude Code plugin system |
-| **Validated by** | `claudelint check-plugin` |
+| **Validated by** | `claudelint validate-plugin` |
 
 **Declares:** skills, agents, hooks, commands, MCP servers
 
@@ -126,7 +126,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/commands/<name>.md` (deprecated) |
 | **Format** | Markdown |
 | **Purpose** | Legacy slash commands (migrate to skills) |
-| **Validated by** | `claudelint check-commands` |
+| **Validated by** | `claudelint validate-commands` |
 
 ## Rules Files
 
@@ -134,20 +134,21 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 
 | Property | Value |
 |----------|-------|
-| **Location** | `.claude/rules/` |
-| **Format** | Markdown with optional glob frontmatter |
-| **Purpose** | Project-specific rules imported via `@import` in CLAUDE.md |
+| **Location** | `.claude/rules/`, including subfolders, and `~/.claude/rules/` |
+| **Format** | Markdown with optional `paths` frontmatter |
+| **Purpose** | Topic-specific instructions that Claude Code loads on its own, without an import |
 | **Validated by** | Part of `claudelint validate-claude-md` |
 
 **Frontmatter example:**
 
 ```yaml
 ---
-glob: "**/*.{ts,tsx}"
+paths:
+  - "**/*.{ts,tsx}"
 ---
 ```
 
-Rules with glob frontmatter only apply when Claude is working on matching files.
+Rules with `paths` load only when Claude is working with matching files. Rules without `paths` load at launch, like CLAUDE.md.
 
 ## Configuration
 
@@ -175,13 +176,16 @@ Rules with glob frontmatter only apply when Claude is working on matching files.
 
 ```text
 CLAUDE.md
-├── @import ──> .claude/rules/*.md (scoped rules)
+├── @path ──> other files loaded with it (for example @README.md)
 ├── references ──> .claude/settings.json (permissions, hooks)
 └── references ──> .mcp.json (MCP servers)
 
+.claude/rules/*.md
+└── loaded on their own: at launch, or for matching paths
+
 plugin.json
 ├── declares ──> skills/*/SKILL.md
-├── declares ──> agents/*/AGENT.md
+├── declares ──> agents/*.md
 ├── declares ──> hooks (in settings or plugin)
 └── declares ──> commands (deprecated)
 
@@ -207,5 +211,5 @@ When Claude Code starts a session, it discovers configuration in this order:
 4. `.mcp.json` or settings MCP section (MCP servers)
 5. `plugin.json` (plugin components)
 6. `.claude/skills/*/SKILL.md` and `skills/*/SKILL.md` (skills)
-7. `.claude/agents/*/AGENT.md` and `agents/*/AGENT.md` (agents)
-8. `.claude/output_styles/*/OUTPUT_STYLE.md` (output styles)
+7. `.claude/agents/*.md` and plugin `agents/*.md` (agents)
+8. `.claude/output-styles/*.md` and plugin `output-styles/*.md` (output styles)

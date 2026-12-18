@@ -25,11 +25,11 @@ export const rule: Rule = {
     docs: {
       recommended: true,
       summary:
-        'Detects circular @import chains between CLAUDE.md files that would cause infinite loops.',
+        'Detects circular `@path` import chains between CLAUDE.md files that would cause infinite loops.',
       rationale:
         'Circular imports cause infinite recursion during import resolution, crashing the tool.',
       details:
-        'When CLAUDE.md files use `@import` directives to include other files, it is possible to ' +
+        'When CLAUDE.md files use `@path` imports to include other files, it is possible to ' +
         'create circular dependencies where file A imports file B, which imports file A again. ' +
         'This would cause infinite recursion during import resolution. This rule walks the full ' +
         'import tree, tracking each file in the chain. If a file appears twice in the same import ' +
@@ -40,30 +40,24 @@ export const rule: Rule = {
           {
             description: 'File A imports file B, which imports file A (circular)',
             code:
-              '# .claude/rules/api.md\n\n' +
+              '# docs/api.md\n\n' +
               'API guidelines.\n\n' +
-              '@import .claude/rules/auth.md\n\n' +
-              '# .claude/rules/auth.md\n\n' +
+              '@docs/auth.md\n\n' +
+              '# docs/auth.md\n\n' +
               'Auth guidelines.\n\n' +
-              '@import .claude/rules/api.md',
+              '@docs/api.md',
             language: 'markdown',
           },
           {
             description: 'A file that imports itself',
-            code:
-              '# .claude/rules/style.md\n\n' +
-              'Style guidelines.\n\n' +
-              '@import .claude/rules/style.md',
+            code: '# docs/style.md\n\n' + 'Style guidelines.\n\n' + '@docs/style.md',
             language: 'markdown',
           },
         ],
         correct: [
           {
             description: 'A linear import chain with no cycles',
-            code:
-              '# CLAUDE.md\n\n' +
-              '@import .claude/rules/api.md\n' +
-              '@import .claude/rules/auth.md',
+            code: '# CLAUDE.md\n\n' + '@docs/api.md\n' + '@docs/auth.md',
             language: 'markdown',
           },
         ],
