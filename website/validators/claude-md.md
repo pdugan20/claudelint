@@ -9,7 +9,7 @@ The CLAUDE.md validator checks your project's CLAUDE.md files for correctness, s
 ## What It Checks
 
 - File size, against Claude Code's per-file limit of 40,000 characters
-- `@import` directive syntax and referenced file existence
+- `@path` import syntax and referenced file existence
 - Circular import detection
 - Import depth limits (max 5 levels)
 - YAML frontmatter in `.claude/rules/*.md` files

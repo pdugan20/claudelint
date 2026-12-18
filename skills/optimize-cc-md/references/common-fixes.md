@@ -3,54 +3,47 @@
 Quick reference for the most common CLAUDE.md issues and their solutions.
 For the full optimization workflow, see the [main skill](../SKILL.md).
 
-## File Size Violations
+## File Too Long
 
-**30KB warning threshold**: Your CLAUDE.md is getting large. Consider:
+`claude-md-size` reports instruction files at or over 40,000 characters, and Claude Code's docs recommend under 200 lines per CLAUDE.md. To reduce what loads in every session:
 
-- Moving project-specific rules to .claude/rules/ with @import
-- Removing generic advice that doesn't add value
-- Consolidating similar sections
+- Move area-specific sections into rules files with `paths` frontmatter
+- Move multi-step procedures into skills
+- Remove generic advice and content Claude can work out from the code
 
-**50KB error threshold**: Your CLAUDE.md is too large. You must:
-
-- Split content into multiple @import files
-- Remove all generic/obvious content
-- Reorganize into focused, scoped rules
-
-See [size optimization](./size-optimization.md) for detailed strategies.
+Splitting the file with `@path` imports, or into rules files without `paths`, doesn't reduce what loads. See [size optimization](./size-optimization.md) for detailed strategies.
 
 ## Import Issues
 
-**Missing imports**: Fix broken @import paths:
+**Missing imports**: an `@path` import points to a file that doesn't exist:
 
 ```text
-Error: .claude/rules/missing.md not found
-Fix: Create the file or remove the @import
+Error: Imported file not found: docs/setup.md
+Fix: Correct the path, create the file, or remove the import
 ```
 
-**Circular imports**: A imports B, B imports A:
+**Circular imports**: A imports B, and B imports A:
 
 ```text
-Error: Circular import detected
-Fix: Restructure imports to be hierarchical, not circular
+Fix: Import the shared file from one place only
 ```
 
-**Depth exceeded**: Too many nested imports (limit: 3 levels):
+**Depth exceeded**: an import chain goes more than four hops from CLAUDE.md, and Claude Code doesn't load the files past that:
 
 ```text
-Error: Import depth exceeded (4 levels)
-Fix: Flatten import hierarchy or consolidate files
+Fix: Import the deep file directly from CLAUDE.md, or move its content into a rules file
 ```
 
-See [import patterns](./import-patterns.md) for @import best practices.
+**`@import path` lines**: `@import` refers to a file named `import`, so the path after it isn't loaded. Write `@path` instead, or move the content into a rules file.
+
+See [rules and imports](./rules-and-imports.md) for details.
 
 ## Organization Problems
 
-**Too many sections**: CLAUDE.md has 20+ top-level headings:
+**Too many sections**: CLAUDE.md has dozens of top-level headings:
 
 - Group related sections together
-- Move specific topics to @import files
-- Use .claude/rules/ for scoped rules
+- Move area-specific topics into path-scoped rules files
 
 **Generic content**: Remove obvious advice:
 
@@ -58,9 +51,6 @@ See [import patterns](./import-patterns.md) for @import best practices.
 - "Follow best practices" (adds no value)
 - "Use proper error handling" (obvious)
 
-**Config duplication**: Don't repeat .claude/settings.json in CLAUDE.md:
+**Rules a tool enforces**: Don't repeat `.claude/settings.json` permissions or lint settings in CLAUDE.md. The tools enforce them either way.
 
-- If permissions are in settings.json, don't duplicate in CLAUDE.md
-- If environment variables are in settings.json, remove from CLAUDE.md
-
-See [organization guide](./organization-guide.md) for structural guidance.
+**Rules files that load everywhere**: A rules file with `glob:` or `globs:` frontmatter has no `paths`, so it loads in every session. Rename the key to `paths`.

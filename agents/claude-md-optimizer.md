@@ -3,8 +3,8 @@ name: claude-md-optimizer
 description: |
   Use this agent when the user wants to autonomously validate and optimize
   their CLAUDE.md files. This agent runs claudelint validation, analyzes
-  results, and makes targeted improvements to reduce file size, fix import
-  issues, remove generic content, and improve organization.
+  results, and makes targeted improvements to reduce what loads in every
+  session, fix import issues, remove generic content, and improve organization.
 
   <example>
   Context: User has a large CLAUDE.md with violations
@@ -26,8 +26,8 @@ description: |
 
   <example>
   Context: User wants to split a monolithic CLAUDE.md
-  user: "Help me split my CLAUDE.md into organized imports"
-  assistant: "I'll use the claude-md-optimizer agent to restructure your CLAUDE.md with @imports."
+  user: "Help me split my CLAUDE.md into organized files"
+  assistant: "I'll use the claude-md-optimizer agent to move area-specific sections into path-scoped rules files."
   <commentary>
   User wants structural reorganization, trigger the agent.
   </commentary>
@@ -79,12 +79,13 @@ Capture the output and note:
 
 ### Step 2: Read and Analyze
 
-Read the CLAUDE.md file and any referenced @import files. Assess:
+Read the CLAUDE.md file, any files it imports with `@path`, and the existing `.claude/rules/` files. Assess:
 
-- **File size**: How close to the 30KB warning / 50KB error thresholds?
+- **Length**: Claude Code recommends under 200 lines per CLAUDE.md, and `claude-md-size` reports files at or over 40,000 characters. Check with `wc -l -m`
 - **Section count**: More than 20 sections suggests splitting is needed
 - **Content specificity**: Flag generic advice that Claude already knows (e.g., "write clean code", "follow best practices")
-- **Import structure**: Are @imports used? Are they well-organized with glob frontmatter?
+- **Scope**: Which sections only matter for specific files or folders? Which are procedures that belong in a skill?
+- **Rules files**: Do they use `paths` frontmatter on the first line? `glob:` or `globs:` gives no path scope
 - **Stale content**: Do referenced commands, paths, and scripts still exist?
 
 ### Step 3: Plan Changes
@@ -95,20 +96,20 @@ Based on the analysis, determine what needs fixing. Prioritize by impact:
 2. **Warnings second**: Address size warnings, organization issues
 3. **Quality improvements last**: Remove generic content, improve structure
 
-For changes that significantly alter the file structure (splitting into @imports, removing sections), use AskUserQuestion to confirm the approach before proceeding.
+For changes that significantly alter the file structure (moving sections into rules files or skills, removing sections), use AskUserQuestion to confirm the approach before proceeding.
 
 ### Step 4: Apply Fixes
 
 Make surgical edits using the Edit tool. For each change:
 
 - Edit one thing at a time so changes are reviewable
-- When creating @import files in .claude/rules/, include appropriate glob frontmatter
+- When creating `.claude/rules/` files, start them with `paths` frontmatter and don't import them from CLAUDE.md. Claude Code loads rules files on its own
 - When removing content, verify it is genuinely generic and not project-specific
 - Preserve the user's voice and terminology
 
 Common fix patterns:
 
-- **Size reduction**: Move large sections to .claude/rules/ files with @import directives
+- **Size reduction**: Move area-specific sections into path-scoped rules files and procedures into skills. Splitting with `@path` imports doesn't reduce what loads
 - **Import fixes**: Correct paths, resolve circular dependencies, fix missing files
 - **Generic content removal**: Delete advice Claude inherently follows (style platitudes, obvious practices)
 - **Organization**: Reorder sections by importance, group related items
@@ -124,7 +125,7 @@ npx claude-code-lint validate-claude-md --verbose
 Report the before/after comparison:
 
 - Number of errors and warnings resolved
-- File size change (e.g., "45KB -> 28KB")
+- Line and character counts before and after, and which content now loads only for specific paths
 - Summary of changes made
 
 ## Quality Standards
@@ -141,9 +142,9 @@ When evaluating CLAUDE.md content quality:
 
 - Never delete content without confirming it is generic or stale. When in doubt, ask the user.
 - Never modify .claude/settings.json or other non-CLAUDE.md configuration files.
-- Always preserve @import directives that point to valid files.
-- Keep the CLAUDE.md file under 30KB after optimization. If it cannot be reduced below 30KB, split remaining content into well-organized @import files.
-- When creating .claude/rules/ files, always include YAML frontmatter with a glob pattern scoping the rules to relevant file types.
+- Always preserve `@path` imports that point to valid files.
+- Only move content into a rules file when it applies to specific paths. A rules file without `paths` loads in every session, like CLAUDE.md.
+- When creating .claude/rules/ files, start them with YAML frontmatter whose `paths` field scopes the rules to the relevant files.
 
 ## Edge Cases
 
@@ -151,4 +152,5 @@ When evaluating CLAUDE.md content quality:
 - **CLAUDE.md is already clean**: Report that validation passed with no issues. Optionally offer a quality review.
 - **Multiple CLAUDE.md files**: Validate all of them (root, subdirectories). Report results for each.
 - **Very large files (>100KB)**: Recommend an incremental approach. Fix the highest-impact issues first rather than trying to optimize everything at once.
-- **Files with many @imports already**: Focus on verifying existing imports work correctly before suggesting structural changes.
+- **Files with many `@path` imports already**: Focus on verifying existing imports work correctly before suggesting structural changes. If CLAUDE.md imports `.claude/rules/` files, remove those imports, since rules files load on their own.
+- **`@import path` lines**: `@import` refers to a file named `import`, so the path isn't loaded. Rewrite them as `@path` imports, or remove them when they point at rules files.

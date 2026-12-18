@@ -1,26 +1,26 @@
 ---
-description: "Import depth exceeds maximum, possible circular import"
+description: "Import chain is deeper than Claude Code follows"
 ---
 
 # claude-md-import-depth-exceeded
 
-<RuleHeader description="Import depth exceeds maximum, possible circular import" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
+<RuleHeader description="Import chain is deeper than Claude Code follows" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
 ## Rule Details
 
-Deeply nested import chains make CLAUDE.md configurations difficult to understand and may indicate accidental circular dependencies that the circular-import rule has not yet caught. This rule tracks the depth of the import tree as it recursively resolves `@import` directives. When the depth exceeds the configured maximum (default: 5), an error is reported. A depth of 5 means file A imports B, which imports C, which imports D, which imports E, which imports F -- at that point the nesting is flagged.
+Imported files can import other files, up to four hops from the CLAUDE.md that starts the chain. Claude Code doesn't load files past that, and nothing tells you they were skipped. This rule follows `@path` imports and reports a chain deeper than `maxDepth` (default: 4). With the default, CLAUDE.md can import A, which imports B, which imports C, which imports D. If D imports E, E is reported, because Claude Code would not load it.
 
 ### Incorrect
 
-An import chain that is too deep (depth > 5)
+An import chain five hops deep
 
 ```markdown
 # CLAUDE.md
-@import .claude/rules/a.md
+@docs/a.md
 
 # a.md imports b.md, b.md imports c.md,
-# c.md imports d.md, d.md imports e.md,
-# e.md imports f.md -- depth 6 exceeds the limit
+# c.md imports d.md, d.md imports e.md --
+# e.md is five hops away and is not loaded
 ```
 
 ### Correct
@@ -30,9 +30,9 @@ A flat import structure with minimal nesting
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/git.md
-@import .claude/rules/testing.md
-@import .claude/rules/api.md
+@docs/git.md
+@docs/testing.md
+@docs/api.md
 ```
 
 ## How To Fix
@@ -45,15 +45,7 @@ Default options:
 
 ```json
 {
-  "maxDepth": 5
-}
-```
-
-Allow deeper nesting up to 10 levels:
-
-```json
-{
-  "maxDepth": 10
+  "maxDepth": 4
 }
 ```
 
@@ -67,7 +59,7 @@ Strict mode: limit to 3 levels of nesting:
 
 ## When Not To Use It
 
-Disable this rule only if your project has a legitimate reason for deeply nested imports, such as a multi-team monorepo with layered configuration.
+Keep this rule on, since Claude Code doesn't load files past four hops whatever the configuration. Lower `maxDepth` if you want to keep chains shallower than that.
 
 ## Related Rules
 

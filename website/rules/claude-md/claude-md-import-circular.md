@@ -8,34 +8,34 @@ description: "Circular import detected between Claude.md files"
 
 ## Rule Details
 
-When CLAUDE.md files use `@import` directives to include other files, it is possible to create circular dependencies where file A imports file B, which imports file A again. This would cause infinite recursion during import resolution. This rule walks the full import tree, tracking each file in the chain. If a file appears twice in the same import path, a circular dependency is reported. The rule also detects self-imports where a file imports itself.
+When CLAUDE.md files use `@path` imports to include other files, it is possible to create circular dependencies where file A imports file B, which imports file A again. This would cause infinite recursion during import resolution. This rule walks the full import tree, tracking each file in the chain. If a file appears twice in the same import path, a circular dependency is reported. The rule also detects self-imports where a file imports itself.
 
 ### Incorrect
 
 File A imports file B, which imports file A (circular)
 
 ```markdown
-# .claude/rules/api.md
+# docs/api.md
 
 API guidelines.
 
-@import .claude/rules/auth.md
+@docs/auth.md
 
-# .claude/rules/auth.md
+# docs/auth.md
 
 Auth guidelines.
 
-@import .claude/rules/api.md
+@docs/api.md
 ```
 
 A file that imports itself
 
 ```markdown
-# .claude/rules/style.md
+# docs/style.md
 
 Style guidelines.
 
-@import .claude/rules/style.md
+@docs/style.md
 ```
 
 ### Correct
@@ -45,8 +45,8 @@ A linear import chain with no cycles
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/api.md
-@import .claude/rules/auth.md
+@docs/api.md
+@docs/auth.md
 ```
 
 ## How To Fix

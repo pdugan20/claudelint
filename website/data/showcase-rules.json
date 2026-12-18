@@ -12,14 +12,14 @@
       },
       {
         "id": "claude-md-import-missing",
-        "summary": "Detects @import directives that reference files which do not exist.",
+        "summary": "Detects `@path` imports that reference files which do not exist.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/claude-md/claude-md-import-missing"
       },
       {
         "id": "claude-md-import-circular",
-        "summary": "Detects circular @import chains between CLAUDE.md files that would cause infinite loops.",
+        "summary": "Detects circular `@path` import chains between CLAUDE.md files that would cause infinite loops.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/claude-md/claude-md-import-circular"

@@ -1,7 +1,9 @@
 /**
  * Rule: claude-md-import-depth-exceeded
  *
- * Validates that import depth doesn't exceed maximum.
+ * Reports `@path` import chains deeper than Claude Code follows. Claude Code's memory docs
+ * say imported files can import other files "with a maximum depth of four hops", so files
+ * past that don't load. tests/upstream/instruction-size.test.ts fails if the docs change it.
  */
 
 import { Rule } from '../../types/rule';
@@ -10,11 +12,14 @@ import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem
 import { dirname } from 'path';
 import { z } from 'zod';
 
+/** Claude Code follows imports up to four hops from the file that starts the chain. */
+export const DEFAULT_MAX_DEPTH = 4;
+
 /**
  * Options for claude-md-import-depth-exceeded rule
  */
 export interface ClaudeMdImportDepthExceededOptions {
-  /** Maximum import depth before reporting error (default: 5) */
+  /** Maximum import depth before reporting error (default: 4) */
   maxDepth?: number;
 }
 
@@ -22,7 +27,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-import-depth-exceeded',
     name: 'CLAUDE.md Import Depth Exceeded',
-    description: 'Import depth exceeds maximum, possible circular import',
+    description: 'Import chain is deeper than Claude Code follows',
     category: 'CLAUDE.md',
     severity: 'error',
     fixable: false,
@@ -33,41 +38,36 @@ export const rule: Rule = {
       maxDepth: z.number().positive().int().optional(),
     }),
     defaultOptions: {
-      maxDepth: 5,
+      maxDepth: DEFAULT_MAX_DEPTH,
     },
     docs: {
       recommended: true,
-      summary: 'Errors when the @import nesting depth exceeds the configured maximum.',
+      summary: 'Errors when an `@path` import chain goes deeper than Claude Code follows.',
       rationale:
-        'Deeply nested import chains are hard to follow and may indicate undetected circular dependencies.',
+        "Claude Code follows imports only four hops deep, so files past that silently don't load.",
       details:
-        'Deeply nested import chains make CLAUDE.md configurations difficult to understand and ' +
-        'may indicate accidental circular dependencies that the circular-import rule has not yet ' +
-        'caught. This rule tracks the depth of the import tree as it recursively resolves ' +
-        '`@import` directives. When the depth exceeds the configured maximum (default: 5), an ' +
-        'error is reported. A depth of 5 means file A imports B, which imports C, which imports ' +
-        'D, which imports E, which imports F -- at that point the nesting is flagged.',
+        'Imported files can import other files, up to four hops from the CLAUDE.md that starts ' +
+        "the chain. Claude Code doesn't load files past that, and nothing tells you they were " +
+        'skipped. This rule follows `@path` imports and reports a chain deeper than `maxDepth` ' +
+        '(default: 4). With the default, CLAUDE.md can import A, which imports B, which imports ' +
+        'C, which imports D. If D imports E, E is reported, because Claude Code would not load it.',
       examples: {
         incorrect: [
           {
-            description: 'An import chain that is too deep (depth > 5)',
+            description: 'An import chain five hops deep',
             code:
               '# CLAUDE.md\n' +
-              '@import .claude/rules/a.md\n\n' +
+              '@docs/a.md\n\n' +
               '# a.md imports b.md, b.md imports c.md,\n' +
-              '# c.md imports d.md, d.md imports e.md,\n' +
-              '# e.md imports f.md -- depth 6 exceeds the limit',
+              '# c.md imports d.md, d.md imports e.md --\n' +
+              '# e.md is five hops away and is not loaded',
             language: 'markdown',
           },
         ],
         correct: [
           {
             description: 'A flat import structure with minimal nesting',
-            code:
-              '# CLAUDE.md\n\n' +
-              '@import .claude/rules/git.md\n' +
-              '@import .claude/rules/testing.md\n' +
-              '@import .claude/rules/api.md',
+            code: '# CLAUDE.md\n\n' + '@docs/git.md\n' + '@docs/testing.md\n' + '@docs/api.md',
             language: 'markdown',
           },
         ],
@@ -78,24 +78,20 @@ export const rule: Rule = {
         'content, extract the shared content into a common file imported by both.',
       optionExamples: [
         {
-          description: 'Allow deeper nesting up to 10 levels',
-          config: { maxDepth: 10 },
-        },
-        {
           description: 'Strict mode: limit to 3 levels of nesting',
           config: { maxDepth: 3 },
         },
       ],
       whenNotToUse:
-        'Disable this rule only if your project has a legitimate reason for deeply nested ' +
-        'imports, such as a multi-team monorepo with layered configuration.',
+        "Keep this rule on, since Claude Code doesn't load files past four hops whatever the " +
+        'configuration. Lower `maxDepth` if you want to keep chains shallower than that.',
       relatedRules: ['claude-md-import-circular', 'claude-md-import-missing'],
     },
   },
 
   validate: async (context) => {
     const { filePath, fileContent, options } = context;
-    const maxDepth = (options as ClaudeMdImportDepthExceededOptions).maxDepth ?? 5;
+    const maxDepth = (options as ClaudeMdImportDepthExceededOptions).maxDepth ?? DEFAULT_MAX_DEPTH;
 
     // Check imports recursively
     await checkImportDepth(context, filePath, fileContent, 0, maxDepth, new Set());

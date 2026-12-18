@@ -51,7 +51,7 @@ Splitting a file with `@path` imports doesn't help, because imported files load 
 
 ### Imported file not found
 
-**Problem:** `@import` statement references a file that doesn't exist.
+**Problem:** `@path` import references a file that doesn't exist.
 
 **Solution:**
 

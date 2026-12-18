@@ -40,20 +40,14 @@ export const rule: Rule = {
         incorrect: [
           {
             description: 'Two imports that differ only in case',
-            code:
-              '# CLAUDE.md\n\n' +
-              '@import .claude/rules/Git-Workflow.md\n' +
-              '@import .claude/rules/git-workflow.md',
+            code: '# CLAUDE.md\n\n' + '@docs/Git-Workflow.md\n' + '@docs/git-workflow.md',
             language: 'markdown',
           },
         ],
         correct: [
           {
             description: 'Imports with consistent, unique casing',
-            code:
-              '# CLAUDE.md\n\n' +
-              '@import .claude/rules/git-workflow.md\n' +
-              '@import .claude/rules/code-style.md',
+            code: '# CLAUDE.md\n\n' + '@docs/git-workflow.md\n' + '@docs/code-style.md',
             language: 'markdown',
           },
         ],

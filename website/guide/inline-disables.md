@@ -15,8 +15,8 @@ Disable a specific rule for the entire file:
 ```markdown
 <!-- claudelint-disable-file import-missing -->
 
-@import non-existent-file.md
-@import another-missing-file.md
+@non-existent-file.md
+@another-missing-file.md
 ```
 
 Disable all rules for the entire file:
@@ -33,7 +33,7 @@ Disable a specific rule for the next line only:
 
 ```markdown
 <!-- claudelint-disable-next-line import-missing -->
-@import non-existent-file.md
+@non-existent-file.md
 
 This line will still be validated.
 ```
@@ -42,7 +42,7 @@ Disable all rules for the next line:
 
 ```markdown
 <!-- claudelint-disable-next-line -->
-@import non-existent-file.md
+@non-existent-file.md
 ```
 
 ### Disable Current Line
@@ -65,9 +65,9 @@ Disable a specific rule for a block of lines:
 
 ```markdown
 <!-- claudelint-disable import-missing -->
-@import file1.md
-@import file2.md
-@import file3.md
+@file1.md
+@file2.md
+@file3.md
 <!-- claudelint-enable import-missing -->
 
 Validation resumes here.
@@ -112,7 +112,7 @@ This helps keep disable comments clean by catching stale directives left over af
   ```markdown
   <!-- Imported file will be created by build script -->
   <!-- claudelint-disable-next-line import-missing -->
-  @import generated-content.md
+  @generated-content.md
   ```
 
 - **Place close to the violation** — use `disable-next-line` rather than broad range disables
@@ -127,7 +127,7 @@ Each rule needs its own disable comment:
 ```markdown
 <!-- claudelint-disable-next-line import-missing -->
 <!-- claudelint-disable-next-line size-warning -->
-@import very-large-non-existent-file.md
+@very-large-non-existent-file.md
 ```
 
 ### Nested Ranges
@@ -136,13 +136,13 @@ Range disables can overlap:
 
 ```markdown
 <!-- claudelint-disable import-missing -->
-@import file1.md
+@file1.md
 
 <!-- claudelint-disable size-warning -->
-@import file2.md
+@file2.md
 <!-- claudelint-enable size-warning -->
 
-@import file3.md
+@file3.md
 <!-- claudelint-enable import-missing -->
 ```
 

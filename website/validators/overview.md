@@ -12,7 +12,7 @@ Each validator targets a specific Claude Code file type and runs its rules in pa
 
 <a href="/validators/claude-md" class="validator-card">
   <div class="validator-card-title">CLAUDE.md</div>
-  <p class="validator-card-desc">File size limits, <code>@import</code> resolution, path validation, and content structure for project memory files.</p>
+  <p class="validator-card-desc">File size limits, <code>@path</code> import resolution, path validation, and content structure for project memory files.</p>
   <div class="validator-card-footer">
     <span class="validator-card-tag"><RuleCount category="claude-md" /> rules</span>
     <span class="validator-card-tag">Imports</span>

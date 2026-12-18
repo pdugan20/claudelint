@@ -5,6 +5,16 @@ All notable changes to the optimize-cc-md skill will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-18
+
+### Changed
+
+- Recommends moving area-specific instructions into `.claude/rules/` files with `paths` frontmatter, and procedures into skills. Earlier versions split content into imported files, which Claude Code loads with CLAUDE.md, so it didn't reduce what loads.
+- Rules files use `paths` frontmatter. Earlier versions wrote `glob:`, which Claude Code doesn't read.
+- Imports are written `@path`. Earlier versions wrote `@import path`, which Claude Code reads as an import of a file named `import`.
+- Size guidance follows Claude Code's docs: under 200 lines per CLAUDE.md, and 40,000 characters per file that loads on demand. The 30KB and 50KB thresholds are gone.
+- `import-patterns.md` and `organization-guide.md` are replaced by `rules-and-imports.md`.
+
 ## [1.0.0] - Unreleased
 
 ### Added

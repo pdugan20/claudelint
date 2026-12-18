@@ -8,7 +8,7 @@ description: "Circular symlink detected in import path"
 
 ## Rule Details
 
-Symbolic links can create cycles where a symlink points to a path that eventually resolves back to itself. When Claude Code attempts to resolve `@import` directives, a circular symlink would cause infinite recursion. This rule checks each imported file to determine if it is a symlink and, if so, follows the symlink chain up to the configured maximum depth (default: 100). If the chain revisits a path or exceeds the depth limit, a circular symlink is reported.
+Symbolic links can create cycles where a symlink points to a path that eventually resolves back to itself. When Claude Code attempts to resolve `@path` imports, a circular symlink would cause infinite recursion. This rule checks each imported file to determine if it is a symlink and, if so, follows the symlink chain up to the configured maximum depth (default: 100). If the chain revisits a path or exceeds the depth limit, a circular symlink is reported.
 
 ### Incorrect
 
@@ -17,10 +17,10 @@ An import that resolves to a circular symlink
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/shared.md
+@docs/shared.md
 
 # Where shared.md is a symlink:
-# shared.md -> ../other/rules.md -> ../../.claude/rules/shared.md
+# docs/shared.md -> ../other/shared.md -> ../docs/shared.md
 ```
 
 ### Correct
@@ -30,7 +30,7 @@ An import that resolves to a regular file or a non-circular symlink
 ```markdown
 # CLAUDE.md
 
-@import .claude/rules/coding-standards.md
+@docs/coding-standards.md
 ```
 
 ## How To Fix

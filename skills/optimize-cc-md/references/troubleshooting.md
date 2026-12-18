@@ -15,54 +15,35 @@ npm install --save-dev claude-code-lint
 
 The optimize-cc-md skill requires the claudelint CLI to run validation. The skill checks for this dependency automatically.
 
-## @import paths don't work after creating files
+## A rules file loads in every session
 
-**Problem:** Skill created `.claude/rules/git-workflow.md` but CLAUDE.md shows import error.
-
-**Possible causes:**
-
-1. **Incorrect path in @import:** Check that the import path matches the file location exactly:
-
-   ```markdown
-   BAD: @import .claude/git-workflow.md
-   GOOD: @import .claude/rules/git-workflow.md
-   ```
-
-2. **File wasn't created:** Verify the file exists:
-
-   ```bash
-   ls .claude/rules/git-workflow.md
-   ```
-
-3. **Missing frontmatter in rules file:** Files in `.claude/rules/` may need frontmatter:
-
-   ```markdown
-   ---
-   glob: "**/*.ts"
-   ---
-
-   # Your rules content
-   ```
-
-**Fix:** Re-run the skill and verify file paths, or manually correct the @import directive.
-
-## Validation still shows size violation after optimization
-
-**Problem:** You split content to @imports but CLAUDE.md still reports 45KB.
+**Problem:** Content moved into `.claude/rules/` still loads when Claude works on unrelated files.
 
 **Possible causes:**
 
-1. **@import content counts toward total:** Imported files add to total size. The goal is to stay under 30KB total (CLAUDE.md + all imports).
+1. **No `paths` frontmatter.** Rules files without `paths` load at launch, like CLAUDE.md.
+2. **The wrong key.** A file with `glob:` or `globs:` and no `paths:` has no path scope. Use `paths:`.
+3. **Frontmatter not on the first line.** The opening `---` must be the file's first line.
+4. **CLAUDE.md imports the rules file.** An `@path` import loads it with CLAUDE.md in every session. Remove the import, since rules files load on their own.
 
-2. **Large imports:** Check individual import file sizes:
+```markdown
+---
+paths:
+  - "src/api/**"
+---
 
-   ```bash
-   wc -c .claude/rules/*.md
-   ```
+# API Conventions
+```
 
-3. **Didn't remove generic content:** Size violations often require both splitting AND removing bloat.
+## Validation still reports the file as too long
 
-**Fix:** Remove more generic content, or split largest import files into smaller focused files.
+**Problem:** You moved content out, but `claude-md-size` still reports CLAUDE.md.
+
+**Possible causes:**
+
+1. **The content is still there.** Check `wc -l -m CLAUDE.md` and confirm the moved sections were removed.
+2. **A rules file is over the limit.** Each file is checked on its own: `wc -m .claude/rules/*.md`.
+3. **Generic content remains.** Size problems often need both moving content and removing bloat.
 
 ## Skill suggests removing content I want to keep
 
@@ -75,43 +56,25 @@ The optimize-cc-md skill requires the claudelint CLI to run validation. The skil
 
 Claude will adjust recommendations based on your feedback. The skill suggests removals but always asks before making changes.
 
-## Circular import error after creating @imports
+## Circular import reported
 
-**Problem:** Validation shows "Circular import detected: A.md -> B.md -> A.md"
+**Problem:** Validation reports a circular import, such as `docs/a.md -> docs/b.md -> docs/a.md`.
 
-**Cause:** One of the import files imports another file that imports the first one back.
+**Solution:** Import shared files from one place. Imported files shouldn't import each other back:
 
-**Solution:**
-
-1. Keep imports hierarchical - CLAUDE.md should import everything, but import files should NOT import each other:
-
-   ```text
-   GOOD: CLAUDE.md -> git-workflow.md
-   GOOD: CLAUDE.md -> testing.md
-   BAD: git-workflow.md -> testing.md -> git-workflow.md
-   ```
-
-2. If two files need shared content, extract it to a third file:
-
-   ```text
-   Before (circular):
-   git-workflow.md -> shared.md
-   testing.md -> shared.md
-   shared.md -> git-workflow.md  BAD
-
-   After (hierarchical):
-   CLAUDE.md -> shared.md
-   CLAUDE.md -> git-workflow.md
-   CLAUDE.md -> testing.md  GOOD
-   ```
+```text
+GOOD: CLAUDE.md -> @docs/git.md
+GOOD: CLAUDE.md -> @docs/testing.md
+BAD:  docs/git.md -> @docs/testing.md -> @docs/git.md
+```
 
 ## Skill creates too many small files
 
-**Problem:** Skill split content into 15 small @import files, making it hard to maintain.
+**Problem:** Skill split content into many small rules files, making them hard to maintain.
 
 **Solution:** Ask Claude to consolidate related files:
 
 - "Merge the three git files into one git-workflow.md"
 - "Combine testing-unit.md and testing-integration.md"
 
-Aim for 5-10 focused import files, not 20+ tiny ones. Each file should cover a complete topic.
+Each file should cover a complete topic. Only split out content that applies to specific paths.

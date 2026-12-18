@@ -328,7 +328,7 @@ Returns `boolean`. Check if an `@`-prefixed string is an import path (contains `
 
 ```typescript
 if (isImportPath(match)) {
-  // It's an @import reference like @.claude/rules/git.md
+  // It's an `@path` import reference like @.claude/rules/git.md
 }
 ```
 

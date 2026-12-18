@@ -22,11 +22,11 @@ export const rule: Rule = {
     docUrl: 'https://claudelint.com/rules/claude-md/claude-md-import-missing',
     docs: {
       recommended: true,
-      summary: 'Detects @import directives that reference files which do not exist.',
+      summary: 'Detects `@path` imports that reference files which do not exist.',
       rationale:
         'A broken import means Claude Code silently skips the content, leading to incomplete instructions.',
       details:
-        'When a CLAUDE.md file uses `@import` to include another file, the referenced file ' +
+        'When a CLAUDE.md file uses an `@path` import to include another file, the referenced file ' +
         'must exist on disk. A missing import means Claude Code will silently skip the content, ' +
         'leading to incomplete instructions being loaded. This rule resolves each import path ' +
         'relative to the importing file and verifies the target exists. Common causes include ' +
@@ -34,23 +34,23 @@ export const rule: Rule = {
       examples: {
         incorrect: [
           {
-            description: 'An @import referencing a file that does not exist',
-            code: '# CLAUDE.md\n\n@import .claude/rules/coding-standarts.md',
+            description: 'An `@path` import referencing a file that does not exist',
+            code: '# CLAUDE.md\n\n@docs/coding-standarts.md',
             language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'An @import referencing a file that exists on disk',
-            code: '# CLAUDE.md\n\n@import .claude/rules/coding-standards.md',
+            description: 'An `@path` import referencing a file that exists on disk',
+            code: '# CLAUDE.md\n\n@docs/coding-standards.md',
             language: 'markdown',
           },
         ],
       },
       howToFix:
         'Verify the import path is correct and the target file exists. Check for typos in ' +
-        'the filename or directory. If the file was moved or renamed, update the `@import` ' +
-        'path to match. If the file was intentionally deleted, remove the `@import` directive.',
+        'the filename or directory. If the file was moved or renamed, update the `@path` import ' +
+        'path to match. If the file was intentionally deleted, remove the `@path` import.',
       whenNotToUse:
         'There is no reason to disable this rule. Broken imports always indicate a problem ' +
         'that should be resolved.',

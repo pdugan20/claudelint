@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { DEFAULT_MAX_SIZE } from '../../src/rules/claude-md/claude-md-size';
+import { DEFAULT_MAX_DEPTH } from '../../src/rules/claude-md/claude-md-import-depth-exceeded';
 
 /**
  * claude-md-size's default comes from Claude Code's memory docs. If a refresh of the
@@ -17,5 +18,12 @@ describe('instruction file size guidance', () => {
 
   it('still documents that imports do not reduce context, which the rule tells users', () => {
     expect(memory).toMatch(/don't reduce its context cost/);
+  });
+
+  it('matches the import depth Claude Code follows', () => {
+    const words: Record<string, number> = { three: 3, four: 4, five: 5, six: 6 };
+    const stated = /maximum depth of (\w+) hops/.exec(memory);
+    expect(stated).not.toBeNull();
+    expect(words[stated![1]] ?? Number(stated![1])).toBe(DEFAULT_MAX_DEPTH);
   });
 });
