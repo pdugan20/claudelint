@@ -1,7 +1,7 @@
 {
   "name": "claudelint",
   "description": "Plugins for validating, linting, and improving Claude Code projects.",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "owner": {
     "name": "Pat Dugan",
     "email": "dugan.pat@gmail.com"
@@ -14,7 +14,7 @@
       "name": "claudelint",
       "source": "./",
       "description": "A linter for Claude Code and Codex projects. Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, plugins, and more.",
-      "version": "0.14.0",
+      "version": "0.15.0",
       "author": {
         "name": "Pat Dugan"
       },

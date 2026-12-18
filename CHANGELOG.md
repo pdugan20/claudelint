@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0](https://github.com/pdugan20/claudelint/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+### Features
+
+* check Codex hooks files against Codex's hook format ([#319](https://github.com/pdugan20/claudelint/issues/319)) ([ac2f23b](https://github.com/pdugan20/claudelint/commit/ac2f23b1a292a475338be153abc8b243145746b3))
+* check MCP servers in Codex's .codex/config.toml ([#320](https://github.com/pdugan20/claudelint/issues/320)) ([5b9d010](https://github.com/pdugan20/claudelint/commit/5b9d0101d794a06f8a1d46e7ab092f710787f70f))
+* report a plugin whose manifests disagree on name or version ([#322](https://github.com/pdugan20/claudelint/issues/322)) ([45875b2](https://github.com/pdugan20/claudelint/commit/45875b2de411cb277d45cf92ccf2c5f885b4383e))
+
+### Bug Fixes
+
+* resolve the open Dependabot security alerts in dev dependencies ([#321](https://github.com/pdugan20/claudelint/issues/321)) ([bee8942](https://github.com/pdugan20/claudelint/commit/bee894228f6758607d433e06fe482937d9ac8df4))
+
+### Documentation
+
+* describe claudelint as a linter for Claude Code and Codex projects ([#323](https://github.com/pdugan20/claudelint/issues/323)) ([e725bb1](https://github.com/pdugan20/claudelint/commit/e725bb17b7526b99a33b2e338d0db31bad44c26b))
+
 ## [0.14.0](https://github.com/pdugan20/claudelint/compare/v0.13.0...v0.14.0) (2026-12-18)
 
 ### Features
