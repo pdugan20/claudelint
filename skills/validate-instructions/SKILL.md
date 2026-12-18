@@ -7,14 +7,25 @@ allowed-tools:
   - Bash(claudelint:*)
 ---
 
-# Validate CLAUDE.md Files
+# Validate Instruction Files
 
-Runs `claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules/` files and the AGENTS.md files Claude Code reads, including:
+Runs `claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules/` files and AGENTS.md files, including:
 
 - File size against Claude Code's per-file limit (40,000 characters by default)
 - `@path` imports: missing files, cycles and chains deeper than four hops
 - `paths` frontmatter and glob patterns in `.claude/rules/` files
 - Section organization
+- With Codex in `targets`, the `AGENTS.override.md` or `AGENTS.md` Codex reads in each folder, and Codex's 32 KiB limit on the instructions it combines
+
+## Before You Run It
+
+claudelint checks only Claude Code's files unless the project's `targets` includes `"codex"`. When the project has an `AGENTS.md`, a `.codex/` folder or other Codex files, run `claudelint print-config --format table` and read its Targets first. No configuration file means Claude Code only. If the targets lack `"codex"`, tell the user that Codex's instruction files and limits won't be checked, and offer to add it to `.claudelintrc.json`:
+
+```json
+{ "targets": ["claude-code", "codex"] }
+```
+
+Don't report a clean result for Codex files until `targets` includes `"codex"`.
 
 ## Usage
 

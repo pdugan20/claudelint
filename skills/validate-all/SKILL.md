@@ -7,9 +7,19 @@ allowed-tools:
   - Bash(claudelint:*)
 ---
 
-# Validate Claude Code Project
+# Validate a Claude Code or Codex Project
 
-Runs `claudelint check-all` to validate all Claude Code project files including CLAUDE.md, skills, settings, hooks, MCP servers, and plugin manifests.
+Runs `claudelint check-all` to validate all Claude Code and Codex project files including CLAUDE.md and AGENTS.md, skills, settings, hooks, MCP servers, and plugin manifests.
+
+## Before You Run It
+
+claudelint checks only Claude Code's files unless the project's `targets` includes `"codex"`. When the project has an `AGENTS.md`, a `.codex/` folder or other Codex files, run `claudelint print-config --format table` and read its Targets first. No configuration file means Claude Code only. If the targets lack `"codex"`, tell the user that Codex's instruction files and limits won't be checked, and offer to add it to `.claudelintrc.json`:
+
+```json
+{ "targets": ["claude-code", "codex"] }
+```
+
+Don't report a clean result for Codex files until `targets` includes `"codex"`.
 
 ## Usage
 
