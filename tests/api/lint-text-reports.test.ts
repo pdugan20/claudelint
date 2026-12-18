@@ -74,7 +74,7 @@ describe('lintText reports real problems', () => {
     {
       what: 'a portable Agent Plugins manifest at the root',
       filePath: 'plugin.json',
-      code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"x","keywords":["portable"]}',
+      code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"claudelint","keywords":["portable"]}',
     },
     {
       what: 'a Codex plugin manifest',
