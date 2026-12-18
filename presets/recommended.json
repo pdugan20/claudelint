@@ -72,6 +72,7 @@
     "plugin-invalid-marketplace-manifest": "error",
     "plugin-invalid-version": "warn",
     "plugin-json-wrong-location": "error",
+    "plugin-manifest-mismatch": "error",
     "plugin-marketplace-files-not-found": "warn",
     "plugin-missing-component-paths": "warn",
     "plugin-missing-file": "error",
