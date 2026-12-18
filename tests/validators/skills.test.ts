@@ -175,4 +175,43 @@ Content here.
       expect(result.errors).toHaveLength(0);
     });
   });
+
+  describe('agents/openai.yaml', () => {
+    it("checks a skill's agents/openai.yaml alongside its SKILL.md", async () => {
+      const skillDir = join(getTestDir(), '.agents', 'skills', 'notes');
+      await mkdir(join(skillDir, 'agents'), { recursive: true });
+      await writeFile(
+        join(skillDir, 'SKILL.md'),
+        '---\nname: notes\ndescription: Drafts release notes from merged pull requests\n---\n\n# Notes\n'
+      );
+      await writeFile(
+        join(skillDir, 'agents', 'openai.yaml'),
+        'policy:\n  allow_implicit_invocation: "no"\n'
+      );
+
+      const result = await new SkillsValidator({ path: getTestDir() }).validate();
+
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          ruleId: 'skill-openai-yaml-invalid',
+          file: join(skillDir, 'agents', 'openai.yaml'),
+        }),
+      ]);
+    });
+
+    it('skips agents/openai.yaml when .claudelintignore excludes it', async () => {
+      const skillDir = join(getTestDir(), '.agents', 'skills', 'notes');
+      await mkdir(join(skillDir, 'agents'), { recursive: true });
+      await writeFile(
+        join(skillDir, 'SKILL.md'),
+        '---\nname: notes\ndescription: Drafts release notes from merged pull requests\n---\n\n# Notes\n'
+      );
+      await writeFile(join(skillDir, 'agents', 'openai.yaml'), 'policy: [\n');
+      await writeFile(join(getTestDir(), '.claudelintignore'), '**/agents/openai.yaml\n');
+
+      const result = await new SkillsValidator({ path: getTestDir() }).validate();
+
+      expect(result.errors).toEqual([]);
+    });
+  });
 });

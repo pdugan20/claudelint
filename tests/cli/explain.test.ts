@@ -35,10 +35,10 @@ describe('explain command', () => {
     expect(stdout).toContain('======');
 
     // Summary
-    expect(stdout).toContain('Warns when SKILL.md frontmatter contains unrecognized keys.');
+    expect(stdout).toContain('Warns when SKILL.md frontmatter contains keys the project');
 
     // Details
-    expect(stdout).toContain('SKILL.md frontmatter supports a specific set of known keys');
+    expect(stdout).toContain('Accepted keys depend on the');
 
     // How to fix
     expect(stdout).toContain('How to fix:');

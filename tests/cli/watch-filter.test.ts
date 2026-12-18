@@ -24,4 +24,10 @@ describe('getTriggeredValidators', () => {
       'approvals'
     );
   });
+
+  it("revalidates skills when a skill's agents/openai.yaml changes", () => {
+    const file = '.agents/skills/notes/agents/openai.yaml';
+    expect(isWatchedFile(file)).toBe(true);
+    expect(getTriggeredValidators(file)).toContain('skills');
+  });
 });

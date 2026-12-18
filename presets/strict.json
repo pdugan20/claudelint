@@ -109,6 +109,8 @@
     "skill-name": "error",
     "skill-name-directory-mismatch": "error",
     "skill-naming-inconsistent": "warn",
+    "skill-openai-yaml-invalid": "error",
+    "skill-openai-yaml-unknown-keys": "warn",
     "skill-overly-generic-name": "warn",
     "skill-path-traversal": "warn",
     "skill-readme-forbidden": "error",

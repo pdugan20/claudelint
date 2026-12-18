@@ -28,7 +28,7 @@
   },
   {
     "label": "Skills",
-    "totalRules": 43,
+    "totalRules": 45,
     "rules": [
       {
         "id": "skill-dangerous-command",

@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 123
+ * Rules registered: 125
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -122,6 +122,8 @@ import { rule as skill_model_rule } from './skills/skill-model';
 import { rule as skill_name_directory_mismatch_rule } from './skills/skill-name-directory-mismatch';
 import { rule as skill_name_rule } from './skills/skill-name';
 import { rule as skill_naming_inconsistent_rule } from './skills/skill-naming-inconsistent';
+import { rule as skill_openai_yaml_invalid_rule } from './skills/skill-openai-yaml-invalid';
+import { rule as skill_openai_yaml_unknown_keys_rule } from './skills/skill-openai-yaml-unknown-keys';
 import { rule as skill_overly_generic_name_rule } from './skills/skill-overly-generic-name';
 import { rule as skill_path_traversal_rule } from './skills/skill-path-traversal';
 import { rule as skill_readme_forbidden_rule } from './skills/skill-readme-forbidden';
@@ -248,6 +250,8 @@ RuleRegistry.register(skill_model_rule);
 RuleRegistry.register(skill_name_directory_mismatch_rule);
 RuleRegistry.register(skill_name_rule);
 RuleRegistry.register(skill_naming_inconsistent_rule);
+RuleRegistry.register(skill_openai_yaml_invalid_rule);
+RuleRegistry.register(skill_openai_yaml_unknown_keys_rule);
 RuleRegistry.register(skill_overly_generic_name_rule);
 RuleRegistry.register(skill_path_traversal_rule);
 RuleRegistry.register(skill_readme_forbidden_rule);
@@ -374,6 +378,8 @@ export {
   skill_name_directory_mismatch_rule,
   skill_name_rule,
   skill_naming_inconsistent_rule,
+  skill_openai_yaml_invalid_rule,
+  skill_openai_yaml_unknown_keys_rule,
   skill_overly_generic_name_rule,
   skill_path_traversal_rule,
   skill_readme_forbidden_rule,

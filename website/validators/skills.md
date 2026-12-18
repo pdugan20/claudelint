@@ -15,6 +15,19 @@ The Skills validator checks Claude Code skill definitions for correctness, secur
 - Referenced file existence
 - Documentation quality (CHANGELOG, examples, README)
 - Naming conventions
+- `agents/openai.yaml` metadata for ChatGPT and Codex
+
+## Agent Skills, Claude Code and Codex
+
+Skills follow the [Agent Skills specification](https://agentskills.io/specification), which Claude Code, Codex and other clients share. Claude Code adds its own frontmatter fields, and Codex adds an optional `agents/openai.yaml` file. The checks follow those layers and the [`targets`](/guide/configuration#targets) in your configuration:
+
+| Layer | What's checked | When |
+|---|---|---|
+| Agent Skills | `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` | Always |
+| Claude Code | Fields such as `argument-hint`, `disable-model-invocation`, `model`, `context`, `hooks` and `paths` | Accepted when `targets` includes `"claude-code"`, the default. With only `"codex"`, [`skill-frontmatter-unknown-keys`](/rules/skills/skill-frontmatter-unknown-keys) reports them as fields Codex doesn't read |
+| Codex | `agents/openai.yaml`: display metadata, `policy.allow_implicit_invocation` and `dependencies.tools` | Whenever the file exists. See [`skill-openai-yaml-invalid`](/rules/skills/skill-openai-yaml-invalid) and [`skill-openai-yaml-unknown-keys`](/rules/skills/skill-openai-yaml-unknown-keys) |
+
+Skills are found in `.agents/skills/`, `.claude/skills/` and a plugin's `skills/` folder.
 
 ## Rules
 

@@ -6,6 +6,7 @@ import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
 import { readdir } from 'fs/promises';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { filterIgnored } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 
 // Auto-register all rules
@@ -109,6 +110,9 @@ export class SkillsValidator extends FileValidator {
     // Check script files (best practices + security/safety in a single pass)
     await this.checkScriptFiles(skillDir);
 
+    // Check agents/openai.yaml, which ChatGPT and Codex read
+    await this.checkCodexMetadata(skillDir);
+
     // Report unused disable directives if configured
     if (this.options.config?.reportUnusedDisableDirectives) {
       this.reportUnusedDisables(skillMdPath);
@@ -151,6 +155,27 @@ export class SkillsValidator extends FileValidator {
     } catch {
       // Directory read error - skip
     }
+  }
+
+  /**
+   * Run the Skills rules on the skill's agents/openai.yaml, when it has one. Only ChatGPT and
+   * Codex read the file, so its presence is enough to check it, whatever the targets.
+   */
+  private async checkCodexMetadata(skillDir: string): Promise<void> {
+    if (this.isStdinMode()) {
+      return;
+    }
+    const metadataPath = join(skillDir, 'agents', 'openai.yaml');
+    if (!(await fileExists(metadataPath))) {
+      return;
+    }
+    // The path is built here rather than discovered, so apply .claudelintignore to it directly.
+    if (filterIgnored([metadataPath], this.basePath).length === 0) {
+      return;
+    }
+    this.trackValidatedFiles([metadataPath]);
+    const content = await readFileContent(metadataPath);
+    await this.executeRulesForCategory('Skills', metadataPath, content);
   }
 }
 
