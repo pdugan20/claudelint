@@ -382,6 +382,44 @@ describe('CLI Integration Tests', () => {
       expect(output).toContain('All checks passed');
     });
 
+    it('should validate skills under .agents/skills, including through --path', async () => {
+      // The frontmatter name deliberately differs from the folder name, so the run only
+      // passes this test if it actually found and checked the skill.
+      const skillDir = join(testProjectDir, '.agents', 'skills', 'shared-skill');
+      mkdirSync(skillDir, { recursive: true });
+      writeFileSync(
+        join(skillDir, 'SKILL.md'),
+        '---\nname: other-name\n' +
+          'description: Formats release notes. Use when asked to write release notes.\n' +
+          '---\n\n# Shared skill\n\n## Usage\n\nRun it.\n'
+      );
+
+      const all = runCLI(claudelintBin, ['validate-skills'], testProjectDir);
+      expect(all.exitCode).toBe(1);
+      expect(all.output).toContain('skill-name-directory-mismatch');
+
+      const scoped = runCLI(
+        claudelintBin,
+        ['validate-skills', '--path', '.agents/skills'],
+        testProjectDir
+      );
+      expect(scoped.exitCode).toBe(1);
+      expect(scoped.output).toContain('skill-name-directory-mismatch');
+    });
+
+    it('should fail when an explicit --path contains no skills', async () => {
+      mkdirSync(join(testProjectDir, 'empty'), { recursive: true });
+
+      const { output, exitCode } = runCLI(
+        claudelintBin,
+        ['validate-skills', '--path', 'empty'],
+        testProjectDir
+      );
+
+      expect(exitCode).toBe(1);
+      expect(output).toContain('No Skills files found under empty');
+    });
+
     it('should run validate-settings command', async () => {
       await settings(testProjectDir).withMinimalSettings().build();
 

@@ -15,7 +15,7 @@ Discovery respects `.claudelintignore`, `.gitignore` patterns, and always exclud
 | CLAUDE.md | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` | claude-md | Yes (`**/`) |
 | AGENTS.md | `AGENTS.md`, `.claude/AGENTS.md`, only when no `CLAUDE.md` applies ([details](/validators/claude-md#agents-md)) | claude-md | Yes (`**/AGENTS.md`) |
 | Rules | `.claude/rules/**/*.md` | claude-md | Yes |
-| Skills | `.claude/skills/<name>/SKILL.md`, `skills/<name>/SKILL.md` | skills | Yes (`**/`) for `.claude/` |
+| Skills | `.agents/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, `skills/<name>/SKILL.md` | skills | Yes (`**/`) for `.agents/` and `.claude/` |
 | Agents | `.claude/agents/<name>.md`, `agents/<name>.md` | agents | No |
 | Output Styles | `.claude/output-styles/<name>/*.md`, `output-styles/<name>/*.md` | output-styles | No |
 | Settings | `.claude/settings.json`, `.claude/settings.local.json` | settings | No |
@@ -30,7 +30,11 @@ Recursive patterns (`**/`) find files in nested directories, supporting monorepo
 
 ## Monorepo Support
 
-claudelint supports monorepo-style projects where multiple packages each have their own Claude Code configuration. All `CLAUDE.md` and `CLAUDE.local.md` files are discovered recursively, and skills inside `.claude/skills/` are discovered within nested packages.
+claudelint supports monorepo-style projects where multiple packages each have their own Claude Code configuration. All `CLAUDE.md` and `CLAUDE.local.md` files are discovered recursively, and skills inside `.agents/skills/` and `.claude/skills/` are discovered within nested packages.
+
+## Shared Skills
+
+Codex and other Agent Skills clients read project skills from `.agents/skills/`. A common layout keeps each skill there and links `.claude/skills/<name>` (or the whole `.claude/skills` folder) to it for Claude Code. claudelint follows the links and checks each skill once, reporting it at its `.agents/skills/` location.
 
 For workspace detection, config inheritance, and per-package validation, see [Monorepo Support](/integrations/monorepos).
 

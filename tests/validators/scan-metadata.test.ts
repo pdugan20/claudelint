@@ -87,7 +87,7 @@ describe('ScanMetadata', () => {
       expect(result.scanMetadata).toBeDefined();
       const meta = result.scanMetadata as ScanMetadata;
       expect(meta.skipped).toBe(true);
-      expect(meta.skipReason).toContain('no .claude/skills/');
+      expect(meta.skipReason).toContain('no skills in .agents/skills/');
       expect(meta.filesScanned).toBe(0);
     });
   });

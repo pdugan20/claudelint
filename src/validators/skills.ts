@@ -23,11 +23,13 @@ export interface SkillsValidatorOptions extends BaseValidatorOptions {
  */
 export class SkillsValidator extends FileValidator {
   private basePath: string;
+  private explicitPath: boolean;
   private specificSkill?: string;
 
   constructor(options: SkillsValidatorOptions = {}) {
     super(options);
     this.basePath = options.path || process.cwd();
+    this.explicitPath = Boolean(options.path);
     this.specificSkill = options.skill;
   }
 
@@ -49,7 +51,7 @@ export class SkillsValidator extends FileValidator {
     this.trackValidatedFiles(skillFiles);
 
     if (skillDirs.length === 0) {
-      this.markSkipped('no .claude/skills/');
+      this.markSkipped('no skills in .agents/skills/, .claude/skills/ or skills/');
       return this.getResult();
     }
 
@@ -63,7 +65,9 @@ export class SkillsValidator extends FileValidator {
   }
 
   private async findSkillDirs(): Promise<string[]> {
-    const allSkillDirs = await findSkillDirectories(this.basePath);
+    const allSkillDirs = await findSkillDirectories(this.basePath, {
+      explicitPath: this.explicitPath,
+    });
 
     if (this.specificSkill) {
       // Filter to specific skill
