@@ -1,5 +1,10 @@
 import { SchemaValidator, SchemaValidatorOptions } from './schema-validator';
-import { findMarketplaceManifests, findPluginManifests } from '../utils/filesystem/files';
+import {
+  findMarketplaceManifests,
+  findPluginManifests,
+  readFileContent,
+} from '../utils/filesystem/files';
+import { isPortablePluginManifest } from '../utils/formats/plugin-manifest';
 import { basename } from 'path';
 import { z } from 'zod';
 import { PluginManifestSchema } from './schemas';
@@ -24,7 +29,30 @@ export class PluginValidator extends SchemaValidator<typeof PluginManifestSchema
       findPluginManifests(basePath),
       findMarketplaceManifests(basePath),
     ]);
-    return [...manifests, ...marketplaces];
+    return [...(await this.withoutPortableManifests(manifests)), ...marketplaces];
+  }
+
+  /**
+   * Drop portable Agent Plugins manifests. A root plugin.json that declares the Agent
+   * Plugins `$schema` sits beside `.claude-plugin/plugin.json` by design and follows a
+   * different schema, so checking it against the Claude Code manifest schema reports
+   * problems that aren't there.
+   */
+  private async withoutPortableManifests(manifests: string[]): Promise<string[]> {
+    const kept: string[] = [];
+    for (const file of manifests) {
+      let content: string;
+      try {
+        content = await readFileContent(file);
+      } catch {
+        kept.push(file);
+        continue;
+      }
+      if (!isPortablePluginManifest(content)) {
+        kept.push(file);
+      }
+    }
+    return kept;
   }
 
   protected getSchema(): typeof PluginManifestSchema {

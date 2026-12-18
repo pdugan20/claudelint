@@ -16,6 +16,10 @@ The Plugin validator checks `.claude-plugin/plugin.json` manifest files for sche
 - Directory structure
 - marketplace.json schema
 
+## Portable and Codex Manifests
+
+A plugin can also ship a portable manifest at its root, following the [Agent Plugins specification](https://agent-plugins.org/specification), and a Codex manifest at `.codex-plugin/plugin.json`. When a root `plugin.json` declares an `https://agent-plugins.org/schemas/` URL as its `$schema`, the Plugin validator leaves it alone: it isn't checked against the Claude Code manifest schema and isn't reported as misplaced. A root `plugin.json` without that `$schema` is still treated as a misplaced Claude Code manifest.
+
 ## Rules
 
 This validator includes <RuleCount category="plugin" /> rules. See the [Plugin rules category](/rules/plugin/plugin-commands-deprecated) for the complete list.
