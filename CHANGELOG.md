@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.0](https://github.com/pdugan20/claudelint/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+### Features
+
+* check inline [hooks] tables in Codex's .codex/config.toml ([#325](https://github.com/pdugan20/claudelint/issues/325)) ([a91b389](https://github.com/pdugan20/claudelint/commit/a91b38948fc8aec72b55143d339955667f55c358))
+
+### Bug Fixes
+
+* check each instruction file for the agents that read it ([#327](https://github.com/pdugan20/claudelint/issues/327)) ([bc9dc22](https://github.com/pdugan20/claudelint/commit/bc9dc22cb52bbb67332328f8bf221f9ee0d4a9e2))
+* check scripts in a skill's scripts/ folder ([#324](https://github.com/pdugan20/claudelint/issues/324)) ([d799c98](https://github.com/pdugan20/claudelint/commit/d799c9898515f3f431c93aa5f0269c67f03eeb77))
+* rerun cached validators when a referenced file is created or deleted ([#326](https://github.com/pdugan20/claudelint/issues/326)) ([00cce5c](https://github.com/pdugan20/claudelint/commit/00cce5c1fdd60ee43fd81eccce9fb44402b5e7f1))
+
 ## [0.15.0](https://github.com/pdugan20/claudelint/compare/v0.14.0...v0.15.0) (2026-12-18)
 
 ### Features
