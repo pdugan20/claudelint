@@ -43,6 +43,10 @@ export function isWatchedFile(filename: string): boolean {
   if (['.md', '.json', '.sh'].includes(extension)) {
     return true;
   }
+  // Codex's config.toml carries MCP servers. Other TOML files aren't checked.
+  if (extension === '.toml') {
+    return /(^|[\\/])\.codex[\\/]config\.toml$/.test(filename);
+  }
   return ['.yml', '.yaml'].includes(extension) && getTriggeredValidators(filename).length > 0;
 }
 
