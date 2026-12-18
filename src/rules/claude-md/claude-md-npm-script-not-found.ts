@@ -13,12 +13,16 @@ import { existsSync, readFileSync } from 'fs';
  * Walk up from startDir to find the nearest package.json.
  * Returns parsed scripts object or null.
  */
-function findPackageScripts(startDir: string): Record<string, string> | null {
+function findPackageScripts(
+  startDir: string,
+  dependsOn?: (path: string) => void
+): Record<string, string> | null {
   let dir = startDir;
   const root = '/';
 
   while (dir !== root) {
     const pkgPath = join(dir, 'package.json');
+    dependsOn?.(pkgPath);
     if (existsSync(pkgPath)) {
       try {
         const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as {
@@ -156,7 +160,7 @@ export const rule: Rule = {
     // Only validate CLAUDE.md files
     if (!filePath.endsWith('.md')) return;
 
-    const scripts = findPackageScripts(dirname(filePath));
+    const scripts = findPackageScripts(dirname(filePath), context.dependsOn);
     if (!scripts) return; // No package.json found — skip silently
 
     const refs = extractNpmRunReferences(fileContent);

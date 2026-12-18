@@ -68,6 +68,7 @@ export const rule: Rule = {
       const refPath = match[2];
       const absolutePath = path.resolve(path.dirname(filePath), refPath);
 
+      context.dependsOn?.(absolutePath);
       if (!fs.existsSync(absolutePath)) {
         context.report({
           message: `Cross-reference to non-existent skill: ${refPath}`,

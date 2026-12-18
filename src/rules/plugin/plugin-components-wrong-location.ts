@@ -87,6 +87,7 @@ export const rule: Rule = {
     ];
     for (const component of componentsToCheck) {
       const wrongPath = join(pluginRoot, '.claude-plugin', component);
+      context.dependsOn?.(wrongPath);
       if (await fileExists(wrongPath)) {
         context.report({
           message: `${component} directory should be in .claude/${component}, not .claude-plugin/${component}`,

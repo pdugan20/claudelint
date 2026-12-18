@@ -82,6 +82,7 @@ export const rule: Rule = {
       const resolvedPath = resolvePath(baseDir, importInfo.path);
 
       // Check if file exists first
+      context.dependsOn?.(resolvedPath);
       const exists = await fileExists(resolvedPath);
       if (!exists) {
         // File not found is handled by claude-md-import-missing rule

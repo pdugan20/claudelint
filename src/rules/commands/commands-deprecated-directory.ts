@@ -99,6 +99,7 @@ export const rule: Rule = {
     const claudeDir = resolvePath(filePath, '.claude');
     const commandsDir = join(claudeDir, 'commands');
 
+    context.dependsOn?.(commandsDir);
     const exists = await directoryExists(commandsDir);
     if (exists) {
       context.report({

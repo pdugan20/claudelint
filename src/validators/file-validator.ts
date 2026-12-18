@@ -155,6 +155,11 @@ export interface ValidationResult {
   deprecatedRulesUsed?: DeprecatedRuleUsage[];
   /** Files that were validated (used for cache invalidation) */
   validatedFiles?: string[];
+  /**
+   * Other paths the result depends on, such as files rules checked exist (used for cache
+   * invalidation). Each may be a file or folder, and may not exist.
+   */
+  dependencies?: string[];
   /** Metadata about what was scanned by this validator */
   scanMetadata?: ScanMetadata;
 }
@@ -282,6 +287,7 @@ export abstract class FileValidator {
   protected disabledRules: Map<string, DisabledRule[]> = new Map(); // file path -> disabled rules
   protected deprecatedRulesUsed: Map<RuleId, Rule> = new Map(); // Track deprecated rules used
   protected validatedFiles: string[] = []; // Track files for cache invalidation
+  protected dependencies = new Set<string>(); // Track referenced paths for cache invalidation
 
   /** Config resolver for accessing rule configuration */
   protected configResolver?: ConfigResolver;
@@ -539,6 +545,17 @@ export abstract class FileValidator {
    */
   protected trackValidatedFiles(files: string[]): void {
     this.validatedFiles.push(...files);
+  }
+
+  /**
+   * Track a path the result depends on besides the validated files, such as a file a rule
+   * checks exists or a folder whose entries it lists. The cache records whether it exists
+   * and when it last changed, so creating, deleting or editing it invalidates the result.
+   *
+   * @param dependencyPath - File or folder path, which may not exist
+   */
+  protected trackDependency(dependencyPath: string): void {
+    this.dependencies.add(path.resolve(dependencyPath));
   }
 
   /**
@@ -893,6 +910,7 @@ export abstract class FileValidator {
       deprecatedRulesUsed: deprecatedRulesUsed.length > 0 ? deprecatedRulesUsed : undefined,
       validatedFiles:
         this.validatedFiles.length > 0 ? [...new Set(this.validatedFiles)] : undefined,
+      dependencies: this.dependencies.size > 0 ? [...this.dependencies].sort() : undefined,
       scanMetadata: this._scanMetadata,
     };
   }
@@ -982,6 +1000,7 @@ export abstract class FileValidator {
       fileContent,
       options,
       targets: resolveTargets(this.options.config),
+      dependsOn: (dependencyPath: string) => this.trackDependency(dependencyPath),
       report: (issue: {
         message: string;
         line?: number;

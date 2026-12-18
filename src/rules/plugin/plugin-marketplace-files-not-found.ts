@@ -105,6 +105,7 @@ export const rule: Rule = {
       const pluginDir = join(sourceRoot, plugin.source);
 
       // Check if the directory exists
+      context.dependsOn?.(pluginDir);
       if (!(await directoryExists(pluginDir))) {
         context.report({
           message: `plugins[${i}] "${plugin.name}": source directory not found: ${plugin.source}`,
@@ -121,6 +122,7 @@ export const rule: Rule = {
 
       // Check if the directory contains a plugin.json
       const pluginJsonPath = join(pluginDir, '.claude-plugin', 'plugin.json');
+      context.dependsOn?.(pluginJsonPath);
       if (!(await fileExists(pluginJsonPath))) {
         context.report({
           message: `plugins[${i}] "${plugin.name}": missing .claude-plugin/plugin.json in ${plugin.source}`,

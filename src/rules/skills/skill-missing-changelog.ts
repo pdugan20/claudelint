@@ -68,6 +68,7 @@ export const rule: Rule = {
     // Check if CHANGELOG.md exists in the skill directory
     const skillDir = dirname(filePath);
     const changelogPath = join(skillDir, 'CHANGELOG.md');
+    context.dependsOn?.(changelogPath);
     const changelogExists = await fileExists(changelogPath);
 
     if (!changelogExists) {

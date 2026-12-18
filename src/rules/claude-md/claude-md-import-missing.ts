@@ -76,6 +76,7 @@ export const rule: Rule = {
       const resolvedPath = resolvePath(baseDir, importInfo.path);
 
       // Check if imported file exists
+      context.dependsOn?.(resolvedPath);
       const exists = await fileExists(resolvedPath);
       if (!exists) {
         const relPath = relative(process.cwd(), resolvedPath);

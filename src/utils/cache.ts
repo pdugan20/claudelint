@@ -7,6 +7,7 @@
  * - Validator name
  * - Configuration (rules, options)
  * - Validated file modification times (tracked per-entry)
+ * - Whether each path a rule depends on exists, and its modification time (tracked per-entry)
  */
 
 import { createHash } from 'crypto';
@@ -57,7 +58,15 @@ interface CacheEntry {
   resultFile: string;
   /** File paths and their mtimes at cache time (for invalidation) */
   fileFingerprints: Record<string, string>;
+  /**
+   * Paths rules depended on, such as files they checked exist, with their mtimes or
+   * ABSENT when they didn't exist at cache time (for invalidation)
+   */
+  dependencyFingerprints?: Record<string, string>;
 }
+
+/** Fingerprint of a dependency path that didn't exist when the result was cached */
+const ABSENT = 'absent';
 
 export class ValidationCache {
   private options: CacheOptions;
@@ -241,6 +250,28 @@ export class ValidationCache {
   }
 
   /**
+   * The current fingerprint of a path a rule depended on: its mtime, or ABSENT when it
+   * doesn't exist. A folder's mtime changes when an entry is added or removed.
+   */
+  private dependencyFingerprint(path: string): string {
+    try {
+      return statSync(path).mtime.toISOString();
+    } catch {
+      return ABSENT;
+    }
+  }
+
+  /**
+   * Check that every dependency still exists or is still missing as it was at cache time,
+   * and hasn't changed since
+   */
+  private areDependenciesUnchanged(stored: Record<string, string>): boolean {
+    return Object.entries(stored).every(
+      ([path, fingerprint]) => this.dependencyFingerprint(path) === fingerprint
+    );
+  }
+
+  /**
    * Get cached result for a validator
    *
    * Returns null (cache miss) if:
@@ -275,6 +306,11 @@ export class ValidationCache {
 
     // Verify file fingerprints — the core invalidation check
     if (!this.areFingerprintsValid(entry.fileFingerprints)) {
+      return null;
+    }
+
+    // A referenced file that was created, deleted or changed can change the result
+    if (!this.areDependenciesUnchanged(entry.dependencyFingerprints ?? {})) {
       return null;
     }
 
@@ -337,10 +373,15 @@ export class ValidationCache {
       // Extract files to fingerprint from result
       const filesToTrack = this.extractFilesFromResult(result);
       const fileFingerprints = this.computeFileFingerprints(filesToTrack);
+      const dependencyFingerprints: Record<string, string> = {};
+      for (const path of [...(result.dependencies ?? [])].sort()) {
+        dependencyFingerprints[path] = this.dependencyFingerprint(path);
+      }
 
-      // Write result file (strip validatedFiles to save space — we have fingerprints)
+      // Write result file (strip tracked paths to save space — we have fingerprints)
       const storedResult = { ...result };
       delete storedResult.validatedFiles;
+      delete storedResult.dependencies;
       writeFileSync(resultPath, JSON.stringify(storedResult, null, 2), 'utf-8');
 
       // Update index
@@ -349,6 +390,7 @@ export class ValidationCache {
         timestamp: Date.now(),
         resultFile: resultFileName,
         fileFingerprints,
+        dependencyFingerprints,
       };
 
       this.saveIndex();

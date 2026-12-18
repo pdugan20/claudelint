@@ -210,6 +210,13 @@ export interface RuleContext {
    * Use this instead of importing stripCodeBlocks() directly.
    */
   readonly contentWithoutCode?: string;
+
+  /**
+   * Record a path the rule's result depends on besides the file being checked, such as a
+   * file it checks exists, a file it reads, or a folder it lists. The cache reruns the
+   * validator when the path is created, deleted or changed. Validators always set it.
+   */
+  readonly dependsOn?: (path: string) => void;
 }
 
 /**

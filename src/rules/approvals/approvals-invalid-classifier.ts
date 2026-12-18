@@ -116,6 +116,7 @@ export const rule: Rule = {
     }
 
     const hasPrompt = isObject(definition) && definition.prompt !== undefined;
+    context.dependsOn?.(join(dirname(filePath), 'prompt.md'));
     if (!hasPrompt && !existsSync(join(dirname(filePath), 'prompt.md'))) {
       context.report({ message: 'Classifier has no prompt key and no prompt.md beside def.yml' });
     }

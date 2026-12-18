@@ -137,6 +137,18 @@ export const rule: Rule = {
 - Detecting patterns across multiple fields
 - Implementing complex logic that doesn't fit in schemas
 
+### Files a Rule Depends On
+
+The cache reruns a validator when a file it validated changes. A rule that checks whether another file exists, reads another file, or lists a folder also calls `context.dependsOn(path)` with that path. The cache then records whether the path exists and when it last changed, so creating, deleting or editing it reruns the validator. A folder counts as changed when an entry is added to it or removed.
+
+```typescript
+const guidePath = resolve(dirname(context.filePath), 'references/guide.md');
+context.dependsOn?.(guidePath);
+if (!(await fileExists(guidePath))) {
+  context.report({ message: 'Referenced file not found: references/guide.md' });
+}
+```
+
 ## Rule Registry
 
 The [Rule Registry](https://github.com/pdugan20/claudelint/blob/main/src/utils/rules/registry.ts) is a centralized store for all validation rules. Rules self-register at module load time when their module is imported. The auto-generated [`src/rules/index.ts`](https://github.com/pdugan20/claudelint/blob/main/src/rules/index.ts) imports all rule modules, triggering registration.

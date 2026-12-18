@@ -142,11 +142,16 @@ export class SkillsValidator extends FileValidator {
     // Scripts sit beside SKILL.md or, as the Agent Skills specification lays a skill out,
     // anywhere under its scripts/ folder.
     const scriptPaths = [
-      ...(await listScriptFiles(skillDir, 0)),
-      ...(await listScriptFiles(join(skillDir, 'scripts'), SCRIPTS_FOLDER_MAX_DEPTH)),
+      ...(await listScriptFiles(skillDir, 0, this.trackScriptFolder)),
+      ...(await listScriptFiles(
+        join(skillDir, 'scripts'),
+        SCRIPTS_FOLDER_MAX_DEPTH,
+        this.trackScriptFolder
+      )),
     ];
 
     for (const scriptPath of filterIgnored(scriptPaths, this.basePath)) {
+      this.trackDependency(scriptPath);
       let content: string;
       try {
         content = await readFileContent(scriptPath);
@@ -160,6 +165,11 @@ export class SkillsValidator extends FileValidator {
       await this.executeRulesForCategory('Skills', scriptPath, content);
     }
   }
+
+  /** A script added to or removed from a folder the validator looked in changes the result. */
+  private trackScriptFolder = (dir: string): void => {
+    this.trackDependency(dir);
+  };
 
   /**
    * Run the Skills rules on the skill's agents/openai.yaml, when it has one. Only ChatGPT and
@@ -193,7 +203,12 @@ const SKIPPED_SCRIPT_FOLDERS = new Set(['node_modules', '__pycache__', 'venv']);
  * List script files in a folder, and in its subfolders down to maxDepth levels. A missing
  * folder yields no scripts.
  */
-async function listScriptFiles(dir: string, maxDepth: number): Promise<string[]> {
+async function listScriptFiles(
+  dir: string,
+  maxDepth: number,
+  onFolder: (dir: string) => void
+): Promise<string[]> {
+  onFolder(dir);
   let entries: Dirent[];
   try {
     entries = await readdir(dir, { withFileTypes: true });
@@ -212,7 +227,7 @@ async function listScriptFiles(dir: string, maxDepth: number): Promise<string[]>
       !entry.name.startsWith('.') &&
       !SKIPPED_SCRIPT_FOLDERS.has(entry.name)
     ) {
-      scripts.push(...(await listScriptFiles(entryPath, maxDepth - 1)));
+      scripts.push(...(await listScriptFiles(entryPath, maxDepth - 1, onFolder)));
     }
   }
   return scripts.sort();

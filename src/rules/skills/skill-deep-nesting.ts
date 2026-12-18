@@ -26,13 +26,19 @@ export interface SkillDeepNestingOptions {
 // P4-1: Hard safety cap to prevent stack overflow from unexpected deep structures
 const MAX_RECURSION_DEPTH = 20;
 
-async function getMaxDirectoryDepth(dir: string, currentDepth = 0): Promise<number> {
+async function getMaxDirectoryDepth(
+  dir: string,
+  dependsOn: ((path: string) => void) | undefined,
+  currentDepth = 0
+): Promise<number> {
   // P4-1: Hard recursion cap independent of configurable maxDepth
   if (currentDepth >= MAX_RECURSION_DEPTH) {
     return currentDepth;
   }
 
   try {
+    // A folder's entries changing changes its modification time.
+    dependsOn?.(dir);
     const entries = await readdir(dir, { withFileTypes: true });
     // P4-1: Skip symlinks to prevent infinite loops from symlink cycles
     const subdirs = entries.filter(
@@ -44,7 +50,9 @@ async function getMaxDirectoryDepth(dir: string, currentDepth = 0): Promise<numb
     }
 
     const depths = await Promise.all(
-      subdirs.map((subdir) => getMaxDirectoryDepth(join(dir, subdir.name), currentDepth + 1))
+      subdirs.map((subdir) =>
+        getMaxDirectoryDepth(join(dir, subdir.name), dependsOn, currentDepth + 1)
+      )
     );
 
     return Math.max(...depths);
@@ -130,7 +138,7 @@ export const rule: Rule = {
 
     try {
       const skillDir = dirname(filePath);
-      const depth = await getMaxDirectoryDepth(skillDir);
+      const depth = await getMaxDirectoryDepth(skillDir, context.dependsOn);
 
       if (depth > maxDepth) {
         context.report({
