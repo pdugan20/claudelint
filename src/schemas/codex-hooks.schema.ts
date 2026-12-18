@@ -49,7 +49,8 @@ const CodexCommandHookSchema = z
     commandWindows: z.string().optional(),
     timeout: positiveSeconds.optional(),
     statusMessage: z.string().optional(),
-    additionalContextLimit: z.number().int().positive().optional(),
+    // 0 passes the hook's whole additionalContext to the model ("Large hook output").
+    additionalContextLimit: z.number().int().nonnegative().optional(),
     async: z.boolean().optional(),
   })
   .passthrough();

@@ -134,6 +134,11 @@ describe('hooks-missing-script for Codex', () => {
     await ruleTester.run('hooks-missing-script', rule, {
       valid: [
         { filePath, content: codexCommand('python3 $' + '{PLUGIN_ROOT}/hooks/session_start.py') },
+        // Only the shell can expand a second variable in the path.
+        {
+          filePath,
+          content: codexCommand('python3 $' + '{PLUGIN_ROOT}/hooks/check-$' + '{HOOK}.py'),
+        },
         // A quoted path with a space stays whole.
         { filePath, content: codexCommand('python3 "$' + '{PLUGIN_ROOT}/hooks/my script.py"') },
         {

@@ -184,6 +184,11 @@ describe('hooks-invalid-config for Codex', () => {
                 },
               ],
               SessionEnd: [{ hooks: [{ type: 'command', command: 'python3 end.py', timeout: 3 }] }],
+              UserPromptSubmit: [
+                {
+                  hooks: [{ type: 'command', command: 'python3 p.py', additionalContextLimit: 0 }],
+                },
+              ],
               PostToolUse: [
                 {
                   matcher: 'Write|Edit',

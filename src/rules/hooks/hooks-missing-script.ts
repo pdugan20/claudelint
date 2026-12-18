@@ -217,10 +217,14 @@ async function validateCodexCommandScripts(
 function fullPath(command: string, match: RegExpMatchArray): string | undefined {
   const start = (match.index ?? 0) + match[0].length - match[1].length;
   const quote = command[(match.index ?? 0) - 1];
-  if (quote !== '"' && quote !== "'") {
-    return match[1];
+  // Read the whole shell word: to the closing quote, or to the next space or shell operator.
+  let end: number;
+  if (quote === '"' || quote === "'") {
+    end = command.indexOf(quote, start);
+  } else {
+    const rest = command.slice(start).search(/[\s;|&)<>"'`]/);
+    end = rest === -1 ? -1 : start + rest;
   }
-  const end = command.indexOf(quote, start);
   const path = command.slice(start, end === -1 ? undefined : end);
   return containsEnvVar(path) ? undefined : path;
 }
