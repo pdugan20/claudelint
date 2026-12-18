@@ -12,9 +12,12 @@ describe('isWatchedFile', () => {
     expect(isWatchedFile(file)).toBe(true);
   });
 
-  it.each(['pnpm-lock.yaml', '.github/workflows/ci.yml', 'src/index.ts'])('ignores %s', (file) => {
-    expect(isWatchedFile(file)).toBe(false);
-  });
+  it.each(['pnpm-lock.yaml', '.github/workflows/ci.yml', 'src/index.ts', 'pyproject.toml'])(
+    'ignores %s',
+    (file) => {
+      expect(isWatchedFile(file)).toBe(false);
+    }
+  );
 });
 
 describe('getTriggeredValidators', () => {
@@ -29,5 +32,11 @@ describe('getTriggeredValidators', () => {
     const file = '.agents/skills/notes/agents/openai.yaml';
     expect(isWatchedFile(file)).toBe(true);
     expect(getTriggeredValidators(file)).toContain('skills');
+  });
+
+  it("revalidates MCP servers when Codex's config.toml changes", () => {
+    const file = '.codex/config.toml';
+    expect(isWatchedFile(file)).toBe(true);
+    expect(getTriggeredValidators(file)).toContain('mcp');
   });
 });

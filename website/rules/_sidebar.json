@@ -322,6 +322,14 @@
     "collapsed": true,
     "items": [
       {
+        "text": "mcp-codex-server-invalid",
+        "link": "/rules/mcp/mcp-codex-server-invalid"
+      },
+      {
+        "text": "mcp-codex-server-unknown-keys",
+        "link": "/rules/mcp/mcp-codex-server-unknown-keys"
+      },
+      {
         "text": "mcp-http-empty-url",
         "link": "/rules/mcp/mcp-http-empty-url"
       },

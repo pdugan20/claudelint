@@ -450,7 +450,7 @@ export async function findHooksFiles(basePath: string = process.cwd()): Promise<
  */
 export async function findMcpFiles(basePath: string = process.cwd()): Promise<string[]> {
   const allFiles: string[] = [];
-  for (const pattern of ['**/.mcp.json'] as const) {
+  for (const pattern of ['**/.mcp.json', '**/.codex/config.toml'] as const) {
     const files = await findFiles(pattern, basePath);
     allFiles.push(...files);
   }

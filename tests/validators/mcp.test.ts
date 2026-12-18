@@ -101,3 +101,36 @@ describe('MCPValidator', () => {
     });
   });
 });
+
+describe('MCPValidator with Codex config.toml', () => {
+  const { getTestDir } = setupTestDir();
+
+  async function validateCodexConfig(content: string) {
+    await mkdir(join(getTestDir(), '.codex'), { recursive: true });
+    await writeFile(join(getTestDir(), '.codex', 'config.toml'), content);
+    const originalCwd = process.cwd();
+    process.chdir(getTestDir());
+    try {
+      return await new MCPValidator().validate();
+    } finally {
+      process.chdir(originalCwd);
+    }
+  }
+
+  it('finds .codex/config.toml and checks its MCP servers only', async () => {
+    const result = await validateCodexConfig(
+      'model = "gpt-5.5"\n[mcp_servers.docs]\ncommand = "npx"\nargs = ["-y", "docs-mcp"]\n'
+    );
+    expect(result.errors).toHaveLength(0);
+    expect(result.warnings).toHaveLength(0);
+  });
+
+  it('reports TOML syntax errors and server problems', async () => {
+    const broken = await validateCodexConfig('[mcp_servers.docs\ncommand = "npx"\n');
+    expect(broken.errors.map((e) => e.message)[0]).toMatch(/^Invalid TOML syntax/);
+
+    const wrong = await validateCodexConfig('[mcp_servers.docs]\ncommand = "npx"\nheaders = {}\n');
+    expect(wrong.errors).toHaveLength(0);
+    expect(wrong.warnings.map((w) => w.ruleId)).toEqual(['mcp-codex-server-unknown-keys']);
+  });
+});

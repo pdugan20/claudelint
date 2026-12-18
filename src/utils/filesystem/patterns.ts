@@ -79,7 +79,7 @@ export const SETTINGS_PATTERNS = ['.claude/settings.json', '.claude/settings.loc
 export const HOOKS_PATTERNS = ['hooks/hooks.json'] as const;
 
 /** MCP configuration files */
-export const MCP_PATTERNS = ['.mcp.json'] as const;
+export const MCP_PATTERNS = ['.mcp.json', '.codex/config.toml'] as const;
 
 /** LSP configuration files */
 export const LSP_PATTERNS = ['.claude/lsp.json', '.lsp.json'] as const;
@@ -166,7 +166,7 @@ export const WATCH_TRIGGERS: Record<string, string[]> = {
   skills: ['SKILL.md', '.sh', 'openai.yaml'],
   settings: ['settings.json', 'settings.local.json'],
   hooks: ['hooks.json'],
-  mcp: ['.mcp.json'],
+  mcp: ['.mcp.json', 'config.toml'],
   plugin: ['plugin.json', 'marketplace.json'],
   agents: ['.md'],
   'output-styles': ['.md'],
@@ -192,7 +192,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
   ],
   skills: ['**/.agents/skills/*/SKILL.md', '**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
   hooks: ['hooks/hooks.json'],
-  mcp: ['**/.mcp.json'],
+  mcp: ['**/.mcp.json', '**/.codex/config.toml'],
   settings: ['**/.claude/settings.json', '**/.claude/settings.local.json'],
   agents: ['**/.claude/agents/*.md', 'agents/*.md'],
   'output-styles': [
