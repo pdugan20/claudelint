@@ -74,6 +74,23 @@ describe('InitWizard', () => {
   });
 
   describe('preset-based config (--yes flag)', () => {
+    it('targets Codex too when the project has Codex files', async () => {
+      mkdirSync(join(testDir, '.codex'), { recursive: true });
+      const wizard = new InitWizard(testDir);
+      await wizard.run({ yes: true });
+
+      const config = JSON.parse(readFileSync(join(testDir, '.claudelintrc.json'), 'utf-8'));
+      expect(config.targets).toEqual(['claude-code', 'codex']);
+    });
+
+    it('leaves targets out for a Claude Code-only project', async () => {
+      const wizard = new InitWizard(testDir);
+      await wizard.run({ yes: true });
+
+      const config = JSON.parse(readFileSync(join(testDir, '.claudelintrc.json'), 'utf-8'));
+      expect(config.targets).toBeUndefined();
+    });
+
     it('generates config with extends: claudelint:recommended', async () => {
       const wizard = new InitWizard(testDir);
       await wizard.run({ yes: true });

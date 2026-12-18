@@ -11,6 +11,7 @@ import { fileExists, resolvePath } from '../../utils/filesystem/files';
 import { dirname } from 'path';
 import { lstat, readlink } from 'fs/promises';
 import { z } from 'zod';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /**
  * Options for claude-md-rules-circular-symlink rule
@@ -88,6 +89,11 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { filePath, fileContent, options } = context;
     const maxDepth = (options as ClaudeMdRulesCircularSymlinkOptions).maxSymlinkDepth ?? 100;
 

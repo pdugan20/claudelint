@@ -232,3 +232,17 @@ export function findLinesMatching(content: string, pattern: RegExp): LineMatch[]
 
   return matches;
 }
+
+/**
+ * Whether Claude Code reads the file a rule is checking: Claude Code is a target, and the
+ * file isn't AGENTS.override.md, which only Codex reads. Rules for Claude Code behavior,
+ * such as its size limit and `@path` imports, return early when this is false.
+ */
+export function isReadByClaudeCode(context: {
+  filePath: string;
+  targets?: readonly string[];
+}): boolean {
+  const targets = context.targets ?? ['claude-code'];
+  const name = context.filePath.split(/[\\/]/).pop();
+  return targets.includes('claude-code') && name !== 'AGENTS.override.md';
+}

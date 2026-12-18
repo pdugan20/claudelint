@@ -5,6 +5,7 @@ import {
   mergeConfig,
   normalizeRuleConfig,
   validateConfig,
+  resolveTargets,
 } from '../../src/utils/config/types';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
@@ -132,6 +133,34 @@ describe('Configuration utilities', () => {
   });
 
   describe('validateConfig', () => {
+    it('accepts claude-code and codex targets', () => {
+      expect(validateConfig({ targets: ['claude-code'] })).toEqual([]);
+      expect(validateConfig({ targets: ['claude-code', 'codex'] })).toEqual([]);
+      expect(validateConfig({ targets: ['codex'] })).toEqual([]);
+    });
+
+    it('rejects an empty or unknown targets value', () => {
+      for (const targets of [[], ['cursor'], 'codex']) {
+        const errors = validateConfig({
+          targets: targets as unknown as ClaudeLintConfig['targets'],
+        });
+        expect(errors).toEqual([
+          expect.objectContaining({
+            severity: 'error',
+            message: expect.stringContaining("Invalid 'targets' value"),
+          }),
+        ]);
+      }
+    });
+
+    it('keeps targets from an extended config and defaults to Claude Code', () => {
+      expect(mergeConfig({}, { targets: ['claude-code', 'codex'] }).targets).toEqual([
+        'claude-code',
+        'codex',
+      ]);
+      expect(resolveTargets(mergeConfig({}, {}))).toEqual(['claude-code']);
+    });
+
     it('accepts both instructionFiles values', () => {
       expect(validateConfig({ instructionFiles: 'claude-md-or-agents-md' })).toEqual([]);
       expect(validateConfig({ instructionFiles: 'claude-md-and-agents-md' })).toEqual([]);

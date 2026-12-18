@@ -8,6 +8,7 @@ import {
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { resolveTargets } from '../utils/config/types';
 
 // Auto-register all rules
 import '../rules';
@@ -67,9 +68,11 @@ export class ClaudeMdValidator extends FileValidator {
     // default, narrowed to the VCS-changed set when --changed or --since is active.
     // Deduplicate after scoping, so a changed AGENTS.md is kept when an unchanged CLAUDE.md
     // symlinked to it is scoped out.
+    // CLAUDE.md, CLAUDE.local.md and .claude/rules/ files belong to the Claude Code target.
+    const targets = resolveTargets(this.options.config);
     const instructionFiles = [
-      ...(await findClaudeMdFiles(this.basePath)),
-      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles)),
+      ...(targets.includes('claude-code') ? await findClaudeMdFiles(this.basePath) : []),
+      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles, targets)),
     ];
     return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
   }
@@ -135,12 +138,14 @@ ValidatorRegistry.register(
   {
     id: 'claude-md',
     name: 'CLAUDE.md Validator',
-    description: 'Validates CLAUDE.md and AGENTS.md files for size, format, and structure',
+    description:
+      'Validates CLAUDE.md, AGENTS.md and AGENTS.override.md files for size, format, and structure',
     filePatterns: [
       '**/CLAUDE.md',
       '**/.claude/CLAUDE.md',
       '**/CLAUDE.local.md',
       '**/AGENTS.md',
+      '**/AGENTS.override.md',
       '**/.claude/rules/*.md',
       '**/.claude/rules/**/*.md',
     ],

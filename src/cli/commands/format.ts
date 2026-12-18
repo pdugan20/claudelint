@@ -10,6 +10,7 @@ import { checkMarkdownlint, fixMarkdownlint } from '../utils/formatters/markdown
 import { isShellCheckAvailable, getShellCheckInstallMessage } from '../utils/system-tools';
 import { findAllFormattableFiles } from '../../utils/filesystem/files';
 import { loadConfig } from '../utils/config-loader';
+import { resolveTargets } from '../../utils/config/types';
 
 interface FormatSummary {
   checked: number;
@@ -48,10 +49,14 @@ export function registerFormatCommand(program: Command): void {
 
         logger.section(`Formatting Claude files (${mode} mode)`);
 
-        // Discover files using centralized patterns. The config's instructionFiles option
-        // decides which AGENTS.md files are formatted, matching what the validator checks.
+        // Discover files using centralized patterns. The config's instructionFiles and targets
+        // options decide which AGENTS.md files are formatted, matching what the validator checks.
         const config = loadConfig({ config: options.config, verbose });
-        const claudeFiles = await findAllFormattableFiles(process.cwd(), config.instructionFiles);
+        const claudeFiles = await findAllFormattableFiles(
+          process.cwd(),
+          config.instructionFiles,
+          resolveTargets(config)
+        );
 
         const summary: FormatSummary = { checked: 0, formatted: 0, errors: 0, errorFiles: [] };
         let hasErrors = false;

@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 122
+ * Rule count: 123
  */
 
 /**
@@ -35,6 +35,7 @@ export type RuleId =
   | 'agent-tools'
   | 'approvals-invalid-classifier'
   | 'approvals-invalid-policy'
+  | 'claude-md-codex-size'
   | 'claude-md-content-too-many-sections'
   | 'claude-md-file-not-found'
   | 'claude-md-file-reference-invalid'
@@ -164,6 +165,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'agent-tools',
   'approvals-invalid-classifier',
   'approvals-invalid-policy',
+  'claude-md-codex-size',
   'claude-md-content-too-many-sections',
   'claude-md-file-not-found',
   'claude-md-file-reference-invalid',

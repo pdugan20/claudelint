@@ -575,7 +575,7 @@ claudelint format [options]
 - `--check`: Report pass/fail without modifying files
 - `--fix-dry-run`: Report which files would change, without writing
 
-The command formats the same `AGENTS.md` files the CLAUDE.md validator checks, so the configuration's [`instructionFiles`](/guide/configuration#instruction-files) option applies here too.
+The command formats the same `AGENTS.md` files the CLAUDE.md validator checks, so the configuration's [`instructionFiles`](/guide/configuration#instruction-files) and [`targets`](/guide/configuration#targets) options apply here too.
 
 **Examples:**
 

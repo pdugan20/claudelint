@@ -11,6 +11,7 @@ import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
 import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
 import { dirname } from 'path';
 import { z } from 'zod';
+import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /** Claude Code follows imports up to four hops from the file that starts the chain. */
 export const DEFAULT_MAX_DEPTH = 4;
@@ -90,6 +91,11 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
+    // Claude Code-only check: skip files only Codex reads.
+    if (!isReadByClaudeCode(context)) {
+      return;
+    }
+
     const { filePath, fileContent, options } = context;
     const maxDepth = (options as ClaudeMdImportDepthExceededOptions).maxDepth ?? DEFAULT_MAX_DEPTH;
 

@@ -32,6 +32,7 @@ interface ProjectInfo {
   hasPlugin: boolean;
   hasCLAUDEmd: boolean;
   hasPackageJson: boolean;
+  hasCodexFiles: boolean;
 }
 
 interface ToolInfo {
@@ -137,6 +138,12 @@ export class InitWizard {
       hasPlugin: existsSync(join(this.cwd, INIT_DETECTION_PATHS.plugin)),
       hasCLAUDEmd: existsSync(join(this.cwd, INIT_DETECTION_PATHS.claudeMd)),
       hasPackageJson: existsSync(join(this.cwd, INIT_DETECTION_PATHS.packageJson)),
+      hasCodexFiles: [
+        INIT_DETECTION_PATHS.codexDir,
+        INIT_DETECTION_PATHS.codexPlugin,
+        INIT_DETECTION_PATHS.agentsDir,
+        INIT_DETECTION_PATHS.agentsMd,
+      ].some((path) => existsSync(join(this.cwd, path))),
     };
   }
 
@@ -162,6 +169,9 @@ export class InitWizard {
     logger.detail(`${info.hasCommands ? chalk.green('[YES]') : chalk.gray('[NO]')} Commands`);
     logger.detail(`${info.hasMCP ? chalk.green('[YES]') : chalk.gray('[NO]')} MCP servers`);
     logger.detail(`${info.hasPlugin ? chalk.green('[YES]') : chalk.gray('[NO]')} Plugin manifest`);
+    logger.detail(
+      `${info.hasCodexFiles ? chalk.green('[YES]') : chalk.gray('[NO]')} Codex files (.codex/, .codex-plugin/, .agents/ or AGENTS.md)`
+    );
     logger.newline();
   }
 
@@ -298,6 +308,7 @@ export class InitWizard {
   private createPresetConfig(preset: 'recommended' | 'strict' | 'all', info: ProjectInfo): void {
     const config: ClaudeLintConfig = {
       extends: `claudelint:${preset}`,
+      ...this.targetsFor(info),
     };
 
     this.writeConfig(config);
@@ -311,7 +322,7 @@ export class InitWizard {
   /**
    * Generate configuration files from answers
    */
-  private generateConfig(answers: WizardAnswers, _info: ProjectInfo): void {
+  private generateConfig(answers: WizardAnswers, info: ProjectInfo): void {
     let config: ClaudeLintConfig;
 
     if (
@@ -321,6 +332,7 @@ export class InitWizard {
     ) {
       config = {
         extends: `claudelint:${answers.configStyle}`,
+        ...this.targetsFor(info),
       };
     } else {
       // Manual: inline all rules with recommended on, others off
@@ -330,6 +342,7 @@ export class InitWizard {
           format: answers.outputFormat || 'stylish',
           verbose: false,
         },
+        ...this.targetsFor(info),
       };
     }
 
@@ -350,6 +363,14 @@ export class InitWizard {
     if (answers.addNpmScripts) {
       this.addNpmScripts();
     }
+  }
+
+  /**
+   * Target Codex as well as Claude Code when the project has Codex files. Without them the
+   * targets option is left out, which means Claude Code only.
+   */
+  private targetsFor(info: ProjectInfo): Pick<ClaudeLintConfig, 'targets'> {
+    return info.hasCodexFiles ? { targets: ['claude-code', 'codex'] } : {};
   }
 
   /**

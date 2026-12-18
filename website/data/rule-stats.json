@@ -1,10 +1,10 @@
 {
-  "total": 122,
+  "total": 123,
   "categoryCount": 11,
   "categories": {
     "claude-md": {
       "display": "CLAUDE.md",
-      "count": 15
+      "count": 16
     },
     "skills": {
       "display": "Skills",
@@ -47,5 +47,5 @@
       "count": 2
     }
   },
-  "generatedAt": "2026-12-08T05:02:48.587Z"
+  "generatedAt": "2026-12-18T08:56:57.016Z"
 }

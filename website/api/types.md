@@ -241,6 +241,7 @@ interface ClaudeLintConfig {
   reportUnusedDisableDirectives?: boolean;
   maxWarnings?: number;
   instructionFiles?: 'claude-md-or-agents-md' | 'claude-md-and-agents-md';
+  targets?: TargetAgent[]; // 'claude-code' | 'codex'
 }
 ```
 
@@ -254,6 +255,7 @@ interface ClaudeLintConfig {
 | `reportUnusedDisableDirectives` | `boolean` | Warn about unused disable comments |
 | `maxWarnings` | `number` | Maximum warnings before exit code 1 |
 | `instructionFiles` | `string` | Which `AGENTS.md` files to validate: `"claude-md-or-agents-md"` (default) or `"claude-md-and-agents-md"` |
+| `targets` | `TargetAgent[]` | Agents the project is set up for: `"claude-code"` and/or `"codex"`. Defaults to `["claude-code"]` |
 
 **Example:**
 

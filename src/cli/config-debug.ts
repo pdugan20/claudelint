@@ -10,7 +10,7 @@
 import { existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import chalk from 'chalk';
-import { findConfigFile, ClaudeLintConfig } from '../utils/config/types';
+import { findConfigFile, ClaudeLintConfig, resolveTargets } from '../utils/config/types';
 import { loadConfigWithExtends as loadConfig } from '../utils/config/extends';
 import { applyOverrides } from '../utils/config/overrides';
 import { RuleRegistry } from '../utils/rules/registry';
@@ -118,6 +118,13 @@ export class ConfigDebugger {
       logger.detail(`Project instructions: ${config.instructionFiles}`);
       logger.newline();
     }
+
+    logger.log('Targets:');
+    logger.log('-'.repeat(60));
+    logger.detail(
+      `${resolveTargets(config).join(', ')}${config.targets === undefined ? ' (default)' : ''}`
+    );
+    logger.newline();
   }
 
   /**
