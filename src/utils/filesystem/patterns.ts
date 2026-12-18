@@ -85,7 +85,11 @@ export const MCP_PATTERNS = ['.mcp.json'] as const;
 export const LSP_PATTERNS = ['.claude/lsp.json', '.lsp.json'] as const;
 
 /** Plugin manifest files */
-export const PLUGIN_PATTERNS = ['plugin.json', '.claude-plugin/plugin.json'] as const;
+export const PLUGIN_PATTERNS = [
+  'plugin.json',
+  '.claude-plugin/plugin.json',
+  '.codex-plugin/plugin.json',
+] as const;
 
 /**
  * Marketplace manifest files.

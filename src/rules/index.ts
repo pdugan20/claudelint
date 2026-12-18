@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 125
+ * Rules registered: 129
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -71,6 +71,8 @@ import { rule as output_style_examples_rule } from './output-styles/output-style
 import { rule as output_style_missing_guidelines_rule } from './output-styles/output-style-missing-guidelines';
 import { rule as output_style_name_directory_mismatch_rule } from './output-styles/output-style-name-directory-mismatch';
 import { rule as output_style_name_rule } from './output-styles/output-style-name';
+import { rule as plugin_codex_manifest_invalid_rule } from './plugin/plugin-codex-manifest-invalid';
+import { rule as plugin_codex_paths_invalid_rule } from './plugin/plugin-codex-paths-invalid';
 import { rule as plugin_commands_deprecated_rule } from './plugin/plugin-commands-deprecated';
 import { rule as plugin_components_wrong_location_rule } from './plugin/plugin-components-wrong-location';
 import { rule as plugin_dependency_not_allowlisted_rule } from './plugin/plugin-dependency-not-allowlisted';
@@ -85,6 +87,8 @@ import { rule as plugin_marketplace_files_not_found_rule } from './plugin/plugin
 import { rule as plugin_missing_component_paths_rule } from './plugin/plugin-missing-component-paths';
 import { rule as plugin_missing_file_rule } from './plugin/plugin-missing-file';
 import { rule as plugin_name_required_rule } from './plugin/plugin-name-required';
+import { rule as plugin_portable_manifest_invalid_rule } from './plugin/plugin-portable-manifest-invalid';
+import { rule as plugin_portable_manifest_unknown_keys_rule } from './plugin/plugin-portable-manifest-unknown-keys';
 import { rule as plugin_settings_deprecated_rule } from './plugin/plugin-settings-deprecated';
 import { rule as plugin_version_required_rule } from './plugin/plugin-version-required';
 import { rule as settings_file_path_not_found_rule } from './settings/settings-file-path-not-found';
@@ -199,6 +203,8 @@ RuleRegistry.register(output_style_examples_rule);
 RuleRegistry.register(output_style_missing_guidelines_rule);
 RuleRegistry.register(output_style_name_directory_mismatch_rule);
 RuleRegistry.register(output_style_name_rule);
+RuleRegistry.register(plugin_codex_manifest_invalid_rule);
+RuleRegistry.register(plugin_codex_paths_invalid_rule);
 RuleRegistry.register(plugin_commands_deprecated_rule);
 RuleRegistry.register(plugin_components_wrong_location_rule);
 RuleRegistry.register(plugin_dependency_not_allowlisted_rule);
@@ -213,6 +219,8 @@ RuleRegistry.register(plugin_marketplace_files_not_found_rule);
 RuleRegistry.register(plugin_missing_component_paths_rule);
 RuleRegistry.register(plugin_missing_file_rule);
 RuleRegistry.register(plugin_name_required_rule);
+RuleRegistry.register(plugin_portable_manifest_invalid_rule);
+RuleRegistry.register(plugin_portable_manifest_unknown_keys_rule);
 RuleRegistry.register(plugin_settings_deprecated_rule);
 RuleRegistry.register(plugin_version_required_rule);
 RuleRegistry.register(settings_file_path_not_found_rule);
@@ -327,6 +335,8 @@ export {
   output_style_missing_guidelines_rule,
   output_style_name_directory_mismatch_rule,
   output_style_name_rule,
+  plugin_codex_manifest_invalid_rule,
+  plugin_codex_paths_invalid_rule,
   plugin_commands_deprecated_rule,
   plugin_components_wrong_location_rule,
   plugin_dependency_not_allowlisted_rule,
@@ -341,6 +351,8 @@ export {
   plugin_missing_component_paths_rule,
   plugin_missing_file_rule,
   plugin_name_required_rule,
+  plugin_portable_manifest_invalid_rule,
+  plugin_portable_manifest_unknown_keys_rule,
   plugin_settings_deprecated_rule,
   plugin_version_required_rule,
   settings_file_path_not_found_rule,

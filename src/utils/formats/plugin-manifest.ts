@@ -7,6 +7,7 @@
  * Claude Code plugin schema and location rules.
  */
 
+import { basename, dirname } from 'path';
 import { safeParseJSON } from './json';
 
 /** `$schema` prefix of the Agent Plugins specification's plugin manifest schema. */
@@ -47,4 +48,59 @@ export function isNonClaudePluginManifest(filePath: string, content: string): bo
     return false;
   }
   return isCodexPluginManifestPath(filePath) || isPortablePluginManifest(content);
+}
+
+/** Whether a manifest is a portable Agent Plugins manifest outside `.claude-plugin/`. */
+export function isPortablePluginManifestFile(filePath: string, content: string): boolean {
+  return (
+    basename(filePath) === 'plugin.json' &&
+    !isClaudePluginManifestPath(filePath) &&
+    !isCodexPluginManifestPath(filePath) &&
+    isPortablePluginManifest(content)
+  );
+}
+
+/**
+ * The plugin root a manifest belongs to: the folder holding a root `plugin.json`, or the
+ * parent of `.codex-plugin/` for a Codex manifest.
+ */
+export function pluginRootOf(filePath: string): string {
+  const folder = dirname(filePath);
+  return isCodexPluginManifestPath(filePath) ? dirname(folder) : folder;
+}
+
+/** A parsed JSON object, or undefined when the content isn't a JSON object. */
+export function parseManifestObject(content: string): Record<string, unknown> | undefined {
+  const parsed = safeParseJSON(content);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * The OpenAI-specific settings a manifest carries: the whole `.codex-plugin/plugin.json`, or
+ * a portable manifest's `extensions["com.openai"]` object. Undefined for other files.
+ */
+export function codexPluginSettingsOf(
+  filePath: string,
+  content: string
+): { settings: Record<string, unknown>; prefix: string } | undefined {
+  const manifest = parseManifestObject(content);
+  if (!manifest) {
+    return undefined;
+  }
+  if (isCodexPluginManifestPath(filePath)) {
+    return { settings: manifest, prefix: '' };
+  }
+  if (!isPortablePluginManifestFile(filePath, content)) {
+    return undefined;
+  }
+  const extensions = manifest['extensions'];
+  const openai =
+    extensions && typeof extensions === 'object' && !Array.isArray(extensions)
+      ? (extensions as Record<string, unknown>)['com.openai']
+      : undefined;
+  return openai && typeof openai === 'object' && !Array.isArray(openai)
+    ? { settings: openai as Record<string, unknown>, prefix: 'extensions["com.openai"].' }
+    : undefined;
 }

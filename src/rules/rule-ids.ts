@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 125
+ * Rule count: 129
  */
 
 /**
@@ -79,6 +79,8 @@ export type RuleId =
   | 'output-style-missing-guidelines'
   | 'output-style-name'
   | 'output-style-name-directory-mismatch'
+  | 'plugin-codex-manifest-invalid'
+  | 'plugin-codex-paths-invalid'
   | 'plugin-commands-deprecated'
   | 'plugin-components-wrong-location'
   | 'plugin-dependency-not-allowlisted'
@@ -93,6 +95,8 @@ export type RuleId =
   | 'plugin-missing-component-paths'
   | 'plugin-missing-file'
   | 'plugin-name-required'
+  | 'plugin-portable-manifest-invalid'
+  | 'plugin-portable-manifest-unknown-keys'
   | 'plugin-settings-deprecated'
   | 'plugin-version-required'
   | 'settings-file-path-not-found'
@@ -211,6 +215,8 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'output-style-missing-guidelines',
   'output-style-name',
   'output-style-name-directory-mismatch',
+  'plugin-codex-manifest-invalid',
+  'plugin-codex-paths-invalid',
   'plugin-commands-deprecated',
   'plugin-components-wrong-location',
   'plugin-dependency-not-allowlisted',
@@ -225,6 +231,8 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'plugin-missing-component-paths',
   'plugin-missing-file',
   'plugin-name-required',
+  'plugin-portable-manifest-invalid',
+  'plugin-portable-manifest-unknown-keys',
   'plugin-settings-deprecated',
   'plugin-version-required',
   'settings-file-path-not-found',

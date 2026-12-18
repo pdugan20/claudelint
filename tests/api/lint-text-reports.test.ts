@@ -55,6 +55,18 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
     code: '---\nname: demo\ndescription: Short\n---\n\nThis agent body is long enough to avoid the body-length warning entirely.\n',
     expect: /description/i,
   },
+  {
+    what: 'a portable Agent Plugins manifest with keywords as a string',
+    filePath: 'plugin.json',
+    code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"x","keywords":"not-an-array"}',
+    expect: /keywords/,
+  },
+  {
+    what: 'a Codex plugin manifest with defaultPrompt as a string',
+    filePath: '.codex-plugin/plugin.json',
+    code: '{"name":"x","interface":{"defaultPrompt":"Use x."}}',
+    expect: /interface\.defaultPrompt/,
+  },
 ];
 
 describe('lintText reports real problems', () => {
@@ -62,7 +74,7 @@ describe('lintText reports real problems', () => {
     {
       what: 'a portable Agent Plugins manifest at the root',
       filePath: 'plugin.json',
-      code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"x","keywords":"not-an-array"}',
+      code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"x","keywords":["portable"]}',
     },
     {
       what: 'a Codex plugin manifest',
