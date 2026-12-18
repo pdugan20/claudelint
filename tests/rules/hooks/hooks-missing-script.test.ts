@@ -105,6 +105,8 @@ describe('hooks-missing-script for Codex', () => {
         { filePath, content: codexCommand('./scripts/check.sh') },
         // The shell expands the variable, so the path can't be checked.
         { filePath, content: codexCommand('./scripts/$' + '{HOOK_NAME}.sh') },
+        // Codex runs hooks from the session folder, which a linter can't know.
+        { filePath, content: codexCommand('./scripts/missing.sh') },
         { filePath, content: codexCommand('python3 ~/.codex/hooks/anything.py') },
       ],
       invalid: [
@@ -119,11 +121,6 @@ describe('hooks-missing-script for Codex', () => {
                 'Hook script not found: $(git rev-parse --show-toplevel)/.codex/hooks/missing.py',
             },
           ],
-        },
-        {
-          filePath,
-          content: codexCommand('./scripts/missing.sh'),
-          errors: [{ message: 'Hook script not found: ./scripts/missing.sh' }],
         },
       ],
     });
@@ -141,6 +138,13 @@ describe('hooks-missing-script for Codex', () => {
         },
         // A quoted path with a space stays whole.
         { filePath, content: codexCommand('python3 "$' + '{PLUGIN_ROOT}/hooks/my script.py"') },
+        // An output file the hook creates isn't a script.
+        {
+          filePath,
+          content: codexCommand(
+            'python3 "$' + '{PLUGIN_ROOT}/hooks/session_start.py" > "$' + '{PLUGIN_ROOT}/out.json"'
+          ),
+        },
         {
           filePath,
           content: codexCommand('python3 $' + '{CLAUDE_PLUGIN_ROOT}/hooks/session_start.py'),

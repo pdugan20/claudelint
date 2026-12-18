@@ -13,7 +13,6 @@ import {
   hookFilePluginRoot,
   hookFileProjectRoot,
   hookFileReaders,
-  isCodexHooksPath,
 } from '../../utils/formats/hook-readers';
 
 /** A path after Codex's plugin root variables, or the Claude-compatible ones it also sets. */
@@ -51,10 +50,11 @@ export const rule: Rule = {
         '(containing spaces or shell operators), commands with variable expansions, and absolute paths ' +
         'or commands expected to be in PATH. A missing script will cause the hook to fail at runtime, ' +
         'breaking the intended automation workflow. In files Codex reads, the rule also checks ' +
-        'paths after `${PLUGIN_ROOT}` (or `${CLAUDE_PLUGIN_ROOT}`) against the plugin root, ' +
-        'and paths after `$(git rev-parse --show-toplevel)` against the repository root. A ' +
-        'relative script in `.codex/hooks.json` is checked from the project root, because Codex ' +
-        'runs hook commands from the session folder.',
+        'the script a command runs when its path starts with `${PLUGIN_ROOT}` (or ' +
+        '`${CLAUDE_PLUGIN_ROOT}`), against the plugin root, or with ' +
+        '`$(git rev-parse --show-toplevel)`, against the repository root. Only the first such ' +
+        'path before a redirection or pipe is checked, since later paths can be outputs. Relative ' +
+        'paths in Codex hooks are not checked, because Codex runs hooks from the session folder.',
       examples: {
         incorrect: [
           {
@@ -107,12 +107,7 @@ export const rule: Rule = {
                 await validateCommandScript(context, filePath, hook.command);
               }
               if (readers.includes('codex')) {
-                await validateCodexCommandScripts(
-                  context,
-                  filePath,
-                  hook.command,
-                  !readers.includes('claude-code')
-                );
+                await validateCodexCommandScripts(context, filePath, hook.command);
               }
             }
           }
@@ -164,49 +159,58 @@ async function validateCommandScript(
 }
 
 /**
- * Check the scripts a command hook in a Codex hooks file runs: paths under the plugin root
- * or the repository root, and a single relative script in .codex/hooks.json.
+ * Check the script a command hook in a Codex hooks file runs, when its path is under the
+ * plugin root or the repository root.
  */
 async function validateCodexCommandScripts(
   context: Parameters<Rule['validate']>[0],
   filePath: string,
-  command: string,
-  codexOnly: boolean
+  command: string
 ): Promise<void> {
-  const checks: Array<[string, string]> = [];
+  // Only the script the command runs is checked: the first rooted path before any
+  // redirection, pipe or command separator. Later paths can be outputs the hook creates.
+  const head = command.slice(0, firstOperator(command));
+  const candidates: Array<{ index: number; shown: string; path: string }> = [];
   const pluginRoot = hookFilePluginRoot(filePath);
   const projectRoot = hookFileProjectRoot(filePath);
-  if (pluginRoot) {
-    for (const match of command.matchAll(PLUGIN_ROOT_PATH)) {
+  for (const [regex, root] of [
+    [PLUGIN_ROOT_PATH, pluginRoot],
+    [GIT_ROOT_PATH, projectRoot],
+  ] as const) {
+    if (!root) continue;
+    for (const match of head.matchAll(regex)) {
       const path = fullPath(command, match);
-      if (path) checks.push([match[0].replace(match[1], path), join(pluginRoot, path)]);
+      if (path) {
+        candidates.push({
+          index: match.index ?? 0,
+          shown: match[0].replace(match[1], path),
+          path: join(root, path),
+        });
+      }
+      break;
     }
   }
-  if (projectRoot) {
-    for (const match of command.matchAll(GIT_ROOT_PATH)) {
-      const path = fullPath(command, match);
-      if (path) checks.push([match[0].replace(match[1], path), join(projectRoot, path)]);
+  candidates.sort((a, b) => a.index - b.index);
+  const script = candidates[0];
+  if (script && !(await fileExists(script.path))) {
+    context.report({ message: `Hook script not found: ${script.shown}` });
+  }
+}
+
+/** The index of the first redirection, pipe or separator outside quotes, or the length. */
+function firstOperator(command: string): number {
+  let quote: string | undefined;
+  for (let i = 0; i < command.length; i++) {
+    const char = command[i];
+    if (quote) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if ('<>|;&'.includes(char)) {
+      return i;
     }
   }
-  const single = !/[\s&|;]/.test(command);
-  if (
-    codexOnly &&
-    single &&
-    !containsEnvVar(command) &&
-    isCodexHooksPath(filePath) &&
-    projectRoot &&
-    (command.startsWith('./') || command.startsWith('../'))
-  ) {
-    checks.push([command, resolve(projectRoot, command)]);
-  }
-  const reported = new Set<string>();
-  for (const [shown, path] of checks) {
-    if (reported.has(path)) continue;
-    if (!(await fileExists(path))) {
-      reported.add(path);
-      context.report({ message: `Hook script not found: ${shown}` });
-    }
-  }
+  return command.length;
 }
 
 /**
