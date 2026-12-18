@@ -69,7 +69,7 @@ describe('claude-md-size', () => {
           filePath: largeFile,
           errors: [
             {
-              message: 'File exceeds 40KB limit',
+              message: 'File has 45000 characters (limit 40000)',
             },
           ],
         },
@@ -80,7 +80,7 @@ describe('claude-md-size', () => {
           filePath: exactThresholdFile,
           errors: [
             {
-              message: 'exceeds',
+              message: '(limit 40000)',
             },
           ],
         },
@@ -92,9 +92,25 @@ describe('claude-md-size', () => {
           options: { maxSize: 30000 },
           errors: [
             {
-              message: 'exceeds 30KB',
+              message: '(limit 30000)',
             },
           ],
+        },
+      ],
+    });
+  });
+
+  it('counts characters, not bytes', async () => {
+    // 30,000 two-byte characters: 60,000 bytes but only 30,000 characters.
+    const accented = 'é'.repeat(30000);
+    await ruleTester.run('claude-md-size', rule, {
+      valid: [{ content: accented, filePath: join(testDir, 'small.md') }],
+      invalid: [
+        {
+          content: accented,
+          filePath: join(testDir, 'small.md'),
+          options: { maxSize: 30000 },
+          errors: [{ message: 'File has 30000 characters (limit 30000)' }],
         },
       ],
     });

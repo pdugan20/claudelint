@@ -1,21 +1,27 @@
 /**
  * Rule: claude-md-size
  *
- * Validates that CLAUDE.md files do not exceed the maximum file size limit.
- * Claude Code warns at 40KB that performance degrades, so this rule catches
- * oversized files. Users can set a lower threshold for early warning.
+ * Reports instruction files over Claude Code's per-file size limit. Claude Code reads only
+ * the first 40,000 characters of a CLAUDE.md or rules file that loads on demand (with a
+ * 200K context window), and warns at startup about instruction files over the
+ * recommended length.
+ *
+ * Source: https://code.claude.com/docs/en/memory ("My CLAUDE.md is too large" and
+ * "Claude ignores the end of my subdirectory CLAUDE.md"). tests/upstream/instruction-size
+ * .test.ts fails if the baseline stops stating the 40,000-character limit.
  */
 
 import { Rule } from '../../types/rule';
 import { z } from 'zod';
 
-const DEFAULT_MAX_SIZE = 40000; // 40KB — matches Claude Code's warning threshold
+/** Claude Code's per-file limit for files that load on demand, with a 200K context window. */
+export const DEFAULT_MAX_SIZE = 40000;
 
 /**
  * Options for claude-md-size rule
  */
 export interface ClaudeMdSizeOptions {
-  /** Maximum file size in bytes (default: 40000) */
+  /** Maximum file size in characters (default: 40000) */
   maxSize?: number;
 }
 
@@ -26,7 +32,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-size',
     name: 'CLAUDE.md File Size',
-    description: 'CLAUDE.md exceeds maximum file size limit',
+    description: "Instruction file is over Claude Code's per-file size limit",
     category: 'CLAUDE.md',
     severity: 'warn',
     fixable: false,
@@ -41,68 +47,89 @@ export const rule: Rule = {
     },
     docs: {
       recommended: true,
-      summary: 'Ensures CLAUDE.md files do not exceed the maximum file size limit.',
+      summary:
+        "Warns when a CLAUDE.md, rules file or AGENTS.md is over Claude Code's per-file size limit.",
       rationale:
-        'Claude Code warns at 40KB that performance degrades. Oversized files may exceed context window limits, causing slow loading or truncated instructions.',
+        'Claude Code reads only the first 40,000 characters of instruction files that load on demand, and warns about long instruction files at startup.',
       details:
-        'Claude Code warns when a CLAUDE.md file reaches 40KB, signaling that performance will degrade. ' +
-        'This rule measures the UTF-8 bytes of the content being linted, including stdin and unsaved API input. ' +
-        'It catches files at or above that threshold (configurable via `maxSize`). To fix, split ' +
-        'content into smaller files under `.claude/rules/` and reference them via `@import` directives. ' +
-        'You can also set a lower threshold to get warned earlier, before reaching the 40KB limit.',
+        'With a 200K context window, Claude Code reads only the first 40,000 characters of a ' +
+        'subdirectory CLAUDE.md or a rules file that loads on demand, and the rest stays out of ' +
+        'context unless Claude chooses to read it. The limit is higher with a 1M context window. ' +
+        'Claude Code also warns at startup and in `/status` when an instruction file is over the ' +
+        'recommended length, and its docs suggest keeping each CLAUDE.md under 200 lines.\n\n' +
+        'This rule counts the characters in the content being linted, including stdin and ' +
+        'unsaved API input, and reports files at or above `maxSize` (40,000 by default). It ' +
+        'checks every CLAUDE.md, CLAUDE.local.md and rules file, and each AGENTS.md claudelint ' +
+        'validates. Codex has its own budget for AGENTS.md: it stops adding project instruction ' +
+        'files once their combined size reaches `project_doc_max_bytes`, 32 KiB by default.\n\n' +
+        "Splitting a file with `@path` imports doesn't help, because imported files load with " +
+        'the file that imports them.',
       examples: {
         incorrect: [
           {
-            description: 'A CLAUDE.md file that exceeds 40KB with all instructions inlined',
-            code: '# CLAUDE.md\n\n<!-- 40,000+ bytes of inlined instructions -->\n## Coding Standards\n...(thousands of lines)...\n## Testing Guidelines\n...(thousands of lines)...\n## Deployment Procedures\n...(thousands of lines)...',
+            description:
+              'A CLAUDE.md over 40,000 characters with every area of the codebase inlined',
+            code: '# CLAUDE.md\n\n<!-- 40,000+ characters -->\n## Coding Standards\n...(thousands of lines)...\n## API Conventions\n...(thousands of lines)...\n## Database Migrations\n...(thousands of lines)...',
             language: 'markdown',
           },
         ],
         correct: [
           {
             description:
-              'A well-organized CLAUDE.md that imports separate rule files to stay under the limit',
-            code: '# CLAUDE.md\n\nCore project instructions go here.\n\n@import .claude/rules/coding-standards.md\n@import .claude/rules/testing-guidelines.md\n@import .claude/rules/deployment-procedures.md',
+              'Core instructions in CLAUDE.md, with area-specific instructions in a path-scoped rules file that loads only for matching files',
+            code: '# CLAUDE.md\n\nCore project instructions go here.\n\n# .claude/rules/api-conventions.md\n---\npaths:\n  - "src/api/**"\n---\n\nAPI conventions go here.',
             language: 'markdown',
           },
         ],
       },
       howToFix:
-        'Split the CLAUDE.md content into smaller, focused files inside the `.claude/rules/` ' +
-        'directory. Then replace the inlined content with `@import` directives pointing to ' +
-        'each extracted file. Each rule file should cover a single concern. ' +
-        'Or use the `/optimize-cc-md` plugin skill for guided, interactive optimization.',
+        'Move instructions that matter for only part of the codebase into rules files in ' +
+        '`.claude/rules/` with a `paths` field, so they load only when Claude works with ' +
+        'matching files. Trim content Claude can work out from the codebase, such as directory ' +
+        "layouts and dependency lists. Claude Code's `/doctor` command proposes trims for a " +
+        'checked-in CLAUDE.md. Each rules file has its own limit, so keep each one under it too.',
       optionExamples: [
         {
-          description: 'Catch size issues early — warn at 30KB before hitting the 40KB limit',
+          description: 'Warn early, at 30,000 characters',
           config: { maxSize: 30000 },
         },
         {
-          description: 'Allow larger files up to 50KB',
-          config: { maxSize: 50000 },
+          description: 'Allow up to 150,000 characters when every session uses a 1M context window',
+          config: { maxSize: 150000 },
         },
       ],
       options: {
         maxSize: {
           type: 'number',
-          description: 'Maximum file size in bytes (default: 40000)',
+          description: 'Maximum file size in characters (default: 40000)',
           default: DEFAULT_MAX_SIZE,
           examples: [
             {
-              description: 'Catch size issues early — warn at 30KB before hitting the 40KB limit',
+              description: 'Warn early, at 30,000 characters',
               config: { maxSize: 30000 },
             },
             {
-              description: 'Allow larger files up to 50KB',
-              config: { maxSize: 50000 },
+              description:
+                'Allow up to 150,000 characters when every session uses a 1M context window',
+              config: { maxSize: 150000 },
             },
           ],
         },
       },
       whenNotToUse:
-        'This rule should always be enabled. Files exceeding the size limit cause Claude Code ' +
-        'to warn about degraded performance and may truncate instructions.',
-      relatedRules: ['claude-md-import-missing', 'claude-md-content-too-many-sections'],
+        "If every session uses a 1M context window, raise `maxSize` to that window's limit " +
+        'instead of turning the rule off.',
+      relatedRules: ['claude-md-content-too-many-sections', 'claude-md-paths'],
+      furtherReading: [
+        {
+          title: 'Claude Code: My CLAUDE.md is too large',
+          url: 'https://code.claude.com/docs/en/memory#my-claude-md-is-too-large',
+        },
+        {
+          title: 'Codex: Custom instructions with AGENTS.md',
+          url: 'https://learn.chatgpt.com/docs/agent-configuration/agents-md',
+        },
+      ],
     },
   },
 
@@ -110,12 +137,13 @@ export const rule: Rule = {
     const { fileContent, options } = context;
 
     const maxSize = (options as ClaudeMdSizeOptions).maxSize ?? DEFAULT_MAX_SIZE;
-    const size = Buffer.byteLength(fileContent, 'utf8');
+    // Characters as `wc -m` counts them, which is what Claude Code's docs measure.
+    const size = Array.from(fileContent).length;
 
     if (size >= maxSize) {
       context.report({
-        message: `File exceeds ${maxSize / 1000}KB limit (${size} bytes)`,
-        fix: 'Split content into smaller files in .claude/rules/ and use @imports',
+        message: `File has ${size} characters (limit ${maxSize})`,
+        fix: 'Move area-specific instructions into path-scoped files in .claude/rules/',
       });
     }
   },

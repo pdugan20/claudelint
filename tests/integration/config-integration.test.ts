@@ -39,7 +39,7 @@ describe('Config Integration Tests', () => {
       // Should error because file (25KB) exceeds custom limit (20KB)
       expect(result.errors.length).toBe(1);
       expect(result.errors[0].ruleId).toBe('claude-md-size');
-      expect(result.errors[0].message).toContain('20KB');
+      expect(result.errors[0].message).toContain('(limit 20000)');
     });
 
     it('should not error when file is under custom maxSize', async () => {
@@ -108,7 +108,7 @@ describe('Config Integration Tests', () => {
       // Should warn with default threshold (claude-md-size has severity: warn)
       expect(result.warnings.length).toBe(1);
       expect(result.warnings[0].ruleId).toBe('claude-md-size');
-      expect(result.warnings[0].message).toContain('40KB');
+      expect(result.warnings[0].message).toContain('(limit 40000)');
     });
   });
 

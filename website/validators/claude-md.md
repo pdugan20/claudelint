@@ -8,7 +8,7 @@ The CLAUDE.md validator checks your project's CLAUDE.md files for correctness, s
 
 ## What It Checks
 
-- File size limits (40KB default)
+- File size, against Claude Code's per-file limit of 40,000 characters
 - `@import` directive syntax and referenced file existence
 - Circular import detection
 - Import depth limits (max 5 levels)
@@ -35,7 +35,7 @@ This validator includes <RuleCount category="claude-md" /> rules. See the [CLAUD
 
 <RuleCard
   rule-id="claude-md-size"
-  description="CLAUDE.md exceeds the maximum allowed size (40KB default)"
+  description="Instruction file is over Claude Code's per-file size limit (40,000 characters by default)"
   severity="warning"
   category="CLAUDE.md"
   link="/rules/claude-md/claude-md-size"

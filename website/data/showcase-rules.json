@@ -5,7 +5,7 @@
     "rules": [
       {
         "id": "claude-md-size",
-        "summary": "Ensures CLAUDE.md files do not exceed the maximum file size limit.",
+        "summary": "Warns when a CLAUDE.md, rules file or AGENTS.md is over Claude Code's per-file size limit.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/claude-md/claude-md-size"

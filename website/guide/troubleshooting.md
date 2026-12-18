@@ -32,18 +32,21 @@ Errors grouped by validator. Each entry links to the full rule documentation.
 
 ### File exceeds size limit
 
-**Problem:** CLAUDE.md file exceeds the recommended 40KB limit (configurable).
+**Problem:** A CLAUDE.md or rules file is over Claude Code's per-file limit of 40,000 characters (configurable). Claude Code reads only the start of a file over the limit when it loads on demand.
 
-**Solution:** Split content into smaller files using `@import`:
+**Solution:** Move instructions that matter for only part of the codebase into path-scoped rules files, which load only when Claude works with matching files:
 
 ```markdown
-<!-- CLAUDE.md -->
+<!-- .claude/rules/api-conventions.md -->
+---
+paths:
+  - "src/api/**"
+---
 
-@import ./docs/architecture.md
-@import ./docs/api-reference.md
+API conventions go here.
 ```
 
-Also check for embedded data (base64 images, large code blocks) and use external links instead of inline content.
+Splitting a file with `@path` imports doesn't help, because imported files load with the file that imports them. Also check for embedded data (base64 images, large code blocks) and link to it instead.
 
 **See:** [claude-md-size](/rules/claude-md/claude-md-size)
 

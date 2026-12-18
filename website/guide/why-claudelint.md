@@ -54,8 +54,8 @@ Because it's a standard CLI tool, you can [run it in CI](/integrations/ci) along
 ## What It Catches
 
 ```text
-CLAUDE.md (1 error)
-  0  error  File exceeds 40KB limit (42000 bytes)  claude-md-size
+CLAUDE.md (1 warning)
+  0  warning  File has 42000 characters (limit 40000)  claude-md-size
 
 skills/deploy/SKILL.md (1 error)
   3  error  Description must be at least 10 characters  skill-description
@@ -66,7 +66,7 @@ skills/deploy/SKILL.md (1 error)
 skills/cleanup/cleanup.sh (1 error)
   8  error  Dangerous command in "cleanup.sh": rm -rf / (deletes entire filesystem)  skill-dangerous-command
 
-4 problems (3 errors, 1 warning)
+4 problems (2 errors, 2 warnings)
 ```
 
 ## Next Steps

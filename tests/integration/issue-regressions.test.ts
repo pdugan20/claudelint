@@ -144,19 +144,20 @@ describe('reported issue regressions', () => {
     expect(await run(unlinked, 'skills/probe/SKILL.md', fixed)).toEqual([]);
   });
 
-  it('measures virtual UTF-8 content instead of reading on-disk file metadata', async () => {
+  it('measures virtual content in characters instead of reading on-disk file metadata', async () => {
     const linter = new ClaudeLint({
       cwd: root,
       config: { rules: { 'claude-md-size': { severity: 'warn', options: { maxSize: 10 } } } },
     });
-    const [virtual] = await linter.lintText('é'.repeat(5), { filePath: 'CLAUDE.md' });
+    // 10 characters but 20 bytes, so a byte count would report a different number.
+    const [virtual] = await linter.lintText('é'.repeat(10), { filePath: 'CLAUDE.md' });
     expect(virtual.messages.some((message) => message.message.includes('Validator failed'))).toBe(
       false
     );
     expect(virtual.messages).toContainEqual(
       expect.objectContaining({
         ruleId: 'claude-md-size',
-        message: expect.stringContaining('(10 bytes)'),
+        message: 'File has 10 characters (limit 10)',
       })
     );
     write('CLAUDE.md', 'x'.repeat(100));
