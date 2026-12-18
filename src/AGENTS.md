@@ -136,9 +136,9 @@ Messages in `context.report({ message })` are shown in the default CLI table. Th
 | Full explanation | `docs.details` | `claudelint explain <rule>` |
 | Code examples | `docs.examples` | `claudelint explain <rule>` |
 
-**Good**: `File exceeds 40KB limit (50001 bytes)`
+**Good**: `File has 50001 characters (limit 40000)`
 
-**Bad**: `File exceeds 40KB limit (50001 bytes). Split content into smaller files using @imports to keep the file manageable.`
+**Bad**: `File has 50001 characters (limit 40000). Move area-specific instructions into path-scoped rules files to keep the file manageable.`
 
 ## Conventions
 
