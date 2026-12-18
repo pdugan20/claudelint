@@ -2,7 +2,7 @@
   <section class="install-cta">
     <div class="install-inner">
       <h2 class="install-heading">Start linting in 30 seconds</h2>
-      <p class="install-subtitle">One command to validate your entire Claude Code setup.</p>
+      <p class="install-subtitle">One command to validate your Claude Code and Codex setup.</p>
       <div class="install-command" @click="copy">
         <code class="install-code">npx claudelint check-all</code>
         <button class="install-copy" :class="{ copied }" type="button">

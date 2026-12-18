@@ -1,7 +1,7 @@
 {
   "name": "claudelint",
   "version": "0.14.0",
-  "description": "A comprehensive linter for Claude Code projects. Validates CLAUDE.md files, skills, settings, hooks, MCP servers, plugins, and more. Requires: npm install --save-dev claude-code-lint",
+  "description": "A linter for Claude Code and Codex projects. Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, plugins, and more. Requires: npm install --save-dev claude-code-lint",
   "author": {
     "name": "Pat Dugan",
     "url": "https://github.com/pdugan20"

@@ -7,7 +7,7 @@
 [![Docs](https://img.shields.io/badge/docs-claudelint.com-blue)](https://claudelint.com)
 [![License](https://img.shields.io/github/license/pdugan20/claudelint)](LICENSE)
 
-A linter for Claude Code projects. Validates CLAUDE.md files, skills, settings, hooks, MCP servers, plugins, and more.
+A linter for Claude Code and Codex projects. Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, plugins, and more, including the shared [Agent Skills](https://agentskills.io/specification) and [Agent Plugins](https://agent-plugins.org/specification) formats.
 
 ## Quick Start
 
@@ -52,12 +52,22 @@ See the [Plugin Guide](https://claudelint.com/integrations/claude-code-plugin) f
 
 ## What It Checks
 
-- **CLAUDE.md** -- Size limits, import syntax, circular references, frontmatter
-- **Skills** -- Frontmatter schema, structure, referenced files, security
+- **CLAUDE.md and AGENTS.md** -- Size limits (including Codex's 32 KiB instruction budget), import syntax, circular references, frontmatter
+- **Skills** -- Agent Skills frontmatter, Claude Code's additions, Codex's `agents/openai.yaml`, structure, referenced files, security
 - **Settings** -- JSON schema, permissions, tool names, hook configuration
-- **Hooks** -- Event names, script existence, type validation
-- **MCP Servers** -- Transport types, URLs, environment variables
-- **Plugins** -- Manifest schema, directory structure, cross-references
+- **Hooks** -- Event names, script existence and handler types, for Claude Code and Codex hooks files
+- **MCP Servers** -- Transport types, URLs and environment variables in `.mcp.json`, and the MCP servers in Codex's `.codex/config.toml`
+- **Plugins** -- Claude Code, Codex and portable manifests, directory structure, cross-references, and agreement between manifests
+
+### Claude Code and Codex
+
+Tell claudelint which agents your project is set up for with `targets` in `.claudelintrc.json`. It defaults to Claude Code. `claudelint init` adds Codex when it finds Codex files:
+
+```json
+{ "targets": ["claude-code", "codex"] }
+```
+
+For Claude Code plugins, run `claude plugin validate` too. It reports what Claude Code's loader rejects, and claudelint checks the rest. See [Plugins](https://claudelint.com/validators/plugin#with-claude-plugin-validate).
 
 ## CLI
 

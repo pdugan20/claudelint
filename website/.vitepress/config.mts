@@ -8,7 +8,7 @@ import { sourceLinkPlugin } from './plugins/source-link';
 
 export default defineConfig({
   title: 'claudelint',
-  description: 'Comprehensive linter for Claude Code projects',
+  description: 'Linter for Claude Code and Codex projects',
   lang: 'en-US',
 
   base: '/',
