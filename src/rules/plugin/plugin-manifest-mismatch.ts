@@ -79,8 +79,9 @@ export const rule: Rule = {
         'A plugin can ship a portable root `plugin.json` (Agent Plugins), `.claude-plugin/plugin.json` ' +
         'for Claude Code and `.codex-plugin/plugin.json` for Codex. They describe one plugin, so ' +
         'their `name` and `version` should match. This rule compares the ' +
-        'manifests in each plugin folder and reports each field that differs once, on the first ' +
-        'manifest in that order, naming every file and its value. A field missing from a manifest ' +
+        'manifests in each plugin folder. Each manifest reports the fields where it differs from ' +
+        'another, naming every file and its value, so the mismatch shows up even when you lint ' +
+        'only one of the files. A field missing from a manifest ' +
         'is not compared, and a root `plugin.json` counts only when its `$schema` is an Agent ' +
         'Plugins manifest schema. Descriptions are not compared, because publishers often word ' +
         'them for each agent.',
@@ -118,11 +119,14 @@ export const rule: Rule = {
     const current = resolve(filePath);
     const root = rootOf(filePath);
     const manifests = manifestsIn(root, current, fileContent);
-    // Report once per plugin, on the first manifest found.
-    if (manifests.length < 2 || manifests[0].path !== current) {
+    // Each manifest reports its own disagreements. The rule can't know which of the plugin's
+    // manifests are in this run, so reporting from only one of them could miss the mismatch.
+    const self = manifests.find((entry) => entry.path === current);
+    if (manifests.length < 2 || !self) {
       return;
     }
     for (const field of FIELDS) {
+      if (typeof self.manifest[field] !== 'string') continue;
       const values = manifests
         .filter(({ manifest }) => typeof manifest[field] === 'string')
         .map(({ path, manifest }) => ({ path, value: manifest[field] as string }));

@@ -44,7 +44,7 @@ describe('plugin-manifest-mismatch', () => {
     await ruleTester.run('plugin-manifest-mismatch', rule, {
       valid: [
         { filePath: portable, content },
-        // Reported only on the first manifest, so the others stay quiet.
+        // A manifest that leaves version out isn't compared on it.
         { filePath: codex, content: JSON.stringify({ name: 'notes', skills: './skills/' }) },
       ],
       invalid: [],
@@ -60,13 +60,17 @@ describe('plugin-manifest-mismatch', () => {
     });
   });
 
-  it('reports each differing field once and names every file', async () => {
+  it('reports each differing field on each manifest, naming every file', async () => {
     const content = write(portable, { $schema: SCHEMA, name: 'notes', version: '1.2.0' });
     // Descriptions worded for each agent are fine.
     write(claude, { name: 'notes', version: '1.2.0', description: 'Notes for Claude Code' });
-    write(codex, { name: 'notes-app', version: '1.1.0', description: 'Notes for Codex' });
+    const codexContent = write(codex, {
+      name: 'notes-app',
+      version: '1.1.0',
+      description: 'Notes for Codex',
+    });
     await ruleTester.run('plugin-manifest-mismatch', rule, {
-      valid: [{ filePath: claude, content: JSON.stringify({ name: 'notes', version: '1.2.0' }) }],
+      valid: [],
       invalid: [
         {
           filePath: portable,
@@ -81,6 +85,12 @@ describe('plugin-manifest-mismatch', () => {
                 'version differs across manifests: plugin.json has "1.2.0", .claude-plugin/plugin.json has "1.2.0", .codex-plugin/plugin.json has "1.1.0"',
             },
           ],
+        },
+        // Linting only the Codex manifest still finds the mismatch.
+        {
+          filePath: codex,
+          content: codexContent,
+          errors: [{ message: 'name differs across manifests' }, { message: 'version differs' }],
         },
       ],
     });
