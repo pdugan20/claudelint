@@ -8,7 +8,9 @@ import {
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
-import { resolveTargets } from '../utils/config/types';
+import { resolveTargets, TargetAgent } from '../utils/config/types';
+import { realpath } from 'fs/promises';
+import { resolve } from 'path';
 
 // Auto-register all rules
 import '../rules';
@@ -70,11 +72,50 @@ export class ClaudeMdValidator extends FileValidator {
     // symlinked to it is scoped out.
     // CLAUDE.md, CLAUDE.local.md and .claude/rules/ files belong to the Claude Code target.
     const targets = resolveTargets(this.options.config);
-    const instructionFiles = [
-      ...(targets.includes('claude-code') ? await findClaudeMdFiles(this.basePath) : []),
-      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles, targets)),
-    ];
-    return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
+    const readers = new Map<string, Set<TargetAgent>>();
+    const addReader = (files: string[], agent: TargetAgent): void => {
+      for (const file of files) {
+        const set = readers.get(file) ?? new Set<TargetAgent>();
+        set.add(agent);
+        readers.set(file, set);
+      }
+    };
+    const instructionFilesSetting = this.options.config?.instructionFiles;
+    if (targets.includes('claude-code')) {
+      addReader(await findClaudeMdFiles(this.basePath), 'claude-code');
+      addReader(
+        await findAgentsMdFiles(this.basePath, instructionFilesSetting, ['claude-code']),
+        'claude-code'
+      );
+    }
+    if (targets.includes('codex')) {
+      addReader(
+        await findAgentsMdFiles(this.basePath, instructionFilesSetting, ['codex']),
+        'codex'
+      );
+    }
+
+    const scoped = this.scopeToChangedFiles([...readers.keys()]);
+    const kept = await withoutDuplicateAgentsMd(scoped);
+
+    // A dropped AGENTS.md is the same content as a kept file, such as a CLAUDE.md it
+    // symlinks to or from, so the agents that read it read the kept file too.
+    const keptByRealPath = new Map<string, string>();
+    for (const file of kept) {
+      keptByRealPath.set(await realpathOrSelf(file), file);
+    }
+    for (const file of scoped.filter((entry) => !kept.includes(entry))) {
+      const keeper = keptByRealPath.get(await realpathOrSelf(file));
+      if (keeper) {
+        for (const agent of readers.get(file) ?? []) {
+          readers.get(keeper)?.add(agent);
+        }
+      }
+    }
+    for (const file of kept) {
+      this.fileReaders.set(resolve(file), [...(readers.get(file) ?? [])]);
+    }
+    return kept;
   }
 
   private async validateFile(filePath: string): Promise<void> {
@@ -130,6 +171,15 @@ export class ClaudeMdValidator extends FileValidator {
     if (!frontmatter) {
       return;
     }
+  }
+}
+
+/** The file's real path, or the path itself when it can't be resolved. */
+async function realpathOrSelf(file: string): Promise<string> {
+  try {
+    return await realpath(file);
+  } catch {
+    return file;
   }
 }
 

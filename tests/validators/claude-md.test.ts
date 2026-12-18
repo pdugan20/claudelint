@@ -127,11 +127,44 @@ Content here.`
 
     it('validates AGENTS.md behind a CLAUDE.md shim when Codex is a target', async () => {
       await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nSee AGENTS.md.\n');
+      await writeFile(
+        join(getTestDir(), 'AGENTS.md'),
+        '# Agents\n\nRun `scripts/missing.sh` first.\n'
+      );
+
+      const agentsMdRules = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
+        [...result.errors, ...result.warnings]
+          .filter((issue) => issue.file?.endsWith('AGENTS.md'))
+          .map((issue) => issue.ruleId);
+
+      expect(agentsMdRules(await validateProject())).toEqual([]);
+      const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
+      expect(agentsMdRules(withCodex)).toEqual(['claude-md-file-reference-invalid']);
+    });
+
+    it("skips Claude Code's import rules in an AGENTS.md only Codex reads", async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
 
-      expect(agentsMdErrors(await validateProject())).toHaveLength(0);
-      const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
-      expect(agentsMdErrors(withCodex)).not.toHaveLength(0);
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(result.errors.filter((error) => error.ruleId === 'claude-md-import-missing')).toEqual(
+        []
+      );
+    });
+
+    it('checks the Codex size limit on a CLAUDE.md that AGENTS.md symlinks to', async () => {
+      // Over Codex's 32 KiB, under Claude Code's 40,000-character limit.
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\n' + 'x'.repeat(34000) + '\n');
+      await symlink(join(getTestDir(), 'CLAUDE.md'), join(getTestDir(), 'AGENTS.md'));
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.warnings
+          .filter((warning) => warning.ruleId === 'claude-md-codex-size')
+          .map((warning) => warning.file?.split('/').pop())
+      ).toEqual(['CLAUDE.md']);
     });
 
     it('leaves CLAUDE.md files alone when Codex is the only target', async () => {
