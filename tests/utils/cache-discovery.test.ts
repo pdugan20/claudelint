@@ -7,6 +7,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { ValidationCache } from '../../src/utils/cache';
+import { ClaudeLintConfig } from '../../src/utils/config/types';
 import { Reporter } from '../../src/utils/reporting/reporting';
 import { ValidatorRegistry } from '../../src/utils/validators/factory';
 import '../../src/validators';
@@ -27,13 +28,17 @@ describe('cache invalidation for added files', () => {
   });
 
   /** Run one validator the way check-all does, through the cache. */
-  async function runCached(id: string, cache: ValidationCache): Promise<string[]> {
-    const validator = ValidatorRegistry.create(id, {});
+  async function runCached(
+    id: string,
+    cache: ValidationCache,
+    config?: ClaudeLintConfig
+  ): Promise<string[]> {
+    const validator = ValidatorRegistry.create(id, { config });
     const { result } = await new Reporter({ color: false }).runValidator(
       id,
       () => validator.validate(),
       cache,
-      undefined,
+      config,
       () => validator.discoverFiles()
     );
     return result.errors.map((error) => error.ruleId ?? error.message);
@@ -66,6 +71,23 @@ describe('cache invalidation for added files', () => {
     writeFileSync(join(root, 'packages', 'api', 'CLAUDE.md'), '# API\n\nSee @docs/missing.md\n');
 
     expect(await runCached('claude-md', cache)).toContain('claude-md-import-missing');
+  });
+
+  it("checks a skill's agents/openai.yaml added after the result was cached", async () => {
+    writeSkill('notes', 'notes');
+    // The agents/ folder exists first, so only the new file changes.
+    mkdirSync(join(root, '.claude', 'skills', 'notes', 'agents'));
+    // skill-deep-nesting records every folder in the skill, which would hide the gap.
+    const config: ClaudeLintConfig = { rules: { 'skill-deep-nesting': 'off' } };
+    const cache = new ValidationCache({ location: join(root, '.cache') });
+    expect(await runCached('skills', cache, config)).toEqual([]);
+
+    writeFileSync(
+      join(root, '.claude', 'skills', 'notes', 'agents', 'openai.yaml'),
+      'policy:\n  allow_implicit_invocation: "no"\n'
+    );
+
+    expect(await runCached('skills', cache, config)).toContain('skill-openai-yaml-invalid');
   });
 
   it('still uses the cached result when nothing changed', async () => {

@@ -185,6 +185,8 @@ export class SkillsValidator extends FileValidator {
       return;
     }
     const metadataPath = join(skillDir, 'agents', 'openai.yaml');
+    // Adding or removing the file after a cached run changes what's checked.
+    this.trackDependency(metadataPath);
     if (!(await fileExists(metadataPath))) {
       return;
     }
