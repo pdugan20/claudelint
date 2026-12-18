@@ -110,7 +110,10 @@ export class ClaudeMdValidator extends FileValidator {
       readersByRealPath.set(real, merged);
     }
     if (targets.includes('claude-code')) {
-      await addImportedReaders(readersByRealPath);
+      const claudeRead = [...readers]
+        .filter(([file]) => readersByRealPath.get(realPaths.get(file) ?? file)?.has('claude-code'))
+        .map(([file]) => file);
+      await addImportedReaders(claudeRead, readersByRealPath);
     }
 
     const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles([...readers.keys()]));
@@ -193,13 +196,15 @@ const MAX_IMPORT_HOPS = 5;
  * Mark Claude Code as a reader of each discovered file it reaches through `@path` imports
  * from a file it reads, such as an AGENTS.md that a CLAUDE.md imports with @AGENTS.md.
  * Discovery alone gives that AGENTS.md only to Codex, since the CLAUDE.md beside it stops
- * Claude Code from reading it directly. Keyed by real path.
+ * Claude Code from reading it directly. Imports resolve from each file's own path, as the
+ * import rules resolve them, and readers merge by real path.
  */
-async function addImportedReaders(readersByRealPath: Map<string, Set<TargetAgent>>): Promise<void> {
+async function addImportedReaders(
+  claudeRead: string[],
+  readersByRealPath: Map<string, Set<TargetAgent>>
+): Promise<void> {
   const visited = new Set<string>();
-  let frontier = [...readersByRealPath]
-    .filter(([, agents]) => agents.has('claude-code'))
-    .map(([real]) => real);
+  let frontier = claudeRead.map((file) => resolve(file));
   for (let hop = 0; hop < MAX_IMPORT_HOPS && frontier.length > 0; hop++) {
     const next: string[] = [];
     for (const file of frontier) {
@@ -212,8 +217,8 @@ async function addImportedReaders(readersByRealPath: Map<string, Set<TargetAgent
         continue;
       }
       for (const entry of extractImportsWithLineNumbers(content)) {
-        const imported = await realpathOrSelf(resolvePath(dirname(file), entry.path));
-        readersByRealPath.get(imported)?.add('claude-code');
+        const imported = resolvePath(dirname(file), entry.path);
+        readersByRealPath.get(await realpathOrSelf(imported))?.add('claude-code');
         next.push(imported);
       }
     }

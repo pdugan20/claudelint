@@ -166,6 +166,24 @@ Content here.`
       ).toEqual(['AGENTS.md']);
     });
 
+    it('resolves imports from the path Claude Code reads a symlinked CLAUDE.md through', async () => {
+      await mkdir(join(getTestDir(), 'shared'), { recursive: true });
+      await writeFile(join(getTestDir(), 'shared', 'instructions.md'), '# Project\n\n@AGENTS.md\n');
+      await symlink(
+        join(getTestDir(), 'shared', 'instructions.md'),
+        join(getTestDir(), 'CLAUDE.md')
+      );
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.errors
+          .filter((error) => error.ruleId === 'claude-md-import-missing')
+          .map((error) => error.file?.split('/').pop())
+      ).toEqual(['AGENTS.md']);
+    });
+
     it("runs Claude Code's checks on a changed AGENTS.md that an unchanged CLAUDE.md links to", async () => {
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
       await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
