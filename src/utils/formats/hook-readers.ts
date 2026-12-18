@@ -136,11 +136,12 @@ export function hookFileReaders(filePath: string): TargetAgent[] {
   if (isCodexHooksPath(filePath)) {
     return ['codex'];
   }
-  // Claude Code settings files carry hooks too, and only Claude Code reads them.
-  if (/(^|[\\/])settings(\.local)?\.json$/.test(filePath)) {
+  const absolute = resolve(filePath);
+  // Claude Code settings files carry hooks too, and only Claude Code reads them. A file a
+  // Codex plugin names as its hooks belongs to Codex even when it's called settings.json.
+  if (/(^|[\\/])settings(\.local)?\.json$/.test(filePath) && !isCodexPluginHookFile(absolute)) {
     return ['claude-code'];
   }
-  const absolute = resolve(filePath);
   const plugin = findPluginRootForFile(absolute);
   if (!plugin) {
     return ['claude-code'];

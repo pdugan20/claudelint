@@ -84,6 +84,16 @@ describe('hookFileReaders', () => {
     expect(isCodexPluginHookFile(join(root, 'hooks', 'hooks.json'))).toBe(false);
   });
 
+  it('gives a Codex hooks file named settings.json to Codex', () => {
+    write(
+      'plugin.json',
+      PORTABLE.replace('}', ',"extensions":{"com.openai":{"hooks":"./hooks/settings.json"}}}')
+    );
+    write('hooks/settings.json', '{}');
+    expect(hookFileReaders(join(root, 'hooks', 'settings.json'))).toEqual(['codex']);
+    expect(hookFileReaders(join(root, '.claude', 'settings.json'))).toEqual(['claude-code']);
+  });
+
   it('finds the plugin root and the project root', () => {
     write('.codex-plugin/plugin.json', '{"name":"p"}');
     mkdirSync(join(root, '.git'));

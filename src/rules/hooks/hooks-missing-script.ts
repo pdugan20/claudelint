@@ -192,6 +192,7 @@ async function validateCodexCommandScripts(
   if (
     codexOnly &&
     single &&
+    !containsEnvVar(command) &&
     isCodexHooksPath(filePath) &&
     projectRoot &&
     (command.startsWith('./') || command.startsWith('../'))

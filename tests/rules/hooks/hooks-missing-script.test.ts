@@ -103,6 +103,8 @@ describe('hooks-missing-script for Codex', () => {
           ),
         },
         { filePath, content: codexCommand('./scripts/check.sh') },
+        // The shell expands the variable, so the path can't be checked.
+        { filePath, content: codexCommand('./scripts/$' + '{HOOK_NAME}.sh') },
         { filePath, content: codexCommand('python3 ~/.codex/hooks/anything.py') },
       ],
       invalid: [
