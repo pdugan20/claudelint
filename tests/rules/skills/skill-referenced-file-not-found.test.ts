@@ -4,6 +4,9 @@
 
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/skills/skill-referenced-file-not-found';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 const ruleTester = new ClaudeLintRuleTester();
 
@@ -139,6 +142,60 @@ See [guide](references/guide.md) for details.`,
     });
   });
 
-  // Note: Testing actual file existence requires integration tests with real filesystem
-  // or complex mocking. The rule logic is tested here, filesystem interaction tested separately.
+  describe('with files on disk', () => {
+    let skillDir: string;
+    let skillPath: string;
+
+    beforeAll(() => {
+      const root = mkdtempSync(join(tmpdir(), 'claudelint-skill-links-'));
+      skillDir = join(root, '.claude', 'skills', 'my-skill');
+      mkdirSync(join(skillDir, 'references'), { recursive: true });
+      writeFileSync(join(skillDir, 'references', 'guide.md'), '# Guide\n\n## Compare the score\n');
+      writeFileSync(join(skillDir, 'references', 'my guide.md'), '# Spaced\n');
+      skillPath = join(skillDir, 'SKILL.md');
+    });
+
+    afterAll(() => {
+      rmSync(join(skillDir, '..', '..', '..'), { recursive: true, force: true });
+    });
+
+    const skill = (body: string) =>
+      `---\nname: my-skill\ndescription: Test skill\n---\n\n# Usage\n\n${body}`;
+
+    it('accepts links to existing files, including heading fragments and titles', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [
+          { filePath: skillPath, content: skill('See [guide](references/guide.md).') },
+          {
+            filePath: skillPath,
+            content: skill('See [score](references/guide.md#compare-the-score).'),
+          },
+          {
+            filePath: skillPath,
+            content: skill('See [score](./references/guide.md?plain=1#L3).'),
+          },
+          {
+            filePath: skillPath,
+            content: skill('See [guide](references/guide.md "The guide").'),
+          },
+          { filePath: skillPath, content: skill('See [spaced](references/my%20guide.md).') },
+          { filePath: skillPath, content: skill('See [spaced](<references/my guide.md>).') },
+        ],
+        invalid: [],
+      });
+    });
+
+    it('still reports a missing file when the link has a heading fragment', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [],
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill('See [missing](references/missing.md#some-heading).'),
+            errors: [{ message: 'Referenced file not found: references/missing.md' }],
+          },
+        ],
+      });
+    });
+  });
 });

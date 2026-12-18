@@ -9,7 +9,7 @@
 
 import { Rule, RuleContext } from '../../types/rule';
 import { fileExists, resolvePath } from '../../utils/filesystem/files';
-import { stripFencedCodeBlocks } from '../../utils/formats/markdown';
+import { linkDestinationToPath, stripFencedCodeBlocks } from '../../utils/formats/markdown';
 import { dirname } from 'path';
 
 // Matches relative markdown links: [text](./file.md) or [text](file.md)
@@ -38,6 +38,7 @@ export const rule: Rule = {
         '`[guide](./docs/guide.md)`. If those files are missing, the skill documentation is broken. ' +
         'This rule extracts all relative markdown links from SKILL.md (excluding URLs, anchors, ' +
         'absolute paths, and mailto links) and checks whether each referenced file exists on disk. ' +
+        'A heading fragment such as `#setup` or a query string is ignored when looking up the file. ' +
         'Fenced code examples are ignored. Missing files indicate stale references that should be updated or removed.',
       examples: {
         incorrect: [
@@ -65,6 +66,14 @@ export const rule: Rule = {
               'See [the docs](https://example.com/docs) for details.',
             language: 'markdown',
           },
+          {
+            description: 'Link to a heading in an existing file',
+            code:
+              '---\nname: deploy-app\ndescription: Deploys the application\n---\n\n' +
+              'See [rollback steps](./docs/setup.md#rollback) if the deploy fails.\n\n' +
+              '<!-- docs/setup.md exists on disk -->',
+            language: 'markdown',
+          },
         ],
       },
       howToFix:
@@ -84,7 +93,10 @@ export const rule: Rule = {
     const skillDir = dirname(filePath);
 
     for (const match of stripFencedCodeBlocks(fileContent).matchAll(MARKDOWN_LINK_REGEX)) {
-      const [, , referencedPath] = match;
+      const referencedPath = linkDestinationToPath(match[2]);
+      if (!referencedPath) {
+        continue;
+      }
       const fullPath = resolvePath(skillDir, referencedPath);
 
       const exists = await fileExists(fullPath);

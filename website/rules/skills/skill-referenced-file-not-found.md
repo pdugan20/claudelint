@@ -8,7 +8,7 @@ description: "Referenced file in markdown link does not exist"
 
 ## Rule Details
 
-Skills may reference supporting files using relative markdown links like `[guide](./docs/guide.md)`. If those files are missing, the skill documentation is broken. This rule extracts all relative markdown links from SKILL.md (excluding URLs, anchors, absolute paths, and mailto links) and checks whether each referenced file exists on disk. Fenced code examples are ignored. Missing files indicate stale references that should be updated or removed.
+Skills may reference supporting files using relative markdown links like `[guide](./docs/guide.md)`. If those files are missing, the skill documentation is broken. This rule extracts all relative markdown links from SKILL.md (excluding URLs, anchors, absolute paths, and mailto links) and checks whether each referenced file exists on disk. A heading fragment such as `#setup` or a query string is ignored when looking up the file. Fenced code examples are ignored. Missing files indicate stale references that should be updated or removed.
 
 ### Incorrect
 
@@ -47,6 +47,19 @@ description: Deploys the application
 ---
 
 See [the docs](https://example.com/docs) for details.
+```
+
+Link to a heading in an existing file
+
+```markdown
+---
+name: deploy-app
+description: Deploys the application
+---
+
+See [rollback steps](./docs/setup.md#rollback) if the deploy fails.
+
+<!-- docs/setup.md exists on disk -->
 ```
 
 ## How To Fix

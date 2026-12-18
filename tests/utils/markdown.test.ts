@@ -7,6 +7,7 @@ import {
   extractImportsWithLineNumbers,
   getFrontmatterFieldLine,
   stripCodeBlocks,
+  linkDestinationToPath,
 } from '../../src/utils/formats/markdown';
 
 describe('Markdown utilities', () => {
@@ -576,6 +577,23 @@ Text 3`;
       const result = stripCodeBlocks(content);
 
       expect(result).toBe('Text 1\n\n\n\nText 2\n\n\n\nText 3');
+    });
+  });
+
+  describe('linkDestinationToPath', () => {
+    it.each([
+      ['references/guide.md', 'references/guide.md'],
+      ['references/guide.md#setup', 'references/guide.md'],
+      ['guide.md?plain=1#L3', 'guide.md'],
+      ['guide.md "The guide"', 'guide.md'],
+      ['  guide.md  ', 'guide.md'],
+      ['my%20guide.md', 'my guide.md'],
+      ['<my guide.md>', 'my guide.md'],
+      ['<my guide.md> "Title"', 'my guide.md'],
+      ['bad%E0%A4%A.md', 'bad%E0%A4%A.md'],
+      ['#only-a-heading', ''],
+    ])('reduces %j to %j', (destination, expected) => {
+      expect(linkDestinationToPath(destination)).toBe(expected);
     });
   });
 });
