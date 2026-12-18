@@ -200,6 +200,38 @@ export function hasMarkdownSection(body: string, sectionRegex: RegExp): boolean 
 }
 
 /**
+ * Reduce a Markdown link destination to the file path it points at.
+ *
+ * Drops an optional link title (`file.md "Title"`), angle brackets around the
+ * destination, and the `#fragment` or `?query` part, which name a heading or a
+ * parameter inside the file rather than a different file. Percent-encoded characters
+ * are decoded so `my%20guide.md` matches `my guide.md` on disk. Returns an empty
+ * string for a destination that is only a fragment or query.
+ *
+ * @example
+ * linkDestinationToPath('references/guide.md#setup') // 'references/guide.md'
+ * linkDestinationToPath('<my guide.md> "Guide"')     // 'my guide.md'
+ */
+export function linkDestinationToPath(destination: string): string {
+  let target = destination.trim();
+
+  if (target.startsWith('<')) {
+    const end = target.indexOf('>');
+    target = end === -1 ? target.slice(1) : target.slice(1, end);
+  } else {
+    target = target.split(/\s+/)[0] ?? '';
+  }
+
+  target = target.replace(/[#?].*$/, '');
+
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    return target;
+  }
+}
+
+/**
  * Strips fenced code blocks and inline code from markdown content.
  *
  * Uses line-by-line state tracking (not regex replacement) to correctly handle

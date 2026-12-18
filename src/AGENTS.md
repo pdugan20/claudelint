@@ -61,6 +61,7 @@ Rules that parse Markdown/YAML content **must** use shared utilities. Do not han
 | `extractBodyContent()` | Get content after frontmatter closing `---` | `utils/formats/markdown` |
 | `stripCodeBlocks()` | Remove fenced + inline code blocks (preserves line count) | `utils/formats/markdown` |
 | `getFrontmatterFieldLine()` | Find line number for a specific frontmatter field | `utils/formats/markdown` |
+| `linkDestinationToPath()` | Reduce a link destination to its file path (drops `#fragment`, `?query`, title) | `utils/formats/markdown` |
 | `containsEnvVar()` | Check if string contains `${VAR}` or `$VAR` placeholder | `utils/patterns` |
 | `isValidSemver()` | Validate semver format | `utils/patterns` |
 | `escapeRegExp()` | Escape string for safe use in `new RegExp()` | `utils/patterns` |
