@@ -85,6 +85,11 @@ const config = {
       infile: 'CHANGELOG.md',
       header: '# Changelog\n\nAll notable changes to this project will be documented in this file.',
       strictSemVer: true,
+      // Only "#" followed by a digit is an issue reference. The default "#" prefix also
+      // linked words such as "#fragment" in commit bodies to nonexistent issues.
+      parserOpts: {
+        issuePrefixes: [/#(?=\d)/],
+      },
       gitRawCommitsOpts: {
         path: '.',
       },
