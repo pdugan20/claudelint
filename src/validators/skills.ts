@@ -6,6 +6,7 @@ import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
 import { readdir } from 'fs/promises';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 
 // Auto-register all rules
 import '../rules';
@@ -159,7 +160,7 @@ ValidatorRegistry.register(
     id: 'skills',
     name: 'Skills Validator',
     description: 'Validates Claude Code skill directories and SKILL.md files',
-    filePatterns: ['**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
+    filePatterns: VALIDATOR_FILE_PATTERNS.skills,
     enabled: true,
   },
   (options) => new SkillsValidator(options)

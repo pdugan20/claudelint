@@ -44,6 +44,12 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
     expect: /lowercase|kebab|name/i,
   },
   {
+    what: 'a shared skill in .agents/skills whose name is not kebab-case',
+    filePath: '.agents/skills/demo/SKILL.md',
+    code: '---\nname: NOT_KEBAB_CASE\ndescription: Formats currency values for display in reports.\n---\n\n## Usage\n\nRun it.\n',
+    expect: /lowercase|kebab|name/i,
+  },
+  {
     what: 'an agent whose description is too short',
     filePath: '.claude/agents/demo.md',
     code: '---\nname: demo\ndescription: Short\n---\n\nThis agent body is long enough to avoid the body-length warning entirely.\n',

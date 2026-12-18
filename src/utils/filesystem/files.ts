@@ -226,7 +226,10 @@ export async function withoutDuplicateAgentsMd(files: string[]): Promise<string[
  * or a folder whose children are skills.
  *
  * A skill reachable through more than one path, such as `.claude/skills/x` symlinked to
- * `.agents/skills/x`, is returned once, under the first path found in pattern order.
+ * `.agents/skills/x`, is returned once, under the path that doesn't go through a symlink
+ * inside `basePath`. That is the path Git reports changes under, so `--changed` and
+ * `--since` scoping keeps matching it. When every path goes through a symlink, the first
+ * one found in pattern order is used.
  */
 export async function findSkillDirectories(
   basePath: string = process.cwd(),
@@ -243,18 +246,20 @@ export async function findSkillDirectories(
     allFiles.push(...files.sort());
   }
 
-  const seenRealPaths = new Set<string>();
-  const dirs: string[] = [];
+  const realBase = await realpathOrSelf(basePath);
+  const byRealPath = new Map<string, string>();
   for (const file of allFiles) {
     const dir = dirname(file);
     const real = await realpathOrSelf(dir);
-    if (seenRealPaths.has(real)) {
-      continue;
+    const current = byRealPath.get(real);
+    if (current === undefined) {
+      byRealPath.set(real, dir);
+    } else if (real === join(realBase, relative(basePath, dir))) {
+      // This path reaches the skill without a symlink, so it is the canonical location.
+      byRealPath.set(real, dir);
     }
-    seenRealPaths.add(real);
-    dirs.push(dir);
   }
-  return dirs;
+  return [...byRealPath.values()];
 }
 
 /**
