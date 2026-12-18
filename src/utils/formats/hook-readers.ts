@@ -2,9 +2,9 @@
  * Which agents read a hooks file.
  *
  * Claude Code reads `hooks/hooks.json` in a Claude Code plugin and the hooks in its settings.
- * Codex reads `.codex/hooks.json`, a plugin's default `hooks/hooks.json`, and the hooks files
- * a plugin's Codex settings point to. A plugin that ships both manifests shares
- * `hooks/hooks.json` between the two agents.
+ * Codex reads `.codex/hooks.json`, the inline `[hooks]` tables in `.codex/config.toml`, a
+ * plugin's default `hooks/hooks.json`, and the hooks files a plugin's Codex settings point to.
+ * A plugin that ships both manifests shares `hooks/hooks.json` between the two agents.
  *
  * Sources: https://learn.chatgpt.com/docs/hooks ("Where Codex looks for hooks",
  * "Plugin-bundled hooks"), https://code.claude.com/docs/en/plugins-reference.
@@ -12,12 +12,77 @@
 
 import { existsSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
+import { parse as parseToml } from 'smol-toml';
 import type { TargetAgent } from '../config/types';
+import { isCodexConfigPath } from '../../schemas/codex-config.schema';
+import { CODEX_HOOK_EVENTS } from '../../schemas/codex-hooks.schema';
 import { codexPluginSettingsOf } from './plugin-manifest';
 
 /** Whether a path is a project or user Codex hooks file (`.codex/hooks.json`). */
 export function isCodexHooksPath(filePath: string): boolean {
   return /(^|[\\/])\.codex[\\/]hooks\.json$/.test(filePath);
+}
+
+/**
+ * Keys of a config.toml `[hooks]` table that hold settings, not events. Codex records hook
+ * trust under `hooks.state`, and `requirements.toml` sets the managed hook folders.
+ */
+const CODEX_HOOKS_TABLE_SETTINGS = new Set(['state', 'managed_dir', 'windows_managed_dir']);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** A handler from TOML, with its `command_windows` spelling renamed to hooks.json's. */
+function withJsonKeys(handler: unknown): unknown {
+  if (!isPlainObject(handler) || !('command_windows' in handler)) {
+    return handler;
+  }
+  const { command_windows: commandWindows, ...rest } = handler;
+  return 'commandWindows' in rest ? rest : { ...rest, commandWindows };
+}
+
+/**
+ * The inline hooks a Codex config.toml declares, as the equivalent hooks.json content, so
+ * the Hooks rules can check them. Undefined when the file isn't valid TOML (the MCP validator
+ * reports that) or declares no hook events.
+ *
+ * Source: https://learn.chatgpt.com/docs/hooks ("Config shape": "Equivalent inline TOML in
+ * config.toml"), snapshotted in docs-baseline/codex-hooks.md.
+ */
+export function codexInlineHooksFile(content: string): string | undefined {
+  let config: unknown;
+  try {
+    config = parseToml(content);
+  } catch {
+    return undefined;
+  }
+  const table = isPlainObject(config) ? config['hooks'] : undefined;
+  if (!isPlainObject(table)) {
+    return undefined;
+  }
+
+  const hooks: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(table)) {
+    if (CODEX_HOOKS_TABLE_SETTINGS.has(key)) continue;
+    // Events are arrays of tables. A table under another name is a setting claudelint
+    // doesn't know, so it's left alone. A known event that isn't an array is still checked.
+    if (!Array.isArray(value) && !(CODEX_HOOK_EVENTS as readonly string[]).includes(key)) {
+      continue;
+    }
+    hooks[key] = Array.isArray(value)
+      ? (value as unknown[]).map((group): unknown => {
+          const handlers = isPlainObject(group) ? group['hooks'] : undefined;
+          return Array.isArray(handlers)
+            ? {
+                ...(group as Record<string, unknown>),
+                hooks: (handlers as unknown[]).map(withJsonKeys),
+              }
+            : group;
+        })
+      : value;
+  }
+  return Object.keys(hooks).length > 0 ? JSON.stringify({ hooks }, null, 2) : undefined;
 }
 
 interface PluginRoot {
@@ -105,7 +170,9 @@ export function isCodexPluginHookFile(filePath: string): boolean {
 
 /** The root of the plugin a hooks file belongs to, if it belongs to one. */
 export function hookFilePluginRoot(filePath: string): string | undefined {
-  return isCodexHooksPath(filePath) ? undefined : findPluginRootForFile(filePath)?.root;
+  return isCodexHooksPath(filePath) || isCodexConfigPath(filePath)
+    ? undefined
+    : findPluginRootForFile(filePath)?.root;
 }
 
 /**
@@ -134,7 +201,7 @@ export function hookFileProjectRoot(filePath: string): string | undefined {
  * Code checks claudelint has always applied.
  */
 export function hookFileReaders(filePath: string): TargetAgent[] {
-  if (isCodexHooksPath(filePath)) {
+  if (isCodexHooksPath(filePath) || isCodexConfigPath(filePath)) {
     return ['codex'];
   }
   const absolute = resolve(filePath);

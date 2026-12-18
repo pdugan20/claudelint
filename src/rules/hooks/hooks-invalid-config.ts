@@ -41,8 +41,9 @@ export const rule: Rule = {
         'simultaneously, and has a valid timeout value if one is provided. ' +
         'Both prompt and agent hooks use the `prompt` field. ' +
         'Malformed hook configurations will cause runtime errors when Claude Code ' +
-        'attempts to execute them. Files only Codex reads, `.codex/hooks.json` and the hooks ' +
-        "a Codex plugin bundles, are checked against Codex's hook format instead: each event " +
+        'attempts to execute them. Files only Codex reads, `.codex/hooks.json`, the inline ' +
+        '`[hooks]` tables in `.codex/config.toml` and the hooks a Codex plugin bundles, are ' +
+        "checked against Codex's hook format instead: each event " +
         'holds a list of matcher groups, handlers are `command` (with `command`) or ' +
         '`mcp_tool` (with `server` and `tool`), `prompt` and `agent` handlers are reported ' +
         'because Codex skips them, timeouts are positive seconds, `SessionEnd` and `Interrupt` ' +

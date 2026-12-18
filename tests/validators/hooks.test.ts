@@ -236,3 +236,71 @@ describe('HooksValidator with unusual Codex hooks files', () => {
     expect(result.errors).toHaveLength(0);
   });
 });
+
+describe('HooksValidator with inline hooks in .codex/config.toml', () => {
+  const { getTestDir } = setupTestDir();
+
+  async function validateIn(dir: string) {
+    const originalCwd = process.cwd();
+    process.chdir(dir);
+    try {
+      return await new HooksValidator().validate();
+    } finally {
+      process.chdir(originalCwd);
+    }
+  }
+
+  it("checks inline [hooks] tables against Codex's hook format", async () => {
+    await mkdir(join(getTestDir(), '.codex'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), '.codex', 'config.toml'),
+      [
+        'model = "gpt-5"',
+        '',
+        '[[hooks.Notification]]',
+        '[[hooks.Notification.hooks]]',
+        'type = "command"',
+        'command = "echo hi"',
+        '',
+        '[[hooks.Stop]]',
+        '[[hooks.Stop.hooks]]',
+        'type = "http"',
+        'url = "https://example.com"',
+        '',
+        '[hooks.state."/repo/.codex/config.toml:stop:0:0"]',
+        'trusted_hash = "sha256:abc"',
+      ].join('\n')
+    );
+
+    const result = await validateIn(getTestDir());
+    expect(
+      result.errors.map((e) => [e.message, e.file?.endsWith(join('.codex', 'config.toml'))])
+    ).toEqual([['Invalid hook type for Codex: http', true]]);
+    expect(
+      result.warnings.map((w) => [w.message, w.file?.endsWith(join('.codex', 'config.toml'))])
+    ).toEqual([['Unknown hook event for Codex: Notification', true]]);
+  });
+
+  it('accepts the command_windows spelling TOML allows', async () => {
+    await mkdir(join(getTestDir(), '.codex'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), '.codex', 'config.toml'),
+      '[[hooks.PreToolUse]]\n[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "python3 check.py"\ncommand_windows = \'py -3 check.py\'\n'
+    );
+
+    const result = await validateIn(getTestDir());
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('skips a config.toml without hooks, and leaves TOML syntax errors to the MCP validator', async () => {
+    await mkdir(join(getTestDir(), 'a', '.codex'), { recursive: true });
+    await mkdir(join(getTestDir(), 'b', '.codex'), { recursive: true });
+    await writeFile(join(getTestDir(), 'a', '.codex', 'config.toml'), 'model = "gpt-5"\n');
+    await writeFile(join(getTestDir(), 'b', '.codex', 'config.toml'), '[[hooks.Stop\n');
+
+    const result = await validateIn(getTestDir());
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+});
