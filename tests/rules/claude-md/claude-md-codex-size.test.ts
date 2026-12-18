@@ -4,7 +4,7 @@
 
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/claude-md/claude-md-codex-size';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -94,6 +94,35 @@ describe('claude-md-codex-size', () => {
         { content: 'x'.repeat(40000), filePath: join(root, 'CLAUDE.md'), targets: ['codex'] },
       ],
       invalid: [],
+    });
+  });
+
+  it('skips an AGENTS.md that a non-empty override in the same folder replaces', async () => {
+    writeFileSync(join(root, 'AGENTS.override.md'), 'x'.repeat(100));
+
+    await ruleTester.run('claude-md-codex-size', rule, {
+      valid: [
+        { content: 'x'.repeat(40000), filePath: join(root, 'AGENTS.md'), targets: ['codex'] },
+      ],
+      invalid: [],
+    });
+  });
+
+  it('checks a CLAUDE.md that symlinks to AGENTS.md', async () => {
+    const content = 'x'.repeat(33000);
+    writeFileSync(join(root, 'AGENTS.md'), content);
+    symlinkSync(join(root, 'AGENTS.md'), join(root, 'CLAUDE.md'));
+
+    await ruleTester.run('claude-md-codex-size', rule, {
+      valid: [],
+      invalid: [
+        {
+          content,
+          filePath: join(root, 'CLAUDE.md'),
+          targets: ['claude-code', 'codex'],
+          errors: [{ message: 'File has 33000 bytes; Codex reads up to 32768' }],
+        },
+      ],
     });
   });
 });

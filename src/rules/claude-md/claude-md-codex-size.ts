@@ -13,7 +13,7 @@
 
 import { Rule } from '../../types/rule';
 import { basename, dirname, join } from 'path';
-import { stat, readFile } from 'fs/promises';
+import { stat, readFile, realpath } from 'fs/promises';
 import { z } from 'zod';
 import { CODEX_INSTRUCTION_FILE_NAMES } from '../../utils/filesystem/files';
 
@@ -65,6 +65,33 @@ async function instructionBytesIn(directory: string): Promise<number> {
     }
   }
   return 0;
+}
+
+const CODEX_NAMES: readonly string[] = CODEX_INSTRUCTION_FILE_NAMES;
+
+/**
+ * The Codex instruction file this path is, or undefined. A CLAUDE.md that symlinks to an
+ * AGENTS.md is validated under the CLAUDE.md path, so follow the link to find it.
+ */
+async function codexFileFor(filePath: string): Promise<string | undefined> {
+  if (CODEX_NAMES.includes(basename(filePath))) {
+    return filePath;
+  }
+  try {
+    const target = await realpath(filePath);
+    return CODEX_NAMES.includes(basename(target)) ? target : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether Codex reads a non-empty AGENTS.override.md in this folder instead of AGENTS.md. */
+async function hasOverride(directory: string): Promise<boolean> {
+  try {
+    return (await stat(join(directory, 'AGENTS.override.md'))).size > 0;
+  } catch {
+    return false;
+  }
 }
 
 export const rule: Rule = {
@@ -162,7 +189,12 @@ export const rule: Rule = {
     if (!targets.includes('codex')) {
       return;
     }
-    if (!(CODEX_INSTRUCTION_FILE_NAMES as readonly string[]).includes(basename(filePath))) {
+    const codexFile = await codexFileFor(filePath);
+    if (!codexFile) {
+      return;
+    }
+    // Codex reads the override instead of AGENTS.md in the same folder.
+    if (basename(codexFile) === 'AGENTS.md' && (await hasOverride(dirname(codexFile)))) {
       return;
     }
 
@@ -170,7 +202,7 @@ export const rule: Rule = {
     const ownBytes = Buffer.byteLength(fileContent, 'utf8');
 
     let aboveBytes = 0;
-    const directory = dirname(filePath);
+    const directory = dirname(codexFile);
     const root = await findProjectRoot(directory);
     if (root && root !== directory) {
       let current = dirname(directory);
