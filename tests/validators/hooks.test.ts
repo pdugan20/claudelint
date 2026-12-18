@@ -184,3 +184,55 @@ describe('HooksValidator with nested Codex project layers', () => {
     }
   });
 });
+
+describe('HooksValidator with unusual Codex hooks files', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('finds a hooks file a manifest names without a .json extension', async () => {
+    await mkdir(join(getTestDir(), 'hooks'), { recursive: true });
+    await writeFile(
+      join(getTestDir(), 'plugin.json'),
+      JSON.stringify({
+        $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+        name: 'repo-policy',
+        extensions: { 'com.openai': { hooks: './hooks/session.conf' } },
+      })
+    );
+    await writeFile(
+      join(getTestDir(), 'hooks', 'session.conf'),
+      JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'http' }] }] } })
+    );
+    const originalCwd = process.cwd();
+    process.chdir(getTestDir());
+    try {
+      const result = await new HooksValidator().validate();
+      expect(result.errors.map((e) => e.message)).toEqual(['Invalid hook type for Codex: http']);
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
+
+  it('skips git-root scripts when the hooks file is outside a repository', async () => {
+    await mkdir(join(getTestDir(), '.codex'), { recursive: true });
+    const filePath = join(getTestDir(), '.codex', 'hooks.json');
+    await writeFile(
+      filePath,
+      JSON.stringify({
+        hooks: {
+          PreToolUse: [
+            {
+              hooks: [
+                {
+                  type: 'command',
+                  command: 'python3 "$(git rev-parse --show-toplevel)/scripts/check.py"',
+                },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    const result = await new HooksValidator({ path: filePath }).validate();
+    expect(result.errors).toHaveLength(0);
+  });
+});

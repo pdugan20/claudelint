@@ -782,7 +782,7 @@ export class ClaudeLint {
       .map((meta) => meta.id);
 
     // A plugin's Codex settings can name hooks files anywhere in the plugin, under any name.
-    if (!ids.includes('hooks') && filePath.endsWith('.json')) {
+    if (!ids.includes('hooks')) {
       const { isCodexPluginHookFile } = await import('../utils/formats/hook-readers.js');
       if (isCodexPluginHookFile(nodePath.resolve(this.cwd, filePath))) {
         ids.push('hooks');

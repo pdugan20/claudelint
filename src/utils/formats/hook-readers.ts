@@ -109,9 +109,8 @@ export function hookFilePluginRoot(filePath: string): string | undefined {
 }
 
 /**
- * The folder Codex resolves `$(git rev-parse --show-toplevel)` and relative commands from:
- * the nearest folder above the hooks file that holds `.git`, or the folder holding
- * `.codex/` for a project hooks file.
+ * The folder `$(git rev-parse --show-toplevel)` resolves to for a project hooks file: the
+ * nearest folder above it that holds `.git`.
  */
 export function hookFileProjectRoot(filePath: string): string | undefined {
   let current = dirname(resolve(filePath));
@@ -125,7 +124,9 @@ export function hookFileProjectRoot(filePath: string): string | undefined {
     }
     current = parent;
   }
-  return isCodexHooksPath(filePath) ? dirname(dirname(resolve(filePath))) : undefined;
+  // Without a repository, such as for the user's ~/.codex/hooks.json, the session's git root
+  // can't be known.
+  return undefined;
 }
 
 /**
@@ -179,7 +180,8 @@ export function codexPluginHookFiles(pluginRoots: string[]): string[] {
     const plugin = pluginAt(root);
     if (!plugin?.codex) continue;
     for (const path of codexHooksPathsOf(root, plugin.codex)) {
-      if (path.endsWith('.json') && existsSync(path)) {
+      // A manifest can name a hooks file with any extension.
+      if (existsSync(path)) {
         found.add(path);
       }
     }
