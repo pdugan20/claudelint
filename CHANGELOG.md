@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.17.0](https://github.com/pdugan20/claudelint/compare/v0.16.0...v0.17.0) (2026-12-18)
+
+### Features
+
+* publish the plugin for Codex and rename the Claude-specific skills ([#329](https://github.com/pdugan20/claudelint/issues/329)) ([b06e0ce](https://github.com/pdugan20/claudelint/commit/b06e0ce1f87410c1cd85b6129d82ef1e21d4236e))
+
+### Bug Fixes
+
+* rerun a cached validator when discovery finds different files ([#328](https://github.com/pdugan20/claudelint/issues/328)) ([71d1f4b](https://github.com/pdugan20/claudelint/commit/71d1f4b8db4631df653e71af760ea7d866ffc125))
+
 ## [0.16.0](https://github.com/pdugan20/claudelint/compare/v0.15.0...v0.16.0) (2026-12-18)
 
 ### Features
