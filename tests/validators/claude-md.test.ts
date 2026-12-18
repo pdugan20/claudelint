@@ -153,6 +153,27 @@ Content here.`
       );
     });
 
+    it("runs Claude Code's checks on a changed AGENTS.md that an unchanged CLAUDE.md links to", async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        const result = await new ClaudeMdValidator({
+          config: { targets: ['claude-code', 'codex'] },
+          changedFiles: ['AGENTS.md'],
+        }).validate();
+        expect(
+          result.errors
+            .filter((error) => error.ruleId === 'claude-md-import-missing')
+            .map((error) => error.file?.split('/').pop())
+        ).toEqual(['AGENTS.md']);
+      } finally {
+        process.chdir(originalCwd);
+      }
+    });
+
     it('checks the Codex size limit on a CLAUDE.md that AGENTS.md symlinks to', async () => {
       // Over Codex's 32 KiB, under Claude Code's 40,000-character limit.
       await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\n' + 'x'.repeat(34000) + '\n');

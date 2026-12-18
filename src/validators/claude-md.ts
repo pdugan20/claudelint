@@ -95,25 +95,23 @@ export class ClaudeMdValidator extends FileValidator {
       );
     }
 
-    const scoped = this.scopeToChangedFiles([...readers.keys()]);
-    const kept = await withoutDuplicateAgentsMd(scoped);
+    // Paths to the same content, such as a CLAUDE.md and the AGENTS.md it symlinks to or
+    // from, are read by every agent that reads any of them. Merge before scoping, so a
+    // --changed run that keeps only one of the paths still knows about the others.
+    const realPaths = new Map<string, string>();
+    const readersByRealPath = new Map<string, Set<TargetAgent>>();
+    for (const [file, agents] of readers) {
+      const real = await realpathOrSelf(file);
+      realPaths.set(file, real);
+      const merged = readersByRealPath.get(real) ?? new Set<TargetAgent>();
+      agents.forEach((agent) => merged.add(agent));
+      readersByRealPath.set(real, merged);
+    }
 
-    // A dropped AGENTS.md is the same content as a kept file, such as a CLAUDE.md it
-    // symlinks to or from, so the agents that read it read the kept file too.
-    const keptByRealPath = new Map<string, string>();
+    const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles([...readers.keys()]));
     for (const file of kept) {
-      keptByRealPath.set(await realpathOrSelf(file), file);
-    }
-    for (const file of scoped.filter((entry) => !kept.includes(entry))) {
-      const keeper = keptByRealPath.get(await realpathOrSelf(file));
-      if (keeper) {
-        for (const agent of readers.get(file) ?? []) {
-          readers.get(keeper)?.add(agent);
-        }
-      }
-    }
-    for (const file of kept) {
-      this.fileReaders.set(resolve(file), [...(readers.get(file) ?? [])]);
+      const merged = readersByRealPath.get(realPaths.get(file) ?? file) ?? readers.get(file);
+      this.fileReaders.set(resolve(file), [...(merged ?? [])]);
     }
     return kept;
   }
