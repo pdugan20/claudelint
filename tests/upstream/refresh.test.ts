@@ -1,4 +1,13 @@
-import { normalize, parseIndex } from '../../scripts/upstream/refresh';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import {
+  indexPageOf,
+  normalize,
+  parseIndex,
+  readPageIndex,
+  selectedSources,
+} from '../../scripts/upstream/refresh';
+import { DOCS_SOURCES, WATCHLIST } from '../../src/upstream/watchlist';
 
 /**
  * Representative llms.txt content: a markdown bullet list of doc links in the real
@@ -94,7 +103,12 @@ describe('normalize', () => {
 
 describe('parseIndex', () => {
   it('preserves nested page slugs without collapsing their parents', () => {
-    const slugs = [...REPRESENTATIVE_SLUGS, 'plugins/manifest-reference', 'plugins/marketplace-reference', 'agent-sdk/mcp'];
+    const slugs = [
+      ...REPRESENTATIVE_SLUGS,
+      'plugins/manifest-reference',
+      'plugins/marketplace-reference',
+      'agent-sdk/mcp',
+    ];
     expect(parseIndex(buildLlmsTxt(slugs))).toEqual([...slugs].sort());
   });
   it('extracts slugs from a representative llms.txt snippet', () => {
@@ -122,5 +136,101 @@ describe('titled code fences', () => {
     expect(normalize('```json managed-settings.json theme={null}\n{}\n```')).toBe(
       '```json managed-settings.json\n{}\n```'
     );
+  });
+});
+
+describe('normalize for other docs sites', () => {
+  it('strips the site-search frontmatter agentskills.io prepends', () => {
+    const input = [
+      '---',
+      'agent:',
+      '  instructions: Use this search API to find relevant content.',
+      '  endpoint: https://agentskills.io/.well-known/search?q={query}',
+      '---',
+      '',
+      '> ## Documentation Index',
+      '> Fetch the complete documentation index at: https://agentskills.io/llms.txt',
+      '',
+      '# Specification',
+    ].join('\n');
+    expect(normalize(input)).toBe('# Specification');
+  });
+
+  it('strips the llms.txt pointer from learn.chatgpt.com pages', () => {
+    const input = [
+      '# Hooks',
+      '',
+      '> For the complete documentation index, see [llms.txt](https://learn.chatgpt.com/llms.txt). Markdown versions are available.',
+      '',
+      'Hooks are scripts.',
+    ].join('\n');
+    expect(normalize(input)).toBe('# Hooks\n\nHooks are scripts.');
+  });
+});
+
+describe('parseIndex for each docs source', () => {
+  const many = (make: (i: number) => string, count: number) =>
+    Array.from({ length: count }, (_, i) => make(i)).join('\n');
+
+  it('reads Codex pages from the learn.chatgpt.com index', () => {
+    const llmsTxt = many(
+      (i) => `- [Page](https://learn.chatgpt.com/docs/area/page-${i}.md): x`,
+      120
+    );
+    const pages = parseIndex(llmsTxt, DOCS_SOURCES.codex);
+    expect(pages).toHaveLength(120);
+    expect(pages).toContain('area/page-7');
+  });
+
+  it('reads Agent Skills pages', () => {
+    const llmsTxt = many((i) => `- [Page](https://agentskills.io/skill-creation/p${i}.md): x`, 6);
+    expect(parseIndex(llmsTxt, DOCS_SOURCES['agent-skills'])).toContain('skill-creation/p3');
+  });
+
+  it('identifies Agent Plugins pages by title, since its llms.txt is the full text', () => {
+    const llmsTxt = many((i) => `---\ntitle: Page ${i}\ntype: reference\n---\n# Page ${i}`, 9);
+    expect(parseIndex(llmsTxt, DOCS_SOURCES['agent-plugins'])).toContain('Page 4');
+  });
+
+  it('names the source when its index collapses below the floor', () => {
+    expect(() => parseIndex('# Codex\n', DOCS_SOURCES.codex)).toThrow(/expected >= 100 for codex/);
+  });
+});
+
+describe('page index file', () => {
+  it('reads the earlier Claude-only shape as the claude-code source', () => {
+    expect(readPageIndex('{"pages":["hooks","mcp"]}')).toEqual({ 'claude-code': ['hooks', 'mcp'] });
+  });
+
+  it('reads the per-source shape', () => {
+    expect(readPageIndex('{"sources":{"codex":["hooks"]}}')).toEqual({ codex: ['hooks'] });
+  });
+});
+
+describe('selectedSources', () => {
+  it('refreshes every source by default', () => {
+    expect(selectedSources([])).toEqual(Object.keys(DOCS_SOURCES));
+  });
+
+  it('accepts a comma-separated --source list in either form', () => {
+    expect(selectedSources(['--source', 'codex,agent-skills'])).toEqual(['codex', 'agent-skills']);
+    expect(selectedSources(['--source=agent-plugins'])).toEqual(['agent-plugins']);
+  });
+
+  it('rejects an unknown or missing source', () => {
+    expect(() => selectedSources(['--source', 'cursor'])).toThrow(/--source expects/);
+    expect(() => selectedSources(['--source'])).toThrow(/--source expects/);
+  });
+});
+
+describe('indexPageOf', () => {
+  it('matches every watched page with an index entry to a page in the committed index', () => {
+    const index = readPageIndex(
+      readFileSync(join(__dirname, '../../docs-baseline/_index.json'), 'utf8')
+    );
+    const unmatched = WATCHLIST.filter((e) => e.source === 'claude-code' || e.indexPage)
+      .filter((e) => !(index[e.source] ?? []).includes(indexPageOf(e)))
+      .map((e) => e.id);
+    expect(unmatched).toEqual([]);
   });
 });
