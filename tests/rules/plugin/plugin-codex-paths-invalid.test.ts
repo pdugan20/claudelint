@@ -4,7 +4,7 @@
 
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/plugin/plugin-codex-paths-invalid';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -111,5 +111,26 @@ describe('plugin-codex-paths-invalid', () => {
         },
       ],
     });
+  });
+
+  it('reports a symlink that leads outside the plugin root', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'claudelint-codex-outside-'));
+    try {
+      writeFileSync(join(outside, 'shared-hooks.json'), '{}');
+      symlinkSync(join(outside, 'shared-hooks.json'), join(root, 'hooks.json'));
+      symlinkSync(join(root, 'hooks', 'session.json'), join(root, 'inside.json'));
+      await ruleTester.run('plugin-codex-paths-invalid', rule, {
+        valid: [{ filePath: overlay, content: json({ hooks: './inside.json' }) }],
+        invalid: [
+          {
+            filePath: overlay,
+            content: json({ hooks: './hooks.json' }),
+            errors: [{ message: 'hooks resolves outside the plugin root: ./hooks.json' }],
+          },
+        ],
+      });
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

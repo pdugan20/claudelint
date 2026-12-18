@@ -8,7 +8,7 @@ description: "A path in a plugin's Codex settings does not start with ./, leaves
 
 ## Rule Details
 
-Paths in a plugin's OpenAI-specific settings are relative to the plugin root and start with `./`. That holds for the `extensions["com.openai"]` object in the root `plugin.json` and for `.codex-plugin/plugin.json`, whose paths also resolve from the plugin root, the folder that holds `.codex-plugin/`. This rule checks `skills`, `mcpServers`, `apps`, `onboardingSkill`, each path in `hooks`, and the icon, logo and screenshot paths in `interface`. Each path must start with `./`, stay inside the plugin root, and exist. Values with a URL scheme, such as `https://`, are skipped.
+Paths in a plugin's OpenAI-specific settings are relative to the plugin root and start with `./`. That holds for the `extensions["com.openai"]` object in the root `plugin.json` and for `.codex-plugin/plugin.json`, whose paths also resolve from the plugin root, the folder that holds `.codex-plugin/`. This rule checks `skills`, `mcpServers`, `apps`, `onboardingSkill`, each path in `hooks`, and the icon, logo and screenshot paths in `interface`. Each path must start with `./`, stay inside the plugin root after symlinks are followed, and exist. Values with a URL scheme, such as `https://`, are skipped.
 
 ### Incorrect
 

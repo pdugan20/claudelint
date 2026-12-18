@@ -9,7 +9,7 @@
  */
 
 import { Rule, RuleContext } from '../../types/rule';
-import { existsSync } from 'fs';
+import { existsSync, realpathSync } from 'fs';
 import { isAbsolute, relative, resolve, sep } from 'path';
 import { codexPluginSettingsOf, pluginRootOf } from '../../utils/formats/plugin-manifest';
 import {
@@ -19,6 +19,12 @@ import {
 
 /** Values with a URL scheme, such as https:, are not package paths. */
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** Whether a path, relative to a root, leaves that root. */
+function leavesRoot(root: string, target: string): boolean {
+  const fromRoot = relative(root, target);
+  return fromRoot === '..' || fromRoot.startsWith(`..${sep}`) || isAbsolute(fromRoot);
+}
 
 /** Collect each path setting as [field label, value]. Values of the wrong type are skipped. */
 function pathSettings(settings: Record<string, unknown>): Array<[string, string]> {
@@ -77,7 +83,8 @@ export const rule: Rule = {
         'plugin root, the folder that holds `.codex-plugin/`. This rule checks `skills`, ' +
         '`mcpServers`, `apps`, `onboardingSkill`, each path in `hooks`, and the icon, logo ' +
         'and screenshot paths in `interface`. Each path must start with `./`, stay inside the ' +
-        'plugin root, and exist. Values with a URL scheme, such as `https://`, are skipped.',
+        'plugin root after symlinks are followed, and exist. Values with a URL scheme, such as ' +
+        '`https://`, are skipped.',
       examples: {
         incorrect: [
           {
@@ -126,13 +133,18 @@ export const rule: Rule = {
         continue;
       }
       const target = resolve(root, value);
-      const fromRoot = relative(root, target);
-      if (fromRoot === '..' || fromRoot.startsWith(`..${sep}`) || isAbsolute(fromRoot)) {
+      if (leavesRoot(root, target)) {
         context.report({ message: `${label} points outside the plugin root: ${value}` });
         continue;
       }
       if (!existsSync(target)) {
         context.report({ message: `${label} points to a missing path: ${value}` });
+        continue;
+      }
+      // A symlink inside the plugin can still lead outside it, and clients compare the
+      // resolved paths.
+      if (leavesRoot(realpathSync(root), realpathSync(target))) {
+        context.report({ message: `${label} resolves outside the plugin root: ${value}` });
       }
     }
   },
