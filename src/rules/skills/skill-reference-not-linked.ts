@@ -62,6 +62,12 @@ export const rule: Rule = {
         '`references/guide.md` to `[references/guide.md](./references/guide.md)`. ' +
         'The auto-fixer will perform this conversion automatically.',
       relatedRules: ['skill-referenced-file-not-found'],
+      furtherReading: [
+        {
+          title: 'Skill authoring best practices (Anthropic)',
+          url: 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices',
+        },
+      ],
     },
   },
 

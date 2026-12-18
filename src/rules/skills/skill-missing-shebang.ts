@@ -22,7 +22,7 @@ export const rule: Rule = {
     since: '0.2.0',
     docUrl: 'https://claudelint.com/rules/skills/skill-missing-shebang',
     docs: {
-      recommended: true,
+      strict: true,
       summary: 'Warns when shell script files are missing a shebang line.',
       rationale:
         "Without a shebang, the OS uses a default shell that may not support the script's syntax.",

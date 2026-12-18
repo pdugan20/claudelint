@@ -73,6 +73,10 @@ This rule does not have any configuration options.
 - [`skill-name-directory-mismatch`](/rules/skills/skill-name-directory-mismatch)
 - [`skill-description-quality`](/rules/skills/skill-description-quality)
 
+## Further Reading
+
+- [Skill authoring best practices (Anthropic)](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
+
 ## Resources
 
 - [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/skills/skill-overly-generic-name.ts)

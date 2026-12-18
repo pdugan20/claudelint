@@ -20,7 +20,7 @@ export const rule: Rule = {
     since: '0.2.0',
     docUrl: 'https://claudelint.com/rules/skills/skill-body-missing-usage-section',
     docs: {
-      recommended: true,
+      strict: true,
       summary: 'Warns when a SKILL.md body lacks a usage or instructions heading.',
       rationale:
         'A missing usage section leaves users and the AI model without clear invocation instructions.',

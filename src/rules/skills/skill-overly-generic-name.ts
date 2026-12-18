@@ -104,6 +104,12 @@ export const rule: Rule = {
         'Add descriptive words to the skill name that indicate its specific functionality. ' +
         'For example, change "deploy" to "deploy-staging" or "utils" to "string-utils".',
       relatedRules: ['skill-name', 'skill-name-directory-mismatch', 'skill-description-quality'],
+      furtherReading: [
+        {
+          title: 'Skill authoring best practices (Anthropic)',
+          url: 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices',
+        },
+      ],
     },
   },
   validate: (context: RuleContext) => {

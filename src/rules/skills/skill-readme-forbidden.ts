@@ -55,6 +55,12 @@ export const rule: Rule = {
         'skill-too-many-files',
         'skill-deep-nesting',
       ],
+      furtherReading: [
+        {
+          title: 'The Complete Guide to Building Skills for Claude (Anthropic)',
+          url: 'https://resources.anthropic.com/hubfs/The-Complete-Guide-to-Building-Skill-for-Claude.pdf',
+        },
+      ],
     },
   },
 
