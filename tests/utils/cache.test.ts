@@ -78,7 +78,11 @@ describe('ValidationCache', () => {
       const fileB = createTrackedFile('b.md');
       const cache = createCache();
       const result1 = createResult({ valid: true, validatedFiles: [fileA] });
-      const result2 = createResult({ valid: false, errors: [{ message: 'err', severity: 'error' }], validatedFiles: [fileB] });
+      const result2 = createResult({
+        valid: false,
+        errors: [{ message: 'err', severity: 'error' }],
+        validatedFiles: [fileB],
+      });
 
       cache.set('validator-a', result1, { rules: {} });
       cache.set('validator-b', result2, { rules: {} });
@@ -102,6 +106,61 @@ describe('ValidationCache', () => {
   });
 
   describe('file change invalidation', () => {
+    it('invalidates when a missing dependency is created', () => {
+      const filePath = createTrackedFile('SKILL.md');
+      const guide = join(tempDir, 'references', 'guide.md');
+      const cache = createCache();
+
+      cache.set('validator', createResult({ validatedFiles: [filePath], dependencies: [guide] }));
+      expect(cache.get('validator')).not.toBeNull();
+
+      mkdirSync(join(tempDir, 'references'));
+      writeFileSync(guide, '# Guide');
+
+      expect(cache.get('validator')).toBeNull();
+    });
+
+    it('invalidates when an existing dependency is deleted', () => {
+      const filePath = createTrackedFile('SKILL.md');
+      const guide = createTrackedFile('guide.md');
+      const cache = createCache();
+
+      cache.set('validator', createResult({ validatedFiles: [filePath], dependencies: [guide] }));
+      expect(cache.get('validator')).not.toBeNull();
+
+      rmSync(guide);
+
+      expect(cache.get('validator')).toBeNull();
+    });
+
+    it('invalidates when a file is added to a folder dependency', async () => {
+      const filePath = createTrackedFile('SKILL.md');
+      const folder = join(tempDir, 'scripts');
+      mkdirSync(folder);
+      const cache = createCache();
+
+      cache.set('validator', createResult({ validatedFiles: [filePath], dependencies: [folder] }));
+      expect(cache.get('validator')).not.toBeNull();
+
+      // Wait to ensure mtime changes (filesystem precision)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      writeFileSync(join(folder, 'clean.sh'), 'echo hi');
+
+      expect(cache.get('validator')).toBeNull();
+    });
+
+    it('does not store dependencies in the cache file', () => {
+      const filePath = createTrackedFile('SKILL.md');
+      const cache = createCache();
+
+      cache.set(
+        'validator',
+        createResult({ validatedFiles: [filePath], dependencies: [join(tempDir, 'absent.md')] })
+      );
+
+      expect(cache.get('validator')).toEqual(createResult());
+    });
+
     it('invalidates when a validated file is modified', async () => {
       const filePath = createTrackedFile('CLAUDE.md', '# Original');
       const cache = createCache();

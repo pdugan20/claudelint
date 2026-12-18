@@ -110,6 +110,7 @@ async function checkCaseSensitivity(
     }
 
     // Check if file exists
+    context.dependsOn?.(resolvedPath);
     const exists = await fileExists(resolvedPath);
     if (!exists) {
       continue; // Missing file handled by claude-md-import-missing

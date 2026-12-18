@@ -123,6 +123,9 @@ export const rule: Rule = {
     const skillDir = dirname(dirname(filePath));
     for (const field of ICON_FIELDS) {
       const icon = result.data.interface?.[field];
+      if (icon && !/^[a-z]+:/i.test(icon)) {
+        context.dependsOn?.(resolve(skillDir, icon));
+      }
       if (icon && !/^[a-z]+:/i.test(icon) && !existsSync(resolve(skillDir, icon))) {
         context.report({ message: `interface.${field} points to a missing file: ${icon}` });
       }

@@ -96,6 +96,7 @@ export const rule: Rule = {
     // Validate skills references (string or array of paths)
     for (const skillPath of toArray(plugin.skills)) {
       const resolvedPath = join(pluginRoot, skillPath);
+      context.dependsOn?.(resolvedPath);
       if (!(await fileExists(resolvedPath))) {
         context.report({
           message: `Referenced skill path not found: ${skillPath}`,
@@ -106,6 +107,7 @@ export const rule: Rule = {
     // Validate agents references (string or array of paths)
     for (const agentPath of toArray(plugin.agents)) {
       const resolvedPath = join(pluginRoot, agentPath);
+      context.dependsOn?.(resolvedPath);
       if (!(await fileExists(resolvedPath))) {
         context.report({
           message: `Referenced agent path not found: ${agentPath}`,
@@ -120,6 +122,7 @@ export const rule: Rule = {
         : toArray(plugin.commands);
     for (const commandPath of commandPaths) {
       const resolvedPath = join(pluginRoot, commandPath);
+      context.dependsOn?.(resolvedPath);
       if (!(await fileExists(resolvedPath))) {
         context.report({
           message: `Referenced command path not found: ${commandPath}`,
@@ -132,6 +135,7 @@ export const rule: Rule = {
       typeof plugin.hooks === 'object' && !Array.isArray(plugin.hooks) ? undefined : plugin.hooks;
     for (const hookPath of toArray(hooksValue)) {
       const resolvedPath = join(pluginRoot, hookPath);
+      context.dependsOn?.(resolvedPath);
       if (!(await fileExists(resolvedPath))) {
         context.report({
           message: `Referenced hooks config not found: ${hookPath}`,
@@ -143,6 +147,7 @@ export const rule: Rule = {
     for (const reference of toArray(plugin.mcpServers)) {
       if (reference.startsWith('https://')) continue;
       const mcpPath = join(pluginRoot, reference);
+      context.dependsOn?.(mcpPath);
       if (!(await fileExists(mcpPath))) {
         context.report({
           message: `Referenced MCP config not found: ${reference}`,
@@ -153,6 +158,7 @@ export const rule: Rule = {
     // Validate LSP servers reference (string path or inline object)
     for (const reference of toArray(plugin.lspServers)) {
       const lspPath = join(pluginRoot, reference);
+      context.dependsOn?.(lspPath);
       if (!(await fileExists(lspPath))) {
         context.report({
           message: `Referenced LSP config not found: ${reference}`,
@@ -163,6 +169,7 @@ export const rule: Rule = {
     // Validate output styles references (string or array of paths)
     for (const stylePath of toArray(plugin.outputStyles)) {
       const resolvedPath = join(pluginRoot, stylePath);
+      context.dependsOn?.(resolvedPath);
       if (!(await fileExists(resolvedPath))) {
         context.report({
           message: `Referenced output style path not found: ${stylePath}`,

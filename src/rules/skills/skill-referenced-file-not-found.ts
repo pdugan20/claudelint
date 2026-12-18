@@ -99,6 +99,7 @@ export const rule: Rule = {
       }
       const fullPath = resolvePath(skillDir, referencedPath);
 
+      context.dependsOn?.(fullPath);
       const exists = await fileExists(fullPath);
       if (!exists) {
         context.report({

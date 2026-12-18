@@ -146,6 +146,7 @@ async function validateCommandScript(
     const baseDir = isProjectSettings ? dirname(configDir) : configDir;
     const scriptPath = resolve(join(baseDir, command));
 
+    context.dependsOn?.(scriptPath);
     const exists = await fileExists(scriptPath);
     if (!exists) {
       context.report({
@@ -193,6 +194,9 @@ async function validateCodexCommandScripts(
   }
   candidates.sort((a, b) => a.index - b.index);
   const script = candidates[0];
+  if (script) {
+    context.dependsOn?.(script.path);
+  }
   if (script && !(await fileExists(script.path))) {
     context.report({ message: `Hook script not found: ${script.shown}` });
   }

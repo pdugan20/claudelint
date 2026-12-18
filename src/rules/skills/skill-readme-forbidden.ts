@@ -75,6 +75,7 @@ export const rule: Rule = {
     const skillDir = path.dirname(filePath);
     const readmePath = path.join(skillDir, 'README.md');
 
+    context.dependsOn?.(readmePath);
     if (fs.existsSync(readmePath)) {
       context.report({
         message: 'README.md found; skills must use SKILL.md',

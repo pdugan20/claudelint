@@ -112,6 +112,7 @@ export const rule: Rule = {
 
     try {
       const skillDir = dirname(filePath);
+      context.dependsOn?.(skillDir);
       const entries = await readdir(skillDir, { withFileTypes: true });
 
       // Count files at root level (excluding known documentation files)

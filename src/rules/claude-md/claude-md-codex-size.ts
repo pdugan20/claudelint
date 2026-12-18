@@ -157,6 +157,8 @@ export const rule: Rule = {
     // Apply Codex's own selection: the file must be the one Codex reads in its folder (an
     // override replaces AGENTS.md), and outside dot-folders such as .claude/, as in discovery.
     const directory = dirname(codexFile);
+    // Creating or deleting an instruction file here or above changes which ones Codex reads.
+    context.dependsOn?.(directory);
     const root = await findCodexProjectRoot(directory);
     if (root && isInsideDotFolder(root, directory)) {
       return;
@@ -173,8 +175,10 @@ export const rule: Rule = {
     if (root && root !== directory) {
       let current = dirname(directory);
       while (true) {
+        context.dependsOn?.(current);
         const file = await codexInstructionFileIn(current);
         if (file) {
+          context.dependsOn?.(file);
           aboveBytes += await utf8Bytes(file);
         }
         if (current === root) {

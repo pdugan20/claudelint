@@ -90,6 +90,7 @@ export const rule: Rule = {
       }
 
       const skillPath = join(skillsDir, skillName, 'SKILL.md');
+      context.dependsOn?.(skillPath);
       const exists = await fileExists(skillPath);
 
       if (!exists) {

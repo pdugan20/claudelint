@@ -119,6 +119,13 @@ export const rule: Rule = {
     }
     const current = resolve(filePath);
     const root = rootOf(filePath);
+    for (const name of [
+      'plugin.json',
+      join('.claude-plugin', 'plugin.json'),
+      join('.codex-plugin', 'plugin.json'),
+    ]) {
+      context.dependsOn?.(join(root, name));
+    }
     const manifests = manifestsIn(root, current, fileContent);
     // Each manifest reports its own disagreements. The rule can't know which of the plugin's
     // manifests are in this run, so reporting from only one of them could miss the mismatch.

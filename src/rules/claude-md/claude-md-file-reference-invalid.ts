@@ -198,6 +198,8 @@ export const rule: Rule = {
       // may also use paths relative to their own location.
       const resolvedFromFile = resolve(baseDir, ref.path);
       const resolvedFromRoot = resolve(projectRoot, ref.path);
+      context.dependsOn?.(resolvedFromFile);
+      context.dependsOn?.(resolvedFromRoot);
       if (!existsSync(resolvedFromFile) && !existsSync(resolvedFromRoot)) {
         context.report({
           message: `File reference "${ref.path}" does not exist`,

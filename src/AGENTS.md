@@ -84,6 +84,8 @@ Rules that parse Markdown/YAML content **must** use shared utilities. Do not han
 
 Pre-parsed data is also available on `context.frontmatter`, `context.bodyContent`, and `context.contentWithoutCode` (lazy-computed).
 
+A rule that checks whether another file exists, reads another file, or lists a folder calls `context.dependsOn(path)` for it, so the cache reruns the validator when that path is created, deleted or changed.
+
 ## Schemas
 
 - **Zod schemas**: `src/schemas/` — used at runtime for validation

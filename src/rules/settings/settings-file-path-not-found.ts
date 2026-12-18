@@ -98,6 +98,7 @@ async function validateFilePath(
   if (/[\s"'`|&;<>()=*?{}[\]]/.test(path) || (!isAbsolute(path) && !path.includes('/'))) return;
   const configDir = dirname(context.filePath);
   const baseDir = basename(configDir) === '.claude' ? dirname(configDir) : configDir;
+  context.dependsOn?.(resolve(baseDir, path));
   const exists = await fileExists(resolve(baseDir, path));
   if (!exists) {
     context.report({

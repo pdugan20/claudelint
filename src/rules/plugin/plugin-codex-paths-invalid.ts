@@ -137,6 +137,7 @@ export const rule: Rule = {
         context.report({ message: `${label} points outside the plugin root: ${value}` });
         continue;
       }
+      context.dependsOn?.(target);
       if (!existsSync(target)) {
         context.report({ message: `${label} points to a missing path: ${value}` });
         continue;
