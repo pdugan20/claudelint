@@ -41,6 +41,8 @@
     "lsp-language-id-empty": "error",
     "lsp-language-id-not-lowercase": "warn",
     "lsp-server-name-too-short": "warn",
+    "mcp-codex-server-invalid": "error",
+    "mcp-codex-server-unknown-keys": "warn",
     "mcp-http-empty-url": "error",
     "mcp-http-invalid-url": "error",
     "mcp-invalid-env-var": "warn",

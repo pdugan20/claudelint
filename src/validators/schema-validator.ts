@@ -191,13 +191,13 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * Validate file content (used by both file-based and stdin modes)
    */
   private async validateFileContent(filePath: string, content: string): Promise<void> {
-    // Step 1: Parse JSON
+    // Step 1: Parse the file (JSON unless the validator overrides parseContent)
     let parsed: unknown;
     try {
-      parsed = JSON.parse(content);
+      parsed = this.parseContent(filePath, content);
     } catch (parseError) {
       const message = parseError instanceof Error ? parseError.message : String(parseError);
-      this.report(`Invalid JSON syntax: ${message}`, filePath);
+      this.report(`Invalid ${this.syntaxName(filePath)} syntax: ${message}`, filePath);
       return;
     }
 
@@ -299,6 +299,20 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * ```
    */
   protected abstract validateSemantics(filePath: string, config: z.infer<T>): Promise<void>;
+
+  /**
+   * Parse a file's content. JSON by default; a validator that owns files in another syntax,
+   * such as the MCP validator with Codex's config.toml, overrides this and `syntaxName()`.
+   * A thrown error is reported as a syntax error.
+   */
+  protected parseContent(_filePath: string, content: string): unknown {
+    return JSON.parse(content);
+  }
+
+  /** The syntax named in parse error messages, such as "JSON" or "TOML". */
+  protected syntaxName(_filePath: string): string {
+    return 'JSON';
+  }
 
   /**
    * Whether a discovered file is exempt from this validator's Zod schema

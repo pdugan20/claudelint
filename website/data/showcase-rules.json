@@ -82,7 +82,7 @@
   },
   {
     "label": "MCP",
-    "totalRules": 11,
+    "totalRules": 13,
     "rules": [
       {
         "id": "mcp-invalid-transport",

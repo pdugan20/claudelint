@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 129
+ * Rules registered: 131
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -54,6 +54,8 @@ import { rule as lsp_invalid_transport_rule } from './lsp/lsp-invalid-transport'
 import { rule as lsp_language_id_empty_rule } from './lsp/lsp-language-id-empty';
 import { rule as lsp_language_id_not_lowercase_rule } from './lsp/lsp-language-id-not-lowercase';
 import { rule as lsp_server_name_too_short_rule } from './lsp/lsp-server-name-too-short';
+import { rule as mcp_codex_server_invalid_rule } from './mcp/mcp-codex-server-invalid';
+import { rule as mcp_codex_server_unknown_keys_rule } from './mcp/mcp-codex-server-unknown-keys';
 import { rule as mcp_http_empty_url_rule } from './mcp/mcp-http-empty-url';
 import { rule as mcp_http_invalid_url_rule } from './mcp/mcp-http-invalid-url';
 import { rule as mcp_invalid_env_var_rule } from './mcp/mcp-invalid-env-var';
@@ -186,6 +188,8 @@ RuleRegistry.register(lsp_invalid_transport_rule);
 RuleRegistry.register(lsp_language_id_empty_rule);
 RuleRegistry.register(lsp_language_id_not_lowercase_rule);
 RuleRegistry.register(lsp_server_name_too_short_rule);
+RuleRegistry.register(mcp_codex_server_invalid_rule);
+RuleRegistry.register(mcp_codex_server_unknown_keys_rule);
 RuleRegistry.register(mcp_http_empty_url_rule);
 RuleRegistry.register(mcp_http_invalid_url_rule);
 RuleRegistry.register(mcp_invalid_env_var_rule);
@@ -318,6 +322,8 @@ export {
   lsp_language_id_empty_rule,
   lsp_language_id_not_lowercase_rule,
   lsp_server_name_too_short_rule,
+  mcp_codex_server_invalid_rule,
+  mcp_codex_server_unknown_keys_rule,
   mcp_http_empty_url_rule,
   mcp_http_invalid_url_rule,
   mcp_invalid_env_var_rule,

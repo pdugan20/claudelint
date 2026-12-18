@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 129
+ * Rule count: 131
  */
 
 /**
@@ -62,6 +62,8 @@ export type RuleId =
   | 'lsp-language-id-empty'
   | 'lsp-language-id-not-lowercase'
   | 'lsp-server-name-too-short'
+  | 'mcp-codex-server-invalid'
+  | 'mcp-codex-server-unknown-keys'
   | 'mcp-http-empty-url'
   | 'mcp-http-invalid-url'
   | 'mcp-invalid-env-var'
@@ -198,6 +200,8 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'lsp-language-id-empty',
   'lsp-language-id-not-lowercase',
   'lsp-server-name-too-short',
+  'mcp-codex-server-invalid',
+  'mcp-codex-server-unknown-keys',
   'mcp-http-empty-url',
   'mcp-http-invalid-url',
   'mcp-invalid-env-var',

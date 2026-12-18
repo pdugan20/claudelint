@@ -211,6 +211,7 @@
     "minimatch": "^11.0.1",
     "ora": "^9.3.0",
     "prettier": "^3.1.1",
+    "smol-toml": "^1.9.1",
     "text-table": "^0.2.0",
     "zod": "^4.6.4"
   },
@@ -283,7 +284,7 @@
     "minimatch": "$minimatch",
     "fast-uri": "3.1.9",
     "markdown-it": "14.3.3",
-    "smol-toml": "1.9.0",
+    "smol-toml": "$smol-toml",
     "katex": "0.18.2",
     "source-map-js": "1.2.2"
   },
