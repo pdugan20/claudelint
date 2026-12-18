@@ -52,6 +52,22 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
 ];
 
 describe('lintText reports real problems', () => {
+  it.each([
+    {
+      what: 'a portable Agent Plugins manifest at the root',
+      filePath: 'plugin.json',
+      code: '{"$schema":"https://agent-plugins.org/schemas/1.1.0/plugin.schema.json","name":"x","keywords":"not-an-array"}',
+    },
+    {
+      what: 'a Codex plugin manifest',
+      filePath: '.codex-plugin/plugin.json',
+      code: '{"version":"1.0.0","skills":"./skills"}',
+    },
+  ])('leaves $what alone', async ({ filePath, code }) => {
+    const results = await lintText(code, { filePath });
+    expect(results.flatMap((r) => r.messages)).toEqual([]);
+  });
+
   it.each(KNOWN_BAD)('reports on $what', async ({ filePath, code, expect: pattern }) => {
     const results = await lintText(code, { filePath });
     const messages = results.flatMap((r) => r.messages);

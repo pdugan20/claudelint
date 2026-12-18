@@ -96,5 +96,31 @@ describe('PluginValidator', () => {
         process.chdir(originalCwd);
       }
     });
+
+    it('should skip a portable manifest passed directly with --path', async () => {
+      const filePath = join(getTestDir(), 'plugin.json');
+      await writeFile(
+        filePath,
+        JSON.stringify({
+          $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+          name: 'test-plugin',
+          keywords: 'not-an-array',
+        })
+      );
+
+      const result = await new PluginValidator({ path: filePath }).validate();
+      expect(result.errors).toHaveLength(0);
+    });
+
+    it('should validate .claude-plugin/plugin.json even when it declares the portable $schema', async () => {
+      const filePath = await createPluginFile({
+        $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+        version: '1.0.0',
+      });
+
+      const result = await new PluginValidator({ path: filePath }).validate();
+      expect(result.errors.length).toBeGreaterThan(0);
+      expect(result.errors.map((e) => e.message).join('\n')).toMatch(/name/);
+    });
   });
 });

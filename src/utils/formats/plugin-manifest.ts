@@ -30,3 +30,21 @@ export function isPortablePluginManifest(content: string): boolean {
 export function isCodexPluginManifestPath(filePath: string): boolean {
   return /(^|[\\/])\.codex-plugin[\\/]plugin\.json$/.test(filePath);
 }
+
+/** Whether a manifest path is the Claude Code plugin manifest (`.claude-plugin/plugin.json`). */
+export function isClaudePluginManifestPath(filePath: string): boolean {
+  return /(^|[\\/])\.claude-plugin[\\/]plugin\.json$/.test(filePath);
+}
+
+/**
+ * Whether a plugin.json belongs to another plugin format: a Codex manifest, or a portable
+ * Agent Plugins manifest outside `.claude-plugin/`. A manifest at
+ * `.claude-plugin/plugin.json` is always the Claude Code manifest, whatever `$schema` it
+ * declares.
+ */
+export function isNonClaudePluginManifest(filePath: string, content: string): boolean {
+  if (isClaudePluginManifestPath(filePath)) {
+    return false;
+  }
+  return isCodexPluginManifestPath(filePath) || isPortablePluginManifest(content);
+}

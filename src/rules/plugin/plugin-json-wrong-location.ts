@@ -13,10 +13,7 @@
  */
 
 import { Rule, RuleContext } from '../../types/rule';
-import {
-  isCodexPluginManifestPath,
-  isPortablePluginManifest,
-} from '../../utils/formats/plugin-manifest';
+import { isNonClaudePluginManifest } from '../../utils/formats/plugin-manifest';
 
 export const rule: Rule = {
   meta: {
@@ -89,7 +86,7 @@ export const rule: Rule = {
     }
 
     // Portable and Codex manifests are other plugin formats with their own locations
-    if (isCodexPluginManifestPath(filePath) || isPortablePluginManifest(fileContent)) {
+    if (isNonClaudePluginManifest(filePath, fileContent)) {
       return;
     }
 

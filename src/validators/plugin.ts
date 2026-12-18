@@ -1,10 +1,6 @@
 import { SchemaValidator, SchemaValidatorOptions } from './schema-validator';
-import {
-  findMarketplaceManifests,
-  findPluginManifests,
-  readFileContent,
-} from '../utils/filesystem/files';
-import { isPortablePluginManifest } from '../utils/formats/plugin-manifest';
+import { findMarketplaceManifests, findPluginManifests } from '../utils/filesystem/files';
+import { isNonClaudePluginManifest } from '../utils/formats/plugin-manifest';
 import { basename } from 'path';
 import { z } from 'zod';
 import { PluginManifestSchema } from './schemas';
@@ -29,30 +25,7 @@ export class PluginValidator extends SchemaValidator<typeof PluginManifestSchema
       findPluginManifests(basePath),
       findMarketplaceManifests(basePath),
     ]);
-    return [...(await this.withoutPortableManifests(manifests)), ...marketplaces];
-  }
-
-  /**
-   * Drop portable Agent Plugins manifests. A root plugin.json that declares the Agent
-   * Plugins `$schema` sits beside `.claude-plugin/plugin.json` by design and follows a
-   * different schema, so checking it against the Claude Code manifest schema reports
-   * problems that aren't there.
-   */
-  private async withoutPortableManifests(manifests: string[]): Promise<string[]> {
-    const kept: string[] = [];
-    for (const file of manifests) {
-      let content: string;
-      try {
-        content = await readFileContent(file);
-      } catch {
-        kept.push(file);
-        continue;
-      }
-      if (!isPortablePluginManifest(content)) {
-        kept.push(file);
-      }
-    }
-    return kept;
+    return [...manifests, ...marketplaces];
   }
 
   protected getSchema(): typeof PluginManifestSchema {
@@ -68,12 +41,26 @@ export class PluginValidator extends SchemaValidator<typeof PluginManifestSchema
    * plugin fields. Validating it against PluginManifestSchema would emit misleading errors,
    * so it skips the schema step; plugin-invalid-marketplace-manifest validates it against
    * MarketplaceMetadataSchema instead.
+   *
+   * A Codex manifest and a portable Agent Plugins manifest outside `.claude-plugin/` are
+   * exempt too. The check runs per file, so it applies to discovery, `--path`, `lintFiles()`
+   * and `lintText()` alike.
    */
-  protected isSchemaExempt(filePath: string): boolean {
-    return basename(filePath) === 'marketplace.json';
+  protected isSchemaExempt(filePath: string, content: string): boolean {
+    return (
+      basename(filePath) === 'marketplace.json' || isNonClaudePluginManifest(filePath, content)
+    );
   }
 
+  /**
+   * Run the marketplace rules on marketplace.json. A portable Agent Plugins manifest or a
+   * Codex manifest is a different plugin format: it sits beside `.claude-plugin/plugin.json`
+   * by design, so neither the Claude Code manifest schema nor the Plugin rules apply to it.
+   */
   protected async validateSchemaExemptFile(filePath: string, content: string): Promise<void> {
+    if (basename(filePath) !== 'marketplace.json') {
+      return;
+    }
     await this.executeRulesForCategory('Plugin', filePath, content);
   }
 
