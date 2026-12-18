@@ -67,6 +67,24 @@ function syncVersions(): void {
     log.pass('plugin.json already in sync');
   }
 
+  // 2b. Update the portable plugin.json and the Codex settings in .codex-plugin/plugin.json
+  const codexManifestPaths = [
+    path.join(rootDir, 'plugin.json'),
+    path.join(rootDir, '.codex-plugin', 'plugin.json'),
+  ].filter((manifestPath) => fs.existsSync(manifestPath));
+  for (const manifestPath of codexManifestPaths) {
+    const relativePath = path.relative(rootDir, manifestPath);
+    const manifest: PluginJson = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    if (manifest.version !== primaryVersion) {
+      log.info(`Updating ${relativePath}: ${manifest.version} → ${primaryVersion}`);
+      manifest.version = primaryVersion;
+      fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+      filesUpdated++;
+    } else {
+      log.pass(`${relativePath} already in sync`);
+    }
+  }
+
   // 3. Update .claude-plugin/marketplace.json
   const marketplaceJsonPath = path.join(
     rootDir,
@@ -133,7 +151,7 @@ function syncVersions(): void {
 
   // 5. Run prettier on modified JSON files to preserve formatting
   if (filesUpdated > 0) {
-    const jsonFiles = [pluginJsonPath, marketplaceJsonPath].join(' ');
+    const jsonFiles = [pluginJsonPath, marketplaceJsonPath, ...codexManifestPaths].join(' ');
     try {
       execSync(`npx prettier --write ${jsonFiles}`, {
         cwd: rootDir,

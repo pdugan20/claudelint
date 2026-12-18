@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Verify Task 1: optimize-cc-md (Phase 1 - Without Skill)
+# Verify Task 1: optimize-instructions (Phase 1 - Without Skill)
 #
 # Checks the test workspace after manual testing WITHOUT the skill.
 # This establishes baseline behavior for comparison with Task 2 (with skill).

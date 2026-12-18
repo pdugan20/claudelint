@@ -35,8 +35,8 @@ description: |
 model: sonnet
 color: green
 skills:
-  - optimize-cc-md
-  - validate-cc-md
+  - optimize-instructions
+  - validate-instructions
 tools:
   - Bash
   - Read

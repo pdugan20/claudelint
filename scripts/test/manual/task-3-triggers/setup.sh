@@ -36,7 +36,7 @@ Non-triggers (should NOT activate):
 - [ ] "what is validation?"
 - [ ] "check my JavaScript code"
 
-## validate-cc-md
+## validate-instructions
 
 Triggers:
 - [ ] "check my CLAUDE.md"
@@ -108,7 +108,7 @@ Non-triggers:
 - [ ] "change my settings"
 - [ ] "what settings are available?"
 
-## format-cc
+## format-agent-files
 
 Triggers:
 - [ ] "format my files"
@@ -120,7 +120,7 @@ Non-triggers:
 - [ ] "what is formatting?"
 - [ ] "format my JavaScript"
 
-## optimize-cc-md
+## optimize-instructions
 
 Triggers:
 - [ ] "optimize my CLAUDE.md"

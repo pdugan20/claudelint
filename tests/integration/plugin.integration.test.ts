@@ -50,14 +50,14 @@ describe('Plugin Integration Tests', () => {
   describe('Skills Validation', () => {
     const skills = [
       'validate-all',
-      'validate-cc-md',
+      'validate-instructions',
       'validate-skills',
       'validate-settings',
       'validate-hooks',
       'validate-mcp',
       'validate-plugin',
-      'format-cc',
-      'optimize-cc-md',
+      'format-agent-files',
+      'optimize-instructions',
     ];
 
     skills.forEach((skillName) => {

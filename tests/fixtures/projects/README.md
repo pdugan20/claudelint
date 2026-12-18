@@ -4,7 +4,7 @@ This directory contains realistic project fixtures for manual testing of claudel
 
 ## Purpose
 
-These fixtures provide complete, minimal projects with bloated CLAUDE.md files for testing the optimize-cc-md skill and other validation features in realistic scenarios.
+These fixtures provide complete, minimal projects with bloated CLAUDE.md files for testing the optimize-instructions skill and other validation features in realistic scenarios.
 
 ## Structure
 
@@ -38,7 +38,7 @@ Running `claudelint check-all` produces errors from all 10 validators (CLAUDE.md
 
 ### react-typescript-bloated
 
-**Purpose:** Primary test fixture for optimize-cc-md skill
+**Purpose:** Primary test fixture for optimize-instructions skill
 
 **Project Type:** React 18 + TypeScript 5.3+
 

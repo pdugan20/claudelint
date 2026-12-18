@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Solutions for common problems when using the optimize-cc-md skill.
+Solutions for common problems when using the optimize-instructions skill.
 For the full optimization workflow, see the [main skill](../SKILL.md).
 
 ## Skill won't run - "claudelint command not found"
@@ -13,7 +13,7 @@ For the full optimization workflow, see the [main skill](../SKILL.md).
 npm install --save-dev claude-code-lint
 ```
 
-The optimize-cc-md skill requires the claudelint CLI to run validation. The skill checks for this dependency automatically.
+The optimize-instructions skill requires the claudelint CLI to run validation. The skill checks for this dependency automatically.
 
 ## A rules file loads in every session
 

@@ -27,15 +27,22 @@ npx claudelint init
 npx claudelint check-all
 ```
 
-### Claude Code Plugin
+### Plugin for Claude Code and Codex
 
-Use claudelint as a Claude Code plugin for interactive validation via slash commands.
+Use the claudelint plugin to run its validation skills inside an agent session.
 
 Inside Claude Code, add the marketplace and install the plugin:
 
 ```text
 /plugin marketplace add pdugan20/plugins
 /plugin install claudelint@patrick-plugins
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add pdugan20/plugins
+codex plugin add claudelint@patrick-plugins
 ```
 
 Or run `claudelint install-plugin` for guided setup.
@@ -82,19 +89,21 @@ claudelint format --check               # Check formatting
 
 ## Plugin Skills
 
-After installing as a plugin, use skills via `/skill-name` or natural language:
+After installing the plugin, use skills via natural language, `/skill-name` in Claude Code or `$skill-name` in Codex:
 
 | Skill | Description |
 |-------|-------------|
 | `validate-all` | Validate all project files |
-| `validate-cc-md` | Validate CLAUDE.md files |
+| `validate-instructions` | Validate CLAUDE.md and AGENTS.md files |
 | `validate-skills` | Validate skill structure and content |
 | `validate-settings` | Validate settings.json |
-| `validate-hooks` | Validate hooks.json |
+| `validate-hooks` | Validate Claude Code and Codex hooks |
 | `validate-mcp` | Validate MCP server configuration |
-| `validate-plugin` | Validate plugin.json manifest |
-| `format-cc` | Format Claude Code files |
-| `optimize-cc-md` | Interactively optimize CLAUDE.md |
+| `validate-plugin` | Validate plugin manifests |
+| `format-agent-files` | Format CLAUDE.md, AGENTS.md and other agent files |
+| `optimize-instructions` | Interactively optimize CLAUDE.md |
+
+`validate-cc-md`, `format-cc` and `optimize-cc-md` are the names these skills had before 0.17.0. They still work until a later release.
 
 ## Documentation
 

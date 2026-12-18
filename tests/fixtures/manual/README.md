@@ -1,6 +1,6 @@
 # Manual Testing Fixtures
 
-This directory contains realistic test cases for manual testing of the `optimize-cc-md` skill.
+This directory contains realistic test cases for manual testing of the `optimize-instructions` skill.
 
 ## Test Files
 
@@ -92,7 +92,7 @@ The expected result after optimization (2.9KB).
 
 2. **Start Claude Code session** in that directory
 
-3. **Trigger optimize-cc-md skill:**
+3. **Trigger optimize-instructions skill:**
    - "Optimize my CLAUDE.md"
    - "My config is too long, help me fix it"
    - "Can you help me clean up CLAUDE.md?"
@@ -113,7 +113,7 @@ The expected result after optimization (2.9KB).
    - Verify project-specific content was kept
    - Verify final size is reasonable
 
-### Expected Detection by optimize-cc-md
+### Expected Detection by optimize-instructions
 
 The skill should detect and explain:
 
@@ -147,16 +147,16 @@ The skill should suggest:
 
 If manual testing reveals issues, update:
 
-- `skills/optimize-cc-md/SKILL.md` - Core workflow instructions
-- `skills/optimize-cc-md/references/size-optimization.md` - Optimization strategies
-- `skills/optimize-cc-md/references/rules-and-imports.md` - Where instructions belong, rules files and imports
+- `skills/optimize-instructions/SKILL.md` - Core workflow instructions
+- `skills/optimize-instructions/references/size-optimization.md` - Optimization strategies
+- `skills/optimize-instructions/references/rules-and-imports.md` - Where instructions belong, rules files and imports
 
 ## Repeatability
 
 These fixtures allow testing the same scenario multiple times:
 
 - Copy bloated file to fresh location
-- Run optimize-cc-md
+- Run optimize-instructions
 - Verify results match expected output
 - Document any deviations
 - Iterate on skill improvements

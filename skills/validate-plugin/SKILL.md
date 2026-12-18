@@ -1,7 +1,7 @@
 ---
 name: validate-plugin
-description: Validates Claude Code plugin manifest files (plugin.json). Use when user asks to "check my plugin.json", "validate plugin.json", "plugin errors", or "why isn't my plugin loading". Validates JSON syntax, required fields (name, version, description), semantic versioning, and skill file references.
-version: 1.0.0
+description: Validates Claude Code and Codex plugin manifests (.claude-plugin/plugin.json, portable plugin.json and .codex-plugin/plugin.json). Use when user asks to "check my plugin.json", "validate plugin.json", "plugin errors", or "why isn't my plugin loading". Validates JSON syntax, required fields (name, version, description), semantic versioning, component paths, and whether a plugin's manifests agree.
+version: 1.1.0
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)

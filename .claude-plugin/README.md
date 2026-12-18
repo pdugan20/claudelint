@@ -16,7 +16,7 @@ This plugin gives Claude the ability to check your Claude Code projects for erro
   - Validates CLAUDE.md, skills, settings, hooks, MCP servers, and plugin manifests
   - Use when: "check everything", "full audit", "validate my entire project"
 
-- **validate-cc-md** - Check CLAUDE.md files for errors
+- **validate-instructions** - Check CLAUDE.md files for errors
   - Checks file size limits, @import directives, frontmatter, structure
   - Use when: "check my CLAUDE.md", "why is my CLAUDE.md too long"
 
@@ -42,12 +42,12 @@ This plugin gives Claude the ability to check your Claude Code projects for erro
 
 ### Quality & Optimization
 
-- **format-cc** - Format Claude Code files
+- **format-agent-files** - Format Claude Code files
   - Auto-fixes markdown, JSON, YAML with markdownlint and prettier
   - Analyzes shell scripts with shellcheck
   - Use when: "format my files", "clean up CLAUDE.md"
 
-- **optimize-cc-md** - Interactively optimize CLAUDE.md files
+- **optimize-instructions** - Interactively optimize CLAUDE.md files
   - Helps reduce file size, organize content, create @import files
   - Explains violations conversationally and asks before making changes
   - Use when: "my CLAUDE.md is too long", "optimize my config"
@@ -126,9 +126,9 @@ Claude will automatically load the appropriate skill and run the right validator
 You can also invoke skills directly:
 
 - `/validate-all` - Run all validators
-- `/validate-cc-md` - Check CLAUDE.md
-- `/optimize-cc-md` - Optimize CLAUDE.md
-- `/format-cc` - Format files
+- `/validate-instructions` - Check CLAUDE.md
+- `/optimize-instructions` - Optimize CLAUDE.md
+- `/format-agent-files` - Format files
 
 ## Requirements
 

@@ -13,7 +13,7 @@
 - **Tests Failed:** X
 - **Issues Found:** X
 
-## Task 1: optimize-cc-md (Phase 1 - Without Skill)
+## Task 1: optimize-instructions (Phase 1 - Without Skill)
 
 **Status:** [ ] PASS / [ ] FAIL
 **Time:** ___ minutes
@@ -33,7 +33,7 @@ Best working prompt: "_________________"
 
 None / [List issues]
 
-## Task 2: optimize-cc-md (Phase 2 - With Skill)
+## Task 2: optimize-instructions (Phase 2 - With Skill)
 
 **Status:** [ ] PASS / [ ] FAIL
 **Time:** ___ minutes
@@ -75,7 +75,7 @@ None / [List issues]
 - Triggers tested: X/X successful
 - Non-triggers: X/X successful
 
-**validate-cc-md:**
+**validate-instructions:**
 
 - Triggers tested: X/X successful
 - Non-triggers: X/X successful
@@ -105,12 +105,12 @@ None / [List issues]
 - Triggers tested: X/X successful
 - Non-triggers: X/X successful
 
-**format-cc:**
+**format-agent-files:**
 
 - Triggers tested: X/X successful
 - Non-triggers: X/X successful
 
-**optimize-cc-md:**
+**optimize-instructions:**
 
 - Triggers tested: X/X successful
 - Non-triggers: X/X successful
@@ -136,14 +136,14 @@ None / [List issues]
 - [ ] No error dumps
 - [ ] Actionable next steps
 
-### Test 4.2: validate-cc-md
+### Test 4.2: validate-instructions
 
 - [ ] Valid file passed
 - [ ] Oversized file detected
 - [ ] Circular import detected
 - [ ] Explanations clear
 
-### Test 4.3: optimize-cc-md
+### Test 4.3: optimize-instructions
 
 - [ ] Bloat detected
 - [ ] Suggestions made sense
@@ -177,7 +177,7 @@ None / [List issues]
 - [ ] Examples provided
 - [ ] Prioritizes fixes
 
-### Interactive Experience (optimize-cc-md)
+### Interactive Experience (optimize-instructions)
 
 - [ ] Asks before changes
 - [ ] Shows previews

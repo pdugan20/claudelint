@@ -1,7 +1,7 @@
 ---
 name: validate-hooks
-description: Validates Claude Code hooks.json files for schema, events, and commands. Use when user asks to "check my hooks", "validate hooks.json", "hook errors", "why isn't my hook firing", or "hook event types". Validates hook events, types (command, prompt, agent), matcher patterns, and command script references.
-version: 1.0.0
+description: Validates Claude Code and Codex hooks files for schema, events, and commands. Use when user asks to "check my hooks", "validate hooks.json", "hook errors", "why isn't my hook firing", or "hook event types". Checks events, handler types, matcher patterns, timeouts, and command script references in hooks/hooks.json, .codex/hooks.json and inline [hooks] tables in .codex/config.toml.
+version: 1.1.0
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)

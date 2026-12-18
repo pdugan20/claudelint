@@ -9,6 +9,18 @@
   "overrides": [
     {
       "files": [
+        "skills/validate-cc-md/SKILL.md",
+        "skills/format-cc/SKILL.md",
+        "skills/optimize-cc-md/SKILL.md"
+      ],
+      "rules": {
+        "skill-description-missing-trigger": "off",
+        "skill-missing-examples": "off",
+        "skill-body-missing-usage-section": "off"
+      }
+    },
+    {
+      "files": [
         "**/.agents/skills/check-upstream/SKILL.md",
         "**/.claude/skills/check-upstream/SKILL.md"
       ],

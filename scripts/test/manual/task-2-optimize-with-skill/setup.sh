@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Setup for Task 2: optimize-cc-md (With Skill Loaded)
+# Setup for Task 2: optimize-instructions (With Skill Loaded)
 #
 # Creates test workspace with realistic React + TypeScript project
-# and installs claudelint plugin for testing optimize-cc-md skill.
+# and installs claudelint plugin for testing optimize-instructions skill.
 #
 
 set -e
@@ -13,7 +13,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 LIB_DIR="$SCRIPT_DIR/../lib"
 TEST_DIR="/tmp/claudelint-test-2"
 
-echo "Setting up Task 2: optimize-cc-md (With Skill Loaded)"
+echo "Setting up Task 2: optimize-instructions (With Skill Loaded)"
 echo
 
 # Step 1: Build and pack claudelint
@@ -48,7 +48,7 @@ echo "2. Verify skills are loaded:"
 echo "   /skills list"
 echo "   (Should see 9 claudelint skills)"
 echo
-echo "3. Trigger the optimize-cc-md skill:"
+echo "3. Trigger the optimize-instructions skill:"
 echo "   - 'optimize my CLAUDE.md'"
 echo "   - 'can you help me improve my CLAUDE.md file?'"
 echo "   - 'this config file is too long'"

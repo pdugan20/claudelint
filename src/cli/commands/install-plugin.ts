@@ -130,11 +130,11 @@ export function registerInstallPluginCommand(program: Command): void {
       // Skills reference
       logger.log(chalk.bold('Available skills:'));
       logger.newline();
-      logger.detail('/validate-all    - Validate all project files');
-      logger.detail('/validate-cc-md  - Validate CLAUDE.md files');
-      logger.detail('/validate-skills - Validate skills structure');
-      logger.detail('/format-cc       - Format Claude Code files');
-      logger.detail('/optimize-cc-md  - Interactively optimize CLAUDE.md');
+      logger.detail('/validate-all          - Validate all project files');
+      logger.detail('/validate-instructions - Validate CLAUDE.md and AGENTS.md files');
+      logger.detail('/validate-skills       - Validate skills structure');
+      logger.detail('/format-agent-files    - Format CLAUDE.md, AGENTS.md and other agent files');
+      logger.detail('/optimize-instructions - Interactively optimize CLAUDE.md');
       logger.newline();
       logger.info('See all skills: /skills (filter by "claudelint")');
       logger.newline();

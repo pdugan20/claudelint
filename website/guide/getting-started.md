@@ -65,7 +65,7 @@ That's it. claudelint scans your project and reports any issues. See the [CLI Re
 
 ### 4. Optional: Claude Code Plugin
 
-Install the claudelint plugin for slash commands like `/validate-all` and `/optimize-cc-md` directly inside Claude Code sessions. See the [Plugin Guide](/integrations/claude-code-plugin) for installation.
+Install the claudelint plugin for slash commands like `/validate-all` and `/optimize-instructions` directly inside Claude Code sessions. See the [Plugin Guide](/integrations/claude-code-plugin) for installation.
 
 ### 5. Optional: SessionStart Hook
 

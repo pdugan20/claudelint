@@ -1,7 +1,7 @@
 ---
 name: validate-skills
-description: Validates Claude Code skills for schema, naming, documentation, and security. Use when user asks to "check my skill", "validate skill syntax", "why isn't my skill loading", "skill errors", or "dangerous command detected". Validates SKILL.md frontmatter, allowed-tools, file references, directory organization, and shell script security.
-version: 1.0.0
+description: Validates Agent Skills for Claude Code and Codex for schema, naming, documentation, and security. Use when user asks to "check my skill", "validate skill syntax", "why isn't my skill loading", "skill errors", or "dangerous command detected". Validates SKILL.md frontmatter, agents/openai.yaml, allowed-tools, file references, directory organization, and the scripts beside SKILL.md and in scripts/.
+version: 1.1.0
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)
@@ -137,4 +137,4 @@ For troubleshooting, see [common issues](./references/common-issues.md). For cus
 ## See Also
 
 - [validate-all](../validate-all/SKILL.md) - Run all validators
-- [optimize-cc-md](../optimize-cc-md/SKILL.md) - Optimize CLAUDE.md files
+- [optimize-instructions](../optimize-instructions/SKILL.md) - Optimize CLAUDE.md files

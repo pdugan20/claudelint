@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cleanup for Task 1: optimize-cc-md (Phase 1)
+# Cleanup for Task 1: optimize-instructions (Phase 1)
 #
 # Removes test workspace after testing is complete.
 #

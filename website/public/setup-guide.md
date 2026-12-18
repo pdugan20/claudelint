@@ -53,7 +53,7 @@ Report the results to the user. If there are errors or warnings, offer to help f
 
 ## Step 5: Plugin
 
-Ask the user: "Would you like to install the claudelint Claude Code plugin? It adds slash commands like `/validate-all` and `/optimize-cc-md` directly in Claude Code sessions."
+Ask the user: "Would you like to install the claudelint Claude Code plugin? It adds slash commands like `/validate-all` and `/optimize-instructions` directly in Claude Code sessions."
 
 If the user declines, skip to Step 6.
 
@@ -88,7 +88,7 @@ Mark all remaining tasks complete. Confirm setup is finished.
 If the plugin was installed, tell the user these slash commands are now available:
 
 - `/validate-all` — run all validators on the project
-- `/optimize-cc-md` — interactively optimize CLAUDE.md
-- `/format-cc` — auto-format Claude Code files
+- `/optimize-instructions` — interactively optimize CLAUDE.md
+- `/format-agent-files` — auto-format Claude Code files
 
 Tell the user they can run `claudelint` at any time to validate their project, or ask Claude to do it.

@@ -17,7 +17,7 @@ mkdir -p "$TEST_DIR"
 cat > "$TEST_DIR/quality-checklist.md" << 'EOF'
 # Quality & UX Testing Checklist
 
-## 5.1: Plain Language (validate-all, validate-cc-md)
+## 5.1: Plain Language (validate-all, validate-instructions)
 
 - [ ] Avoids jargon or explains technical terms
 - [ ] Uses "you" and "your" (conversational)
@@ -38,7 +38,7 @@ cat > "$TEST_DIR/quality-checklist.md" << 'EOF'
 - [ ] Links to documentation when relevant
 - [ ] Prioritizes fixes (what to do first)
 
-## 5.4: Interactive Experience (optimize-cc-md only)
+## 5.4: Interactive Experience (optimize-instructions only)
 
 - [ ] Asks before making changes
 - [ ] Shows previews/diffs when editing

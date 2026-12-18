@@ -61,6 +61,23 @@ function checkVersionSync(): boolean {
     log.pass('plugin.json in sync');
   }
 
+  // Check the portable plugin.json and .codex-plugin/plugin.json, which Codex reads
+  for (const relativePath of ['plugin.json', path.join('.codex-plugin', 'plugin.json')]) {
+    const manifestPath = path.join(rootDir, relativePath);
+    if (!fs.existsSync(manifestPath)) {
+      continue;
+    }
+    const manifest: PluginJson = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    if (manifest.version !== primaryVersion) {
+      log.fail(
+        `${relativePath} version mismatch: ${manifest.version} (expected ${primaryVersion})`
+      );
+      allInSync = false;
+    } else {
+      log.pass(`${relativePath} in sync`);
+    }
+  }
+
   // Check marketplace.json
   const marketplaceJsonPath = path.join(
     rootDir,
