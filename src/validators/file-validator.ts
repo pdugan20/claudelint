@@ -288,6 +288,8 @@ export abstract class FileValidator {
   protected deprecatedRulesUsed: Map<RuleId, Rule> = new Map(); // Track deprecated rules used
   protected validatedFiles: string[] = []; // Track files for cache invalidation
   protected dependencies = new Set<string>(); // Track referenced paths for cache invalidation
+  /** The agents that read each discovered file, keyed by resolved path (see RuleContext.readers) */
+  protected fileReaders = new Map<string, readonly TargetAgent[]>();
 
   /** Config resolver for accessing rule configuration */
   protected configResolver?: ConfigResolver;
@@ -1001,6 +1003,7 @@ export abstract class FileValidator {
       options,
       targets: resolveTargets(this.options.config),
       dependsOn: (dependencyPath: string) => this.trackDependency(dependencyPath),
+      readers: this.fileReaders.get(path.resolve(filePath)),
       report: (issue: {
         message: string;
         line?: number;

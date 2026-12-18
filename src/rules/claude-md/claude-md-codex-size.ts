@@ -37,14 +37,28 @@ export interface ClaudeMdCodexSizeOptions {
  * The Codex instruction file this path is, or undefined. A CLAUDE.md that symlinks to an
  * AGENTS.md is validated under the CLAUDE.md path, so follow the link to find it.
  */
-async function codexFileFor(filePath: string): Promise<string | undefined> {
+async function codexFileFor(
+  filePath: string,
+  readers: readonly string[] | undefined
+): Promise<string | undefined> {
   const names: readonly string[] = CODEX_INSTRUCTION_FILE_NAMES;
   if (names.includes(basename(filePath))) {
     return filePath;
   }
   try {
     const target = await realpath(filePath);
-    return names.includes(basename(target)) ? target : undefined;
+    if (names.includes(basename(target))) {
+      return target;
+    }
+    // Discovery found Codex reading this content through another path, such as an
+    // AGENTS.md beside it that symlinks to this CLAUDE.md.
+    if (readers?.includes('codex')) {
+      const beside = await codexInstructionFileIn(dirname(filePath));
+      if (beside && (await realpath(beside)) === target) {
+        return beside;
+      }
+    }
+    return undefined;
   } catch {
     return undefined;
   }
@@ -149,7 +163,10 @@ export const rule: Rule = {
     if (!targets.includes('codex')) {
       return;
     }
-    const codexFile = await codexFileFor(filePath);
+    if (context.readers && !context.readers.includes('codex')) {
+      return;
+    }
+    const codexFile = await codexFileFor(filePath, context.readers);
     if (!codexFile) {
       return;
     }

@@ -185,6 +185,14 @@ export interface RuleContext {
   readonly targets?: readonly TargetAgent[];
 
   /**
+   * The agents that read the file being checked, as discovery found it, such as
+   * ['codex'] for an AGENTS.md that only Codex reads because a CLAUDE.md sits beside it.
+   * Undefined when discovery didn't run, such as for a single --path file or stdin. Rules
+   * then decide from the file name and `targets`.
+   */
+  readonly readers?: readonly TargetAgent[];
+
+  /**
    * Report a validation issue
    * Issues are collected and formatted for output
    */

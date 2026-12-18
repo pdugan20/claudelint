@@ -127,11 +127,96 @@ Content here.`
 
     it('validates AGENTS.md behind a CLAUDE.md shim when Codex is a target', async () => {
       await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nSee AGENTS.md.\n');
+      await writeFile(
+        join(getTestDir(), 'AGENTS.md'),
+        '# Agents\n\nRun `scripts/missing.sh` first.\n'
+      );
+
+      const agentsMdRules = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
+        [...result.errors, ...result.warnings]
+          .filter((issue) => issue.file?.endsWith('AGENTS.md'))
+          .map((issue) => issue.ruleId);
+
+      expect(agentsMdRules(await validateProject())).toEqual([]);
+      const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
+      expect(agentsMdRules(withCodex)).toEqual(['claude-md-file-reference-invalid']);
+    });
+
+    it("skips Claude Code's import rules in an AGENTS.md only Codex reads", async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nInstructions.\n');
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
 
-      expect(agentsMdErrors(await validateProject())).toHaveLength(0);
-      const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
-      expect(agentsMdErrors(withCodex)).not.toHaveLength(0);
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(result.errors.filter((error) => error.ruleId === 'claude-md-import-missing')).toEqual(
+        []
+      );
+    });
+
+    it("runs Claude Code's checks on an AGENTS.md that CLAUDE.md imports", async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\n@AGENTS.md\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.errors
+          .filter((error) => error.ruleId === 'claude-md-import-missing')
+          .map((error) => error.file?.split('/').pop())
+      ).toEqual(['AGENTS.md']);
+    });
+
+    it('resolves imports from the path Claude Code reads a symlinked CLAUDE.md through', async () => {
+      await mkdir(join(getTestDir(), 'shared'), { recursive: true });
+      await writeFile(join(getTestDir(), 'shared', 'instructions.md'), '# Project\n\n@AGENTS.md\n');
+      await symlink(
+        join(getTestDir(), 'shared', 'instructions.md'),
+        join(getTestDir(), 'CLAUDE.md')
+      );
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.errors
+          .filter((error) => error.ruleId === 'claude-md-import-missing')
+          .map((error) => error.file?.split('/').pop())
+      ).toEqual(['AGENTS.md']);
+    });
+
+    it("runs Claude Code's checks on a changed AGENTS.md that an unchanged CLAUDE.md links to", async () => {
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+      await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
+
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        const result = await new ClaudeMdValidator({
+          config: { targets: ['claude-code', 'codex'] },
+          changedFiles: ['AGENTS.md'],
+        }).validate();
+        expect(
+          result.errors
+            .filter((error) => error.ruleId === 'claude-md-import-missing')
+            .map((error) => error.file?.split('/').pop())
+        ).toEqual(['AGENTS.md']);
+      } finally {
+        process.chdir(originalCwd);
+      }
+    });
+
+    it('checks the Codex size limit on a CLAUDE.md that AGENTS.md symlinks to', async () => {
+      // Over Codex's 32 KiB, under Claude Code's 40,000-character limit.
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\n' + 'x'.repeat(34000) + '\n');
+      await symlink(join(getTestDir(), 'CLAUDE.md'), join(getTestDir(), 'AGENTS.md'));
+
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+
+      expect(
+        result.warnings
+          .filter((warning) => warning.ruleId === 'claude-md-codex-size')
+          .map((warning) => warning.file?.split('/').pop())
+      ).toEqual(['CLAUDE.md']);
     });
 
     it('leaves CLAUDE.md files alone when Codex is the only target', async () => {

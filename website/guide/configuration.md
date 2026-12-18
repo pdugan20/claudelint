@@ -258,6 +258,8 @@ Tell claudelint which agents the project is set up for. It decides which instruc
 
 Without `targets`, claudelint checks for Claude Code only, as earlier versions did. `claudelint init` adds both targets when the project has a `.codex/`, `.codex-plugin/` or `.agents/` folder or an `AGENTS.md`. `claudelint print-config` shows the targets in effect.
 
+With both targets, each instruction file gets the checks for the agents that read it. An `AGENTS.md` that only Codex reads, because a `CLAUDE.md` sits beside it, skips Claude Code's `@path` import and size checks. A `CLAUDE.md` that an `AGENTS.md` symlinks to gets Codex's size check.
+
 ## package.json Configuration
 
 You can also configure claudelint in your `package.json`:

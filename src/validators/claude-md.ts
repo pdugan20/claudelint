@@ -3,12 +3,16 @@ import {
   findAgentsMdFiles,
   findClaudeMdFiles,
   fileExists,
+  resolvePath,
   withoutDuplicateAgentsMd,
 } from '../utils/filesystem/files';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
-import { resolveTargets } from '../utils/config/types';
+import { resolveTargets, TargetAgent } from '../utils/config/types';
+import { readFile, realpath } from 'fs/promises';
+import { dirname, resolve } from 'path';
+import { extractImportsWithLineNumbers } from '../utils/formats/markdown';
 
 // Auto-register all rules
 import '../rules';
@@ -70,11 +74,54 @@ export class ClaudeMdValidator extends FileValidator {
     // symlinked to it is scoped out.
     // CLAUDE.md, CLAUDE.local.md and .claude/rules/ files belong to the Claude Code target.
     const targets = resolveTargets(this.options.config);
-    const instructionFiles = [
-      ...(targets.includes('claude-code') ? await findClaudeMdFiles(this.basePath) : []),
-      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles, targets)),
-    ];
-    return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
+    const readers = new Map<string, Set<TargetAgent>>();
+    const addReader = (files: string[], agent: TargetAgent): void => {
+      for (const file of files) {
+        const set = readers.get(file) ?? new Set<TargetAgent>();
+        set.add(agent);
+        readers.set(file, set);
+      }
+    };
+    const instructionFilesSetting = this.options.config?.instructionFiles;
+    if (targets.includes('claude-code')) {
+      addReader(await findClaudeMdFiles(this.basePath), 'claude-code');
+      addReader(
+        await findAgentsMdFiles(this.basePath, instructionFilesSetting, ['claude-code']),
+        'claude-code'
+      );
+    }
+    if (targets.includes('codex')) {
+      addReader(
+        await findAgentsMdFiles(this.basePath, instructionFilesSetting, ['codex']),
+        'codex'
+      );
+    }
+
+    // Paths to the same content, such as a CLAUDE.md and the AGENTS.md it symlinks to or
+    // from, are read by every agent that reads any of them. Merge before scoping, so a
+    // --changed run that keeps only one of the paths still knows about the others.
+    const realPaths = new Map<string, string>();
+    const readersByRealPath = new Map<string, Set<TargetAgent>>();
+    for (const [file, agents] of readers) {
+      const real = await realpathOrSelf(file);
+      realPaths.set(file, real);
+      const merged = readersByRealPath.get(real) ?? new Set<TargetAgent>();
+      agents.forEach((agent) => merged.add(agent));
+      readersByRealPath.set(real, merged);
+    }
+    if (targets.includes('claude-code')) {
+      const claudeRead = [...readers]
+        .filter(([file]) => readersByRealPath.get(realPaths.get(file) ?? file)?.has('claude-code'))
+        .map(([file]) => file);
+      await addImportedReaders(claudeRead, readersByRealPath);
+    }
+
+    const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles([...readers.keys()]));
+    for (const file of kept) {
+      const merged = readersByRealPath.get(realPaths.get(file) ?? file) ?? readers.get(file);
+      this.fileReaders.set(resolve(file), [...(merged ?? [])]);
+    }
+    return kept;
   }
 
   private async validateFile(filePath: string): Promise<void> {
@@ -130,6 +177,52 @@ export class ClaudeMdValidator extends FileValidator {
     if (!frontmatter) {
       return;
     }
+  }
+}
+
+/** The file's real path, or the path itself when it can't be resolved. */
+async function realpathOrSelf(file: string): Promise<string> {
+  try {
+    return await realpath(file);
+  } catch {
+    return file;
+  }
+}
+
+/** How many `@path` hops to follow when finding files Claude Code reads through imports. */
+const MAX_IMPORT_HOPS = 5;
+
+/**
+ * Mark Claude Code as a reader of each discovered file it reaches through `@path` imports
+ * from a file it reads, such as an AGENTS.md that a CLAUDE.md imports with @AGENTS.md.
+ * Discovery alone gives that AGENTS.md only to Codex, since the CLAUDE.md beside it stops
+ * Claude Code from reading it directly. Imports resolve from each file's own path, as the
+ * import rules resolve them, and readers merge by real path.
+ */
+async function addImportedReaders(
+  claudeRead: string[],
+  readersByRealPath: Map<string, Set<TargetAgent>>
+): Promise<void> {
+  const visited = new Set<string>();
+  let frontier = claudeRead.map((file) => resolve(file));
+  for (let hop = 0; hop < MAX_IMPORT_HOPS && frontier.length > 0; hop++) {
+    const next: string[] = [];
+    for (const file of frontier) {
+      if (visited.has(file)) continue;
+      visited.add(file);
+      let content: string;
+      try {
+        content = await readFile(file, 'utf8');
+      } catch {
+        continue;
+      }
+      for (const entry of extractImportsWithLineNumbers(content)) {
+        const imported = resolvePath(dirname(file), entry.path);
+        readersByRealPath.get(await realpathOrSelf(imported))?.add('claude-code');
+        next.push(imported);
+      }
+    }
+    frontier = next;
   }
 }
 
