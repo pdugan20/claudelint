@@ -7,6 +7,13 @@
 import { Rule } from '../../types/rule';
 import { VALID_HOOK_TYPES } from '../../schemas/constants';
 import { isObject } from '../../utils/type-guards';
+import {
+  CODEX_HOOK_TYPES,
+  CODEX_SHORT_TIMEOUT_EVENTS,
+  CODEX_SKIPPED_HOOK_TYPES,
+  CodexHookHandlerSchema,
+} from '../../schemas/codex-hooks.schema';
+import { hookFileReaders } from '../../utils/formats/hook-readers';
 
 /**
  * Validates hook configuration structure
@@ -34,7 +41,12 @@ export const rule: Rule = {
         'simultaneously, and has a valid timeout value if one is provided. ' +
         'Both prompt and agent hooks use the `prompt` field. ' +
         'Malformed hook configurations will cause runtime errors when Claude Code ' +
-        'attempts to execute them.',
+        'attempts to execute them. Files only Codex reads, `.codex/hooks.json` and the hooks ' +
+        "a Codex plugin bundles, are checked against Codex's hook format instead: each event " +
+        'holds a list of matcher groups, handlers are `command` (with `command`) or ' +
+        '`mcp_tool` (with `server` and `tool`), `prompt` and `agent` handlers are reported ' +
+        'because Codex skips them, timeouts are positive seconds, `SessionEnd` and `Interrupt` ' +
+        'command hooks allow at most 3 seconds, and `SessionEnd` has no `mcp_tool` hooks.',
       examples: {
         incorrect: [
           {
@@ -143,6 +155,10 @@ export const rule: Rule = {
     }
 
     // Validate each hook in the object-keyed format
+    if (!hookFileReaders(context.filePath).includes('claude-code')) {
+      validateCodexConfig(context, config);
+      return;
+    }
     if (isObject(config) && isObject(config.hooks)) {
       const hooksObj = config.hooks;
       for (const matcherGroups of Object.values(hooksObj)) {
@@ -211,6 +227,82 @@ function validateHookHandler(
   if (hook.timeout !== undefined && typeof hook.timeout === 'number' && hook.timeout <= 0) {
     context.report({
       message: `Invalid timeout: ${hook.timeout}`,
+    });
+  }
+}
+
+type RuleContext = Parameters<Rule['validate']>[0];
+
+/**
+ * Check a hooks file only Codex reads against Codex's hook format.
+ * Source: https://learn.chatgpt.com/docs/hooks ("Config shape", "MCP tool hooks").
+ */
+function validateCodexConfig(context: RuleContext, config: unknown): void {
+  if (!isObject(config) || !isObject(config.hooks)) {
+    context.report({ message: 'A Codex hooks file needs a "hooks" object keyed by event' });
+    return;
+  }
+  for (const [event, groups] of Object.entries(config.hooks)) {
+    if (!Array.isArray(groups)) {
+      context.report({ message: `${event}: must be a list of matcher groups` });
+      continue;
+    }
+    groups.forEach((group, g) => {
+      const where = `${event}[${g}]`;
+      if (!isObject(group)) {
+        context.report({ message: `${where}: must be an object` });
+        return;
+      }
+      if (group.matcher !== undefined && typeof group.matcher !== 'string') {
+        context.report({ message: `${where}.matcher: must be a string` });
+      }
+      if (!Array.isArray(group.hooks)) {
+        context.report({ message: `${where}.hooks: must be a list of hook handlers` });
+        return;
+      }
+      group.hooks.forEach((handler, h) => {
+        validateCodexHandler(context, event, `${where}.hooks[${h}]`, handler);
+      });
+    });
+  }
+}
+
+function validateCodexHandler(
+  context: RuleContext,
+  event: string,
+  where: string,
+  handler: unknown
+): void {
+  if (!isObject(handler)) {
+    context.report({ message: `${where}: must be an object` });
+    return;
+  }
+  const type = handler.type;
+  if ((CODEX_SKIPPED_HOOK_TYPES as readonly unknown[]).includes(type)) {
+    context.report({
+      message: `${where}: Codex skips "${String(type)}" hooks. Use a command or mcp_tool hook`,
+    });
+    return;
+  }
+  if (!(CODEX_HOOK_TYPES as readonly unknown[]).includes(type)) {
+    context.report({ message: `Invalid hook type for Codex: ${String(type)}` });
+    return;
+  }
+  const result = CodexHookHandlerSchema.safeParse(handler);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const field = issue.path.length > 0 ? `.${issue.path.join('.')}` : '';
+      context.report({ message: `${where}${field}: ${issue.message}` });
+    }
+    return;
+  }
+  const short = (CODEX_SHORT_TIMEOUT_EVENTS as readonly string[]).includes(event);
+  if (type === 'mcp_tool' && event === 'SessionEnd') {
+    context.report({ message: `${where}: SessionEnd doesn't support mcp_tool hooks` });
+  }
+  if (short && type === 'command' && typeof handler.timeout === 'number' && handler.timeout > 3) {
+    context.report({
+      message: `${where}.timeout: ${event} hooks allow at most 3 seconds (found ${handler.timeout})`,
     });
   }
 }

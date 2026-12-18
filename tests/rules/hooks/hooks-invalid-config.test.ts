@@ -156,3 +156,116 @@ describe('hooks-invalid-config', () => {
     });
   });
 });
+
+const codexFilePath = '/p/.codex/hooks.json';
+const codexOne = (event: string, handler: Record<string, unknown>) =>
+  JSON.stringify({ hooks: { [event]: [{ matcher: 'Bash', hooks: [handler] }] } });
+
+describe('hooks-invalid-config for Codex', () => {
+  it("accepts Codex's documented handlers", async () => {
+    await ruleTester.run('hooks-invalid-config', rule, {
+      valid: [
+        {
+          filePath: codexFilePath,
+          content: JSON.stringify({
+            description: 'Optional lifecycle hooks for this workspace.',
+            hooks: {
+              SessionStart: [
+                {
+                  matcher: 'startup|resume',
+                  hooks: [
+                    {
+                      type: 'command',
+                      command: 'python3 ~/.codex/hooks/session_start.py',
+                      statusMessage: 'Loading session notes',
+                      additionalContextLimit: 5000,
+                    },
+                  ],
+                },
+              ],
+              SessionEnd: [{ hooks: [{ type: 'command', command: 'python3 end.py', timeout: 3 }] }],
+              UserPromptSubmit: [
+                {
+                  hooks: [{ type: 'command', command: 'python3 p.py', additionalContextLimit: 0 }],
+                },
+              ],
+              PostToolUse: [
+                {
+                  matcher: 'Write|Edit',
+                  hooks: [
+                    {
+                      type: 'mcp_tool',
+                      server: 'scanner',
+                      tool: 'scan_patch',
+                      input: { patch: '@@{tool_input.command}' },
+                      timeout: 30,
+                    },
+                    { type: 'command', command: 'python3 post.py', async: true, timeout: 120 },
+                  ],
+                },
+              ],
+            },
+          }).replace('@@', '$'),
+        },
+      ],
+      invalid: [],
+    });
+  });
+
+  it('reports each problem once', async () => {
+    await ruleTester.run('hooks-invalid-config', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath: codexFilePath,
+          content: codexOne('PreToolUse', { type: 'http', url: 'https://example.com' }),
+          errors: [{ message: 'Invalid hook type for Codex: http' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('PreToolUse', { type: 'prompt', prompt: 'Is this safe?' }),
+          errors: [{ message: 'Codex skips "prompt" hooks' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('PostToolUse', { type: 'mcp_tool', server: 'scanner' }),
+          errors: [{ message: 'PostToolUse[0].hooks[0].tool:' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('PreToolUse', { type: 'command' }),
+          errors: [{ message: 'PreToolUse[0].hooks[0].command:' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('PreToolUse', {
+            type: 'command',
+            command: 'x',
+            additionalContextLimit: '5000',
+          }),
+          errors: [{ message: 'additionalContextLimit:' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('SessionEnd', { type: 'command', command: 'x', timeout: 5 }),
+          errors: [{ message: 'SessionEnd hooks allow at most 3 seconds (found 5)' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: codexOne('SessionEnd', { type: 'mcp_tool', server: 's', tool: 't' }),
+          errors: [{ message: "SessionEnd doesn't support mcp_tool hooks" }],
+        },
+        {
+          filePath: codexFilePath,
+          content: JSON.stringify({ hooks: { PreToolUse: { hooks: [] } } }),
+          errors: [{ message: 'PreToolUse: must be a list of matcher groups' }],
+        },
+        {
+          filePath: codexFilePath,
+          content: JSON.stringify({ PreToolUse: [] }),
+          errors: [{ message: 'needs a "hooks" object keyed by event' }],
+        },
+      ],
+    });
+  });
+});

@@ -10,6 +10,7 @@
 import { Rule } from '../../types/rule';
 import { safeParseJSON } from '../../utils/formats/json';
 import { isObject } from '../../utils/type-guards';
+import { hookFileReaders } from '../../utils/formats/hook-readers';
 
 /** Hook types Claude Code can't run on PreSkillShellCommand */
 const UNSUPPORTED_TYPES = ['prompt', 'agent'];
@@ -93,6 +94,9 @@ export const rule: Rule = {
   },
 
   validate: (context) => {
+    // PreSkillShellCommand is a Claude Code event. In a file only Codex reads,
+    // hooks-invalid-event reports it as unknown.
+    if (!hookFileReaders(context.filePath).includes('claude-code')) return;
     const config = safeParseJSON(context.fileContent);
     if (!isObject(config) || !isObject(config.hooks)) return;
 

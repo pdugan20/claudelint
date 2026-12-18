@@ -3,6 +3,7 @@ import { readdir, readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
+import { codexPluginHookFiles } from '../formats/hook-readers';
 import type { ClaudeLintConfig, TargetAgent } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
@@ -434,13 +435,28 @@ export async function findSettingsFiles(basePath: string = process.cwd()): Promi
 }
 
 /**
- * Find hooks.json files
+ * Find hooks files: each plugin's hooks/hooks.json, .codex/hooks.json, and the hooks files
+ * a plugin's Codex settings point to.
  */
 export async function findHooksFiles(basePath: string = process.cwd()): Promise<string[]> {
   const allFiles: string[] = [];
   for (const pattern of HOOKS_PATTERNS) {
     const files = await findFiles(pattern, basePath);
     allFiles.push(...files);
+  }
+  const manifests = await findPluginManifests(basePath);
+  const roots = manifests.map((manifest) =>
+    /(^|[\\/])\.(claude|codex)-plugin[\\/]plugin\.json$/.test(manifest)
+      ? dirname(dirname(manifest))
+      : dirname(manifest)
+  );
+  const seen = new Set(allFiles.map((file) => resolve(file)));
+  const referenced = filterIgnored(codexPluginHookFiles([...new Set(roots)]), basePath);
+  for (const file of referenced) {
+    if (!seen.has(file)) {
+      seen.add(file);
+      allFiles.push(file);
+    }
   }
   return allFiles;
 }

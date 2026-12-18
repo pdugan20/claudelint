@@ -772,7 +772,7 @@ export class ClaudeLint {
       candidates.add(nodePath.relative(this.cwd, filePath));
     }
 
-    return ValidatorRegistry.getAllMetadata()
+    const ids = ValidatorRegistry.getAllMetadata()
       .filter((meta) => meta.enabled)
       .filter((meta) =>
         meta.filePatterns.some((pattern) =>
@@ -780,6 +780,15 @@ export class ClaudeLint {
         )
       )
       .map((meta) => meta.id);
+
+    // A plugin's Codex settings can name hooks files anywhere in the plugin, under any name.
+    if (!ids.includes('hooks')) {
+      const { isCodexPluginHookFile } = await import('../utils/formats/hook-readers.js');
+      if (isCodexPluginHookFile(nodePath.resolve(this.cwd, filePath))) {
+        ids.push('hooks');
+      }
+    }
+    return ids;
   }
 
   /**
