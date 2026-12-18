@@ -436,14 +436,20 @@ export function registerCheckAllCommand(program: Command): void {
 
       // Run all validators in parallel
       const results = await Promise.all(
-        enabledValidators.map((metadata) =>
-          reporter.runValidator(
+        enabledValidators.map((metadata) => {
+          // One instance for discovery and validation, created where runValidator handles
+          // its errors.
+          let validator: ReturnType<typeof ValidatorRegistry.create> | undefined;
+          const getValidator = () =>
+            (validator ??= ValidatorRegistry.create(metadata.id, validatorOptions));
+          return reporter.runValidator(
             metadata.name,
-            () => ValidatorRegistry.create(metadata.id, validatorOptions).validate(),
+            () => getValidator().validate(),
             cache,
-            config
-          )
-        )
+            config,
+            () => getValidator().discoverFiles()
+          );
+        })
       );
 
       // Aggregate results, timings, and scanMetadata

@@ -44,7 +44,7 @@ export class AgentsValidator extends FileValidator {
       return this.getResult();
     }
 
-    const agentFiles = await this.findAgentFilePaths();
+    const agentFiles = await this.discoverFiles();
     this.trackValidatedFiles(agentFiles);
 
     if (agentFiles.length === 0) {
@@ -61,7 +61,7 @@ export class AgentsValidator extends FileValidator {
     return this.getResult();
   }
 
-  private async findAgentFilePaths(): Promise<string[]> {
+  protected async findFilesToValidate(): Promise<string[]> {
     const allAgentFiles = await findAgentFiles(this.basePath);
 
     if (this.specificAgent) {

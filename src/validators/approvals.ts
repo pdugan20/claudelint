@@ -32,9 +32,7 @@ export class ApprovalsValidator extends FileValidator {
       return this.getResult();
     }
 
-    const files = this.options.path
-      ? [this.options.path]
-      : this.scopeToChangedFiles(await findApprovalsFiles(this.basePath));
+    const files = await this.discoverFiles();
     this.trackValidatedFiles(files);
 
     if (files.length === 0) {
@@ -48,6 +46,12 @@ export class ApprovalsValidator extends FileValidator {
     }
 
     return this.getResult();
+  }
+
+  protected async findFilesToValidate(): Promise<string[]> {
+    return this.options.path
+      ? [this.options.path]
+      : this.scopeToChangedFiles(await findApprovalsFiles(this.basePath));
   }
 
   private async validateFileContent(filePath: string, content: string): Promise<void> {

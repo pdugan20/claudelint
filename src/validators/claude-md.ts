@@ -45,7 +45,7 @@ export class ClaudeMdValidator extends FileValidator {
       return this.getResult();
     }
 
-    const files = await this.findFiles();
+    const files = await this.discoverFiles();
     this.trackValidatedFiles(files);
 
     if (files.length === 0) {
@@ -62,7 +62,7 @@ export class ClaudeMdValidator extends FileValidator {
     return this.getResult();
   }
 
-  private async findFiles(): Promise<string[]> {
+  protected async findFilesToValidate(): Promise<string[]> {
     if (this.options.path) {
       // If specific path provided, validate just that file
       return [this.options.path];

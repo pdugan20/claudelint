@@ -27,7 +27,7 @@ Progress output adapts to the environment automatically: animated spinners in te
 
 ## Caching
 
-The [`ValidationCache`](https://github.com/pdugan20/claudelint/blob/main/src/utils/cache.ts) class caches validation results keyed by validator name. Cache entries are invalidated when the claudelint version, configuration, or validated file modification times change. For CLI flags and CI setup, see the [CI/CD Integration Guide](/integrations/ci#caching).
+The [`ValidationCache`](https://github.com/pdugan20/claudelint/blob/main/src/utils/cache.ts) class caches validation results keyed by validator name. Before using a cached result, `check-all` runs each validator's file discovery and compares the files it finds with the ones recorded, so an added or removed file reruns that validator. Cache entries are also invalidated when the claudelint version, configuration, or validated file modification times change, or when a file a rule depends on is created, deleted or changed. For CLI flags and CI setup, see the [CI/CD Integration Guide](/integrations/ci#caching).
 
 ```typescript
 // src/utils/cache.ts
@@ -38,8 +38,8 @@ export interface CacheOptions {
 }
 
 export class ValidationCache {
-  get(validatorName: string, config?: unknown): ValidationResult | null;
-  set(validatorName: string, result: ValidationResult, config?: unknown): void;
+  get(validatorName: string, config?: unknown, options?: { discoveredFiles?: string[] }): ValidationResult | null;
+  set(validatorName: string, result: ValidationResult, config?: unknown, options?: { discoveredFiles?: string[] }): void;
   clear(): void;
 }
 ```
