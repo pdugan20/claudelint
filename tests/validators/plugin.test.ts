@@ -97,7 +97,7 @@ describe('PluginValidator', () => {
       }
     });
 
-    it('should skip a portable manifest passed directly with --path', async () => {
+    it('should check a portable manifest passed with --path against its own schema only', async () => {
       const filePath = join(getTestDir(), 'plugin.json');
       await writeFile(
         filePath,
@@ -109,7 +109,29 @@ describe('PluginValidator', () => {
       );
 
       const result = await new PluginValidator({ path: filePath }).validate();
-      expect(result.errors).toHaveLength(0);
+      expect(result.errors.map((e) => e.ruleId)).toEqual(['plugin-portable-manifest-invalid']);
+      expect(result.errors[0].message).toMatch(/keywords/);
+    });
+
+    it('should find .codex-plugin/plugin.json and check its paths from the plugin root', async () => {
+      await mkdir(join(getTestDir(), '.codex-plugin'), { recursive: true });
+      await mkdir(join(getTestDir(), 'skills'), { recursive: true });
+      await writeFile(
+        join(getTestDir(), '.codex-plugin', 'plugin.json'),
+        JSON.stringify({ name: 'test-plugin', skills: './skills/', apps: './.app.json' })
+      );
+
+      const originalCwd = process.cwd();
+      process.chdir(getTestDir());
+      try {
+        const result = await new PluginValidator().validate();
+        expect(result.errors.map((e) => [e.ruleId, e.message])).toEqual([
+          ['plugin-codex-paths-invalid', 'apps points to a missing path: ./.app.json'],
+        ]);
+        expect(result.warnings).toHaveLength(0);
+      } finally {
+        process.chdir(originalCwd);
+      }
     });
 
     it('should validate .claude-plugin/plugin.json even when it declares the portable $schema', async () => {

@@ -1,5 +1,5 @@
 {
-  "total": 125,
+  "total": 129,
   "categoryCount": 11,
   "categories": {
     "claude-md": {
@@ -24,7 +24,7 @@
     },
     "plugin": {
       "display": "Plugin",
-      "count": 16
+      "count": 20
     },
     "agents": {
       "display": "Agents",
@@ -47,5 +47,5 @@
       "count": 2
     }
   },
-  "generatedAt": "2026-12-18T09:06:55.881Z"
+  "generatedAt": "2026-12-18T09:54:47.478Z"
 }

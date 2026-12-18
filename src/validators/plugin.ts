@@ -5,9 +5,21 @@ import { basename } from 'path';
 import { z } from 'zod';
 import { PluginManifestSchema } from './schemas';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { RuleRegistry } from '../utils/rules/registry';
 
 // Auto-register all rules
 import '../rules';
+
+/**
+ * Plugin rules that check portable and Codex manifests. The other Plugin rules model Claude
+ * Code's manifest and don't apply to those formats.
+ */
+const OTHER_FORMAT_RULES = new Set<string>([
+  'plugin-portable-manifest-invalid',
+  'plugin-portable-manifest-unknown-keys',
+  'plugin-codex-manifest-invalid',
+  'plugin-codex-paths-invalid',
+]);
 
 /**
  * Options specific to Plugin validator
@@ -55,13 +67,19 @@ export class PluginValidator extends SchemaValidator<typeof PluginManifestSchema
   /**
    * Run the marketplace rules on marketplace.json. A portable Agent Plugins manifest or a
    * Codex manifest is a different plugin format: it sits beside `.claude-plugin/plugin.json`
-   * by design, so neither the Claude Code manifest schema nor the Plugin rules apply to it.
+   * by design, so the Claude Code manifest schema and rules don't apply to it. Only the rules
+   * for those formats run.
    */
   protected async validateSchemaExemptFile(filePath: string, content: string): Promise<void> {
-    if (basename(filePath) !== 'marketplace.json') {
+    if (basename(filePath) === 'marketplace.json') {
+      await this.executeRulesForCategory('Plugin', filePath, content);
       return;
     }
-    await this.executeRulesForCategory('Plugin', filePath, content);
+    for (const rule of RuleRegistry.getRulesByCategory('Plugin')) {
+      if (OTHER_FORMAT_RULES.has(rule.meta.id)) {
+        await this.executeRule(rule, filePath, content);
+      }
+    }
   }
 
   protected async validateSemantics(
@@ -82,7 +100,7 @@ ValidatorRegistry.register(
   {
     id: 'plugin',
     name: 'Plugin Validator',
-    description: 'Validates Claude Code plugin manifests (plugin.json)',
+    description: 'Validates Claude Code, Codex and Agent Plugins manifests (plugin.json)',
     filePatterns: ['**/plugin.json', '**/.claude-plugin/marketplace.json'],
     enabled: true,
   },

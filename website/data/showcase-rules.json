@@ -109,7 +109,7 @@
   },
   {
     "label": "Plugins",
-    "totalRules": 16,
+    "totalRules": 20,
     "rules": [
       {
         "id": "plugin-invalid-version",

@@ -252,8 +252,9 @@ export const WATCHLIST: WatchEntry[] = [
     url: 'https://agent-plugins.org/specification.md',
     indexPage: 'Agent Plugins Specification',
     extractors: ['field-tables', 'json-keys'],
-    // claudelint recognizes portable manifests but doesn't validate them yet (PAT-335).
-    governs: [],
+    // tests/upstream/agent-plugins-keys.test.ts checks the schema against this page's field
+    // tables and against copies of the official JSON schemas.
+    governs: ['AgentPluginManifestSchema'],
     minFacts: 40,
   },
 
@@ -286,7 +287,7 @@ export const WATCHLIST: WatchEntry[] = [
     // Plugin packaging is on developers.openai.com and isn't in the learn.chatgpt.com index.
     url: 'https://developers.openai.com/plugins/build/plugins.md',
     extractors: ['field-tables', 'json-keys'],
-    governs: [],
+    governs: ['CodexPluginSettingsSchema'],
     minFacts: 20,
   },
   {

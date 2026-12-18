@@ -372,6 +372,14 @@
     "collapsed": true,
     "items": [
       {
+        "text": "plugin-codex-manifest-invalid",
+        "link": "/rules/plugin/plugin-codex-manifest-invalid"
+      },
+      {
+        "text": "plugin-codex-paths-invalid",
+        "link": "/rules/plugin/plugin-codex-paths-invalid"
+      },
+      {
         "text": "plugin-commands-deprecated",
         "link": "/rules/plugin/plugin-commands-deprecated"
       },
@@ -426,6 +434,14 @@
       {
         "text": "plugin-name-required",
         "link": "/rules/plugin/plugin-name-required"
+      },
+      {
+        "text": "plugin-portable-manifest-invalid",
+        "link": "/rules/plugin/plugin-portable-manifest-invalid"
+      },
+      {
+        "text": "plugin-portable-manifest-unknown-keys",
+        "link": "/rules/plugin/plugin-portable-manifest-unknown-keys"
       },
       {
         "text": "plugin-settings-deprecated",
