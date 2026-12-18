@@ -1,10 +1,10 @@
 ---
-description: Understand how claudelint automatically discovers Claude Code configuration files across project layouts, monorepos, and plugin directories.
+description: Understand how claudelint automatically discovers Claude Code and Codex configuration files across project layouts, monorepos, and plugin directories.
 ---
 
 # File Discovery
 
-claudelint automatically discovers project-level and plugin-level Claude Code configuration files using predefined glob patterns. Global user configurations (`~/.claude/`) are out of scope.
+claudelint automatically discovers project-level and plugin-level Claude Code and Codex configuration files using predefined glob patterns. Global user configurations (`~/.claude/` and `~/.codex/`) are out of scope.
 
 Discovery respects `.claudelintignore`, `.gitignore` patterns, and always excludes `node_modules/` and `.git/`.
 
@@ -20,10 +20,10 @@ Discovery respects `.claudelintignore`, `.gitignore` patterns, and always exclud
 | Agents | `.claude/agents/<name>.md`, `agents/<name>.md` | agents | No |
 | Output Styles | `.claude/output-styles/<name>/*.md`, `output-styles/<name>/*.md` | output-styles | No |
 | Settings | `.claude/settings.json`, `.claude/settings.local.json` | settings | No |
-| Hooks | `hooks/hooks.json` (plugin, auto-loaded) | hooks | No |
-| MCP | `.mcp.json` | mcp | No |
+| Hooks | `hooks/hooks.json` (plugin, auto-loaded), `.codex/hooks.json`, and hooks files a plugin's Codex settings name ([details](/validators/hooks#claude-code-and-codex)) | hooks | Yes (`**/`) for `.codex/hooks.json` |
+| MCP | `.mcp.json`, `.codex/config.toml` ([details](/validators/mcp#codex-config-toml)) | mcp | Yes (`**/`) |
 | LSP | `.claude/lsp.json`, `.lsp.json` | lsp | No |
-| Plugin | `plugin.json`, `.claude-plugin/plugin.json` | plugin | No |
+| Plugin | `plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` ([details](/validators/plugin#portable-and-codex-manifests)) | plugin | No |
 | Commands | `.claude/commands/**/*`, `commands/**/*` | commands | Yes |
 | Approvals | `.claude/approvals.yml` (or `.yaml`), `.claude/classifiers/<name>/def.yml` | approvals | Yes (`**/`) for policy files |
 

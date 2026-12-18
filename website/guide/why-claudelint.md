@@ -1,10 +1,10 @@
 ---
-description: Learn why claudelint exists, what problems it solves in Claude Code projects, and how it catches silent misconfigurations before they cause failures.
+description: Learn why claudelint exists, what problems it solves in Claude Code and Codex projects, and how it catches silent misconfigurations before they cause failures.
 ---
 
 # Why claudelint?
 
-claudelint validates your Claude Code project configuration to catch issues early, enforce best practices, and improve developer experience.
+claudelint validates your Claude Code and Codex project configuration to catch issues early, enforce best practices, and improve developer experience.
 
 ## The Problem
 
@@ -32,6 +32,8 @@ CLAUDE.md
 
 These files reference each other — skills declare tool permissions, agents reference skills by name, hooks trigger on specific tool events, and plugins bundle all of it together. Rename a skill, and the agent that references it breaks. Change a hook event name, and automation stops firing. None of these failures produce an error message — hooks with unmatched matchers are silently ignored, and misconfigured skills or settings fall back to defaults without warning.
 
+Add Codex and the tree grows again: `AGENTS.md` files with their own size budget, skills shared from `.agents/skills/`, `agents/openai.yaml`, `.codex/hooks.json` and `.codex/config.toml`, and plugins that ship a manifest for each agent. The same skill or plugin now has to be right for two agents, each of which ignores what it doesn't recognize.
+
 ### No built-in guardrails
 
 Claude Code's `/doctor` command checks runtime health, but it doesn't validate cross-file references, naming conventions, or security issues. Mistakes stay hidden until something fails silently:
@@ -43,7 +45,7 @@ Claude Code's `/doctor` command checks runtime health, but it doesn't validate c
 
 ## How claudelint Helps
 
-claudelint treats your Claude Code configuration as a first-class codebase. It validates every file against <RuleCount category="total" /> rules, checks cross-file references, enforces naming conventions, and flags security issues — the same way ESLint checks your JavaScript or SwiftLint checks your Swift.
+claudelint treats your agent configuration as a first-class codebase. It validates every file against <RuleCount category="total" /> rules, checks cross-file references, enforces naming conventions, and flags security issues — the same way ESLint checks your JavaScript or SwiftLint checks your Swift. Set [`targets`](/guide/configuration#targets) to the agents your project uses, and each file is checked for the agents that read it.
 
 ```bash
 npx claude-code-lint check-all

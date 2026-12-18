@@ -1,23 +1,11 @@
 # Project Status
 
-**Last Updated:** 2026-02-21
-**Current stats:** 116 rules, 204 test suites
+**Last updated:** 2026-12-18
 
-All active work is tracked in [roadmap.md](./roadmap.md).
-
----
-
-## Current Status
-
-**Next milestone:** Stable 0.2.0 release.
-
-Published as `claude-code-lint@0.2.0-beta.3`. Plugin marketplace complete. DX overhaul complete. The archived
-`claude-docs-tools` prototype has been superseded by
-[`mintlify-docs`](https://github.com/pdugan20/mintlify-docs) and its shared agent-tooling integration.
-
-## Active Projects
-
-No active projects.
+Active work is tracked in Linear, in the project
+[claudelint for Codex and open agent formats](https://linear.app/pats-dev-projects/project/claudelint-for-codex-and-open-agent-formats-16c28fb00283).
+The [roadmap](./roadmap.md) summarizes what has shipped. Rule counts are on
+[claudelint.com](https://claudelint.com/rules/overview), generated from the source.
 
 ---
 
@@ -27,8 +15,8 @@ All project trackers are in `docs/projects/archive/`. Completed or preserved as 
 
 | Project | Status | Notes |
 |---------|--------|-------|
-| npm-release-setup | Complete (Phases 1-6) | Beta published. Stable release tracked in roadmap. |
-| plugin-and-md-management | Complete (Phases 0-4) | Plugin infra, schemas, skills, deprecation. Testing tracked in roadmap. |
+| npm-release-setup | Complete (Phases 1-6) | Beta published, then stable releases. |
+| plugin-and-md-management | Complete (Phases 0-4) | Plugin infra, schemas, skills, deprecation. |
 | agent-testing-and-plugin | Complete | Color field, plugin agent, test expansion, doc restructuring. |
 | agents-rework | Complete | Flat file discovery, rule alignment, schema fixes. |
 | api-docs-verification | Complete | API Extractor, code samples, range-based auto-fix. |
@@ -60,22 +48,3 @@ All project trackers are in `docs/projects/archive/`. Completed or preserved as 
 | claude-assisted-setup | Complete | `--hooks` and `--preset` flags for `init`, docs updates. |
 | rule-audit | Complete | 12 findings across 117 rules. Renames, consolidation, shared helpers, docs fixes. |
 | vitepress-docs | Launched | claudelint.com live, incremental updates. |
-
----
-
-## Rule Implementation Summary
-
-116 implemented rules across 10 categories:
-
-| Category | Count |
-|----------|-------|
-| Skills | 45 |
-| CLAUDE.md | 15 |
-| MCP | 11 |
-| Plugin | 12 |
-| Agents | 12 |
-| LSP | 6 |
-| Settings | 5 |
-| Output Styles | 5 |
-| Hooks | 3 |
-| Commands | 2 |
