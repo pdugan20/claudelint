@@ -10,6 +10,7 @@ import {
   hookFilePluginRoot,
   hookFileProjectRoot,
   hookFileReaders,
+  isCodexPluginHookFile,
 } from '../../src/utils/formats/hook-readers';
 
 const PORTABLE =
@@ -68,6 +69,19 @@ describe('hookFileReaders', () => {
     expect(hookFileReaders(join(root, 'hooks', 'session.json'))).toEqual(['codex']);
     expect(hookFileReaders(join(root, 'hooks', 'hooks.json'))).toEqual(['claude-code']);
     expect(codexPluginHookFiles([root])).toEqual([join(root, 'hooks', 'session.json')]);
+  });
+
+  it('finds the plugin for a hooks path nested deeper than three folders', () => {
+    write(
+      'plugin.json',
+      PORTABLE.replace('}', ',"extensions":{"com.openai":{"hooks":"./a/b/c/d/hooks.json"}}}')
+    );
+    write('a/b/c/d/hooks.json', '{}');
+    const nested = join(root, 'a', 'b', 'c', 'd', 'hooks.json');
+    expect(hookFileReaders(nested)).toEqual(['codex']);
+    expect(hookFilePluginRoot(nested)).toBe(root);
+    expect(isCodexPluginHookFile(nested)).toBe(true);
+    expect(isCodexPluginHookFile(join(root, 'hooks', 'hooks.json'))).toBe(false);
   });
 
   it('finds the plugin root and the project root', () => {

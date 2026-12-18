@@ -69,26 +69,43 @@ export function codexHooksPathsOf(root: string, settings: Record<string, unknown
     .map((entry) => resolve(root, entry));
 }
 
-/** The nearest plugin root at or above a folder, looking up to three levels. */
-function findPluginRoot(folder: string): PluginRoot | undefined {
-  let current = resolve(folder);
-  for (let depth = 0; depth < 4; depth++) {
+/**
+ * The plugin a hooks file belongs to. A plugin whose Codex settings name the file wins at
+ * any depth, since manifest hook paths can nest. Otherwise it's the nearest plugin root up
+ * to three levels above the file.
+ */
+function findPluginRootForFile(filePath: string): PluginRoot | undefined {
+  const absolute = resolve(filePath);
+  let current = dirname(absolute);
+  let nearest: PluginRoot | undefined;
+  for (let depth = 0; ; depth++) {
     const plugin = pluginAt(current);
     if (plugin) {
-      return plugin;
+      if (plugin.codex && codexHooksPathsOf(plugin.root, plugin.codex).includes(absolute)) {
+        return plugin;
+      }
+      if (!nearest && depth < 4) {
+        nearest = plugin;
+      }
     }
     const parent = dirname(current);
     if (parent === current) {
-      break;
+      return nearest;
     }
     current = parent;
   }
-  return undefined;
+}
+
+/** Whether a plugin's Codex settings name this file as one of its hooks files. */
+export function isCodexPluginHookFile(filePath: string): boolean {
+  const absolute = resolve(filePath);
+  const plugin = findPluginRootForFile(absolute);
+  return Boolean(plugin?.codex && codexHooksPathsOf(plugin.root, plugin.codex).includes(absolute));
 }
 
 /** The root of the plugin a hooks file belongs to, if it belongs to one. */
 export function hookFilePluginRoot(filePath: string): string | undefined {
-  return isCodexHooksPath(filePath) ? undefined : findPluginRoot(dirname(resolve(filePath)))?.root;
+  return isCodexHooksPath(filePath) ? undefined : findPluginRootForFile(filePath)?.root;
 }
 
 /**
@@ -124,7 +141,7 @@ export function hookFileReaders(filePath: string): TargetAgent[] {
     return ['claude-code'];
   }
   const absolute = resolve(filePath);
-  const plugin = findPluginRoot(dirname(absolute));
+  const plugin = findPluginRootForFile(absolute);
   if (!plugin) {
     return ['claude-code'];
   }

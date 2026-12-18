@@ -85,6 +85,7 @@ describe('hooks-missing-script for Codex', () => {
     writeFileSync(join(root, 'scripts', 'check.sh'), '');
     writeFileSync(join(root, 'plugin', '.codex-plugin', 'plugin.json'), '{"name":"p"}');
     writeFileSync(join(root, 'plugin', 'hooks', 'session_start.py'), '');
+    writeFileSync(join(root, 'plugin', 'hooks', 'my script.py'), '');
   });
 
   afterEach(() => {
@@ -131,6 +132,8 @@ describe('hooks-missing-script for Codex', () => {
     await ruleTester.run('hooks-missing-script', rule, {
       valid: [
         { filePath, content: codexCommand('python3 $' + '{PLUGIN_ROOT}/hooks/session_start.py') },
+        // A quoted path with a space stays whole.
+        { filePath, content: codexCommand('python3 "$' + '{PLUGIN_ROOT}/hooks/my script.py"') },
         {
           filePath,
           content: codexCommand('python3 $' + '{CLAUDE_PLUGIN_ROOT}/hooks/session_start.py'),
@@ -141,6 +144,11 @@ describe('hooks-missing-script for Codex', () => {
           filePath,
           content: codexCommand('python3 $' + '{PLUGIN_ROOT}/hooks/missing.py'),
           errors: [{ message: 'Hook script not found: $' + '{PLUGIN_ROOT}/hooks/missing.py' }],
+        },
+        {
+          filePath,
+          content: codexCommand('python3 "$' + '{PLUGIN_ROOT}/hooks/no such.py"'),
+          errors: [{ message: 'Hook script not found: $' + '{PLUGIN_ROOT}/hooks/no such.py' }],
         },
       ],
     });

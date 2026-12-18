@@ -178,12 +178,14 @@ async function validateCodexCommandScripts(
   const projectRoot = hookFileProjectRoot(filePath);
   if (pluginRoot) {
     for (const match of command.matchAll(PLUGIN_ROOT_PATH)) {
-      checks.push([match[0], join(pluginRoot, match[1])]);
+      const path = fullPath(command, match);
+      if (path) checks.push([match[0].replace(match[1], path), join(pluginRoot, path)]);
     }
   }
   if (projectRoot) {
     for (const match of command.matchAll(GIT_ROOT_PATH)) {
-      checks.push([match[0], join(projectRoot, match[1])]);
+      const path = fullPath(command, match);
+      if (path) checks.push([match[0].replace(match[1], path), join(projectRoot, path)]);
     }
   }
   const single = !/[\s&|;]/.test(command);
@@ -204,4 +206,20 @@ async function validateCodexCommandScripts(
       context.report({ message: `Hook script not found: ${shown}` });
     }
   }
+}
+
+/**
+ * The script path a match captured. Inside quotes the path runs to the closing quote, so a
+ * path with spaces stays whole. Undefined when the quoted path holds another variable,
+ * which only the shell can resolve.
+ */
+function fullPath(command: string, match: RegExpMatchArray): string | undefined {
+  const start = (match.index ?? 0) + match[0].length - match[1].length;
+  const quote = command[(match.index ?? 0) - 1];
+  if (quote !== '"' && quote !== "'") {
+    return match[1];
+  }
+  const end = command.indexOf(quote, start);
+  const path = command.slice(start, end === -1 ? undefined : end);
+  return containsEnvVar(path) ? undefined : path;
 }

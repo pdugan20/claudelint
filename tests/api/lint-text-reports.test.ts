@@ -155,3 +155,39 @@ describe('lintFiles reports real problems', () => {
     expect(results.flatMap((r) => r.messages).length).toBeGreaterThan(0);
   });
 });
+
+describe('lintText and lint check the hooks files a Codex plugin names', () => {
+  let plugin: string;
+
+  beforeEach(() => {
+    plugin = mkdtempSync(join(tmpdir(), 'claudelint-api-codex-hooks-'));
+    mkdirSync(join(plugin, 'hooks'));
+    writeFileSync(
+      join(plugin, 'plugin.json'),
+      JSON.stringify({
+        $schema: 'https://agent-plugins.org/schemas/1.1.0/plugin.schema.json',
+        name: 'repo-policy',
+        extensions: { 'com.openai': { hooks: ['./hooks/session.json'] } },
+      })
+    );
+  });
+
+  afterEach(() => {
+    rmSync(plugin, { recursive: true, force: true });
+  });
+
+  it('reports a bad handler in a hooks file named by the manifest', async () => {
+    const code = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'http' }] }] } });
+    const file = join(plugin, 'hooks', 'session.json');
+    writeFileSync(file, code);
+
+    const fromText = await lintText(code, { filePath: file });
+    expect(fromText.flatMap((r) => r.messages).map((m) => m.message)).toEqual([
+      'Invalid hook type for Codex: http',
+    ]);
+    const fromDisk = await lint([file], { cwd: plugin });
+    expect(fromDisk.flatMap((r) => r.messages).map((m) => m.message)).toEqual([
+      'Invalid hook type for Codex: http',
+    ]);
+  });
+});
