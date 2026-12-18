@@ -40,7 +40,7 @@ export const rule: Rule = {
       minLength: 50,
     },
     docs: {
-      recommended: true,
+      strict: true,
       summary: 'Validates that agent body content meets a minimum length threshold.',
       rationale:
         'Sparse agent definitions lack the detailed instructions needed for consistent, high-quality responses.',

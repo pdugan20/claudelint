@@ -45,6 +45,10 @@ This rule does not have any configuration options.
 - [`skill-too-many-files`](/rules/skills/skill-too-many-files)
 - [`skill-deep-nesting`](/rules/skills/skill-deep-nesting)
 
+## Further Reading
+
+- [The Complete Guide to Building Skills for Claude (Anthropic)](https://resources.anthropic.com/hubfs/The-Complete-Guide-to-Building-Skill-for-Claude.pdf)
+
 ## Resources
 
 - [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/skills/skill-readme-forbidden.ts)

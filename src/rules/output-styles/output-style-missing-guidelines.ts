@@ -22,7 +22,7 @@ export const rule: Rule = {
     since: '0.2.0',
     docUrl: 'https://claudelint.com/rules/output-styles/output-style-missing-guidelines',
     docs: {
-      recommended: true,
+      strict: true,
       summary: 'Warns when an output style lacks a Guidelines or Format section.',
       rationale:
         'Without a structured guidelines section, style definitions are ambiguous and hard for models to apply.',

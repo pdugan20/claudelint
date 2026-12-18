@@ -1,6 +1,6 @@
 {
   "rules": {
-    "agent-body-too-short": "warn",
+    "agent-body-too-short": "off",
     "agent-description": "error",
     "agent-disallowed-tools": "error",
     "agent-events": "error",
@@ -54,7 +54,7 @@
     "output-style-body-too-short": "off",
     "output-style-description": "error",
     "output-style-examples": "error",
-    "output-style-missing-guidelines": "warn",
+    "output-style-missing-guidelines": "off",
     "output-style-name": "error",
     "output-style-name-directory-mismatch": "off",
     "plugin-commands-deprecated": "warn",
@@ -82,9 +82,9 @@
     "skill-agent": "error",
     "skill-allowed-tools": "error",
     "skill-allowed-tools-not-used": "off",
-    "skill-arguments-without-hint": "warn",
+    "skill-arguments-without-hint": "off",
     "skill-body-long-code-block": "off",
-    "skill-body-missing-usage-section": "warn",
+    "skill-body-missing-usage-section": "off",
     "skill-body-too-long": "off",
     "skill-body-word-count": "off",
     "skill-context": "error",
@@ -102,7 +102,7 @@
     "skill-missing-changelog": "off",
     "skill-missing-comments": "off",
     "skill-missing-examples": "off",
-    "skill-missing-shebang": "warn",
+    "skill-missing-shebang": "off",
     "skill-missing-version": "off",
     "skill-model": "error",
     "skill-name": "error",
@@ -114,13 +114,13 @@
     "skill-reference-not-linked": "warn",
     "skill-referenced-file-not-found": "error",
     "skill-shell-script-hardcoded-paths": "off",
-    "skill-shell-script-no-error-handling": "warn",
+    "skill-shell-script-no-error-handling": "off",
     "skill-side-effects-without-disable-model": "off",
     "skill-tags": "error",
     "skill-time-sensitive-content": "off",
     "skill-too-many-files": "off",
     "skill-unknown-string-substitution": "off",
     "skill-version": "error",
-    "skill-xml-tags-anywhere": "error"
+    "skill-xml-tags-anywhere": "off"
   }
 }

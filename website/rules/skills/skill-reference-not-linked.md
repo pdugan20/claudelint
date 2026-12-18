@@ -48,6 +48,10 @@ This rule does not have any configuration options.
 
 - [`skill-referenced-file-not-found`](/rules/skills/skill-referenced-file-not-found)
 
+## Further Reading
+
+- [Skill authoring best practices (Anthropic)](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
+
 ## Resources
 
 - [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/skills/skill-reference-not-linked.ts)

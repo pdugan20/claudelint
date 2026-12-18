@@ -20,7 +20,7 @@ export const rule: Rule = {
     since: '0.2.0',
     docUrl: 'https://claudelint.com/rules/skills/skill-shell-script-no-error-handling',
     docs: {
-      recommended: true,
+      strict: true,
       summary:
         'Warns when shell scripts lack error handling such as `set -e` or `set -euo pipefail`.',
       rationale:

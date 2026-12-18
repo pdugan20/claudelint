@@ -75,7 +75,7 @@ export const rule: Rule = {
     since: '0.3.0',
     docUrl: 'https://claudelint.com/rules/skills/skill-xml-tags-anywhere',
     docs: {
-      recommended: true,
+      strict: true,
       summary:
         'Errors when non-standard XML tags are found in SKILL.md content outside of code blocks.',
       rationale:
