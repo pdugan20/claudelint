@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 131
+ * Rules registered: 132
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -85,6 +85,7 @@ import { rule as plugin_hook_missing_plugin_root_rule } from './plugin/plugin-ho
 import { rule as plugin_invalid_marketplace_manifest_rule } from './plugin/plugin-invalid-marketplace-manifest';
 import { rule as plugin_invalid_version_rule } from './plugin/plugin-invalid-version';
 import { rule as plugin_json_wrong_location_rule } from './plugin/plugin-json-wrong-location';
+import { rule as plugin_manifest_mismatch_rule } from './plugin/plugin-manifest-mismatch';
 import { rule as plugin_marketplace_files_not_found_rule } from './plugin/plugin-marketplace-files-not-found';
 import { rule as plugin_missing_component_paths_rule } from './plugin/plugin-missing-component-paths';
 import { rule as plugin_missing_file_rule } from './plugin/plugin-missing-file';
@@ -219,6 +220,7 @@ RuleRegistry.register(plugin_hook_missing_plugin_root_rule);
 RuleRegistry.register(plugin_invalid_marketplace_manifest_rule);
 RuleRegistry.register(plugin_invalid_version_rule);
 RuleRegistry.register(plugin_json_wrong_location_rule);
+RuleRegistry.register(plugin_manifest_mismatch_rule);
 RuleRegistry.register(plugin_marketplace_files_not_found_rule);
 RuleRegistry.register(plugin_missing_component_paths_rule);
 RuleRegistry.register(plugin_missing_file_rule);
@@ -353,6 +355,7 @@ export {
   plugin_invalid_marketplace_manifest_rule,
   plugin_invalid_version_rule,
   plugin_json_wrong_location_rule,
+  plugin_manifest_mismatch_rule,
   plugin_marketplace_files_not_found_rule,
   plugin_missing_component_paths_rule,
   plugin_missing_file_rule,

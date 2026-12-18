@@ -428,6 +428,10 @@
         "link": "/rules/plugin/plugin-json-wrong-location"
       },
       {
+        "text": "plugin-manifest-mismatch",
+        "link": "/rules/plugin/plugin-manifest-mismatch"
+      },
+      {
         "text": "plugin-marketplace-files-not-found",
         "link": "/rules/plugin/plugin-marketplace-files-not-found"
       },

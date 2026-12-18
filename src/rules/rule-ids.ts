@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 131
+ * Rule count: 132
  */
 
 /**
@@ -93,6 +93,7 @@ export type RuleId =
   | 'plugin-invalid-marketplace-manifest'
   | 'plugin-invalid-version'
   | 'plugin-json-wrong-location'
+  | 'plugin-manifest-mismatch'
   | 'plugin-marketplace-files-not-found'
   | 'plugin-missing-component-paths'
   | 'plugin-missing-file'
@@ -231,6 +232,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'plugin-invalid-marketplace-manifest',
   'plugin-invalid-version',
   'plugin-json-wrong-location',
+  'plugin-manifest-mismatch',
   'plugin-marketplace-files-not-found',
   'plugin-missing-component-paths',
   'plugin-missing-file',

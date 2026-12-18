@@ -19,6 +19,7 @@ const OTHER_FORMAT_RULES = new Set<string>([
   'plugin-portable-manifest-unknown-keys',
   'plugin-codex-manifest-invalid',
   'plugin-codex-paths-invalid',
+  'plugin-manifest-mismatch',
 ]);
 
 /**
