@@ -80,7 +80,7 @@ and `code.claude.com/docs/llms.txt` is a complete page index.
 
 ### 2. Refresh — `scripts/upstream/refresh.ts` (`npm run upstream:refresh`)
 
-1. Fetch `llms.txt`; parse the page list.
+1. Fetch each docs source's `llms.txt`; parse its page list.
 2. **Diff the page index against the previous run.** A new docs page appearing is
    itself a finding — this is the mechanism that would have caught
    `plugin-dependencies` the week it shipped.
@@ -90,6 +90,29 @@ and `code.claude.com/docs/llms.txt` is a complete page index.
 5. Write `docs-baseline/<id>.md` and `docs-baseline/_index.json`.
 6. Run the extractor; write `docs-baseline/facts.json`.
 
+#### Docs sources
+
+Added December 2026 (PAT-332). The watchlist covers four sources, each with its own
+page index and minimum page count in `DOCS_SOURCES`:
+
+| Source | Index | Watched pages |
+|---|---|---|
+| `claude-code` | `code.claude.com/docs/llms.txt` | Hooks, plugins, skills, sub-agents, MCP, settings and the rest above |
+| `codex` | `learn.chatgpt.com/llms.txt` | AGENTS.md, skills and `agents/openai.yaml`, plugin packaging, hooks, `config.toml` reference |
+| `agent-skills` | `agentskills.io/llms.txt` | Specification |
+| `agent-plugins` | `agent-plugins.org/llms.txt` | Specification |
+
+`_index.json` stores pages per source. A source seen for the first time is recorded
+without reporting every page as new. `npm run upstream:refresh -- --source codex`
+refreshes one or more sources and leaves the others' snapshots untouched, so accepting
+one site's changes doesn't pull in unreviewed changes from another.
+
+Codex pages don't govern a schema yet. Their facts are snapshotted so the Codex support
+work (PAT-333 to PAT-335) starts from a reviewed baseline. `check:upstream` compares only
+Claude Code pages with `HooksConfigSchema`, because Codex documents its own hook events.
+The Agent Skills frontmatter is checked against `SkillFrontmatterSchema` in one
+direction by `tests/upstream/agent-skills-keys.test.ts`.
+
 ### 3. Extractor — `scripts/upstream/extract.ts`
 
 Deterministic parsers over normalized markdown:
@@ -98,6 +121,11 @@ Deterministic parsers over normalized markdown:
 - `field-tables` — `| Field | Type | Required | Description |` tables.
 - `json-keys` — top-level keys of JSON code blocks tagged `plugin.json`,
   `marketplace.json`, or SKILL.md frontmatter.
+- `config-keys` — `key: "..."` entries, the format of Codex's configuration reference.
+- `yaml-keys` — dotted key paths in YAML examples, with list items as `*`. Codex
+  documents `agents/openai.yaml` this way.
+- `inline-code` — file names and settings named in prose, for pages such as Codex's
+  AGENTS.md guide that have no tables.
 
 **Silent-failure guard (required).** If upstream reformats a table into a list,
 a naive parser yields zero facts and conformance passes vacuously — detection

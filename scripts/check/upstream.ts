@@ -12,6 +12,7 @@ import { join } from 'path';
 import { z } from 'zod';
 import { HookEvents } from '../../src/schemas/constants';
 import { KNOWN_EXTENSIONS } from '../../src/upstream/extensions';
+import { WATCHLIST } from '../../src/upstream/watchlist';
 import { extract, type Facts } from '../upstream/extract';
 import { checkPermissionExamples } from '../upstream/permissions';
 import { log } from '../util/logger';
@@ -79,9 +80,19 @@ export function parseIgnoreFile(raw: unknown): IgnoreFile {
   throw new Error(`Invalid docs-baseline/upstream-ignore.json - ${details}`);
 }
 
+/**
+ * Hook events documented on Claude Code's own pages. Codex documents its own hook events,
+ * which HooksConfigSchema doesn't model, so pages from other sources are left out.
+ */
 function documentedHookEvents(facts: Facts): Set<string> {
+  const claudePages = new Set(
+    WATCHLIST.filter((entry) => entry.source === 'claude-code').map((entry) => entry.id)
+  );
   const events = new Set<string>();
-  for (const pageFacts of Object.values(facts)) {
+  for (const [page, pageFacts] of Object.entries(facts)) {
+    if (!claudePages.has(page)) {
+      continue;
+    }
     for (const fact of pageFacts) {
       if (fact.startsWith('hook-event:')) {
         events.add(fact.slice('hook-event:'.length));

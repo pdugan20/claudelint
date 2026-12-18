@@ -63,6 +63,64 @@ export function extractFrontmatterKeys(markdown: string): string[] {
 }
 
 /**
+ * Keys listed as `key: "..."` entries. Codex's configuration reference lists every
+ * config.toml key this way, in a data block rather than a table, for example
+ * `key: "mcp_servers.<id>.command"`.
+ */
+export function extractConfigKeys(markdown: string): string[] {
+  const keys = new Set<string>();
+  for (const match of markdown.matchAll(/\bkey:\s*"([A-Za-z][A-Za-z0-9_.<>*[\]-]*)"/g)) {
+    keys.add(`config-key:${match[1]}`);
+  }
+  return [...keys].sort();
+}
+
+/**
+ * Dotted key paths in fenced YAML examples. List items become `*`, so a Codex
+ * `agents/openai.yaml` example yields facts such as `yaml-key:dependencies.tools.*.type`.
+ */
+export function extractYamlKeys(markdown: string): string[] {
+  const keys = new Set<string>();
+  for (const block of markdown.matchAll(/```ya?ml[^\n]*\n([\s\S]*?)```/g)) {
+    // Each entry is an open key, or `*` for a list item, and the column it starts at.
+    const stack: Array<{ key: string; indent: number }> = [];
+    const closeFrom = (column: number): void => {
+      while (stack.length && stack[stack.length - 1].indent >= column) stack.pop();
+    };
+    for (const line of block[1].split('\n')) {
+      const match = /^(\s*)(-\s+)?([A-Za-z_][A-Za-z0-9_-]*):(?:\s|$)/.exec(line);
+      if (!match) continue;
+      const column = match[1].length;
+      closeFrom(column);
+      if (match[2]) {
+        // A list item opens a `*` level at the dash. Its first key sits after the dash.
+        stack.push({ key: '*', indent: column });
+      }
+      const indent = column + (match[2]?.length ?? 0);
+      keys.add(`yaml-key:${[...stack.map((entry) => entry.key), match[3]].join('.')}`);
+      stack.push({ key: match[3], indent });
+    }
+  }
+  return [...keys].sort();
+}
+
+/**
+ * Inline code spans in prose that look like file names, paths or settings, such as
+ * `AGENTS.override.md` and `project_doc_max_bytes`. For pages that document behavior in
+ * prose, a change in the names they mention is the signal that something moved.
+ */
+export function extractInlineCode(markdown: string): string[] {
+  const prose = markdown.replace(/(`{3,}|~{3,})[\s\S]*?\1/g, '');
+  const spans = new Set<string>();
+  for (const match of prose.matchAll(/(?<!`)`([A-Za-z0-9_.~/<>$-]{2,80})`(?!`)/g)) {
+    if (/[A-Za-z]/.test(match[1])) {
+      spans.add(`code:${match[1]}`);
+    }
+  }
+  return [...spans].sort();
+}
+
+/**
  * A page that suddenly yields almost nothing means the parser broke, not that upstream
  * deleted its content. Fail loudly: a detector that quietly stops detecting is worse
  * than no detector.
@@ -87,6 +145,9 @@ const EXTRACTORS: Record<ExtractorId, (markdown: string) => string[]> = {
   'json-keys': extractJsonKeys,
   'frontmatter-keys': extractFrontmatterKeys,
   'permission-rules': extractPermissionRules,
+  'config-keys': extractConfigKeys,
+  'yaml-keys': extractYamlKeys,
+  'inline-code': extractInlineCode,
 };
 
 function extractPage(markdown: string, entry: WatchEntry): string[] {
