@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0](https://github.com/pdugan20/claudelint/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+### Features
+
+* add a targets option for Claude Code and Codex projects ([#316](https://github.com/pdugan20/claudelint/issues/316)) ([3cd08e3](https://github.com/pdugan20/claudelint/commit/3cd08e389152376e386b66d284a8f121b3b31bfb))
+* check skills against the Agent Skills spec, then each agent's additions ([#317](https://github.com/pdugan20/claudelint/issues/317)) ([85527a0](https://github.com/pdugan20/claudelint/commit/85527a0b8657669e848ab6828fb1fdc1ac7bffb2))
+* validate portable plugin.json and Codex plugin settings ([#318](https://github.com/pdugan20/claudelint/issues/318)) ([6643012](https://github.com/pdugan20/claudelint/commit/66430127498a49b68c3b7dbf6c8d34c248e1b3e3))
+* watch the Codex, Agent Skills and Agent Plugins docs for changes ([#312](https://github.com/pdugan20/claudelint/issues/312)) ([b48aac4](https://github.com/pdugan20/claudelint/commit/b48aac492a9d0acbdad92ef2ebfe1bf9720c6f34))
+
+### Bug Fixes
+
+* align claude-md-size with Claude Code's current instruction size guidance ([#313](https://github.com/pdugan20/claudelint/issues/313)) ([b271b82](https://github.com/pdugan20/claudelint/commit/b271b82937c5fc2f9f8bd6bc66afaa8b0cdcd1f0))
+* keep file reference checks from splitting dotted names ([#314](https://github.com/pdugan20/claudelint/issues/314)) ([8ac6a60](https://github.com/pdugan20/claudelint/commit/8ac6a605f36ff274c0141461e6cd3cbb7f882858))
+* match import guidance to how Claude Code loads CLAUDE.md imports ([#315](https://github.com/pdugan20/claudelint/issues/315)) ([13fa1e3](https://github.com/pdugan20/claudelint/commit/13fa1e368e6d86d9737cb96bdc0a162289e27b54))
+
 ## [0.13.0](https://github.com/pdugan20/claudelint/compare/v0.12.0...v0.13.0) (2026-12-18)
 
 ### Bug Fixes
