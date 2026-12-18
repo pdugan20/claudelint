@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "claudelint",
+  "version": "0.16.0",
+  "description": "A linter for Claude Code and Codex projects. Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, plugins, and more. Requires: npm install --save-dev claude-code-lint",
+  "author": {
+    "name": "Pat Dugan",
+    "url": "https://github.com/pdugan20"
+  },
+  "homepage": "https://claudelint.com",
+  "repository": "https://github.com/pdugan20/claudelint",
+  "license": "MIT",
+  "keywords": ["validation", "linting", "developer-tools", "code-quality", "claude-code", "codex"]
+}

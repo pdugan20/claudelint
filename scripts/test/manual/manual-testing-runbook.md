@@ -59,7 +59,7 @@ Starting with Task 2, tests use **realistic fixture projects** instead of standa
 
 ### Why Fixture Projects?
 
-The optimize-cc-md skill needs a real project to analyze:
+The optimize-instructions skill needs a real project to analyze:
 
 - **CLAUDE.md references real code** - Can't optimize "React advice" without React code
 - **Claude reads the codebase** - Determines what's generic vs project-specific
@@ -103,7 +103,7 @@ This is exactly how users install the package - tests the real experience.
 
 ## Testing Tasks
 
-### Task 1: optimize-cc-md Skill (Phase 1 - Without Skill)
+### Task 1: optimize-instructions Skill (Phase 1 - Without Skill)
 
 **Objective:** Discover the natural workflow for optimizing CLAUDE.md files WITHOUT the skill loaded.
 
@@ -180,7 +180,7 @@ Checks:
 ./scripts/test/manual/task-1-optimize-without-skill/cleanup.sh
 ```
 
-### Task 2: optimize-cc-md Skill (With Skill Loaded)
+### Task 2: optimize-instructions Skill (With Skill Loaded)
 
 **Objective:** Verify the skill works with a realistic project and produces expected optimization.
 
@@ -212,7 +212,7 @@ Result: Realistic React + TypeScript project with claudelint installed
 
 2. **Trigger the skill:**
 
-   Try these trigger phrases (should load optimize-cc-md skill):
+   Try these trigger phrases (should load optimize-instructions skill):
    - "optimize my CLAUDE.md"
    - "can you help me improve my CLAUDE.md file? I want to ensure its under the size limit"
    - "this config file is too long"
@@ -324,7 +324,7 @@ Non-triggers (should NOT activate):
 - "what is validation?" (informational)
 - "check my JavaScript code" (not Claude Code specific)
 
-#### 2. validate-cc-md
+#### 2. validate-instructions
 
 Triggers:
 
@@ -408,7 +408,7 @@ Non-triggers:
 - "change my settings" (modification, not validation)
 - "what settings are available?" (informational)
 
-#### 8. format-cc
+#### 8. format-agent-files
 
 Triggers:
 
@@ -423,7 +423,7 @@ Non-triggers:
 - "what is formatting?" (informational)
 - "format my JavaScript" (not Claude Code specific)
 
-#### 9. optimize-cc-md
+#### 9. optimize-instructions
 
 Triggers:
 
@@ -435,7 +435,7 @@ Triggers:
 
 Non-triggers:
 
-- "validate my CLAUDE.md" (should load validate-cc-md instead)
+- "validate my CLAUDE.md" (should load validate-instructions instead)
 - "what is CLAUDE.md?" (informational)
 
 #### Testing Protocol
@@ -509,7 +509,7 @@ Creates test workspaces with various fixture files.
    - [ ] Actionable next steps provided
    - [ ] Exit code handled correctly
 
-##### Test 4.2: validate-cc-md with fixtures
+##### Test 4.2: validate-instructions with fixtures
 
 1. Setup:
 
@@ -550,7 +550,7 @@ Creates test workspaces with various fixture files.
    - [ ] Explain the cycle
    - [ ] Suggest fix
 
-##### Test 4.3: optimize-cc-md with bloated file
+##### Test 4.3: optimize-instructions with bloated file
 
 1. Setup (already done by setup script — copies react-typescript-bloated fixture):
 
@@ -605,7 +605,7 @@ Checks:
 
 Test these quality dimensions across 3-4 skills:
 
-##### 5.1: Plain Language (validate-all, validate-cc-md)
+##### 5.1: Plain Language (validate-all, validate-instructions)
 
 - [ ] Avoids jargon or explains technical terms
 - [ ] Uses "you" and "your" (conversational)
@@ -626,7 +626,7 @@ Test these quality dimensions across 3-4 skills:
 - [ ] Links to documentation when relevant
 - [ ] Prioritizes fixes (what to do first)
 
-##### 5.4: Interactive Experience (optimize-cc-md only)
+##### 5.4: Interactive Experience (optimize-instructions only)
 
 - [ ] Asks before making changes
 - [ ] Shows previews/diffs when editing
@@ -678,7 +678,7 @@ Test error scenarios:
 - [ ] Uses plain language consistently
 - [ ] Explains WHY for all violations
 - [ ] Provides actionable next steps
-- [ ] Interactive experience is natural (optimize-cc-md)
+- [ ] Interactive experience is natural (optimize-instructions)
 - [ ] Error states handled gracefully
 - [ ] No jargon dumps or technical errors shown to user
 - [ ] User always knows what to do next
@@ -721,7 +721,7 @@ Test error scenarios:
    ```
 
    - [ ] Shows 9 claudelint skills
-   - [ ] All skill names correct (validate-all, validate-cc-md, etc.)
+   - [ ] All skill names correct (validate-all, validate-instructions, etc.)
 
 4. Test one skill:
 
@@ -914,8 +914,8 @@ This runbook should evolve:
 
 ## Estimated Time Breakdown
 
-- Task 1: 30-45 min (optimize-cc-md Phase 1)
-- Task 2: 30-45 min (optimize-cc-md Phase 2)
+- Task 1: 30-45 min (optimize-instructions Phase 1)
+- Task 2: 30-45 min (optimize-instructions Phase 2)
 - Task 3: 30 min (trigger phrases)
 - Task 4: 30 min (functional testing)
 - Task 5: 20 min (quality & UX)

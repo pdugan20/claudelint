@@ -19,9 +19,9 @@ echo "You will still need to perform manual testing steps."
 echo
 read -p "Press ENTER to continue..."
 
-# Task 1: optimize-cc-md (Without Skill)
+# Task 1: optimize-instructions (Without Skill)
 echo
-echo "=== Task 1: optimize-cc-md (Without Skill Loaded) ==="
+echo "=== Task 1: optimize-instructions (Without Skill Loaded) ==="
 "$SCRIPT_DIR/task-1-optimize-without-skill/setup.sh"
 echo
 echo "Perform manual testing as described above."
@@ -30,9 +30,9 @@ read -p "Press ENTER when Task 1 is complete..."
 read -p "Press ENTER to cleanup and continue..."
 "$SCRIPT_DIR/task-1-optimize-without-skill/cleanup.sh"
 
-# Task 2: optimize-cc-md (With Skill)
+# Task 2: optimize-instructions (With Skill)
 echo
-echo "=== Task 2: optimize-cc-md (With Skill Loaded) ==="
+echo "=== Task 2: optimize-instructions (With Skill Loaded) ==="
 "$SCRIPT_DIR/task-2-optimize-with-skill/setup.sh"
 echo
 echo "Perform manual testing as described above."

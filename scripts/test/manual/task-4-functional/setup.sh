@@ -25,14 +25,14 @@ mkdir -p "$TEST_DIR/fixtures"
 echo "Copying test fixtures..."
 cp -r "$REPO_ROOT/tests/fixtures/claude-md/"* "$TEST_DIR/fixtures/"
 
-# Copy react-typescript-bloated for optimize-cc-md testing (exclude .expected/ test artifacts)
+# Copy react-typescript-bloated for optimize-instructions testing (exclude .expected/ test artifacts)
 echo "Copying react-typescript-bloated fixture for optimize test..."
 rsync -a --exclude='.expected' "$REPO_ROOT/tests/fixtures/projects/react-typescript-bloated/" "$TEST_DIR/optimize-test/"
 
 echo "Test workspaces created:"
-echo "  - $TEST_DIR/claude-md-tests (for validate-cc-md)"
-echo "  - $TEST_DIR/optimize-test (for optimize-cc-md - real React+TS project)"
-echo "  - $TEST_DIR/fixtures (reference files for validate-cc-md)"
+echo "  - $TEST_DIR/claude-md-tests (for validate-instructions)"
+echo "  - $TEST_DIR/optimize-test (for optimize-instructions - real React+TS project)"
+echo "  - $TEST_DIR/fixtures (reference files for validate-instructions)"
 
 echo
 echo "Next steps:"
@@ -41,13 +41,13 @@ echo "Test 4.1: validate-all (from repo root)"
 echo "  cd $REPO_ROOT"
 echo "  /validate-all"
 echo
-echo "Test 4.2: validate-cc-md with fixtures"
+echo "Test 4.2: validate-instructions with fixtures"
 echo "  cd $TEST_DIR/claude-md-tests"
 echo "  cp ../fixtures/valid.md CLAUDE.md"
 echo "  Ask: 'validate my CLAUDE.md'"
 echo "  Then test: oversized.md, circular-import.md"
 echo
-echo "Test 4.3: optimize-cc-md (with real React+TS project)"
+echo "Test 4.3: optimize-instructions (with real React+TS project)"
 echo "  cd $TEST_DIR/optimize-test"
 echo "  npm install (install fixture dependencies)"
 echo "  Ask: 'optimize my CLAUDE.md'"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cleanup for Task 2: optimize-cc-md (Phase 2)
+# Cleanup for Task 2: optimize-instructions (Phase 2)
 #
 
 set -e

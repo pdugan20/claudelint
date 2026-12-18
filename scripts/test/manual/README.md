@@ -10,11 +10,11 @@ scripts/test/manual/
 │   ├── build-package.sh             # Build and pack claudelint
 │   ├── install-in-workspace.sh      # Install .tgz in test workspace
 │   └── verify-structure.sh          # Common verification checks
-├── task-1-optimize-without-skill/   # Task 1: optimize-cc-md (Without Skill Loaded)
+├── task-1-optimize-without-skill/   # Task 1: optimize-instructions (Without Skill Loaded)
 │   ├── setup.sh                     # Setup test workspace
 │   ├── verify.sh                    # Verify test results
 │   └── cleanup.sh                   # Clean up test workspace
-├── task-2-optimize-with-skill/      # Task 2: optimize-cc-md (With Skill Loaded)
+├── task-2-optimize-with-skill/      # Task 2: optimize-instructions (With Skill Loaded)
 │   ├── setup.sh                     # Uses lib/ utilities
 │   ├── verify.sh                    # Uses lib/ utilities
 │   └── cleanup.sh
@@ -69,16 +69,16 @@ This runs all 6 tasks in sequence with prompts between each step.
 ## What Each Task Tests
 
 **Task 1 (optimize-without-skill):**
-Test optimize-cc-md workflow WITHOUT the skill loaded. Discover the natural approach through iteration.
+Test optimize-instructions workflow WITHOUT the skill loaded. Discover the natural approach through iteration.
 
 **Task 2 (optimize-with-skill):**
-Test optimize-cc-md WITH the skill loaded. Verify it matches the winning approach from Task 1.
+Test optimize-instructions WITH the skill loaded. Verify it matches the winning approach from Task 1.
 
 **Task 3 (triggers):**
 Test trigger phrases for all 9 skills. Verify 90%+ success rate with no false positives.
 
 **Task 4 (functional):**
-Test actual execution with fixtures for validate-all, validate-cc-md, and optimize-cc-md.
+Test actual execution with fixtures for validate-all, validate-instructions, and optimize-instructions.
 
 **Task 5 (quality):**
 Test conversational quality (plain language, WHY explanations, actionable steps, error handling).
@@ -93,14 +93,14 @@ Task 2 (and potentially others) use realistic fixture projects from `tests/fixtu
 ### react-typescript-bloated
 
 - **Type:** React 18 + TypeScript 5.3+ project
-- **Purpose:** Test optimize-cc-md skill with realistic bloat
+- **Purpose:** Test optimize-instructions skill with realistic bloat
 - **Size:** 13,380 bytes → 2,856 bytes (78% reduction)
 - **Issues:** Generic React patterns, TypeScript style guide, testing guidelines
 - **Expected:** 3 @import files created in `.claude/rules/`
 
 ### Why Fixture Projects?
 
-The optimize-cc-md skill needs a real project to analyze:
+The optimize-instructions skill needs a real project to analyze:
 
 - CLAUDE.md references actual code files (App.tsx, index.tsx)
 - Claude can read the codebase to determine what's generic vs specific

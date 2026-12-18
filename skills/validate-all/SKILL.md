@@ -1,7 +1,7 @@
 ---
 name: validate-all
-description: Runs comprehensive claudelint validation on all Claude Code project files. Use when user asks to "check everything", "run all validators", "full audit", "validate my entire project", or "what's wrong with my config". Validates CLAUDE.md, skills, settings, hooks, MCP servers, and plugin manifests.
-version: 1.0.1
+description: Runs every claudelint check on a Claude Code or Codex project. Use when user asks to "check everything", "run all validators", "full audit", "validate my entire project", or "what's wrong with my config". Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, and plugin manifests.
+version: 1.1.0
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)
@@ -120,7 +120,7 @@ For troubleshooting, see [common issues](./references/common-issues.md). For cus
 
 ## See Also
 
-- [validate-cc-md](../validate-cc-md/SKILL.md) - Validate only CLAUDE.md files
+- [validate-instructions](../validate-instructions/SKILL.md) - Validate only CLAUDE.md files
 - [validate-skills](../validate-skills/SKILL.md) - Validate only skills
 - [validate-settings](../validate-settings/SKILL.md) - Validate only settings
-- [format-cc](../format-cc/SKILL.md) - Format Claude files with prettier/markdownlint
+- [format-agent-files](../format-agent-files/SKILL.md) - Format Claude files with prettier/markdownlint

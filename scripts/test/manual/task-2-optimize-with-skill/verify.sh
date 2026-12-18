@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Verify Task 2: optimize-cc-md (With Skill Loaded)
+# Verify Task 2: optimize-instructions (With Skill Loaded)
 #
 # Checks that the skill executed correctly and made expected changes.
 #

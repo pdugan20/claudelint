@@ -20,7 +20,7 @@ if [ -f "$TEST_DIR/quality-checklist.md" ]; then
   echo "- [ ] Plain language checked"
   echo "- [ ] WHY explanations verified"
   echo "- [ ] Actionable next steps confirmed"
-  echo "- [ ] Interactive experience tested (optimize-cc-md)"
+  echo "- [ ] Interactive experience tested (optimize-instructions)"
   echo "- [ ] Error handling verified"
   echo
 else

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# Setup for Task 1: optimize-cc-md (Phase 1 - Without Skill)
+# Setup for Task 1: optimize-instructions (Phase 1 - Without Skill)
 #
 # Creates test workspace with realistic project for testing
-# the natural workflow WITHOUT the optimize-cc-md skill loaded.
+# the natural workflow WITHOUT the optimize-instructions skill loaded.
 #
 # Key difference from Task 2: NO plugin installed, NO skill loaded
 #
@@ -15,7 +15,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 TEST_DIR="/tmp/claudelint-test-1"
 FIXTURE_DIR="$REPO_ROOT/tests/fixtures/projects/react-typescript-bloated"
 
-echo "Setting up Task 1: optimize-cc-md (Phase 1 - Without Skill)"
+echo "Setting up Task 1: optimize-instructions (Phase 1 - Without Skill)"
 echo
 
 # Clean up any existing test directory
@@ -56,7 +56,7 @@ echo "  ✓ Real React + TypeScript project"
 echo "  ✓ Bloated CLAUDE.md (~13KB)"
 echo "  ✓ Project dependencies installed"
 echo "  ✗ NO claudelint plugin (intentional - testing natural workflow)"
-echo "  ✗ NO optimize-cc-md skill (intentional - baseline behavior)"
+echo "  ✗ NO optimize-instructions skill (intentional - baseline behavior)"
 echo
 echo "Next steps:"
 echo "1. Open a NEW Claude Code session (separate from this one)"

@@ -158,7 +158,7 @@ const scenarios: Scenario[] = [
     response: [
       {
         type: 'tool',
-        html: '<span class="tool-dot"></span><strong>Skill</strong>(claudelint:validate-cc-md)',
+        html: '<span class="tool-dot"></span><strong>Skill</strong>(claudelint:validate-instructions)',
       },
       {
         type: 'detail',
@@ -208,7 +208,7 @@ const scenarios: Scenario[] = [
     response: [
       {
         type: 'tool',
-        html: '<span class="tool-dot"></span><strong>Skill</strong>(claudelint:optimize-cc-md)',
+        html: '<span class="tool-dot"></span><strong>Skill</strong>(claudelint:optimize-instructions)',
       },
       {
         type: 'detail',

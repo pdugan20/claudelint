@@ -4,19 +4,23 @@ This document explains how to develop and test the claudelint plugin.
 
 ## Plugin Structure
 
-Claude Code plugins follow a specific directory structure. **IMPORTANT**: Only `plugin.json` goes inside `.claude-plugin/`. All component directories (`skills/`, `commands/`, `agents/`, `hooks/`) must be at the **repository root**, not inside `.claude-plugin/` or `.claude/`. See the [official plugin docs](https://code.claude.com/docs/en/plugins-reference#plugin-directory-structure).
+The plugin ships for Claude Code and Codex from the same folders. Claude Code reads `.claude-plugin/plugin.json`. Codex reads the portable `plugin.json` at the repository root and the Codex settings in `.codex-plugin/plugin.json`. All component directories (`skills/`, `commands/`, `agents/`, `hooks/`) must be at the **repository root**, not inside `.claude-plugin/`, `.codex-plugin/` or `.claude/`. See the [Claude Code plugin docs](https://code.claude.com/docs/en/plugins-reference#plugin-directory-structure) and [Codex plugin docs](https://developers.openai.com/plugins/build/plugins).
 
 ```text
 claude-lint/                     # Repository root
 ├── .claude-plugin/
-│   ├── plugin.json              # Plugin manifest (ONLY this goes here)
+├── plugin.json                  # Portable manifest that Codex reads
+├── .codex-plugin/
+│   └── plugin.json              # Codex settings: skills path and marketplace display
+├── .claude-plugin/
+│   ├── plugin.json              # Claude Code manifest
 │   ├── README.md
 │   └── scripts/
 │       └── check-dependency.js  # SessionStart hook script
 ├── skills/                      # Skills at ROOT (not .claude/skills/)
 │   ├── validate-all/
 │   │   └── SKILL.md
-│   ├── validate-cc-md/
+│   ├── validate-instructions/
 │   │   └── SKILL.md
 │   ├── validate-skills/
 │   │   └── SKILL.md
@@ -28,20 +32,22 @@ claude-lint/                     # Repository root
 │   │   └── SKILL.md
 │   ├── validate-plugin/
 │   │   └── SKILL.md
-│   ├── format-cc/
+│   ├── format-agent-files/
 │   │   └── SKILL.md
-│   └── optimize-cc-md/
-│       └── SKILL.md
+│   ├── optimize-instructions/
+│   │   └── SKILL.md
+│   └── validate-cc-md/, format-cc/, optimize-cc-md/
+│                                # Former names that point to the renamed skills
 ├── package.json                 # npm package config
 └── src/                         # Source code
 ```
 
 ### Critical Requirements
 
-1. **plugin.json MUST be in `.claude-plugin/` directory**
-   - NOT at repository root
+1. **Claude Code's plugin.json MUST be in the `.claude-plugin/` directory**
    - NOT in `.claude/` directory
    - This is enforced by Claude Code's plugin loader
+   - The root `plugin.json` is the portable manifest for Codex. `npm run sync:versions` keeps all three manifests at the package version
 
 2. **Skills MUST be at root `skills/` directory**
    - NOT in `.claude/skills/` — that's for standalone (non-plugin) skills
@@ -74,17 +80,17 @@ Once Claude starts:
 /skills list
 ```
 
-You should see 9 claudelint skills with descriptions:
+You should see 9 claudelint skills with descriptions, plus the three former names that point to the renamed skills:
 
 - validate-all
-- validate-cc-md
+- validate-instructions
 - validate-skills
 - validate-settings
 - validate-hooks
 - validate-mcp
 - validate-plugin
-- format-cc
-- optimize-cc-md
+- format-agent-files
+- optimize-instructions
 
 ### Debug Mode
 

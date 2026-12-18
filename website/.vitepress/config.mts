@@ -128,7 +128,7 @@ export default defineConfig({
             { text: 'Claude Code Hooks', link: '/integrations/hooks' },
             { text: 'Npm Scripts', link: '/integrations/npm-scripts' },
             {
-              text: 'Claude Code Plugin',
+              text: 'Plugin for Claude Code and Codex',
               link: '/integrations/claude-code-plugin',
             },
             { text: 'Monorepos', link: '/integrations/monorepos' },

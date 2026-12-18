@@ -1,10 +1,10 @@
 ---
-description: Install claudelint as a Claude Code plugin to access validation skills directly inside Claude Code sessions via slash commands.
+description: Install the claudelint plugin in Claude Code or Codex to run its validation skills inside agent sessions.
 ---
 
-# Claude Code Plugin
+# Plugin for Claude Code and Codex
 
-This guide covers how to install and use claudelint as a Claude Code plugin.
+This guide covers how to install and use the claudelint plugin in Claude Code and Codex.
 
 ## Installation
 
@@ -73,6 +73,22 @@ To pre-configure the plugin for all collaborators, commit this to `.claude/setti
 
 When a collaborator opens Claude Code in this project, they will be prompted to install the plugin.
 
+### In Codex
+
+1. Add the marketplace (one-time setup):
+
+   ```bash
+   codex plugin marketplace add pdugan20/plugins
+   ```
+
+2. Install the plugin:
+
+   ```bash
+   codex plugin add claudelint@patrick-plugins
+   ```
+
+The plugin's `SessionStart` hook checks that the `claude-code-lint` package is installed and matches the plugin's version. Codex asks you to review and trust it before it runs. claudelint checks Codex files only when `targets` in `.claudelintrc.json` includes `"codex"`. See [Targets](/guide/configuration#targets).
+
 ### Local Development / Testing
 
 For plugin contributors, load the plugin directly:
@@ -83,7 +99,9 @@ claude --plugin-dir ./node_modules/claude-code-lint
 
 ## Skills
 
-Once installed, the plugin adds 9 skills that Claude can use automatically. Ask naturally or invoke directly with `/<name>`.
+Once installed, the plugin adds 9 skills that the agent can use automatically. Ask naturally, or invoke one directly with `/<name>` in Claude Code or `$<name>` in Codex.
+
+`validate-instructions`, `format-agent-files` and `optimize-instructions` were called `validate-cc-md`, `format-cc` and `optimize-cc-md` before 0.17.0. The old names still work until a later release.
 
 ### Validation
 
@@ -91,21 +109,21 @@ Once installed, the plugin adds 9 skills that Claude can use automatically. Ask 
 
 <SkillCard
   name="validate-all"
-  description="Runs every validator on your entire project — CLAUDE.md, skills, settings, hooks, MCP servers, and plugin manifests."
+  description="Runs every validator on your entire project — CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, and plugin manifests."
   example="Run all validators on my project"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-all/SKILL.md"
 />
 
 <SkillCard
-  name="validate-cc-md"
-  description="Checks CLAUDE.md file size, `@path` imports, frontmatter, and section organization."
+  name="validate-instructions"
+  description="Checks CLAUDE.md and AGENTS.md file size, `@path` imports, frontmatter, and section organization."
   example="Is my CLAUDE.md ok?"
-  link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-cc-md/SKILL.md"
+  link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-instructions/SKILL.md"
 />
 
 <SkillCard
   name="validate-skills"
-  description="Checks SKILL.md frontmatter, allowed-tools, file references, and shell script security."
+  description="Checks SKILL.md frontmatter, agents/openai.yaml, file references, and script security."
   example="Why is my skill not loading?"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-skills/SKILL.md"
 />
@@ -119,21 +137,21 @@ Once installed, the plugin adds 9 skills that Claude can use automatically. Ask 
 
 <SkillCard
   name="validate-hooks"
-  description="Checks hooks.json events, matcher patterns, and command script references."
+  description="Checks Claude Code and Codex hooks: events, matcher patterns, and command script references."
   example="Why is my hook not firing?"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-hooks/SKILL.md"
 />
 
 <SkillCard
   name="validate-mcp"
-  description="Checks .mcp.json transport types, server names, and environment variables."
+  description="Checks MCP servers in .mcp.json and .codex/config.toml: transport types, server names, and environment variables."
   example="Validate my MCP config"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-mcp/SKILL.md"
 />
 
 <SkillCard
   name="validate-plugin"
-  description="Checks plugin.json manifest schema, versioning, and component references."
+  description="Checks Claude Code, Codex and portable plugin manifests: schema, versioning, and component references."
   example="Check my plugin manifest"
   link="https://github.com/pdugan20/claudelint/blob/main/skills/validate-plugin/SKILL.md"
 />
@@ -145,22 +163,22 @@ Once installed, the plugin adds 9 skills that Claude can use automatically. Ask 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
 
 <SkillCard
-  name="format-cc"
-  description="Auto-formats Claude Code files with markdownlint, prettier, and shellcheck."
+  name="format-agent-files"
+  description="Auto-formats CLAUDE.md, AGENTS.md and other agent files with markdownlint, prettier, and shellcheck."
   example="Fix my markdown formatting"
-  link="https://github.com/pdugan20/claudelint/blob/main/skills/format-cc/SKILL.md"
+  link="https://github.com/pdugan20/claudelint/blob/main/skills/format-agent-files/SKILL.md"
 />
 
 <SkillCard
-  name="optimize-cc-md"
+  name="optimize-instructions"
   description="Interactive workflow to reduce what CLAUDE.md loads in every session, remove generic content, and move area-specific instructions into path-scoped rules files."
   example="My CLAUDE.md is too long, help me organize it"
-  link="https://github.com/pdugan20/claudelint/blob/main/skills/optimize-cc-md/SKILL.md"
+  link="https://github.com/pdugan20/claudelint/blob/main/skills/optimize-instructions/SKILL.md"
 />
 
 </div>
 
-The **optimize-cc-md** skill runs a guided 3-phase workflow (validate, assess, improve) to reduce what CLAUDE.md loads in every session. It moves area-specific instructions into `.claude/rules/` files with `paths` frontmatter, moves procedures into skills, and removes generic instructions. Use it when `claudelint check-all` flags `claude-md-size` violations or when your CLAUDE.md has grown large.
+The **optimize-instructions** skill runs a guided 3-phase workflow (validate, assess, improve) to reduce what CLAUDE.md loads in every session. It moves area-specific instructions into `.claude/rules/` files with `paths` frontmatter, moves procedures into skills, and removes generic instructions. Use it when `claudelint check-all` flags `claude-md-size` violations or when your CLAUDE.md has grown large.
 
 See the [CLI Reference](/guide/cli-reference) for all available flags when using slash commands directly.
 

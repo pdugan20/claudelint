@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Test the optimize-cc-md skill with a realistic React + TypeScript project containing a bloated CLAUDE.md file.
+Test the optimize-instructions skill with a realistic React + TypeScript project containing a bloated CLAUDE.md file.
 
 ## Project Structure
 
@@ -130,7 +130,7 @@ npm install /path/to/claude-code-lint-*.tgz
 ### Manual Testing
 
 1. Open Claude in test workspace
-2. Trigger optimize-cc-md skill:
+2. Trigger optimize-instructions skill:
    - "optimize my CLAUDE.md"
    - "help me improve my CLAUDE.md file"
    - "this config file is too long"
@@ -185,7 +185,7 @@ Should complete with no errors.
 - Component code is intentionally simple (testing CLAUDE.md optimization, not React code)
 - No actual build tools configured (Vite mentioned but not included)
 - Dependencies are real and should install without errors
-- Focus is on testing the optimize-cc-md skill, not the React app functionality
+- Focus is on testing the optimize-instructions skill, not the React app functionality
 
 ## Related Files
 
