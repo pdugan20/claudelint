@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0](https://github.com/pdugan20/claudelint/compare/v0.12.0...v0.13.0) (2026-12-18)
+
+### Bug Fixes
+
+* accept portable and Codex plugin manifests beside .claude-plugin ([#309](https://github.com/pdugan20/claudelint/issues/309)) ([c6b319f](https://github.com/pdugan20/claudelint/commit/c6b319f68b1712c2f9bcff147385e6c7d6be11b8))
+* discover skills in .agents/skills and honor validate-skills --path ([#308](https://github.com/pdugan20/claudelint/issues/308)) ([f550020](https://github.com/pdugan20/claudelint/commit/f5500205e7342095869ce3eccf855ecf4e413e12))
+* keep claudelint-only conventions out of the recommended preset ([#310](https://github.com/pdugan20/claudelint/issues/310)) ([c34719e](https://github.com/pdugan20/claudelint/commit/c34719ec8592c9da4c0c217a4fa41b6ac03934fc))
+* resolve skill links that point to a heading in another file ([#307](https://github.com/pdugan20/claudelint/issues/307)) ([a1953d6](https://github.com/pdugan20/claudelint/commit/a1953d6184c924b426e52941d05be5e7d5b16af7))
+
 ## [0.12.0](https://github.com/pdugan20/claudelint/compare/v0.11.0...v0.12.0) (2026-12-08)
 
 ### Features
