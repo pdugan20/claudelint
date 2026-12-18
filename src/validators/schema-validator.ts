@@ -132,7 +132,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
       return this.getResult();
     }
 
-    const files = await this.findFiles();
+    const files = await this.discoverFiles();
     this.trackValidatedFiles(files);
 
     if (files.length === 0) {
@@ -154,7 +154,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * If specific path provided via options, validates just that file
    * Otherwise finds all relevant config files in basePath
    */
-  private async findFiles(): Promise<string[]> {
+  protected async findFilesToValidate(): Promise<string[]> {
     if (this.options.path) {
       const exists = await fileExists(this.options.path);
       if (!exists) {

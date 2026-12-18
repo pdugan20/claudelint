@@ -21,7 +21,7 @@ import {
   readdirSync,
   statSync,
 } from 'fs';
-import { join } from 'path';
+import { join, resolve as resolvePath } from 'path';
 import { ValidationResult } from '../validators/file-validator';
 import { DiagnosticCollector } from './diagnostics';
 
@@ -63,6 +63,22 @@ interface CacheEntry {
    * ABSENT when they didn't exist at cache time (for invalidation)
    */
   dependencyFingerprints?: Record<string, string>;
+  /**
+   * The files discovery found when the result was cached, sorted. A different list on the
+   * next run, such as a newly added skill, means the result is stale.
+   */
+  discoveredFiles?: string[];
+}
+
+/** Options for a cache lookup or store */
+export interface CacheFileOptions {
+  /** The files the validator's discovery finds now (see FileValidator.discoverFiles) */
+  discoveredFiles?: string[];
+}
+
+/** A discovered file list in a stable form for comparison */
+function normalizeFileList(files: string[]): string[] {
+  return [...new Set(files.map((file) => resolvePath(file)))].sort();
 }
 
 /** Fingerprint of a dependency path that didn't exist when the result was cached */
@@ -280,7 +296,7 @@ export class ValidationCache {
    * - Any validated file has been modified since caching
    * - Cache file is missing or corrupt
    */
-  get(validatorName: string, config?: unknown): ValidationResult | null;
+  get(validatorName: string, config?: unknown, options?: CacheFileOptions): ValidationResult | null;
   /**
    * @deprecated Pass config as second argument. projectFiles parameter is ignored.
    */
@@ -288,14 +304,16 @@ export class ValidationCache {
   get(
     validatorName: string,
     configOrFiles?: unknown,
-    maybeConfig?: unknown
+    maybeConfigOrOptions?: unknown
   ): ValidationResult | null {
     if (!this.options.enabled) {
       return null;
     }
 
     // Handle both old and new signatures
-    const config = Array.isArray(configOrFiles) ? maybeConfig : configOrFiles;
+    const deprecated = Array.isArray(configOrFiles);
+    const config = deprecated ? maybeConfigOrOptions : configOrFiles;
+    const options = deprecated ? undefined : (maybeConfigOrOptions as CacheFileOptions | undefined);
 
     const cacheKey = this.getCacheKey(validatorName, config);
     const entry = this.index.entries[validatorName];
@@ -312,6 +330,17 @@ export class ValidationCache {
     // A referenced file that was created, deleted or changed can change the result
     if (!this.areDependenciesUnchanged(entry.dependencyFingerprints ?? {})) {
       return null;
+    }
+
+    // A file added to or removed from a discovered location changes what's checked
+    if (options?.discoveredFiles && entry.discoveredFiles) {
+      const current = normalizeFileList(options.discoveredFiles);
+      if (
+        current.length !== entry.discoveredFiles.length ||
+        current.some((file, index) => file !== entry.discoveredFiles?.[index])
+      ) {
+        return null;
+      }
     }
 
     // Load result from cache file
@@ -334,7 +363,12 @@ export class ValidationCache {
    * File fingerprints are extracted from result.validatedFiles.
    * If no validatedFiles are present, files referenced in errors/warnings are used.
    */
-  set(validatorName: string, result: ValidationResult, config?: unknown): void;
+  set(
+    validatorName: string,
+    result: ValidationResult,
+    config?: unknown,
+    options?: CacheFileOptions
+  ): void;
   /**
    * @deprecated Pass config as third argument. projectFiles parameter is ignored.
    */
@@ -348,14 +382,16 @@ export class ValidationCache {
     validatorName: string,
     result: ValidationResult,
     configOrFiles?: unknown,
-    maybeConfig?: unknown
+    maybeConfigOrOptions?: unknown
   ): void {
     if (!this.options.enabled) {
       return;
     }
 
     // Handle both old and new signatures
-    const config = Array.isArray(configOrFiles) ? maybeConfig : configOrFiles;
+    const deprecated = Array.isArray(configOrFiles);
+    const config = deprecated ? maybeConfigOrOptions : configOrFiles;
+    const options = deprecated ? undefined : (maybeConfigOrOptions as CacheFileOptions | undefined);
 
     try {
       const cacheKey = this.getCacheKey(validatorName, config);
@@ -391,6 +427,9 @@ export class ValidationCache {
         resultFile: resultFileName,
         fileFingerprints,
         dependencyFingerprints,
+        discoveredFiles: options?.discoveredFiles
+          ? normalizeFileList(options.discoveredFiles)
+          : undefined,
       };
 
       this.saveIndex();

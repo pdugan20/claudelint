@@ -42,7 +42,7 @@ export class OutputStylesValidator extends FileValidator {
       return this.getResult();
     }
 
-    const outputStyleFiles = await this.findOutputStyleFiles();
+    const outputStyleFiles = await this.discoverFiles();
     this.trackValidatedFiles(outputStyleFiles);
 
     if (outputStyleFiles.length === 0) {
@@ -59,7 +59,7 @@ export class OutputStylesValidator extends FileValidator {
     return this.getResult();
   }
 
-  private async findOutputStyleFiles(): Promise<string[]> {
+  protected async findFilesToValidate(): Promise<string[]> {
     const allOutputStyleFiles = await findOutputStyleFiles(this.basePath);
 
     const scopedFiles = this.scopeToChangedFiles(allOutputStyleFiles);

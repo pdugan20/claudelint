@@ -549,6 +549,28 @@ export abstract class FileValidator {
     this.validatedFiles.push(...files);
   }
 
+  /** Discovery result, found once per validator instance */
+  private discovered?: Promise<string[]>;
+
+  /**
+   * The files this validator checks, as discovery finds them. Found once per instance, so
+   * the cache can compare it with the files it recorded before running the validator, and
+   * validate() reuses the same list.
+   */
+  discoverFiles(): Promise<string[]> {
+    this.discovered ??= this.findFilesToValidate();
+    return this.discovered;
+  }
+
+  /**
+   * Find the files this validator checks, without checking them. Validators that discover
+   * files override this and call discoverFiles() from validate(). The default finds none,
+   * for validators whose result depends only on paths their rules declare with dependsOn.
+   */
+  protected findFilesToValidate(): Promise<string[]> {
+    return Promise.resolve([]);
+  }
+
   /**
    * Track a path the result depends on besides the validated files, such as a file a rule
    * checks exists or a folder whose entries it lists. The cache records whether it exists

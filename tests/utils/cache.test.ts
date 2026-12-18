@@ -106,6 +106,32 @@ describe('ValidationCache', () => {
   });
 
   describe('file change invalidation', () => {
+    it('invalidates when discovery finds a different set of files', () => {
+      const first = createTrackedFile('a.md');
+      const second = createTrackedFile('b.md');
+      const cache = createCache();
+
+      cache.set('validator', createResult({ validatedFiles: [first] }), undefined, {
+        discoveredFiles: [first],
+      });
+
+      expect(cache.get('validator', undefined, { discoveredFiles: [first] })).not.toBeNull();
+      expect(cache.get('validator', undefined, { discoveredFiles: [first, second] })).toBeNull();
+      expect(cache.get('validator', undefined, { discoveredFiles: [] })).toBeNull();
+    });
+
+    it('skips the discovery comparison when either side has no file list', () => {
+      const first = createTrackedFile('a.md');
+      const cache = createCache();
+
+      cache.set('validator', createResult({ validatedFiles: [first] }));
+
+      expect(
+        cache.get('validator', undefined, { discoveredFiles: [first, 'b.md'] })
+      ).not.toBeNull();
+      expect(cache.get('validator')).not.toBeNull();
+    });
+
     it('invalidates when a missing dependency is created', () => {
       const filePath = createTrackedFile('SKILL.md');
       const guide = join(tempDir, 'references', 'guide.md');

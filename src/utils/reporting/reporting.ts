@@ -144,13 +144,26 @@ export class Reporter {
     name: string,
     validatorFn: () => Promise<ValidationResult>,
     cache?: ValidationCache | null,
-    config?: unknown
+    config?: unknown,
+    discoverFn?: () => Promise<string[]>
   ): Promise<{ name: string; result: ValidationResult; duration: number }> {
     const startTime = Date.now();
 
+    // The files discovery finds now, so a cached result for a different set isn't reused.
+    // A discovery error is left for the validator to report when it runs.
+    let discoveredFiles: string[] | undefined;
+    if (cache && discoverFn) {
+      try {
+        discoveredFiles = await discoverFn();
+      } catch {
+        discoveredFiles = undefined;
+      }
+    }
+
     // Try cache first (if provided)
-    if (cache) {
-      const cached = cache.get(name, config);
+    // Without a discovery list the files can't be compared, so the cache isn't used.
+    if (cache && (discoveredFiles || !discoverFn)) {
+      const cached = cache.get(name, config, { discoveredFiles });
       if (cached) {
         const duration = Date.now() - startTime;
         return { name, result: cached, duration };
@@ -164,7 +177,7 @@ export class Reporter {
 
       // Store in cache (if provided) — file fingerprints come from result.validatedFiles
       if (cache) {
-        cache.set(name, result, config);
+        cache.set(name, result, config, { discoveredFiles });
       }
 
       return { name, result, duration };

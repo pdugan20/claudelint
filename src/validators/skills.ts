@@ -49,8 +49,8 @@ export class SkillsValidator extends FileValidator {
       return this.getResult();
     }
 
-    const skillDirs = await this.findSkillDirs();
-    const skillFiles = skillDirs.map((dir) => join(dir, 'SKILL.md'));
+    const skillFiles = await this.discoverFiles();
+    const skillDirs = skillFiles.map((file) => dirname(file));
     this.trackValidatedFiles(skillFiles);
 
     if (skillDirs.length === 0) {
@@ -65,6 +65,11 @@ export class SkillsValidator extends FileValidator {
     }
 
     return this.getResult();
+  }
+
+  /** Each skill's SKILL.md; see findSkillDirs() */
+  protected async findFilesToValidate(): Promise<string[]> {
+    return (await this.findSkillDirs()).map((dir) => join(dir, 'SKILL.md'));
   }
 
   private async findSkillDirs(): Promise<string[]> {
@@ -180,6 +185,8 @@ export class SkillsValidator extends FileValidator {
       return;
     }
     const metadataPath = join(skillDir, 'agents', 'openai.yaml');
+    // Adding or removing the file after a cached run changes what's checked.
+    this.trackDependency(metadataPath);
     if (!(await fileExists(metadataPath))) {
       return;
     }
