@@ -3,7 +3,7 @@ import { readdir, readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
-import { codexPluginHookFiles } from '../formats/hook-readers';
+import { codexInlineHooksFile, codexPluginHookFiles } from '../formats/hook-readers';
 import type { ClaudeLintConfig, TargetAgent } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
@@ -455,6 +455,13 @@ export async function findHooksFiles(basePath: string = process.cwd()): Promise<
   for (const file of referenced) {
     if (!seen.has(file)) {
       seen.add(file);
+      allFiles.push(file);
+    }
+  }
+  // A Codex config.toml counts as a hooks file only when it declares hooks inline.
+  for (const file of await findFiles('**/.codex/config.toml', basePath)) {
+    const content = await readFile(file, 'utf-8').catch(() => '');
+    if (codexInlineHooksFile(content) !== undefined) {
       allFiles.push(file);
     }
   }

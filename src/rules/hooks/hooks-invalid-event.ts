@@ -39,8 +39,9 @@ export const rule: Rule = {
       details:
         'This rule validates that the keys in the hooks object of `hooks/hooks.json`, ' +
         '`.claude/settings.json`, and `.claude/settings.local.json` correspond to recognized ' +
-        'hook events. Files only Codex reads, `.codex/hooks.json` and the hooks a Codex plugin ' +
-        "bundles, are checked against Codex's events: SessionStart, SessionEnd, SubagentStart, " +
+        'hook events. Files only Codex reads, `.codex/hooks.json`, the inline `[hooks]` tables ' +
+        'in `.codex/config.toml` and the hooks a Codex plugin bundles, are checked against ' +
+        "Codex's events: SessionStart, SessionEnd, SubagentStart, " +
         'PreToolUse, PermissionRequest, PostToolUse, PreModelRequest, PostModelRequest, PreCompact, ' +
         'PostCompact, UserPromptSubmit, SubagentStop, Stop and Interrupt. A plugin that ships both a ' +
         'Claude Code and a Codex manifest shares hooks/hooks.json, so an event either agent runs is ' +

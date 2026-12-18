@@ -6,6 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import {
+  codexInlineHooksFile,
   codexPluginHookFiles,
   hookFilePluginRoot,
   hookFileProjectRoot,
@@ -99,5 +100,67 @@ describe('hookFileReaders', () => {
     mkdirSync(join(root, '.git'));
     expect(hookFilePluginRoot(join(root, 'hooks', 'hooks.json'))).toBe(root);
     expect(hookFileProjectRoot(join(root, 'hooks', 'hooks.json'))).toBe(root);
+  });
+});
+
+describe('codexInlineHooksFile', () => {
+  it('turns inline [hooks] tables into hooks.json content', () => {
+    const toml = [
+      '[[hooks.PreToolUse]]',
+      'matcher = "^Bash$"',
+      '',
+      '[[hooks.PreToolUse.hooks]]',
+      'type = "command"',
+      'command = "python3 check.py"',
+      "command_windows = 'py -3 check.py'",
+      'timeout = 30',
+    ].join('\n');
+    expect(JSON.parse(codexInlineHooksFile(toml) ?? '')).toEqual({
+      hooks: {
+        PreToolUse: [
+          {
+            matcher: '^Bash$',
+            hooks: [
+              {
+                type: 'command',
+                command: 'python3 check.py',
+                commandWindows: 'py -3 check.py',
+                timeout: 30,
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('leaves out hook trust records and managed hook folders', () => {
+    const toml = [
+      '[hooks]',
+      'managed_dir = "/enterprise/hooks"',
+      '',
+      '[hooks.state."/repo/.codex/config.toml:pre_tool_use:0:0"]',
+      'trusted_hash = "sha256:abc"',
+      '',
+      '[[hooks.Stop]]',
+      '[[hooks.Stop.hooks]]',
+      'type = "command"',
+      'command = "echo done"',
+    ].join('\n');
+    expect(Object.keys(JSON.parse(codexInlineHooksFile(toml) ?? '').hooks)).toEqual(['Stop']);
+  });
+
+  it('keeps a misspelled event so it can be reported', () => {
+    const toml =
+      '[[hooks.PreTooluse]]\n[[hooks.PreTooluse.hooks]]\ntype = "command"\ncommand = "x"\n';
+    expect(Object.keys(JSON.parse(codexInlineHooksFile(toml) ?? '').hooks)).toEqual(['PreTooluse']);
+  });
+
+  it('returns undefined without hook events or valid TOML', () => {
+    expect(codexInlineHooksFile('[mcp_servers.docs]\nurl = "https://example.com"\n')).toBe(
+      undefined
+    );
+    expect(codexInlineHooksFile('[hooks.state."x"]\ntrusted_hash = "y"\n')).toBe(undefined);
+    expect(codexInlineHooksFile('[hooks\n')).toBe(undefined);
   });
 });
