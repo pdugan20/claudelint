@@ -194,9 +194,44 @@ describe('Recursive File Discovery', () => {
       expect(relativeNames(files)).toEqual(['AGENTS.md', 'web/AGENTS.md']);
     });
 
+    describe('with Codex as a target', () => {
+      it('finds AGENTS.md files Codex reads even when a CLAUDE.md shim exists', async () => {
+        await writeTree(['CLAUDE.md', 'AGENTS.md', 'packages/api/AGENTS.md']);
+
+        expect(await findAgentsMdFiles(getTestDir())).toEqual([]);
+        const files = await findAgentsMdFiles(getTestDir(), undefined, ['codex']);
+        expect(relativeNames(files)).toEqual(['AGENTS.md', 'packages/api/AGENTS.md']);
+      });
+
+      it('reads AGENTS.override.md in place of AGENTS.md in the same folder', async () => {
+        await writeTree(['AGENTS.md', 'AGENTS.override.md', 'web/AGENTS.md']);
+
+        const files = await findAgentsMdFiles(getTestDir(), undefined, ['codex']);
+        expect(relativeNames(files)).toEqual(['AGENTS.override.md', 'web/AGENTS.md']);
+      });
+
+      it('skips an empty override and files inside dot-folders', async () => {
+        await writeTree(['AGENTS.md', '.claude/AGENTS.md', '.agents/skills/x/AGENTS.md']);
+        await writeFile(join(getTestDir(), 'AGENTS.override.md'), '');
+
+        const files = await findAgentsMdFiles(getTestDir(), undefined, ['codex']);
+        expect(relativeNames(files)).toEqual(['AGENTS.md']);
+      });
+
+      it('combines Claude Code and Codex files without duplicates', async () => {
+        await writeTree(['AGENTS.md', '.claude/AGENTS.md', 'web/AGENTS.override.md']);
+
+        const files = await findAgentsMdFiles(getTestDir(), undefined, ['claude-code', 'codex']);
+        expect(relativeNames(files)).toEqual([
+          '.claude/AGENTS.md',
+          'AGENTS.md',
+          'web/AGENTS.override.md',
+        ]);
+      });
+    });
   });
 
-+  describe('withoutDuplicateAgentsMd', () => {
+  describe('withoutDuplicateAgentsMd', () => {
     it('drops an AGENTS.md that a CLAUDE.md in the list symlinks to', async () => {
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Instructions');
       await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
@@ -545,7 +580,9 @@ describe('Recursive File Discovery', () => {
     it('skips approvals.yaml where approvals.yml is present', async () => {
       await writeTree(['.claude/approvals.yml', '.claude/approvals.yaml']);
 
-      expect(relativeNames(await findApprovalsFiles(getTestDir()))).toEqual(['.claude/approvals.yml']);
+      expect(relativeNames(await findApprovalsFiles(getTestDir()))).toEqual([
+        '.claude/approvals.yml',
+      ]);
     });
 
     it('matches the filenames exactly', async () => {
@@ -554,7 +591,6 @@ describe('Recursive File Discovery', () => {
       expect(await findApprovalsFiles(getTestDir())).toEqual([]);
     });
   });
-
 
   describe('findAllFormattableFiles', () => {
     it('should return categorized results', async () => {

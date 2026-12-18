@@ -14,6 +14,7 @@
     "agent-tools": "error",
     "approvals-invalid-classifier": "error",
     "approvals-invalid-policy": "error",
+    "claude-md-codex-size": "warn",
     "claude-md-content-too-many-sections": "warn",
     "claude-md-file-not-found": "error",
     "claude-md-file-reference-invalid": "warn",

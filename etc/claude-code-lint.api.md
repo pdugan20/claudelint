@@ -61,6 +61,7 @@ export interface ClaudeLintConfig {
     overrides?: ConfigOverride[];
     reportUnusedDisableDirectives?: boolean;
     rules?: Record<string, RuleConfig | 'off' | 'warn' | 'error'>;
+    targets?: TargetAgent[];
 }
 
 // @public
@@ -225,6 +226,9 @@ export interface SuggestionInfo {
     desc: string;
     fix: FixInfo;
 }
+
+// @public
+export type TargetAgent = 'claude-code' | 'codex';
 
 // (No @packageDocumentation comment for this package)
 

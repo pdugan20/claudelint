@@ -7,6 +7,23 @@ import { isRuleDeprecated, getReplacementRuleIds } from '../../types/rule';
 /**
  * Configuration for a single validation rule
  */
+/** An agent whose files claudelint can check a project for. */
+export type TargetAgent = 'claude-code' | 'codex';
+
+/** Every supported target agent. */
+export const TARGET_AGENTS: readonly TargetAgent[] = ['claude-code', 'codex'];
+
+/** Targets used when a configuration doesn't set any: Claude Code, as before targets existed. */
+export const DEFAULT_TARGETS: readonly TargetAgent[] = ['claude-code'];
+
+/** The configured target agents, or Claude Code when none are set. */
+export function resolveTargets(config?: { targets?: TargetAgent[] }): readonly TargetAgent[] {
+  return config?.targets && config.targets.length > 0 ? config.targets : DEFAULT_TARGETS;
+}
+
+/**
+ * Configuration for a single validation rule
+ */
 export interface RuleConfig {
   /** Rule severity level */
   severity: 'off' | 'warn' | 'error';
@@ -68,6 +85,19 @@ export interface ClaudeLintConfig {
    * CLAUDE.md applies. Use 'claude-md-and-agents-md' when Claude Code is set to read both.
    */
   instructionFiles?: 'claude-md-or-agents-md' | 'claude-md-and-agents-md';
+  /**
+   * Agents the project is set up for. Decides which instruction files are found and which
+   * agent-specific checks run. Defaults to ['claude-code'].
+   *
+   * - 'claude-code': CLAUDE.md files, and AGENTS.md files as Claude Code reads them
+   *   (see instructionFiles).
+   * - 'codex': in each folder, the AGENTS.override.md or AGENTS.md Codex reads, whatever
+   *   CLAUDE.md files exist, and Codex's limit on combined project instructions.
+   *
+   * @example
+   * { "targets": ["claude-code", "codex"] }
+   */
+  targets?: TargetAgent[];
 }
 
 /** Accepted values for the instructionFiles option */
@@ -163,6 +193,7 @@ export function mergeConfig(
         userConfig.reportUnusedDisableDirectives ?? defaults.reportUnusedDisableDirectives ?? false,
       maxWarnings: userConfig.maxWarnings ?? defaults.maxWarnings,
       instructionFiles: userConfig.instructionFiles ?? defaults.instructionFiles,
+      targets: userConfig.targets ?? defaults.targets,
     },
     getConfigDirectory(userConfig)
   );
@@ -203,6 +234,21 @@ export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[
         `'claude-md-and-agents-md', got ${JSON.stringify(config.instructionFiles)}`,
       severity: 'error',
     });
+  }
+
+  if (config.targets !== undefined) {
+    const valid =
+      Array.isArray(config.targets) &&
+      config.targets.length > 0 &&
+      config.targets.every((target) => TARGET_AGENTS.includes(target));
+    if (!valid) {
+      errors.push({
+        message:
+          "Invalid 'targets' value: expected a non-empty array of " +
+          `${TARGET_AGENTS.map((t) => `'${t}'`).join(' and ')}, got ${JSON.stringify(config.targets)}`,
+        severity: 'error',
+      });
+    }
   }
 
   // Validate extends field

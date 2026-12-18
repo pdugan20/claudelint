@@ -1,7 +1,7 @@
 // Base validator class that all validators extend
 
 import * as path from 'path';
-import { ClaudeLintConfig } from '../utils/config/types';
+import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/types';
 import { formatError } from '../utils/validators/helpers';
 import { RuleId } from '../rules/rule-ids';
 import { RuleCategory, Rule, isRuleDeprecated, getDeprecationInfo } from '../types/rule';
@@ -941,6 +941,7 @@ export abstract class FileValidator {
         filePath: string;
         fileContent: string;
         options: Record<string, unknown>;
+        targets?: readonly TargetAgent[];
         report: (issue: {
           message: string;
           line?: number;
@@ -980,6 +981,7 @@ export abstract class FileValidator {
       filePath,
       fileContent,
       options,
+      targets: resolveTargets(this.options.config),
       report: (issue: {
         message: string;
         line?: number;

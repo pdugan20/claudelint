@@ -8,6 +8,7 @@ import {
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
+import { resolveTargets } from '../utils/config/types';
 
 // Auto-register all rules
 import '../rules';
@@ -69,7 +70,11 @@ export class ClaudeMdValidator extends FileValidator {
     // symlinked to it is scoped out.
     const instructionFiles = [
       ...(await findClaudeMdFiles(this.basePath)),
-      ...(await findAgentsMdFiles(this.basePath, this.options.config?.instructionFiles)),
+      ...(await findAgentsMdFiles(
+        this.basePath,
+        this.options.config?.instructionFiles,
+        resolveTargets(this.options.config)
+      )),
     ];
     return withoutDuplicateAgentsMd(this.scopeToChangedFiles(instructionFiles));
   }
@@ -135,12 +140,14 @@ ValidatorRegistry.register(
   {
     id: 'claude-md',
     name: 'CLAUDE.md Validator',
-    description: 'Validates CLAUDE.md and AGENTS.md files for size, format, and structure',
+    description:
+      'Validates CLAUDE.md, AGENTS.md and AGENTS.override.md files for size, format, and structure',
     filePatterns: [
       '**/CLAUDE.md',
       '**/.claude/CLAUDE.md',
       '**/CLAUDE.local.md',
       '**/AGENTS.md',
+      '**/AGENTS.override.md',
       '**/.claude/rules/*.md',
       '**/.claude/rules/**/*.md',
     ],

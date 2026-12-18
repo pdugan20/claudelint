@@ -96,7 +96,12 @@ export type { BuiltinFormatterName } from './api/formatter';
  * const config = loadConfig(configPath);
  * ```
  */
-export type { ClaudeLintConfig, RuleConfig, ConfigOverride } from './utils/config/types';
+export type {
+  ClaudeLintConfig,
+  RuleConfig,
+  ConfigOverride,
+  TargetAgent,
+} from './utils/config/types';
 export { findConfigFile, loadConfig } from './utils/config/types';
 
 // ============================================================================

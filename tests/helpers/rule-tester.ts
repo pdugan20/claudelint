@@ -17,6 +17,8 @@ interface BaseTestCase {
   filePath?: string;
   /** Optional rule options */
   options?: Record<string, unknown>;
+  /** Optional target agents, as set by the `targets` configuration option */
+  targets?: Array<'claude-code' | 'codex'>;
 }
 
 /**
@@ -155,6 +157,7 @@ export class ClaudeLintRuleTester {
       filePath: testCase.filePath ?? 'test-file.json',
       fileContent: testCase.content,
       options: testCase.options ?? {},
+      targets: testCase.targets,
       report: (issue: RuleIssue) => {
         issues.push(issue);
       },
@@ -172,7 +175,7 @@ export class ClaudeLintRuleTester {
       // If rule throws, treat as test failure
       throw new Error(
         `Rule validation threw an error: ${error instanceof Error ? error.message : String(error)}\n\n` +
-        `Test case:\n${testCase.content}`
+          `Test case:\n${testCase.content}`
       );
     }
 

@@ -158,7 +158,7 @@ export const FORMATTABLE_SHELL = [
 
 /** Maps validator IDs to filename suffixes that trigger re-validation */
 export const WATCH_TRIGGERS: Record<string, string[]> = {
-  'claude-md': ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md'],
+  'claude-md': ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md'],
   skills: ['SKILL.md', '.sh'],
   settings: ['settings.json', 'settings.local.json'],
   hooks: ['hooks.json'],
@@ -182,6 +182,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     '**/.claude/CLAUDE.md',
     '**/CLAUDE.local.md',
     '**/AGENTS.md',
+    '**/AGENTS.override.md',
     '**/.claude/rules/*.md',
     '**/.claude/rules/**/*.md',
   ],
@@ -215,6 +216,10 @@ export const INIT_DETECTION_PATHS = {
   claudeDir: '.claude',
   skills: '.claude/skills',
   agentsSkills: '.agents/skills',
+  codexDir: '.codex',
+  codexPlugin: '.codex-plugin',
+  agentsDir: '.agents',
+  agentsMd: 'AGENTS.md',
   settings: '.claude/settings.json',
   hooks: 'hooks/hooks.json',
   projectHooks: '.claude/hooks/hooks.json',

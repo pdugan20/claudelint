@@ -3,7 +3,7 @@ import { readdir, readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
-import type { ClaudeLintConfig } from '../config/types';
+import type { ClaudeLintConfig, TargetAgent } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
   AGENTS_MD_BLOCKING_FILES,
@@ -146,9 +146,87 @@ async function hasAgentsMdBlockingFileAtOrAbove(directory: string): Promise<bool
  * files exist. withoutDuplicateAgentsMd() later drops one that a CLAUDE.md symlinks to.
  *
  * Never anything under a .agents/ directory.
+ *
+ * When `targets` includes 'codex', also adds the instruction file Codex reads in each folder
+ * (see findCodexInstructionFiles()), whatever CLAUDE.md files exist. When it doesn't include
+ * 'claude-code', only Codex's files are returned.
  */
 export async function findAgentsMdFiles(
   basePath: string = process.cwd(),
+  instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md',
+  targets: readonly TargetAgent[] = ['claude-code']
+): Promise<string[]> {
+  const files = new Set<string>();
+  if (targets.includes('claude-code')) {
+    for (const file of await findClaudeCodeAgentsMdFiles(basePath, instructionFiles)) {
+      files.add(file);
+    }
+  }
+  if (targets.includes('codex')) {
+    for (const file of await findCodexInstructionFiles(basePath)) {
+      files.add(file);
+    }
+  }
+  return [...files];
+}
+
+/** Codex's project instruction file names, in the order it checks them in each folder. */
+export const CODEX_INSTRUCTION_FILE_NAMES = ['AGENTS.override.md', 'AGENTS.md'] as const;
+
+/**
+ * Find the instruction file Codex reads in each folder of the project, per
+ * https://learn.chatgpt.com/docs/agent-configuration/agents-md: in each folder it uses
+ * AGENTS.override.md, or AGENTS.md when there is no override, and skips empty files.
+ *
+ * Folders whose path includes a dot-folder, such as .claude/ or .agents/, are skipped: Codex
+ * walks from the project root to the folder it works in, and those aren't working folders.
+ * Custom names from Codex's project_doc_fallback_filenames setting aren't found.
+ */
+export async function findCodexInstructionFiles(
+  basePath: string = process.cwd()
+): Promise<string[]> {
+  const root = resolve(basePath);
+  const candidates = new Map<string, Set<string>>();
+  for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
+    for (const file of await findFiles(`**/${name}`, root)) {
+      // glob matches case-insensitively on macOS and Windows; keep results identical everywhere.
+      if (basename(file) !== name) {
+        continue;
+      }
+      const segments = relative(root, dirname(file)).split(sep).filter(Boolean);
+      if (segments.some((segment) => segment.startsWith('.'))) {
+        continue;
+      }
+      const names = candidates.get(dirname(file)) ?? new Set<string>();
+      names.add(name);
+      candidates.set(dirname(file), names);
+    }
+  }
+
+  const result: string[] = [];
+  for (const [directory, names] of candidates) {
+    for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
+      const file = join(directory, name);
+      if (names.has(name) && (await getFileSizeOrZero(file)) > 0) {
+        result.push(file);
+        break;
+      }
+    }
+  }
+  return result.sort();
+}
+
+async function getFileSizeOrZero(file: string): Promise<number> {
+  try {
+    return (await stat(file)).size;
+  } catch {
+    return 0;
+  }
+}
+
+/** The AGENTS.md files Claude Code reads; see findAgentsMdFiles(). */
+async function findClaudeCodeAgentsMdFiles(
+  basePath: string,
   instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md'
 ): Promise<string[]> {
   const root = resolve(basePath);
@@ -404,7 +482,8 @@ async function hasExactName(file: string, name: string): Promise<boolean> {
  */
 export async function findAllFormattableFiles(
   basePath: string = process.cwd(),
-  instructionFiles?: ClaudeLintConfig['instructionFiles']
+  instructionFiles?: ClaudeLintConfig['instructionFiles'],
+  targets?: readonly TargetAgent[]
 ): Promise<{ markdown: string[]; json: string[]; yaml: string[]; shell: string[] }> {
   const resolve = async (patterns: readonly string[]) => {
     const all: string[] = [];
@@ -417,7 +496,7 @@ export async function findAllFormattableFiles(
 
   const [markdown, agentsMd, json, yaml, shell] = await Promise.all([
     resolve(FORMATTABLE_MARKDOWN),
-    findAgentsMdFiles(basePath, instructionFiles),
+    findAgentsMdFiles(basePath, instructionFiles, targets),
     resolve(FORMATTABLE_JSON),
     resolve(FORMATTABLE_YAML),
     resolve(FORMATTABLE_SHELL),

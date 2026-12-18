@@ -24,10 +24,7 @@ describe('ClaudeMdValidator', () => {
       const importedFile = join(getTestDir(), 'imported.md');
 
       await writeFile(importedFile, '# Imported Content\n\nDetails here.');
-      await writeFile(
-        filePath,
-        '# Main\n\nImport: @imported.md\n\nMore content here.'
-      );
+      await writeFile(filePath, '# Main\n\nImport: @imported.md\n\nMore content here.');
 
       const validator = new ClaudeMdValidator({ path: filePath });
       const result = await validator.validate();
@@ -118,7 +115,7 @@ Content here.`
 
       expect(agentsMdErrors(result)).not.toHaveLength(0);
     });
-+    it('reports a CLAUDE.md symlinked to AGENTS.md once when reading both files', async () => {
+    it('reports a CLAUDE.md symlinked to AGENTS.md once when reading both files', async () => {
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
       await symlink(join(getTestDir(), 'AGENTS.md'), join(getTestDir(), 'CLAUDE.md'));
 
@@ -126,6 +123,15 @@ Content here.`
 
       expect(result.errors.length).toBeGreaterThan(0);
       expect(agentsMdErrors(result)).toHaveLength(0);
+    });
+
+    it('validates AGENTS.md behind a CLAUDE.md shim when Codex is a target', async () => {
+      await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Project\n\nSee AGENTS.md.\n');
+      await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');
+
+      expect(agentsMdErrors(await validateProject())).toHaveLength(0);
+      const withCodex = await validateProject({ targets: ['claude-code', 'codex'] });
+      expect(agentsMdErrors(withCodex)).not.toHaveLength(0);
     });
   });
 });

@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { DEFAULT_MAX_SIZE } from '../../src/rules/claude-md/claude-md-size';
 import { DEFAULT_MAX_DEPTH } from '../../src/rules/claude-md/claude-md-import-depth-exceeded';
+import { DEFAULT_MAX_BYTES } from '../../src/rules/claude-md/claude-md-codex-size';
 
 /**
  * claude-md-size's default comes from Claude Code's memory docs. If a refresh of the
@@ -25,5 +26,12 @@ describe('instruction file size guidance', () => {
     const stated = /maximum depth of (\w+) hops/.exec(memory);
     expect(stated).not.toBeNull();
     expect(words[stated![1]] ?? Number(stated![1])).toBe(DEFAULT_MAX_DEPTH);
+  });
+
+  it("matches Codex's documented default for combined project instructions", () => {
+    const codex = readFileSync(join(__dirname, '../../docs-baseline/codex-agents-md.md'), 'utf8');
+    const stated = /`project_doc_max_bytes` \((\d+) KiB by default\)/.exec(codex);
+    expect(stated).not.toBeNull();
+    expect(Number(stated![1]) * 1024).toBe(DEFAULT_MAX_BYTES);
   });
 });

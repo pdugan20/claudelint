@@ -29,7 +29,8 @@ The search starts in the current directory and walks up the directory tree until
   "ignorePatterns": [],
   "output": {},
   "reportUnusedDisableDirectives": false,
-  "instructionFiles": "claude-md-or-agents-md"
+  "instructionFiles": "claude-md-or-agents-md",
+  "targets": ["claude-code"]
 }
 ```
 
@@ -239,6 +240,23 @@ Tell claudelint which project instruction files Claude Code reads, so it validat
 ```
 
 Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. `claudelint format` uses the same option to decide which `AGENTS.md` files to format. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
+
+### Targets
+
+Tell claudelint which agents the project is set up for. It decides which instruction files are found and which agent-specific checks run.
+
+| Value | What it adds |
+|---|---|
+| `"claude-code"` | `CLAUDE.md` files, and `AGENTS.md` files as Claude Code reads them (see [Instruction Files](#instruction-files)) |
+| `"codex"` | In each folder, the `AGENTS.override.md` or `AGENTS.md` Codex reads, whether or not a `CLAUDE.md` exists, and the [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) check of Codex's 32 KiB limit on combined project instructions |
+
+```json
+{
+  "targets": ["claude-code", "codex"]
+}
+```
+
+Without `targets`, claudelint checks for Claude Code only, as earlier versions did. `claudelint init` adds both targets when the project has a `.codex/`, `.codex-plugin/` or `.agents/` folder or an `AGENTS.md`. `claudelint print-config` shows the targets in effect.
 
 ## package.json Configuration
 

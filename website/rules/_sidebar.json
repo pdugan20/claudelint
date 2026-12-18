@@ -14,6 +14,10 @@
     "collapsed": true,
     "items": [
       {
+        "text": "claude-md-codex-size",
+        "link": "/rules/claude-md/claude-md-codex-size"
+      },
+      {
         "text": "claude-md-content-too-many-sections",
         "link": "/rules/claude-md/claude-md-content-too-many-sections"
       },

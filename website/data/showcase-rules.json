@@ -1,7 +1,7 @@
 [
   {
     "label": "CLAUDE.md",
-    "totalRules": 15,
+    "totalRules": 16,
     "rules": [
       {
         "id": "claude-md-size",

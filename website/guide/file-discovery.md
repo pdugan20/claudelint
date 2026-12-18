@@ -14,6 +14,7 @@ Discovery respects `.claudelintignore`, `.gitignore` patterns, and always exclud
 |---|---|---|---|
 | CLAUDE.md | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` | claude-md | Yes (`**/`) |
 | AGENTS.md | `AGENTS.md`, `.claude/AGENTS.md`, only when no `CLAUDE.md` applies ([details](/validators/claude-md#agents-md)) | claude-md | Yes (`**/AGENTS.md`) |
+| Codex instructions | `AGENTS.override.md` or `AGENTS.md` in each folder, when `targets` includes `"codex"` ([details](/validators/claude-md#codex)) | claude-md | Yes |
 | Rules | `.claude/rules/**/*.md` | claude-md | Yes |
 | Skills | `.agents/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, `skills/<name>/SKILL.md` | skills | Yes (`**/`) for `.agents/` and `.claude/` |
 | Agents | `.claude/agents/<name>.md`, `agents/<name>.md` | agents | No |

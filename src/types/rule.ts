@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { RuleId } from '../rules/rule-ids';
 import { AutoFix } from '../validators/file-validator';
 import { RuleDocumentation } from './rule-metadata';
+import type { TargetAgent } from '../utils/config/types';
 
 /**
  * Rule category - used for organizing rules in documentation
@@ -175,6 +176,13 @@ export interface RuleContext {
 
   /** Rule-specific options from config (validated against rule.meta.schema) */
   options: Record<string, unknown>;
+
+  /**
+   * Agents the project targets, from the `targets` configuration option. Rules that only
+   * apply to one agent check this. Validators always set it; when it's absent, treat the
+   * project as targeting Claude Code only.
+   */
+  readonly targets?: readonly TargetAgent[];
 
   /**
    * Report a validation issue

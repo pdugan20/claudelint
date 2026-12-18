@@ -27,6 +27,17 @@ These follow Claude Code's default **Project instructions** setting, which reads
 
 If your team sets **Project instructions** to read both files, set `"instructionFiles": "claude-md-and-agents-md"` in your [configuration](/guide/configuration#instruction-files). The validator then checks every `AGENTS.md` Claude Code reads, alongside the `CLAUDE.md` files. It skips an `AGENTS.md` that a validated `CLAUDE.md` symlinks to, because that content is already validated as the `CLAUDE.md`.
 
+### Codex
+
+When your [configuration](/guide/configuration#targets) lists `"codex"` in `targets`, the validator also checks the files Codex reads, following [Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md):
+
+- In each folder, `AGENTS.override.md`, or `AGENTS.md` when there's no override. Empty files are skipped, as Codex skips them.
+- These are checked whether or not a `CLAUDE.md` exists, so a Codex-first repository with a `CLAUDE.md` that points Claude Code at `AGENTS.md` still gets its `AGENTS.md` files checked.
+- Files inside dot-folders such as `.claude/` and `.agents/` aren't included.
+- [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) adds up the files Codex combines from the project root down to each folder and warns when they're over Codex's 32 KiB default.
+
+Your global `~/.codex/AGENTS.md` and custom file names from Codex's `project_doc_fallback_filenames` setting aren't checked.
+
 ## Rules
 
 This validator includes <RuleCount category="claude-md" /> rules. See the [CLAUDE.md rules category](/rules/claude-md/claude-md-content-too-many-sections) for the complete list.
