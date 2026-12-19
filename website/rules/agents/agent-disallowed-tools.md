@@ -6,6 +6,14 @@ description: "Agent disallowedTools must be an array of tool names"
 
 <RuleHeader description="Agent disallowedTools must be an array of tool names" severity="error" :fixable="false" :configurable="false" category="Agents" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code subagents](/validators/agents) · Enabled in recommended · [All rules in this category](/rules/overview#agents)
+
 ## Rule Details
 
 This rule enforces that the `disallowedTools` field in agent markdown frontmatter is a valid array of strings. Each entry should be a tool name that the agent is prohibited from using. Validation is delegated to the AgentFrontmatterSchema Zod schema. Proper formatting prevents runtime errors when the agent framework parses tool restrictions.
@@ -55,6 +63,19 @@ Ensure `disallowedTools` is formatted as a YAML array of strings. Each entry sho
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "agent-disallowed-tools": "off"
+  }
+}
+```
 
 ## Related Rules
 

@@ -6,6 +6,14 @@ description: "MCP WebSocket transport URL cannot be empty"
 
 <RuleHeader description="MCP WebSocket transport URL cannot be empty" severity="error" :fixable="false" :configurable="false" category="MCP" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 This rule checks that MCP servers configured with type "ws" include a url field that is present and non-empty. A missing or blank URL means Claude Code cannot establish a WebSocket connection to the MCP server, resulting in connection failures at runtime.
@@ -59,6 +67,19 @@ Add a non-empty url field to the WebSocket server configuration. The URL should 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-websocket-empty-url": "off"
+  }
+}
+```
 
 ## Related Rules
 

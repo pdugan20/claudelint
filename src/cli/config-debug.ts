@@ -8,6 +8,7 @@
  */
 
 import { existsSync } from 'fs';
+import { OUTPUT_FORMATS } from '../utils/reporting/reporting';
 import { resolve, dirname } from 'path';
 import chalk from 'chalk';
 import { findConfigFile, ClaudeLintConfig, resolveTargets } from '../utils/config/types';
@@ -52,14 +53,21 @@ export class ConfigDebugger {
     logger.log(`Configuration loaded from: ${configPath}`);
     logger.newline();
 
-    if (format === 'json') {
-      logger.log(JSON.stringify(config, null, 2));
-    } else if (format === 'table') {
-      this.printConfigTable(config, configPath);
-    } else {
-      logger.error(`Unsupported format: ${format}`);
-      process.exit(1);
+    this.writeConfig(config, configPath, format);
+  }
+
+  private static writeConfig(
+    config: ClaudeLintConfig,
+    source: string,
+    format: ConfigDebugOptions['format']
+  ): void {
+    if (format === 'table') {
+      this.printConfigTable(config, source);
+      return;
     }
+    process.stdout.write(
+      JSON.stringify({ ...config, targets: resolveTargets(config) }, null, 2) + '\n'
+    );
   }
 
   /**
@@ -146,39 +154,19 @@ export class ConfigDebugger {
       logger.log(`No configuration file found for: ${filePath}`);
       logger.log('Using default configuration.');
       logger.newline();
-      this.printDefaultConfig();
+      this.writeConfig(
+        { rules: {}, output: { format: 'stylish', verbose: false } },
+        'Defaults',
+        options.format
+      );
       return;
     }
 
     const config = applyOverrides(loadConfig(configPath), absolutePath);
-    const format = options.format || 'json';
-
     logger.log(`File: ${filePath}`);
     logger.log(`Config: ${configPath}`);
     logger.newline();
-
-    if (format === 'json') {
-      logger.log('Effective configuration:');
-      logger.log(JSON.stringify(config, null, 2));
-    } else if (format === 'table') {
-      this.printConfigTable(config, configPath);
-    }
-  }
-
-  /**
-   * Print default configuration
-   */
-  private static printDefaultConfig(): void {
-    const defaultConfig: ClaudeLintConfig = {
-      rules: {},
-      output: {
-        format: 'stylish',
-        verbose: false,
-      },
-    };
-
-    logger.log('Default Configuration:');
-    logger.log(JSON.stringify(defaultConfig, null, 2));
+    this.writeConfig(config, configPath, options.format);
   }
 
   /**
@@ -238,10 +226,10 @@ export class ConfigDebugger {
       }
 
       // Validate output format
-      if (config.output?.format && !['stylish', 'compact', 'json'].includes(config.output.format)) {
+      if (config.output?.format && !OUTPUT_FORMATS.includes(config.output.format)) {
         hasErrors = true;
         logger.log(`✗ Invalid output format: "${config.output.format}"`);
-        logger.detail('Valid formats: stylish, compact, json');
+        logger.detail(`Valid formats: ${OUTPUT_FORMATS.join(', ')}`);
         logger.newline();
       }
 

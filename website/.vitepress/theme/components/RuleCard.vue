@@ -11,6 +11,7 @@
       >
         {{ severity === 'error' ? 'Error' : severity === 'info' ? 'Info' : 'Warning' }}
       </span>
+      <span v-if="!recommended">Off in recommended</span>
       <span v-if="fixable" class="rule-card-fixable">Fixable</span>
       <span v-if="configurable" class="rule-card-configurable">Configurable</span>
     </div>
@@ -24,6 +25,7 @@ defineProps<{
   severity: 'error' | 'warning' | 'info';
   category: string;
   link: string;
+  recommended: boolean;
   fixable?: boolean;
   configurable?: boolean;
 }>();
@@ -40,14 +42,13 @@ defineProps<{
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
 }
 
-.rule-card:hover {
-  border-color: var(--vp-c-border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .rule-card:hover {
+    border-color: var(--vp-c-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .rule-card-id {

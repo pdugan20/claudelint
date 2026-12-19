@@ -16,10 +16,7 @@ export function registerListRulesCommand(program: Command): void {
   program
     .command('list-rules')
     .description('List all available validation rules')
-    .option(
-      '--category <category>',
-      'Filter by category (CLAUDE.md, Skills, Settings, Hooks, MCP, Plugin)'
-    )
+    .option('--category <category>', 'Filter by category name (for example Skills or Approvals)')
     .option('--format <format>', 'Output format: table, json (default: table)')
     .option('--fixable', 'Show only rules that support auto-fix')
     .action((options: { category?: string; format?: string; fixable?: boolean }) => {
@@ -32,7 +29,7 @@ export function registerListRulesCommand(program: Command): void {
       }
 
       if (options.format === 'json') {
-        logger.log(JSON.stringify(rules, null, 2));
+        process.stdout.write(JSON.stringify(rules, null, 2) + '\n');
         return;
       }
 

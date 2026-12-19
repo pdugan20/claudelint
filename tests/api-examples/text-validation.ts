@@ -1,4 +1,3 @@
-// Corresponds to: website/api/recipes.md — "Text Validation"
 import { lintText } from 'claude-code-lint';
 
 async function validateGeneratedContent(content: string) {

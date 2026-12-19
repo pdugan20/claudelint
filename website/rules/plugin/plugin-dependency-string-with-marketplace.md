@@ -6,6 +6,14 @@ description: "Bare-string dependency must be a plugin name and cannot contain \"
 
 <RuleHeader description="Bare-string dependency must be a plugin name and cannot contain &quot;@&quot;" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 The "name@marketplace" form is valid CLI syntax (claude plugin install foo@bar), which is why it looks correct in a manifest. It is not valid manifest syntax. To depend on a plugin in another marketplace, use the object form with an explicit marketplace field, and ensure the root marketplace lists that marketplace in allowCrossMarketplaceDependenciesOn. Dependencies can be declared in two places and break identically in both: a plugin.json, and a plugin entry inside marketplace.json. This rule checks both.
@@ -66,6 +74,19 @@ Replace the string with an object of the form { "name": "my-plugin", "marketplac
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-dependency-string-with-marketplace": "off"
+  }
+}
+```
 
 ## Related Rules
 

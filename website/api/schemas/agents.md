@@ -2,12 +2,11 @@
 description: 'Schema reference for agent file YAML frontmatter fields, types, and constraints.'
 ---
 
-# Agent Frontmatter
+# Claude Code subagent frontmatter
 
-<SchemaRef
-  validator="Agents" validator-link="/validators/agents"
-  docs="Subagent frontmatter fields" docs-link="https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields"
-/>
+[Validator](/validators/agents) · [Subagent frontmatter fields](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields)
+
+For agent instructions in `AGENTS.md`, see [instruction files](/validators/claude-md#agents-md).
 
 Agent files are flat `.md` files (e.g., `.claude/agents/code-reviewer.md`). The YAML frontmatter configures the agent; the file body is the system prompt.
 

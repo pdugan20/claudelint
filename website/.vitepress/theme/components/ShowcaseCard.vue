@@ -37,16 +37,13 @@ defineProps<{
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s,
-    opacity 0.25s ease,
-    transform 0.25s ease;
 }
 
-.showcase-card:hover {
-  border-color: var(--vp-c-border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .showcase-card:hover {
+    border-color: var(--vp-c-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .showcase-card-id {

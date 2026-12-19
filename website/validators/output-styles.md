@@ -2,56 +2,20 @@
 description: Validate Claude Code output style definitions for name consistency, directory matching, and required guidelines content using claudelint's Output Styles validator.
 ---
 
-# Output Styles Validator
+# Claude Code output styles
 
-The Output Styles validator checks Claude Code output style definitions for name validation and content requirements.
+Check the frontmatter and body of [output style files](/api/schemas/output-styles). Use a flat file such as `.claude/output-styles/concise.md` or a plugin’s `output-styles/concise.md`.
 
-## What It Checks
-
-- OUTPUT_STYLE.md frontmatter schema
-- Name and directory consistency
-- Guidelines content requirements
+The recommended preset leaves style conventions off. You can [set a minimum body length](/rules/output-styles/output-style-body-too-short), ask for a guidelines section or check naming in legacy directories.
 
 ## Rules
 
-This validator includes <RuleCount category="output-styles" /> rules. See the [Output Styles rules category](/rules/output-styles/output-style-body-too-short) for the complete list.
+<!--@include: ../data/featured/output-styles.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="output-style-name-directory-mismatch"
-  description="Output style name does not match its directory"
-  severity="error"
-  category="Output Styles"
-  link="/rules/output-styles/output-style-name-directory-mismatch"
-/>
-
-<RuleCard
-  rule-id="output-style-missing-guidelines"
-  description="Output style is missing guidelines content"
-  severity="warning"
-  category="Output Styles"
-  link="/rules/output-styles/output-style-missing-guidelines"
-/>
-
-<RuleCard
-  rule-id="output-style-body-too-short"
-  description="Output style body content is too short"
-  severity="warning"
-  category="Output Styles"
-  link="/rules/output-styles/output-style-body-too-short"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-# Validate all output styles
-claudelint validate-output-styles
-
-# Verbose output
-claudelint validate-output-styles --verbose
+npx claudelint validate-output-styles
 ```
 
 ## See Also

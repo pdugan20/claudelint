@@ -25,36 +25,12 @@ Values written as `"@name"` locals are accepted wherever the policy file referen
 
 ## Rules
 
-This validator includes <RuleCount category="approvals" /> rules. See the [Approvals rules category](/rules/approvals/approvals-invalid-policy) for the complete list.
+<!--@include: ../data/featured/approvals.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="approvals-invalid-policy"
-  description="Policy file doesn't match the Claude Approvals policy format"
-  severity="error"
-  category="Approvals"
-  link="/rules/approvals/approvals-invalid-policy"
-/>
-
-<RuleCard
-  rule-id="approvals-invalid-classifier"
-  description="Classifier definition doesn't match the Claude Approvals format"
-  severity="error"
-  category="Approvals"
-  link="/rules/approvals/approvals-invalid-classifier"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-# Validate Claude Approvals files
-claudelint validate-approvals
-
-# Verbose output
-claudelint validate-approvals --verbose
+npx claudelint validate-approvals
 ```
 
 ## See Also

@@ -6,6 +6,14 @@ description: "Skill description should include trigger phrases so the model know
 
 <RuleHeader description="Skill description should include trigger phrases so the model knows when to load the skill" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Per the Anthropic skills guide, descriptions should include trigger phrases such as "Use when...", "Use for...", "Use this to...", or quoted trigger words so the AI model can determine when to automatically load and invoke the skill. Without trigger phrases, the model may not activate the skill at the right time. The rule checks for common trigger patterns including "use when", "use for", "use this", "use to", and quoted phrases.
@@ -57,6 +65,19 @@ Add trigger phrases to the description. Use patterns like "Use when the user ask
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-description-missing-trigger": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -44,8 +44,9 @@ export function registerMigrateCommand(program: Command): void {
 
         // Output results
         if (options.format === 'json') {
-          logger.log(JSON.stringify(result, null, 2));
-          process.exit(result.success ? 0 : 2);
+          process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+          process.exitCode = result.success ? 0 : 2;
+          return;
         }
 
         // Table format (default)

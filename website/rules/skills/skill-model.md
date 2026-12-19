@@ -6,6 +6,14 @@ description: "Skill model must be a string"
 
 <RuleHeader description="Skill model must be a string" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 The `model` frontmatter field controls which Claude model executes the skill. Use a model alias such as `sonnet`, a full model identifier, or `inherit`. Available models depend on the account and provider. This rule validates the value type without rejecting custom model identifiers.
@@ -57,6 +65,19 @@ Set `model` to a string containing a model alias, full identifier, or `inherit`.
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-model": "off"
+  }
+}
+```
 
 ## Related Rules
 

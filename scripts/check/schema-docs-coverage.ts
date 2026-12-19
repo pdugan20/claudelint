@@ -18,7 +18,7 @@
  * each field/value is documented. Prose stays hand-written.
  */
 
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { z } from 'zod';
 import { SCHEMA_REGISTRY } from '../../src/schemas/registry';
@@ -55,6 +55,57 @@ const SCHEMA_TO_DOC: Record<string, string> = {
   RulesFrontmatterSchema: 'rules.md',
   MarketplaceMetadataSchema: 'marketplace.md',
 };
+
+// Some supported formats have validator guides rather than a standalone
+// Claude Code reference. Every new schema file needs an explicit destination.
+const schemaFiles: Record<string, [string, string]> = {
+  'agent-frontmatter': ['api/schemas/agents', 'frontmatter'],
+  'agent-plugin-manifest': ['validators/plugin', 'plugin.json'],
+  approvals: ['validators/approvals', 'classifier'],
+  'codex-config': ['validators/mcp', '.codex/config.toml'],
+  'codex-hooks': ['validators/hooks', '.codex/hooks.json'],
+  'codex-plugin-manifest': ['validators/plugin', '.codex-plugin/plugin.json'],
+  'codex-skill-metadata': ['validators/skills', 'agents/openai.yaml'],
+  // The network list is a settings field, not a separate user file.
+  'gateway-networks': ['api/schemas/settings', 'gatewayInternalNetworks'],
+  'lsp-config': ['api/schemas/lsp', '.lsp.json'],
+  'output-style-frontmatter': ['api/schemas/output-styles', 'frontmatter'],
+  'rules-frontmatter': ['api/schemas/rules', 'frontmatter'],
+  'skill-frontmatter': ['api/schemas/skills', 'frontmatter'],
+};
+
+function checkSchemaFiles(): void {
+  const index = readFileSync(centralDocPath, 'utf-8');
+  const sources = readdirSync(join(projectRoot, 'src/schemas'))
+    .filter((file) => file.endsWith('.schema.ts'))
+    .map((file) => file.replace(/\.schema\.ts$/, ''));
+  for (const source of new Set([...sources, ...Object.keys(schemaFiles)])) {
+    const mapping = schemaFiles[source];
+    if (!mapping || !sources.includes(source)) {
+      violations.push({
+        file: `src/schemas/${source}.schema.ts`,
+        missing: [source],
+        context: mapping
+          ? 'Remove the stale schemaFiles mapping'
+          : 'Add a schemaFiles mapping to the reference or validator guide',
+      });
+      continue;
+    }
+    const [route, field] = mapping;
+    const path = join(projectRoot, 'website', route + '.md');
+    if (
+      !existsSync(path) ||
+      !readFileSync(path, 'utf8').includes(field) ||
+      !new RegExp(`\\]\\(/${route}[#)]`).test(index)
+    ) {
+      violations.push({
+        file: `src/schemas/${source}.schema.ts`,
+        missing: [route],
+        context: 'Check schemaFiles, the linked page and website/api/schemas.md',
+      });
+    }
+  }
+}
 
 /**
  * Extract enum values from a Zod enum schema (unwrapping optional first).
@@ -116,6 +167,16 @@ function checkPerSchemaPages(): void {
       continue;
     }
     const markdown = readFileSync(docPath, 'utf-8');
+    const index = readFileSync(centralDocPath, 'utf-8');
+    const official = `](${entry.officialDocsUrl})`;
+    const internal = `](/api/schemas/${docFilename.slice(0, -3)})`;
+    if (!markdown.includes(official) || !index.includes(official) || !index.includes(internal)) {
+      violations.push({
+        file: `website/api/schemas/${docFilename}`,
+        missing: [internal, official],
+        context: 'Check the schema index and its reference links against the registry',
+      });
+    }
     const paths = schemaPaths(entry.zodSchema);
     const prefix =
       entry.name === 'MCPConfigSchema'
@@ -246,6 +307,7 @@ function main(): void {
   log.blank();
 
   checkPerSchemaPages();
+  checkSchemaFiles();
   checkCentralReference();
 
   if (violations.length === 0) {

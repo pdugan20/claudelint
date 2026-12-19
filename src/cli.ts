@@ -12,21 +12,7 @@ import { Command } from 'commander';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-// Import validators to ensure self-registration
-import './validators';
-
-// Import command registration functions
-import { registerCheckAllCommand } from './cli/commands/check-all';
-import { registerValidatorCommands } from './cli/commands/validator-commands';
-import { registerConfigCommands } from './cli/commands/config-commands';
-import { registerFormatCommand } from './cli/commands/format';
-import { registerListRulesCommand } from './cli/commands/list-rules';
-import { registerCheckDeprecatedCommand } from './cli/commands/check-deprecated';
-import { registerMigrateCommand } from './cli/commands/migrate';
-import { registerCacheClearCommand } from './cli/commands/cache-clear';
-import { registerInstallPluginCommand } from './cli/commands/install-plugin';
-import { registerWatchCommand } from './cli/commands/watch';
-import { registerExplainCommand } from './cli/commands/explain';
+import { registerCommands } from './cli/commands';
 
 // Read version from package.json
 const packageJsonPath = join(__dirname, '../package.json');
@@ -39,7 +25,7 @@ const program = new Command();
 // Program metadata
 program
   .name('claudelint')
-  .description('A comprehensive linter for Claude Code projects')
+  .description('Lint Claude Code and Codex project files')
   .version(`claudelint v${version}`)
   .addHelpText(
     'after',
@@ -55,27 +41,7 @@ Examples:
 Documentation: https://claudelint.com`
   );
 
-// Register all commands
-// =====================
-
-// Primary command - run all validators
-registerCheckAllCommand(program);
-
-// Individual validator commands (6 commands via factory)
-registerValidatorCommands(program);
-
-// Configuration commands (4 commands)
-registerConfigCommands(program);
-
-// Utility commands
-registerFormatCommand(program);
-registerListRulesCommand(program);
-registerCheckDeprecatedCommand(program);
-registerMigrateCommand(program);
-registerCacheClearCommand(program);
-registerInstallPluginCommand(program);
-registerWatchCommand(program);
-registerExplainCommand(program);
+registerCommands(program);
 
 // Parse command line arguments
 program.parse();

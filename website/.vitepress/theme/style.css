@@ -201,6 +201,7 @@
 }
 
 .VPHero .text {
+  text-wrap: balance;
   font-size: 56px !important;
   line-height: 1.12 !important;
   font-weight: 600;
@@ -246,30 +247,31 @@
   }
 }
 
-/* ===== Hero: Wider layout, vertically centered, terminal bleeds right ===== */
-
-html {
-  overflow-x: hidden !important;
-}
+/* Keep both diagnostics inside the viewport at tablet and desktop widths. */
 
 @media (min-width: 960px) {
   .VPHero .container {
     max-width: 1400px !important;
     align-items: center !important;
-    gap: 96px;
+    gap: clamp(32px, 4vw, 64px);
   }
 
   .VPHero.has-image .main {
+    flex: 0 1 46%;
+    min-width: 0;
     max-width: 640px !important;
   }
 
   .VPHero .image {
+    flex: 1 1 54%;
+    min-width: 0;
+    margin: 0 !important;
     overflow: visible !important;
   }
 
   .VPHero .image-container {
     transform: none !important;
-    width: auto !important;
+    width: 100% !important;
     height: auto !important;
   }
 }
@@ -409,7 +411,50 @@ html {
   display: none;
 }
 
-/* ===== Content Links: Underline treatment ===== */
+/* Leave the copy button clear of shell commands on phones. */
+@media (max-width: 639px) {
+  .vp-doc div:is(.language-bash, .language-sh, .language-shell) pre code {
+    width: 100%;
+    padding-inline-end: 64px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-doc div:is(.language-bash, .language-sh, .language-shell) code > .line:only-child > span {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+  }
+
+  /* Read a path, its scope and the complete command without panning. */
+  .file-reference .vp-doc thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .file-reference .vp-doc tbody,
+  .file-reference .vp-doc tr,
+  .file-reference .vp-doc td {
+    display: block;
+  }
+
+  .file-reference .vp-doc tr {
+    padding: 12px;
+  }
+
+  .file-reference .vp-doc td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .file-reference .vp-doc td + td {
+    margin-top: 6px;
+  }
+}
 
 /* ===== Rules Sidebar: Lighter category headers ===== */
 

@@ -6,6 +6,14 @@ description: ".claude/approvals.yml must match the Claude Approvals policy forma
 
 <RuleHeader description=".claude/approvals.yml must match the Claude Approvals policy format" severity="error" :fixable="false" :configurable="false" category="Approvals" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Approvals](/validators/approvals) · Enabled in recommended · [All rules in this category](/rules/overview#approvals)
+
 ## Rule Details
 
 A policy file, `.claude/approvals.yml`, tells Claude Approvals who has to approve a pull request. This rule parses the file and checks it against the [policy file reference](https://code.claude.com/docs/en/approvals-policy): the top-level and rule keys, `verdict`, `override`, `findings`, and `reuse` shapes, the `mode`, `nested`, and `run` values, and the documented limits on file size, rules, overrides, patterns, and seats. Unknown keys are errors, because Approvals refuses them. Values written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions are checked for type and length only. A file that reuses a node through a YAML anchor and alias is reported without further checks, because Approvals warns about aliases and they can multiply the work of checking the file.
@@ -41,6 +49,19 @@ Correct the key or value named in the message, using the [policy file reference]
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "approvals-invalid-policy": "off"
+  }
+}
+```
 
 ## Related Rules
 

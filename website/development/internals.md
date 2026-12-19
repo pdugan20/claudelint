@@ -1,83 +1,33 @@
 ---
-description: "Discover how claudelint works under the hood: parallel validation with Promise.all, result caching, CLI command architecture, and structured diagnostic collection."
+description: Trace a claudelint command from argument parsing through file discovery, caching, validation and reporting.
 ---
 
 # Internals
 
-How claudelint works under the hood: parallel validation, caching, the CLI architecture, and diagnostic collection.
+Use this guide to trace a CLI run in the source. For supported commands, flags and output, see the [CLI reference](/guide/cli-reference). For an application that embeds claudelint, start with the [Node.js API](/api/overview).
 
-## Parallel Validation
+## Parallel validation
 
-All validators run concurrently using `Promise.all()` in [`check-all.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/check-all.ts). Each validator (CLAUDE.md, Skills, Agents, etc.) executes independently, so total wall-clock time equals the slowest validator rather than the sum of all.
+[`check-all`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/check-all.ts) reads the enabled validators from the registry. It starts a [`runValidator`](https://github.com/pdugan20/claudelint/blob/main/src/utils/reporting/reporting.ts) call for each and waits for the group with `Promise.all()`. Each call returns a result and duration. The command combines them in registry order.
 
-```typescript
-// Simplified from src/cli/commands/check-all.ts
-const enabledValidators = ValidatorRegistry.getAllMetadata().filter((m) => m.enabled);
-
-const results = await Promise.all(
-  enabledValidators.map((metadata) =>
-    reporter.runValidator(metadata.name, () =>
-      ValidatorRegistry.create(metadata.id, options).validate()
-    )
-  )
-);
-```
-
-Progress output adapts to the environment automatically: animated spinners in terminals, plain text in CI (detected via `CI`, `GITHUB_ACTIONS`, and similar env vars), and no output in JSON mode.
+The summary counts files and categories from each active validator’s scan metadata. A skipped category contributes neither. To investigate a missing file, use `npx claudelint check-all --verbose` and compare the discovered paths with the [file index](/guide/file-discovery).
 
 ## Caching
 
-The [`ValidationCache`](https://github.com/pdugan20/claudelint/blob/main/src/utils/cache.ts) class caches validation results keyed by validator name. Before using a cached result, `check-all` runs each validator's file discovery and compares the files it finds with the ones recorded, so an added or removed file reruns that validator. Cache entries are also invalidated when the claudelint version, configuration, or validated file modification times change, or when a file a rule depends on is created, deleted or changed. For CLI flags and CI setup, see the [CI/CD Integration Guide](/integrations/ci#caching).
+On a normal project run, the reporter asks each validator to discover files before it checks the [validation cache](https://github.com/pdugan20/claudelint/blob/main/src/utils/cache.ts). A usable entry must match all of the following.
 
-```typescript
-// src/utils/cache.ts
-export interface CacheOptions {
-  enabled: boolean;
-  location: string;          // Default: '.claudelint-cache'
-  strategy: 'content' | 'mtime';
-}
+- The CLI version, validator name, configuration and file scope match the cache key. A check limited to changed files has a different scope from a full run.
+- The discovered file list still matches. Adding or removing a file can change which rules should run.
+- The recorded modification times for validated files and dependencies still match. Creating a previously missing import also invalidates the result.
 
-export class ValidationCache {
-  get(validatorName: string, config?: unknown, options?: { discoveredFiles?: string[] }): ValidationResult | null;
-  set(validatorName: string, result: ValidationResult, config?: unknown, options?: { discoveredFiles?: string[] }): void;
-  clear(): void;
-}
-```
+The CLI accepts `metadata` and `content` for `--cache-strategy`. Both currently compare modification times for validated files. If an editor or build preserves timestamps, use `npx claudelint check-all --no-cache` for a fresh result. Fixes and fix previews already bypass this cache. See [caching in CI](/integrations/ci#caching) and [Node.js option support](/api/types#claudelintoptions).
 
-## CLI Implementation
+## CLI implementation
 
-The CLI uses [Commander.js](https://github.com/tj/commander.js) for argument parsing. The entrypoint is [`src/cli.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli.ts) and commands are organized in [`src/cli/commands/`](https://github.com/pdugan20/claudelint/tree/main/src/cli/commands):
+[`src/cli.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli.ts) sets up Commander and parses arguments. [`registerCommands`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/index.ts) provides the command list. The [docs check](https://github.com/pdugan20/claudelint/blob/main/scripts/check/docs-samples.ts) uses those registrations to verify examples and option tables without running arbitrary Markdown as shell commands.
 
-| Command | Source | Description |
-|---------|--------|-------------|
-| `check-all` | [`check-all.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/check-all.ts) | Run all validators (parallel execution) |
-| `validate-*` | [`validator-commands.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/validator-commands.ts) | Factory for individual validator commands |
-| `explain` | [`explain.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/explain.ts) | Explain a rule in detail |
-| `list-rules` | [`list-rules.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/list-rules.ts) | List all available rules |
-| `check-deprecated` | [`check-deprecated.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/check-deprecated.ts) | List deprecated rules in config |
-| `migrate` | [`migrate.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/migrate.ts) | Auto-migrate deprecated rules |
-| `format` | [`format.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/format.ts) | Format Claude Code files |
-| `cache-clear` | [`cache-clear.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/cache-clear.ts) | Clear validation cache |
-| `config` | [`config-commands.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/config-commands.ts) | Config inspection commands |
-| `install-plugin` | [`install-plugin.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/install-plugin.ts) | Plugin installation |
-| `watch` | [`watch.ts`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/watch.ts) | Watch mode for file changes |
+To change a flag shared by `validate-*` commands, start with the [option builders](https://github.com/pdugan20/claudelint/blob/main/src/cli/utils/option-builders.ts) and the [validator command factory](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/validator-commands.ts). Update the [individual validators reference](/guide/cli-reference#individual-validators), then exercise both the affected command and `check-all`. Their [warning thresholds](/guide/cli-reference#exit-codes) differ.
 
-Individual validator commands are created through a factory in `validator-commands.ts` to eliminate duplication. Each command follows the same pattern: load config, create validator, run validation, report results.
+## Diagnostic collection
 
-## Diagnostic Collection
-
-Library code uses [`DiagnosticCollector`](https://github.com/pdugan20/claudelint/blob/main/src/utils/diagnostics/collector.ts) instead of `console` directly:
-
-```typescript
-// src/utils/diagnostics/collector.ts
-export class DiagnosticCollector {
-  warn(message: string, source: string, code?: string): void;
-  error(message: string, source: string, code?: string): void;
-  info(message: string, source: string, code?: string): void;
-  getWarnings(): Diagnostic[];
-  getErrors(): Diagnostic[];
-  getAll(): Diagnostic[];
-}
-```
-
-This makes the library testable, supports programmatic usage, and provides structured diagnostics with source tracking.
+[`DiagnosticCollector`](https://github.com/pdugan20/claudelint/blob/main/src/utils/diagnostics/collector.ts) records a message, severity and source with optional context and a code. Callers can inspect warnings or errors separately. Keeping these messages out of the output stream lets a consumer parse a [machine-readable report](/guide/cli-reference#output-streams).

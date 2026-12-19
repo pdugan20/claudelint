@@ -6,6 +6,14 @@ description: "Referenced file in markdown link does not exist"
 
 <RuleHeader description="Referenced file in markdown link does not exist" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skills may reference supporting files using relative markdown links like `[guide](./docs/guide.md)`. If those files are missing, the skill documentation is broken. This rule extracts all relative markdown links from SKILL.md (excluding URLs, anchors, absolute paths, and mailto links) and checks whether each referenced file exists on disk. A heading fragment such as `#setup` or a query string is ignored when looking up the file. Fenced code examples are ignored. Missing files indicate stale references that should be updated or removed.
@@ -69,6 +77,19 @@ Verify that the referenced file exists at the specified path relative to the SKI
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-referenced-file-not-found": "off"
+  }
+}
+```
 
 ## Related Rules
 

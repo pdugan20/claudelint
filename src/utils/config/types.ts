@@ -77,7 +77,7 @@ export interface ClaudeLintConfig {
   };
   /** Warn about unused disable directives */
   reportUnusedDisableDirectives?: boolean;
-  /** Maximum warnings before failing (0 = unlimited) */
+  /** Maximum warnings allowed by check-all. Zero fails on the first warning. */
   maxWarnings?: number;
   /**
    * Which project instruction files Claude Code reads, matching its Project instructions

@@ -8,30 +8,16 @@ Practical examples for claudelint integration scenarios that go beyond basic API
 
 ## Configuration Inspector
 
-Check the effective configuration for a specific file:
+Inspect the resolved configuration and ignore status. `getFileInfo` lists all registered validators. For which files they check, see [file discovery](/guide/file-discovery).
 
 ```typescript
 import { resolveConfig, getFileInfo } from 'claude-code-lint';
 
-async function inspectFile(filePath: string) {
-  const [config, info] = await Promise.all([
-    resolveConfig(filePath),
-    getFileInfo(filePath),
-  ]);
-
-  console.log(`File: ${filePath}`);
-  console.log(`Ignored: ${info.ignored}`);
-  console.log(`Validators: ${info.validators.join(', ')}`);
-  console.log('\nActive Rules:');
-
-  for (const [ruleId, ruleConfig] of Object.entries(config.rules || {})) {
-    if (ruleConfig !== 'off') {
-      console.log(`  ${ruleId}: ${ruleConfig}`);
-    }
-  }
-}
-
-inspectFile('skills/test-skill/SKILL.md');
+const path = 'CLAUDE.md';
+const [config, info] = await Promise.all([resolveConfig(path), getFileInfo(path)]);
+console.log('Ignored:', info.ignored);
+console.log('Registered validators:', info.validators);
+console.log('Configured rules:', config.rules ?? {});
 ```
 
 ## Progress Tracking
@@ -60,19 +46,16 @@ await linter.lintFiles(['**/*.md']);
 
 ## Selective Auto-fix
 
-Fix only specific rule categories:
+Apply only [skill name fixes](/rules/skills/skill-name-directory-mismatch). The predicate must return a boolean for every message. `outputFixes` **writes the changes**. Omit that line and inspect `ClaudeLint.getFixedContent(results)` for a preview.
 
 ```typescript
 import { ClaudeLint } from 'claude-code-lint';
 
 const linter = new ClaudeLint({
-  fix: (message) => {
-    // Only fix formatting issues, not structural problems
-    return message.ruleId?.includes('format') || message.ruleId?.includes('style');
-  },
+  fix: (message) => message.ruleId === 'skill-name-directory-mismatch',
 });
 
-const results = await linter.lintFiles(['**/*.md']);
+const results = await linter.lintFiles(['.agents/skills/*/SKILL.md']);
 await ClaudeLint.outputFixes(results);
 ```
 
@@ -105,7 +88,7 @@ const byRuleFormatter: Formatter = {
         if (!byRule.has(ruleId)) byRule.set(ruleId, []);
         byRule.get(ruleId)!.push({
           file: result.filePath,
-          line: msg.line,
+          line: msg.line ?? 0,
           message: msg.message,
           severity: msg.severity,
         });

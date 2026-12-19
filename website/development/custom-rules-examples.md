@@ -4,7 +4,7 @@ description: Practical examples of custom claudelint rules covering pattern matc
 
 # Custom Rule Examples
 
-claudelint dogfoods its own custom rules system. These are real rules from the project's [`.claudelint/rules/`](https://github.com/pdugan20/claudelint/tree/main/.claudelint/rules) directory that run on every CI build.
+These examples adapt the repository’s [local rules](https://github.com/pdugan20/claudelint/tree/main/.claudelint/rules) for a separate project. They use the public package in place of internal source imports. Start with [the custom rule guide](/development/custom-rules#quick-start) for package requirements, file locations and a working test.
 
 ## Pattern Matching
 
@@ -132,7 +132,7 @@ The `autoFix` object uses character-range edits inspired by ESLint's fix format:
 | `range` | [number, number] | Character offsets [start, end) to replace |
 | `text` | string | Replacement text |
 
-Run with `claudelint check-all --fix` to apply fixes, or `--fix --dry-run` to preview.
+Run with `claudelint check-all --fix` to apply fixes, or `claudelint check-all --fix-dry-run` to preview.
 
 ## Configurable Options
 
@@ -186,12 +186,13 @@ export const rule: Rule = {
 - `defaultOptions` provides fallbacks when the user doesn't configure
 - Access options via `context.options` in the validate function
 
-Users configure options in `.claudelintrc.json` using array syntax:
+Install `zod` in the project that imports it. Set the rule options in `.claudelintrc.json`.
 
 ```json
 {
+  "extends": "claudelint:recommended",
   "rules": {
-    "max-section-depth": ["warn", { "maxDepth": 3 }]
+    "max-section-depth": { "severity": "warn", "options": { "maxDepth": 3 } }
   }
 }
 ```

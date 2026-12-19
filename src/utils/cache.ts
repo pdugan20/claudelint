@@ -30,7 +30,7 @@ export interface CacheOptions {
   enabled: boolean;
   /** Cache directory location */
   location: string;
-  /** Cache strategy: 'content' for content-based, 'mtime' for modification time */
+  /** Both accepted values currently use file modification times for validation. */
   strategy: 'content' | 'mtime';
   /**
    * Identifies the FILE SCOPE this run validated (--changed / --since), or undefined for a

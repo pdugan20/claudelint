@@ -6,6 +6,14 @@ description: "Legacy commands directory; prefer skills for new work"
 
 <RuleHeader description="Legacy commands directory; prefer skills for new work" severity="warn" :fixable="false" :configurable="false" category="Commands" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Commands](/validators/commands) · Enabled in recommended · [All rules in this category](/rules/overview#commands)
+
 ## Rule Details
 
 Commands were the original way to add custom slash commands to Claude Code, and remain supported with the same invocation behavior. Skills add a directory for supporting files and are preferred for new work. This rule fires when a `.claude/commands` directory exists in the project, as an optional migration advisory, not an unsupported-format error. The authority is the [Skills reference](https://code.claude.com/docs/en/skills).
@@ -72,6 +80,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 Disable this rule if you are intentionally maintaining legacy commands alongside skills during a gradual migration.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "commands-deprecated-directory": "off"
+  }
+}
+```
 
 ## Related Rules
 

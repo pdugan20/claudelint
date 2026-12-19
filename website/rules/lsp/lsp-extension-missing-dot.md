@@ -6,6 +6,14 @@ description: "LSP extension mappings must start with a dot"
 
 <RuleHeader description="LSP extension mappings must start with a dot" severity="error" :fixable="false" :configurable="false" category="LSP" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code LSP](/validators/lsp) · Enabled in recommended · [All rules in this category](/rules/overview#lsp)
+
 ## Rule Details
 
 This rule validates keys in the `extensionToLanguage` mapping of each LSP server entry in `lsp.json`. File extensions must begin with a dot (e.g., `.ts`, `.py`) to be recognized by the LSP system. Extensions without a leading dot will fail to match files correctly, causing language server features like code completion and diagnostics to not activate.
@@ -49,6 +57,19 @@ Add a leading dot to each extension key in the `extensionToLanguage` mapping. Fo
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "lsp-extension-missing-dot": "off"
+  }
+}
+```
 
 ## Related Rules
 

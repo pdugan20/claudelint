@@ -80,25 +80,25 @@ interface PageMeta {
 
 const SECTION_MAP: Record<string, string> = {
   guide: 'Guide',
-  validators: 'Validators',
+  validators: 'Files',
   rules: 'Rules',
-  integrations: 'Integrations',
+  integrations: 'Guides',
   api: 'API',
-  development: 'Development',
+  development: 'Contribute',
 };
 
 const CATEGORY_DISPLAY: Record<string, string> = {
-  'agents': 'Agents',
-  'approvals': 'Approvals',
-  'claude-md': 'CLAUDE.md',
-  'commands': 'Commands',
-  'hooks': 'Hooks',
-  'lsp': 'LSP',
-  'mcp': 'MCP',
+  agents: 'Claude Code subagents',
+  approvals: 'Approvals',
+  'claude-md': 'Instructions',
+  commands: 'Commands',
+  hooks: 'Hooks',
+  lsp: 'LSP',
+  mcp: 'MCP',
   'output-styles': 'Output Styles',
-  'plugin': 'Plugin',
-  'settings': 'Settings',
-  'skills': 'Skills',
+  plugin: 'Plugin',
+  settings: 'Settings',
+  skills: 'Skills',
 };
 
 function extractFrontmatter(content: string): Record<string, string> {
@@ -111,7 +111,10 @@ function extractFrontmatter(content: string): Record<string, string> {
     const key = line.slice(0, colonIdx).trim();
     let value = line.slice(colonIdx + 1).trim();
     // Strip surrounding quotes
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
       value = value.slice(1, -1);
     }
     fm[key] = value;
@@ -125,10 +128,12 @@ function extractH1(content: string): string {
 }
 
 function filePathToSlug(relPath: string): string {
-  return relPath
-    .replace(/\.md$/, '')
-    .replace(/\/index$/, '')
-    .replace(/\//g, '-') || 'index';
+  return (
+    relPath
+      .replace(/\.md$/, '')
+      .replace(/\/index$/, '')
+      .replace(/\//g, '-') || 'index'
+  );
 }
 
 // Separator between "Rules" and category name
@@ -154,9 +159,6 @@ function getSection(relPath: string): string {
 function getPageMeta(filePath: string): PageMeta | null {
   const relPath = relative(WEBSITE_DIR, filePath);
 
-  // Skip non-page files
-  if (relPath === 'CLAUDE.md') return null;
-
   const content = readFileSync(filePath, 'utf-8');
   const fm = extractFrontmatter(content);
   const h1 = extractH1(content);
@@ -168,7 +170,7 @@ function getPageMeta(filePath: string): PageMeta | null {
   if (relPath === 'index.md') {
     return {
       slug: 'index',
-      title: 'The linter for Claude Code',
+      title: 'The linter for Claude Code and Codex',
       description: fm.description || '',
       section: '',
     };
@@ -220,8 +222,8 @@ function renderTemplate(page: PageMeta): VNode {
             color: '#ffffff',
           },
         },
-        'claudelint',
-      ),
+        'claudelint'
+      )
     ),
     // Content: section, title, description — anchored to bottom
     h(
@@ -247,7 +249,7 @@ function renderTemplate(page: PageMeta): VNode {
                 marginBottom: '8px',
               },
             },
-            page.section,
+            page.section
           )
         : null,
       h(
@@ -261,7 +263,7 @@ function renderTemplate(page: PageMeta): VNode {
             lineHeight: 1.1,
           },
         },
-        truncate(page.title, 60),
+        truncate(page.title, 60)
       ),
       page.description
         ? h(
@@ -278,10 +280,10 @@ function renderTemplate(page: PageMeta): VNode {
                 maxHeight: '84px',
               },
             },
-            truncate(page.description, 120),
+            truncate(page.description, 120)
           )
-        : null,
-    ),
+        : null
+    )
   );
 }
 
@@ -315,7 +317,8 @@ async function generate(): Promise<void> {
   const mdFiles = globSync('**/*.md', {
     cwd: WEBSITE_DIR,
     absolute: true,
-    ignore: ['**/node_modules/**'],
+    nocase: false, // Keep lowercase agents.md pages on case-insensitive filesystems.
+    ignore: ['**/node_modules/**', '**/AGENTS.md', 'CLAUDE.md', 'data/**', 'public/**'],
   });
 
   log.info(`Found ${mdFiles.length} markdown files`);
@@ -357,8 +360,8 @@ async function generate(): Promise<void> {
   // Also generate the static fallback og-image.png
   const fallback: PageMeta = {
     slug: '_fallback',
-    title: 'The linter for Claude Code',
-    description: 'Validate CLAUDE.md, skills, settings, hooks, MCP servers, and plugins',
+    title: 'The linter for Claude Code and Codex',
+    description: 'Check CLAUDE.md, AGENTS.md, skills, hooks and project configuration',
     section: '',
   };
   const fallbackMarkup = renderTemplate(fallback);

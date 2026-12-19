@@ -14,11 +14,11 @@
 const stages = [
   { label: 'CLI / API', description: 'claudelint check-all or programmatic call' },
   { label: 'Configuration', description: 'Merge CLI flags, .claudelintrc.json, defaults' },
-  { label: 'File Discovery', description: 'Find files matching validator patterns' },
-  { label: 'Parallel Validators', description: '10 validators run concurrently via Promise.all' },
+  { label: 'File Discovery', description: 'Match project files and instruction readers' },
+  { label: 'Parallel Validators', description: 'Discover files and run validators by category' },
   { label: 'Rule Execution', description: 'Each rule checks one aspect, reports violations' },
   { label: 'Formatters', description: 'stylish, json, compact, sarif, github' },
-  { label: 'Exit Code', description: '0 = clean, 1 = warnings, 2 = errors' },
+  { label: 'Exit Code', description: 'Apply the command’s error and warning thresholds' },
 ];
 </script>
 
@@ -52,11 +52,12 @@ const stages = [
   text-align: center;
   width: 100%;
   max-width: 380px;
-  transition: border-color 0.2s;
 }
 
-.pd-stage:hover {
-  border-color: var(--vp-c-border);
+@media (hover: hover) and (pointer: fine) {
+  .pd-stage:hover {
+    border-color: var(--vp-c-border);
+  }
 }
 
 .pd-label {

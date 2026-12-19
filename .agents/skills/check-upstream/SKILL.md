@@ -50,8 +50,10 @@ So read the diff for both - changed fields and changed sentences. For each meani
 change, ask: does claudelint model this? Could a user violate it and have us report
 success?
 
-Codex pages don't govern a schema yet, so the conformance step can't catch Codex drift.
-Until Codex support lands, the prose and fact diff for `codex-*` pages is the only check.
+The tests in `tests/upstream/` check Codex MCP keys, hook events and examples,
+plugin settings and the instruction budget against the baseline. Read the prose
+and fact diff for `codex-*` pages too. It can reveal new behavior and constraints
+that these tests don't cover.
 
 ### Step 3: Run the conformance check
 

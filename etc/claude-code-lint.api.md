@@ -4,6 +4,8 @@
 
 ```ts
 
+import { z } from 'zod';
+
 // @public
 export abstract class BaseFormatter implements Formatter {
     constructor(options?: FormatterOptions);
@@ -204,11 +206,21 @@ export function resolveConfig(filePath: string, options?: {
     cwd?: string;
 }): Promise<ClaudeLintConfig>;
 
+// Warning: (ae-forgotten-export) The symbol "Rule_2" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type Rule = Rule_2<string>;
+
 // @public
 export interface RuleConfig {
     options?: Record<string, unknown>;
     severity: 'off' | 'warn' | 'error';
 }
+
+// Warning: (ae-forgotten-export) The symbol "RuleContext_2" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type RuleContext = RuleContext_2<string>;
 
 // @public
 export interface RuleMetadata {

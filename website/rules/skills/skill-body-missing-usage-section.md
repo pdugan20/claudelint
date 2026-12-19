@@ -6,6 +6,14 @@ description: "SKILL.md body lacks a usage/instructions section"
 
 <RuleHeader description="SKILL.md body lacks a usage/instructions section" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 A dedicated usage/instructions section helps users and AI models understand how to invoke and interact with the skill. This rule checks the body content of SKILL.md files for a level-2 heading matching common conventions: "Usage", "Instructions", "Quick Start", "Quick Workflow", "Getting Started", "How to Use", or "Examples". Without such a section, users must read through the entire file to figure out how to use the skill.
@@ -76,6 +84,19 @@ Add a section like `## Usage`, `## Instructions`, `## Quick Start`, `## Getting 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-body-missing-usage-section": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -6,6 +6,14 @@ description: "Agent name must match filename"
 
 <RuleHeader description="Agent name must match filename" severity="error" :fixable="false" :configurable="false" category="Agents" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code subagents](/validators/agents) · Enabled in recommended · [All rules in this category](/rules/overview#agents)
+
 ## Rule Details
 
 This rule checks that the `name` field in agent frontmatter exactly matches the filename (without the `.md` extension). For example, an agent at `.claude/agents/code-reviewer.md` must have `name: code-reviewer` in its frontmatter. This consistency ensures agents are discoverable and prevents confusion when the filename and configuration disagree about the agent identity.
@@ -39,6 +47,19 @@ Either rename the file to match the agent name, or update the `name` field in fr
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "agent-name-filename-mismatch": "off"
+  }
+}
+```
 
 ## Related Rules
 

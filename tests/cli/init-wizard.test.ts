@@ -33,7 +33,10 @@ describe('InitWizard', () => {
   let testDir: string;
 
   beforeEach(() => {
-    testDir = join(tmpdir(), `claudelint-init-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    testDir = join(
+      tmpdir(),
+      `claudelint-init-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    );
     mkdirSync(testDir, { recursive: true });
   });
 
@@ -163,60 +166,73 @@ describe('InitWizard', () => {
   });
 
   describe('--hooks flag', () => {
-    it('creates .claude/hooks/hooks.json with --yes --hooks', async () => {
-      const wizard = new InitWizard(testDir);
-      await wizard.run({ yes: true, hooks: true });
-
-      const hooksPath = join(testDir, '.claude', 'hooks', 'hooks.json');
-      expect(existsSync(hooksPath)).toBe(true);
-
-      const hooks = JSON.parse(readFileSync(hooksPath, 'utf-8'));
-      expect(hooks.hooks.SessionStart).toHaveLength(1);
-      expect(hooks.hooks.SessionStart[0].hooks).toHaveLength(1);
-      expect(hooks.hooks.SessionStart[0].hooks[0].type).toBe('command');
-      expect(hooks.hooks.SessionStart[0].hooks[0].command).toContain('claudelint check-all');
+    it('leaves hooks and scripts untouched when the user declines the optional steps', async () => {
+      const {
+        default: { prompt },
+      } = jest.requireMock('inquirer');
+      prompt.mockResolvedValueOnce({
+        configStyle: 'strict',
+        setupHooks: false,
+        addNpmScripts: false,
+      });
+      writeFileSync(join(testDir, 'package.json'), '{}');
+      await new InitWizard(testDir).run();
+      expect(prompt).toHaveBeenCalledWith(
+        expect.arrayContaining([expect.objectContaining({ name: 'setupHooks', default: false })])
+      );
+      expect(existsSync(join(testDir, '.claude/settings.json'))).toBe(false);
+      expect(readFileSync(join(testDir, 'package.json'), 'utf8')).toBe('{}');
+      expect(JSON.parse(readFileSync(join(testDir, '.claudelintrc.json'), 'utf8')).extends).toBe(
+        'claudelint:strict'
+      );
     });
 
-    it('does NOT create hooks file with --yes alone', async () => {
-      const wizard = new InitWizard(testDir);
-      await wizard.run({ yes: true });
-
-      const hooksPath = join(testDir, '.claude', 'hooks', 'hooks.json');
-      expect(existsSync(hooksPath)).toBe(false);
-    });
-
-    it('skips existing hooks file without --force', async () => {
-      const hooksDir = join(testDir, '.claude', 'hooks');
-      mkdirSync(hooksDir, { recursive: true });
-      writeFileSync(join(hooksDir, 'hooks.json'), '{"hooks": {"SessionStart": []}}');
-
-      const wizard = new InitWizard(testDir);
-      await wizard.run({ yes: true, hooks: true });
-
-      // Should not overwrite — original content preserved
-      const hooks = JSON.parse(readFileSync(join(hooksDir, 'hooks.json'), 'utf-8'));
-      expect(hooks.hooks.SessionStart).toHaveLength(0);
-    });
-
-    it('overwrites existing hooks file with --force', async () => {
-      const hooksDir = join(testDir, '.claude', 'hooks');
-      mkdirSync(hooksDir, { recursive: true });
-      writeFileSync(join(hooksDir, 'hooks.json'), '{"hooks": {"SessionStart": []}}');
-
+    it('adds one SessionStart hook to project settings and preserves the others, even with --force', async () => {
+      const dir = join(testDir, '.claude');
+      mkdirSync(dir);
+      const file = join(dir, 'settings.json');
+      const group = { hooks: [{ type: 'command', command: 'echo hello' }] };
+      const original = {
+        env: { TEST: 'ok' },
+        hooks: { SessionStart: [group], SessionEnd: [group] },
+      };
+      writeFileSync(file, JSON.stringify(original));
       const wizard = new InitWizard(testDir);
       await wizard.run({ yes: true, hooks: true, force: true });
-
-      // Should overwrite with new content
-      const hooks = JSON.parse(readFileSync(join(hooksDir, 'hooks.json'), 'utf-8'));
-      expect(hooks.hooks.SessionStart).toHaveLength(1);
-      expect(hooks.hooks.SessionStart[0].hooks[0].type).toBe('command');
+      const settings = JSON.parse(readFileSync(file, 'utf-8'));
+      expect(settings.env).toEqual(original.env);
+      expect(settings.hooks.SessionEnd).toEqual([group]);
+      expect(settings.hooks.SessionStart).toEqual([
+        group,
+        {
+          hooks: [
+            {
+              type: 'command',
+              command: 'npx --no claudelint check-all --no-custom-rules --format compact',
+            },
+          ],
+        },
+      ]);
+      await wizard.run({ yes: true, hooks: true });
+      expect(JSON.parse(readFileSync(file, 'utf-8'))).toEqual(settings);
     });
 
-    it('creates .claude/hooks/ directories when they do not exist', async () => {
-      const wizard = new InitWizard(testDir);
-      await wizard.run({ yes: true, hooks: true });
+    it.each(['{', 'null', '[]', '{"hooks":null}', '{"hooks":{"SessionStart":{}}}'])(
+      'leaves unreadable or incompatible project settings untouched (%s)',
+      async (original) => {
+        mkdirSync(join(testDir, '.claude'));
+        const file = join(testDir, '.claude/settings.json');
+        writeFileSync(file, original);
+        await expect(
+          new InitWizard(testDir).run({ yes: true, hooks: true, force: true })
+        ).rejects.toThrow();
+        expect(readFileSync(file, 'utf-8')).toBe(original);
+      }
+    );
 
-      expect(existsSync(join(testDir, '.claude', 'hooks'))).toBe(true);
+    it('keeps startup validation opt-in', async () => {
+      await new InitWizard(testDir).run({ yes: true });
+      expect(existsSync(join(testDir, '.claude/settings.json'))).toBe(false);
     });
 
     it('does not create .claudelintrc.json when --hooks is the only intent', async () => {
@@ -270,7 +286,7 @@ describe('InitWizard', () => {
       expect(config.extends).toBe('claudelint:strict');
 
       // Hooks should also be created
-      const hooksPath = join(testDir, '.claude', 'hooks', 'hooks.json');
+      const hooksPath = join(testDir, '.claude', 'settings.json');
       expect(existsSync(hooksPath)).toBe(true);
     });
   });

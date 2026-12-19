@@ -6,6 +6,14 @@ description: "Shell script contains hardcoded absolute paths that reduce portabi
 
 <RuleHeader description="Shell script contains hardcoded absolute paths that reduce portability" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Hardcoded absolute paths like `/Users/john/project` or `/home/deploy/app` make shell scripts non-portable across different systems, users, and environments. This rule scans `.sh` and `.bash` files for paths under `/Users`, `/home`, `/opt`, `/var`, `/etc`, and `/usr/local`. Standard system paths like `/dev/null`, `/tmp`, `/usr/bin/env`, and shell paths are excluded. Comments and shebang lines are also skipped. Only one warning per file is reported.
@@ -54,6 +62,19 @@ Replace hardcoded absolute paths with environment variables like `$HOME`, `$PWD`
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-shell-script-hardcoded-paths": "warn"
+  }
+}
+```
 
 ## Related Rules
 

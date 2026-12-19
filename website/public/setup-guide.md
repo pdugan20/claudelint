@@ -1,94 +1,30 @@
-# claudelint Setup Guide
+# Check or set up claudelint for Claude Code and Codex
 
-You are setting up claudelint for the user's project. You MUST complete every step below in order. Do not skip any step. Do not mark the setup as done until all steps are finished.
+Use the user's requested scope. For a check-only request, skip installation and configuration.
 
-Create a task list with ALL of these items before you begin:
+## Inspect the project
 
-1. Install claude-code-lint
-2. Configure linting preset
-3. Set up SessionStart hook
-4. Run initial validation
-5. Install Claude Code plugin
+1. Locate the project root, package manager and installed `claudelint` executable. Use the project's installed version when available. Do not download a package during a check.
+2. Look for existing configuration, including a `claudelint` key in `package.json`. Read ignore files. Look for `CLAUDE.md`, `AGENTS.md`, `AGENTS.override.md`, `.agents/`, `.claude/`, `.codex/` and plugin manifests, including in nested packages.
+3. If the CLI is missing and installation is out of scope, report the missing dependency and stop. Use a trusted executable.
+4. Check for project code in `.claudelint/rules/`. Ordinary lint runs load these modules even if their rules are disabled. Unless the user trusts that code, use `check-all --no-custom-rules` and report that custom checks were skipped. If the installed CLI lacks this flag or the config requires custom rules, report the limitation and stop.
 
-Work through each task sequentially. Mark each task complete only as you finish it.
+## Install only when requested
 
-## Step 1: Install
+Use Node.js 22.13.0 or later and the project's package manager. For a local npm installation run `npm install --save-dev claude-code-lint`.
 
-Ask the user how they want to install:
+For a **new** configuration only, initialize once with the user's selected preset. Use `npx claudelint init --yes` for recommended or specify `--preset strict` or `--preset all`. Review changes to `.claudelintrc.json`, `.claudelintignore` and npm scripts. Preserve existing settings. Suggest ignoring `.claudelint-cache/` if needed.
 
-- **Project dependency** (recommended for teams): `npm install --save-dev claude-code-lint`
-- **Global** (recommended for individual use): `npm install -g claude-code-lint`
+## Confirm coverage
 
-Run the chosen command. Verify it succeeds before continuing.
+- With a configuration, use the installed CLI to run `claudelint print-config --format table`. Read **Targets**. With no configuration, the default reader is Claude Code.
+- If Codex instruction checks are wanted and `codex` is missing, report the gap. Initialize only if the user requested a new configuration. For an authorized change to an existing config, merge `targets` into it. Use `["codex"]` for Codex alone or `["claude-code", "codex"]` for both. Preserve the preset, overrides and unrelated keys.
+- A nested `AGENTS.md` or an override alone may not trigger detection at initialization. Codex metadata, hooks, MCP servers and manifests can produce findings even with the default reader.
 
-## Step 2: Configure
+## Run and report
 
-Ask the user which rule preset they want:
+For a full check, run `claudelint check-all --no-cache` with the installed executable. A local npm install can use `npx --no claudelint check-all --no-cache`. For built-in rules only, use `claudelint check-all --no-custom-rules`. It already bypasses the cache.
 
-- **Recommended** (best for most projects)
-- **Strict** (additional quality checks)
-- **All** (every rule enabled)
+Report the command, active targets, checked file count, errors, warnings, changes and unverified coverage. A successful exit can include warnings or zero checked files. If zero files were checked, investigate the working directory, file locations and ignores. Mark each step completed, skipped or blocked. Explain why you skipped a step or what prevented it.
 
-Run: `npx claudelint init --yes --preset <chosen-preset>`
-
-This creates `.claudelintrc.json` and `.claudelintignore`.
-
-Then check if `.claudelint-cache/` is in the project's `.gitignore`. If not, add it. This directory contains auto-generated cache files that should not be committed.
-
-## Step 3: Hooks
-
-Ask the user: "Set up a SessionStart hook? This runs claudelint automatically when you start a Claude Code session."
-
-If yes, run: `npx claudelint init --yes --hooks --force`
-
-This creates `.claude/hooks/hooks.json` with a SessionStart command hook.
-
-If no, skip this step.
-
-## Step 4: Validate
-
-Run: `npx claudelint check-all`
-
-Report the results to the user. If there are errors or warnings, offer to help fix them before continuing.
-
-## Step 5: Plugin
-
-Ask the user: "Would you like to install the claudelint Claude Code plugin? It adds slash commands like `/validate-all` and `/optimize-instructions` directly in Claude Code sessions."
-
-If the user declines, skip to Step 6.
-
-If yes, the plugin is installed via slash commands that the user must type themselves.
-
-Tell the user to type this in the chat:
-
-```text
-/plugin marketplace add pdugan20/plugins
-```
-
-Wait for the user to confirm before continuing.
-
-Then tell the user to type:
-
-```text
-/plugin install claudelint@patrick-plugins
-```
-
-The user will be prompted to choose an installation scope. Explain the options:
-
-- **User scope** (default) — available in all your projects. Best for individual developers.
-- **Project scope** — saved to `.claude/settings.json` and shared with collaborators. Best for teams.
-- **Local scope** — only you, only this repo.
-
-Wait for the user to confirm before continuing.
-
-## Step 6: Done
-
-Mark all remaining tasks complete. Confirm setup is finished.
-
-If the plugin was installed, tell the user these slash commands are now available:
-
-- `/validate-all` — run all validators on the project
-- `/optimize-instructions` — interactively optimize CLAUDE.md
-- `/format-agent-files` — auto-format Claude Code files
-
-Tell the user they can run `claudelint` at any time to validate their project, or ask Claude to do it.
+Formatting, automatic fixes, startup hooks and plugin installation are separate choices. Never rerun setup to add a hook. If requested, follow the [startup guide](https://claudelint.com/integrations/hooks) or the [plugin instructions](https://claudelint.com/integrations/claude-code-plugin) for the selected host. Keep a check-only run read-only.

@@ -6,6 +6,14 @@ description: "Import statement found inside code block"
 
 <RuleHeader description="Import statement found inside code block" severity="error" :fixable="false" :configurable="false" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 Claude Code processes `@path` imports to include content from other files. However, when an `@path` import appears inside a fenced code block (``` or ~~~), it is treated as literal text and will not be resolved. This is almost always a mistake -- the author intended the import to be active but accidentally placed it inside a code fence. This rule scans for `@` references inside code blocks and reports them so the import can be moved outside the fence.
@@ -57,6 +65,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 Disable this rule if your CLAUDE.md includes code block examples that intentionally show import syntax for documentation purposes.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-import-in-code-block": "off"
+  }
+}
+```
 
 ## Related Rules
 

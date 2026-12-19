@@ -90,6 +90,7 @@ export function createValidatorCommand(
 
       // Report results
       reporter.report(result, metadata.displayName);
+      reporter.reportMachineResults();
 
       // An explicit --path that matched nothing is almost always a wrong path. Reporting
       // success there hid the problem: `validate-skills --path .agents/skills` used to
@@ -142,18 +143,6 @@ export function createValidatorCommand(
 /**
  * Register all standard validator commands
  *
- * Creates 10 validator commands:
- * - validate-claude-md
- * - validate-skills
- * - validate-settings
- * - validate-hooks
- * - validate-mcp
- * - validate-plugin
- * - validate-agents
- * - validate-lsp
- * - validate-output-styles
- * - validate-commands
- *
  * @param program - Commander program instance
  */
 export function registerValidatorCommands(program: Command): void {
@@ -162,7 +151,7 @@ export function registerValidatorCommands(program: Command): void {
     id: 'claude-md',
     command: 'validate-claude-md',
     alias: 'check-claude-md',
-    description: 'Validate CLAUDE.md files',
+    description: 'Validate CLAUDE.md and AGENTS.md instructions',
     displayName: 'CLAUDE.md',
     options: [
       { flags: '--explain', description: 'Show detailed explanations and fix suggestions' },
@@ -173,7 +162,7 @@ export function registerValidatorCommands(program: Command): void {
   createValidatorCommand(program, {
     id: 'skills',
     command: 'validate-skills',
-    description: 'Validate Claude skills',
+    description: 'Validate Claude Code and Codex skills',
     displayName: 'Skills',
     options: [{ flags: '--skill <name>', description: 'Validate specific skill' }],
   });
@@ -190,7 +179,7 @@ export function registerValidatorCommands(program: Command): void {
   createValidatorCommand(program, {
     id: 'hooks',
     command: 'validate-hooks',
-    description: 'Validate hooks.json files',
+    description: 'Validate hook files and Codex hook tables',
     displayName: 'Hooks',
   });
 

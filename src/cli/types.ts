@@ -23,6 +23,7 @@ export interface CommonOptions {
   debugConfig?: boolean;
   warningsAsErrors?: boolean;
   maxWarnings?: number;
+  rule?: string[];
 }
 
 /**
@@ -109,7 +110,7 @@ export interface CheckAllOptions
     FileSelectionOptions,
     WorkspaceOptions {
   fast?: boolean;
-  rule?: string[];
+  customRules?: boolean;
 }
 
 /**

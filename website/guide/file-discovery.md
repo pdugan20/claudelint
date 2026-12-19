@@ -1,33 +1,17 @@
 ---
-description: Understand how claudelint automatically discovers Claude Code and Codex configuration files across project layouts, monorepos, and plugin directories.
+pageClass: file-reference
+description: Find which Claude Code and Codex files claudelint checks, where it looks and which command to run.
 ---
 
-# File Discovery
+# File discovery
 
-claudelint automatically discovers project-level and plugin-level Claude Code and Codex configuration files using predefined glob patterns. Global user configurations (`~/.claude/` and `~/.codex/`) are out of scope.
+Run `npx claudelint check-all` at the project root to check all supported files. For a single file type, find its command below. For example, `npx claudelint validate-claude-md` checks instructions for the [agents you select](/guide/configuration#targets).
 
-Discovery respects `.claudelintignore`, `.gitignore` patterns, and always excludes `node_modules/` and `.git/`.
+## File type reference
 
-## File Type Reference
+<!--@include: ../data/file-types.md-->
 
-| File Type | Locations | Validator | Recursive |
-|---|---|---|---|
-| CLAUDE.md | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` | claude-md | Yes (`**/`) |
-| AGENTS.md | `AGENTS.md`, `.claude/AGENTS.md`, only when no `CLAUDE.md` applies ([details](/validators/claude-md#agents-md)) | claude-md | Yes (`**/AGENTS.md`) |
-| Codex instructions | `AGENTS.override.md` or `AGENTS.md` in each folder, when `targets` includes `"codex"` ([details](/validators/claude-md#codex)) | claude-md | Yes |
-| Rules | `.claude/rules/**/*.md` | claude-md | Yes |
-| Skills | `.agents/skills/<name>/SKILL.md`, `.claude/skills/<name>/SKILL.md`, `skills/<name>/SKILL.md` | skills | Yes (`**/`) for `.agents/` and `.claude/` |
-| Agents | `.claude/agents/<name>.md`, `agents/<name>.md` | agents | No |
-| Output Styles | `.claude/output-styles/<name>/*.md`, `output-styles/<name>/*.md` | output-styles | No |
-| Settings | `.claude/settings.json`, `.claude/settings.local.json` | settings | No |
-| Hooks | `hooks/hooks.json` (plugin, auto-loaded), `.codex/hooks.json`, and hooks files a plugin's Codex settings name ([details](/validators/hooks#claude-code-and-codex)) | hooks | Yes (`**/`) for `.codex/hooks.json` |
-| MCP | `.mcp.json`, `.codex/config.toml` ([details](/validators/mcp#codex-config-toml)) | mcp | Yes (`**/`) |
-| LSP | `.claude/lsp.json`, `.lsp.json` | lsp | No |
-| Plugin | `plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` ([details](/validators/plugin#portable-and-codex-manifests)) | plugin | No |
-| Commands | `.claude/commands/**/*`, `commands/**/*` | commands | Yes |
-| Approvals | `.claude/approvals.yml` (or `.yaml`), `.claude/classifiers/<name>/def.yml` | approvals | Yes (`**/`) for policy files |
-
-Recursive patterns (`**/`) find files in nested directories, supporting monorepo layouts where packages have their own `.claude/` directories.
+The root is the directory you're checking. Global user files in `~/.claude/` and `~/.codex/` are outside the project check. If a file is missing from the results, check your [targets](/guide/configuration#targets), the path and your [ignore patterns](#ignoring-files).
 
 ## Monorepo Support
 

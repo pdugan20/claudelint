@@ -16,7 +16,8 @@
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { log } from '../util/logger';
-import { generateRulePage, getCategoryDir } from '../generators/rule-page';
+import type { RuleId } from '../../src/rules/rule-ids';
+import { generateRulePage, getCategoryDir, ruleFacts } from '../generators/rule-page';
 
 // Import rule registration (side-effect: populates registry)
 import '../../src/rules/index';
@@ -66,6 +67,7 @@ async function generateRuleDocs(): Promise<void> {
 
   // Generate sidebar data file
   await generateSidebarData(categoryRules);
+  await generateReference(categoryRules);
 
   // Generate rule stats data file for dynamic counts
   await generateRuleStats(categoryRules);
@@ -88,14 +90,14 @@ async function generateRuleDocs(): Promise<void> {
  * Category display names for sidebar headers
  */
 const CATEGORY_DISPLAY: Record<string, string> = {
-  'claude-md': 'CLAUDE.md',
+  'claude-md': 'CLAUDE.md and AGENTS.md',
   skills: 'Skills',
   settings: 'Settings',
   hooks: 'Hooks',
   mcp: 'MCP',
   plugin: 'Plugin',
   commands: 'Commands',
-  agents: 'Agents',
+  agents: 'Claude Code subagents',
   'output-styles': 'Output Styles',
   lsp: 'LSP',
   approvals: 'Approvals',
@@ -118,11 +120,143 @@ const CATEGORY_ORDER: string[] = [
   'approvals',
 ];
 
+// Authors select examples by ID. The registry owns every displayed fact.
+const FEATURED: Record<string, RuleId[]> = {
+  agents: [
+    'agent-name',
+    'agent-name-filename-mismatch',
+    'agent-skills-not-found',
+    'agent-body-too-short',
+  ],
+  approvals: ['approvals-invalid-policy', 'approvals-invalid-classifier'],
+  'claude-md': [
+    'claude-md-codex-size',
+    'claude-md-import-missing',
+    'claude-md-size',
+    'claude-md-import-circular',
+  ],
+  commands: ['commands-deprecated-directory'],
+  hooks: ['hooks-missing-script', 'hooks-invalid-event', 'hooks-invalid-config'],
+  lsp: [
+    'lsp-invalid-transport',
+    'lsp-language-id-empty',
+    'lsp-extension-missing-dot',
+    'lsp-command-bare-name',
+  ],
+  mcp: [
+    'mcp-codex-server-invalid',
+    'mcp-invalid-transport',
+    'mcp-stdio-empty-command',
+    'mcp-invalid-env-var',
+  ],
+  'output-styles': [
+    'output-style-name-directory-mismatch',
+    'output-style-missing-guidelines',
+    'output-style-body-too-short',
+  ],
+  plugin: [
+    'plugin-manifest-mismatch',
+    'plugin-codex-paths-invalid',
+    'plugin-name-required',
+    'plugin-invalid-version',
+  ],
+  settings: [
+    'settings-file-path-not-found',
+    'settings-invalid-permission',
+    'settings-invalid-env-var',
+    'settings-permission-invalid-rule',
+  ],
+  skills: [
+    'skill-name-directory-mismatch',
+    'skill-openai-yaml-invalid',
+    'skill-frontmatter-unknown-keys',
+    'skill-missing-shebang',
+  ],
+};
+
+async function generateReference(categories: Map<string, { id: string }[]>): Promise<void> {
+  const dir = join(WEBSITE_RULES_DIR, '../data/featured');
+  await mkdir(dir, { recursive: true });
+  const index = [
+    '---',
+    'description: Look up any claudelint rule by file type or ID. Compare the recommended preset, severity and automatic fixes.',
+    '---',
+    '',
+    '# Rules reference',
+    '',
+    'Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when the rule is enabled without an override.',
+    '',
+    'See [supported files](/guide/file-discovery), [configuration](/guide/configuration#rules) or [preview fixes](/guide/auto-fix).',
+    '',
+  ];
+  for (const category of CATEGORY_ORDER) {
+    const rules = categories.get(category);
+    if (!rules || !FEATURED[category]) throw new Error(`Missing rules for ${category}`);
+    const title = CATEGORY_DISPLAY[category];
+    index.push(
+      `## ${title} {#${category}}`,
+      '',
+      `[Which files are checked?](/validators/${category})`,
+      '',
+      '| Rule | Recommended | Severity | Fixable |',
+      '|---|---|---|---|'
+    );
+    const cards: string[] = [];
+    const links: string[] = [];
+    for (const { id } of [...rules].sort((a, b) => a.id.localeCompare(b.id))) {
+      const meta = RuleRegistry.getRule(id)!.meta;
+      const link = `/rules/${category}/${id}`;
+      const ref = `[\`${id}\`](${link})`;
+      const recommended = meta.docs?.recommended ? meta.severity : 'off';
+      index.push(`| ${ref} | ${recommended} | ${meta.severity} | ${meta.fixable ? 'Yes' : 'No'} |`);
+      if (!FEATURED[category].some((key) => key === id)) continue;
+      const props = {
+        'rule-id': id,
+        description: meta.description,
+        category: title,
+        link,
+        severity: meta.severity === 'warn' ? 'warning' : meta.severity,
+        ':fixable': String(meta.fixable),
+        ':configurable': String(!!meta.schema),
+        ':recommended': String(!!meta.docs?.recommended),
+      };
+      const attrs = Object.entries(props).map(
+        ([key, value]) =>
+          `${key}="${value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
+      );
+      cards.push(`<RuleCard ${attrs.join(' ')} />`);
+      links.push(`- ${ref} — ${ruleFacts(meta)}`);
+    }
+    if (cards.length !== FEATURED[category].length)
+      throw new Error(`Unknown or duplicate featured rule in ${category}`);
+    index.push('');
+    const fragment = [
+      '<!-- markdownlint-disable-file MD041 -->',
+      '',
+      `[Browse all ${title} rules](/rules/overview#${category})`,
+      '',
+      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">',
+      '',
+      ...cards.flatMap((card) => [card, '']),
+      '</div>',
+      '',
+      '<llm-only>',
+      '',
+      ...links,
+      '',
+      '</llm-only>',
+      '',
+    ];
+    await writeFile(join(dir, category + '.md'), fragment.join('\n'));
+  }
+  await writeFile(join(WEBSITE_RULES_DIR, 'overview.md'), index.join('\n'));
+}
+
 /**
  * Generate sidebar data JSON for VitePress config to consume
  */
 async function generateSidebarData(
-  categoryRules: Map<string, { id: string; name: string }[]>,
+  categoryRules: Map<string, { id: string; name: string }[]>
 ): Promise<void> {
   const sidebar: Array<{
     text: string;
@@ -168,7 +302,7 @@ async function generateSidebarData(
  * Generate rule stats JSON for dynamic counts in VitePress components
  */
 async function generateRuleStats(
-  categoryRules: Map<string, { id: string; name: string }[]>,
+  categoryRules: Map<string, { id: string; name: string }[]>
 ): Promise<void> {
   const dataDir = join(__dirname, '../../website/data');
   await mkdir(dataDir, { recursive: true });
@@ -192,11 +326,11 @@ async function generateRuleStats(
     total += rules.length;
   }
 
+  // These files are tracked. An unchanged registry must produce an identical build.
   const stats = {
     total,
     categoryCount: sortedCategories.length,
     categories,
-    generatedAt: new Date().toISOString(),
   };
 
   const statsPath = join(dataDir, 'rule-stats.json');
@@ -210,37 +344,27 @@ async function generateRuleStats(
  */
 const SHOWCASE_TABS: Array<{
   label: string;
-  sourceCategories: string[];
-  ruleIds: string[];
+  ruleIds: RuleId[];
 }> = [
   {
-    label: 'CLAUDE.md',
-    sourceCategories: ['claude-md'],
-    ruleIds: ['claude-md-size', 'claude-md-import-missing', 'claude-md-import-circular'],
+    label: 'Instructions',
+    ruleIds: ['claude-md-size', 'claude-md-import-missing', 'claude-md-codex-size'],
   },
   {
     label: 'Skills',
-    sourceCategories: ['skills'],
-    ruleIds: ['skill-dangerous-command', 'skill-hardcoded-secrets', 'skill-description-quality'],
+    ruleIds: ['skill-dangerous-command', 'skill-hardcoded-secrets', 'skill-openai-yaml-invalid'],
   },
   {
-    label: 'Agents',
-    sourceCategories: ['agents'],
+    label: 'Subagents',
     ruleIds: ['agent-description', 'agent-model', 'agent-skills-not-found'],
   },
   {
     label: 'MCP',
-    sourceCategories: ['mcp'],
-    ruleIds: ['mcp-invalid-transport', 'mcp-http-invalid-url', 'mcp-sse-transport-deprecated'],
+    ruleIds: ['mcp-invalid-transport', 'mcp-http-invalid-url', 'mcp-codex-server-invalid'],
   },
   {
     label: 'Plugins',
-    sourceCategories: ['plugin'],
-    ruleIds: [
-      'plugin-invalid-version',
-      'plugin-missing-file',
-      'plugin-description-required',
-    ],
+    ruleIds: ['plugin-invalid-version', 'plugin-manifest-mismatch', 'plugin-codex-paths-invalid'],
   },
 ];
 
@@ -255,10 +379,12 @@ async function generateShowcaseRules(): Promise<void> {
     const rules = tab.ruleIds.map((id) => {
       const rule = RuleRegistry.getRule(id);
       if (!rule) {
-        log.warn(`Showcase rule not found: ${id}`);
-        return null;
+        throw new Error(`Showcase rule not found: ${id}`);
       }
       const meta = rule.meta;
+      if (!meta.docs?.recommended) {
+        throw new Error(`Homepage examples must run with the recommended preset: ${id}`);
+      }
       const categoryDir = getCategoryDir(meta.category);
       return {
         id: meta.id,
@@ -267,21 +393,9 @@ async function generateShowcaseRules(): Promise<void> {
         fixable: meta.fixable,
         link: `/rules/${categoryDir}/${meta.id}`,
       };
-    }).filter(Boolean);
+    });
 
-    // Count total rules across source categories
-    const totalRules = tab.sourceCategories.reduce((sum, cat) => {
-      const displayName = CATEGORY_DISPLAY[cat];
-      if (!displayName) return sum;
-      const catRules = RuleRegistry.getByCategory(displayName as any);
-      return sum + (catRules?.length || 0);
-    }, 0);
-
-    return {
-      label: tab.label,
-      totalRules,
-      rules,
-    };
+    return { label: tab.label, rules };
   });
 
   const showcasePath = join(dataDir, 'showcase-rules.json');

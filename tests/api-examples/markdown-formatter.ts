@@ -1,13 +1,10 @@
-// Corresponds to: website/api/recipes.md — "Markdown Report Formatter"
 import type { Formatter, LintResult } from 'claude-code-lint';
 
 const markdownFormatter: Formatter = {
   format(results: LintResult[]): string {
     let output = '# Lint Report\n\n';
 
-    const filesWithIssues = results.filter(
-      r => r.errorCount + r.warningCount > 0
-    );
+    const filesWithIssues = results.filter((r) => r.errorCount + r.warningCount > 0);
 
     if (filesWithIssues.length === 0) {
       return output + 'No issues found.\n';
@@ -31,7 +28,7 @@ const markdownFormatter: Formatter = {
     }
 
     return output;
-  }
+  },
 };
 
 export default markdownFormatter;

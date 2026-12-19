@@ -47,6 +47,7 @@ export function registerCheckAllCommand(program: Command): void {
   addFileSelectionOptions(cmd);
   addWorkspaceOptions(cmd);
   cmd.option('--fast', 'Fast mode: skip expensive checks');
+  cmd.option('--no-custom-rules', 'Skip project rule modules and bypass the validation cache');
 
   cmd.action(async (options: CheckAllOptions) => {
     const startTime = Date.now();
@@ -67,7 +68,7 @@ export function registerCheckAllCommand(program: Command): void {
       // Load custom rules before config validation so their IDs are in the registry
       const customRuleLoader = new CustomRuleLoader({
         customRulesPath: '.claudelint/rules',
-        enableCustomRules: true,
+        enableCustomRules: options.customRules !== false,
       });
 
       const customRuleResults = await customRuleLoader.loadCustomRules(process.cwd());
@@ -85,32 +86,8 @@ export function registerCheckAllCommand(program: Command): void {
         }
       }
 
-      // Now validate config (custom rule IDs are registered)
-      validateLoadedConfig(config);
-
-      // Apply --rule CLI overrides (highest precedence)
-      if (options.rule && options.rule.length > 0) {
-        if (!config.rules) config.rules = {};
-        for (const ruleOverride of options.rule) {
-          const colonIdx = ruleOverride.lastIndexOf(':');
-          if (colonIdx === -1) {
-            logger.error(`Invalid --rule format: "${ruleOverride}". Expected "rule-id:severity"`);
-            process.exit(2);
-          }
-          const ruleId = ruleOverride.slice(0, colonIdx);
-          const severity = ruleOverride.slice(colonIdx + 1);
-          if (!['off', 'warn', 'error'].includes(severity)) {
-            logger.error(
-              `Invalid severity "${severity}" in --rule "${ruleOverride}". Use off, warn, or error.`
-            );
-            process.exit(2);
-          }
-          config.rules[ruleId] = severity as 'off' | 'warn' | 'error';
-          if (options.verbose) {
-            logger.info(`Rule override: ${ruleId} -> ${severity}`);
-          }
-        }
-      }
+      // Keep unknown IDs as errors when the project requires a rule we skipped.
+      validateLoadedConfig(config, options);
 
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
@@ -190,13 +167,7 @@ export function registerCheckAllCommand(program: Command): void {
 
         reporter.reportParallelResults(results);
 
-        if (options.format === 'json') {
-          reporter.reportAllJSON();
-        } else if (options.format === 'sarif') {
-          reporter.reportAllSARIF();
-        } else if (options.format === 'github') {
-          reporter.reportAllGitHub();
-        } else {
+        if (!reporter.reportMachineResults()) {
           logger.newline();
           if (totalErrors === 0 && totalWarnings === 0) {
             logger.success(`stdin (${stdinFilename}): No problems found.`);
@@ -406,13 +377,17 @@ export function registerCheckAllCommand(program: Command): void {
       // A scoped run only validated a SUBSET, so caching it as though it were a full result
       // makes the next `claudelint check-all` report "No problems found" while real errors
       // sit in files the scoped run never opened.
+      // A built-in-only run must not reuse or populate a full run's cache.
       const cache =
-        options.cache !== false && !options.fix && !options.fixDryRun
+        options.cache !== false &&
+        options.customRules !== false &&
+        !options.fix &&
+        !options.fixDryRun
           ? new ValidationCache({
               enabled: true,
               location: options.cacheLocation || '.claudelint-cache',
               strategy: options.cacheStrategy === 'content' ? 'content' : 'mtime',
-              scope: changedFiles ? `changed:${[...changedFiles].sort().join(' ')}` : undefined,
+              scope: changedFiles ? `changed:${[...changedFiles].sort().join('\0')}` : undefined,
             })
           : null;
 
@@ -479,8 +454,7 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Verbose mode: show component status (active with files, skipped with reasons)
-      const isMachine =
-        options.format === 'json' || options.format === 'sarif' || options.format === 'github';
+      const isMachine = reporter.isMachineFormat();
       if (options.verbose && !isMachine) {
         const cwd = process.cwd();
         logger.newline();
@@ -613,13 +587,7 @@ export function registerCheckAllCommand(program: Command): void {
       const endTime = Date.now();
       const duration = endTime - startTime;
 
-      if (options.format === 'json') {
-        reporter.reportAllJSON();
-      } else if (options.format === 'sarif') {
-        reporter.reportAllSARIF();
-      } else if (options.format === 'github') {
-        reporter.reportAllGitHub();
-      } else {
+      if (!reporter.reportMachineResults()) {
         // Summary line
         const categoryStr =
           activeCategories.length > 0
@@ -691,11 +659,7 @@ export function registerCheckAllCommand(program: Command): void {
           return;
         }
         // Without --allow-empty-input, warn the user (but still exit 0)
-        if (
-          options.format !== 'json' &&
-          options.format !== 'sarif' &&
-          options.format !== 'github'
-        ) {
+        if (!isMachine) {
           logger.info('No files found to check. Use --allow-empty-input to suppress this message.');
         }
       }

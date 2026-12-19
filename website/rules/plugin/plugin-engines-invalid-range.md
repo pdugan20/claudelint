@@ -6,6 +6,14 @@ description: "engines[\"claude-code\"] must be a semver range"
 
 <RuleHeader description="engines[&quot;claude-code&quot;] must be a semver range" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 The `engines` field lists the Claude Code versions a plugin works on, as a [semver range](https://github.com/npm/node-semver#ranges) under the `claude-code` key. Claude Code reports a value that is not a range and ignores it at load time. This rule checks `engines["claude-code"]` at the top level of `plugin.json` and in each plugin entry of `marketplace.json`, using the same range grammar as npm.
@@ -39,6 +47,19 @@ Write a semver range such as `">=2.1.400"`, `"^2.1"`, or `">=2.1.0 <3.0.0"`, or 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-engines-invalid-range": "off"
+  }
+}
+```
 
 ## Related Rules
 

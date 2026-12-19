@@ -6,6 +6,14 @@ description: "Output style name must be lowercase-with-hyphens, under 64 charact
 
 <RuleHeader description="Output style name must be lowercase-with-hyphens, under 64 characters, with no XML tags" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended · [All rules in this category](/rules/overview#output-styles)
+
 ## Rule Details
 
 This rule validates the `name` field in output style frontmatter. The name must be lowercase with hyphens (e.g., `concise-prose`), under 64 characters, and must not contain XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which applies `lowercaseHyphens()`, `max(64)`, and `noXMLTags()` validators.
@@ -48,6 +56,19 @@ Rename the output style to use only lowercase letters and hyphens. Keep it under
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "output-style-name": "off"
+  }
+}
+```
 
 ## Related Rules
 

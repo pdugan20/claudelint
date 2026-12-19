@@ -6,6 +6,14 @@ description: "A portable plugin.json has top-level keys its Agent Plugins versio
 
 <RuleHeader description="A portable plugin.json has top-level keys its Agent Plugins version does not define" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Agent Plugins manifests](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 The Agent Plugins specification has clients report unrecognized top-level properties in `plugin.json` and ignore them. This rule reports them while you edit. A key that a newer version defines, such as `displayName` in a 1.0.0 manifest, gets a note saying which version added it. Put client-specific settings under `extensions`, keyed by a reverse-domain namespace such as `com.openai`. Manifests that target a version newer than claudelint knows are not checked.
@@ -43,6 +51,19 @@ Fix the spelling, move client-specific settings under `extensions`, or update `$
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-portable-manifest-unknown-keys": "off"
+  }
+}
+```
 
 ## Related Rules
 

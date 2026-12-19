@@ -22,9 +22,9 @@ import { DiagnosticCollector } from '../utils/diagnostics';
  * - Deletion: `range: [start, end]` + `text: ""`
  * - Replacement: `range: [start, end]` + `text: "replacement"`
  */
-export interface AutoFix {
+export interface AutoFix<Id extends string = RuleId> {
   /** Unique identifier for the rule that provides this fix */
-  ruleId: RuleId;
+  ruleId: Id;
   /** Human-readable description of what the fix does */
   description: string;
   /** The file path to fix */

@@ -6,6 +6,14 @@ description: "Instruction file is over Claude Code's per-file size limit"
 
 <RuleHeader description="Instruction file is over Claude Code's per-file size limit" severity="warn" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 With a 200K context window, Claude Code reads only the first 40,000 characters of a subdirectory CLAUDE.md or a rules file that loads on demand, and the rest stays out of context unless Claude chooses to read it. The limit is higher with a 1M context window. Claude Code also warns at startup and in `/status` when an instruction file is over the recommended length, and its docs suggest keeping each CLAUDE.md under 200 lines.
@@ -59,6 +67,8 @@ Move instructions that matter for only part of the codebase into rules files in 
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -86,6 +96,19 @@ Allow up to 150,000 characters when every session uses a 1M context window:
 ## When Not To Use It
 
 If every session uses a 1M context window, raise `maxSize` to that window's limit instead of turning the rule off.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-size": "off"
+  }
+}
+```
 
 ## Related Rules
 

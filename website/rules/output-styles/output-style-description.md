@@ -6,6 +6,14 @@ description: "Output style description must be at least 10 characters, written i
 
 <RuleHeader description="Output style description must be at least 10 characters, written in third person, with no XML tags" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended · [All rules in this category](/rules/overview#output-styles)
+
 ## Rule Details
 
 This rule validates the `description` field in output style frontmatter. The description must be at least 10 characters long, written in third person, and must not contain XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which applies `min(10)`, `noXMLTags()`, and `thirdPerson()` validators.
@@ -48,6 +56,19 @@ Write the description in third person (e.g., "Produces..." not "I produce..."), 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "output-style-description": "off"
+  }
+}
+```
 
 ## Related Rules
 

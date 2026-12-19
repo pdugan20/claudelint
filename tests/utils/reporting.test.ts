@@ -16,6 +16,60 @@ describe('Reporter', () => {
     consoleErrorSpy.mockRestore();
   });
 
+  describe('reportMachineResults', () => {
+    const result: ValidationResult = {
+      valid: false,
+      errors: [
+        {
+          message: 'Missing import',
+          file: 'CLAUDE.md',
+          line: 2,
+          ruleId: 'claude-md-import-missing',
+          severity: 'error',
+        },
+      ],
+      warnings: [],
+    };
+
+    it.each(['json', 'sarif', 'github'] as const)(
+      'writes the complete %s report once, matching file output',
+      (format) => {
+        reporter = new Reporter({ format, color: false });
+        reporter.report(result, 'claude-md');
+        expect(consoleLogSpy).not.toHaveBeenCalled();
+        expect(reporter.reportMachineResults()).toBe(true);
+        expect(consoleLogSpy).toHaveBeenCalledTimes(1);
+        const output = consoleLogSpy.mock.calls[0][0];
+        expect(output).toBe(reporter.getFormattedOutputString());
+        if (format === 'json') {
+          expect(JSON.parse(output).validators[0].errors).toEqual(result.errors);
+        } else if (format === 'sarif') {
+          expect(JSON.parse(output).runs[0].results[0].ruleId).toBe('claude-md-import-missing');
+        } else {
+          expect(output).toBe(
+            '::error file=CLAUDE.md,line=2,title=claude-md-import-missing::Missing import'
+          );
+        }
+      }
+    );
+
+    it('does not fall back to a human summary for a clean GitHub run', () => {
+      reporter = new Reporter({ format: 'github' });
+      reporter.report({ valid: true, errors: [], warnings: [] }, 'claude-md');
+      expect(reporter.reportMachineResults()).toBe(true);
+      expect(consoleLogSpy).not.toHaveBeenCalled();
+    });
+
+    it.each(['compact', 'stylish'] as const)('does not duplicate %s output', (format) => {
+      reporter = new Reporter({ format, color: false });
+      reporter.report(result, 'claude-md');
+      expect(consoleLogSpy).toHaveBeenCalled();
+      consoleLogSpy.mockClear();
+      expect(reporter.reportMachineResults()).toBe(false);
+      expect(consoleLogSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Stylish format (default)', () => {
     beforeEach(() => {
       reporter = new Reporter({ format: 'stylish', color: false });

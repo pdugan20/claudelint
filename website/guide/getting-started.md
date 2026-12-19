@@ -1,102 +1,104 @@
 ---
-description: Install claudelint and run your first validation of Claude Code project files including CLAUDE.md, skills, hooks, and MCP servers.
+description: Install claudelint for Claude Code, Codex or both. Check which CLAUDE.md and AGENTS.md files your project uses and resolve your first finding.
 outline: 2
 ---
 
-# Getting Started
+# Getting started
 
-claudelint is a linter for Claude Code projects. It validates CLAUDE.md files, skills, settings, hooks, MCP servers, plugins, agents, and more — surfacing misconfigurations and standardizing your setup before issues cause silent failures.
+Run claudelint from your project root. You'll need Node.js 22.13.0 or later. If your project already has claudelint installed and configured, go to [Choose your agents](/guide/getting-started#choose-your-agents).
 
-## Set Up with Claude
+## Install claudelint {#manual-setup}
 
-Let Claude walk you through setup. Copy this prompt into a Claude Code session:
+```bash
+npm install --save-dev claude-code-lint
+```
+
+Prefer another package manager? Run `pnpm add --save-dev claude-code-lint` or `yarn add --dev claude-code-lint`. Replace `npx` below with `pnpm exec` or `yarn`.
+
+For a new setup, create `.claudelintrc.json` and `.claudelintignore` with the recommended preset. This can also add npm scripts. Skip initialization if your project has a configuration.
+
+```bash
+npx claudelint init --yes
+```
+
+Add `.claudelint-cache/` to `.gitignore` if needed.
+
+## Choose Claude Code, Codex or both {#choose-your-agents}
+
+Check the **Targets** section at the bottom of the configuration summary.
+
+```bash
+npx claudelint print-config --format table
+```
+
+| You use | What to look for |
+|---|---|
+| Claude Code | `claude-code`, the default |
+| Codex | `codex` |
+| Both | `claude-code, codex` |
+
+Initialization adds both targets when it finds `AGENTS.md`, `.codex/`, `.codex-plugin/` or `.agents/` at the root. If you keep instructions only in subdirectories or use only `AGENTS.override.md`, check the selection yourself.
+
+To change the selection, edit `targets` in your existing configuration. Keep your preset and other settings. A minimal configuration for both agents looks like this.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "targets": ["claude-code", "codex"]
+}
+```
+
+Use `targets` to select instruction readers. Codex hooks, MCP servers and plugin manifests can still be checked when the default reader is Claude Code.
+
+For Codex alone, set `targets` to `["codex"]`. [Learn how targets affect validation](/guide/configuration#targets).
+
+## Run your first check {#run-your-first-check}
+
+```bash
+npx claudelint check-all
+```
+
+Read the file count in the summary. If claudelint checked zero files, confirm that you're in the project root and compare your paths with [File Discovery](/guide/file-discovery). If a file you expected is missing, check your targets and ignore patterns.
+
+## Resolve a finding
+
+If `CLAUDE.md` refers to a file that no longer exists, you'll see an error like this.
 
 ```text
-Set up claudelint for this project to validate my Claude Code files.
-Follow the setup guide at https://claudelint.com/setup-guide.md
+CLAUDE.md (1 error)
+  2  error  Imported file not found: missing.md  claude-md-import-missing
 ```
 
-Claude will read the guide, create a task list, and walk you through each step — install location, rule preset, hooks, validation, and plugin installation.
+Open line 2 of [the file with the missing import](/rules/claude-md/claude-md-import-missing). Point the import at the right file, restore the missing file or remove the import if it's obsolete. Run `npx claudelint check-all` again.
 
-## Manual Setup
+With Codex enabled, you might see a warning like this.
 
-If you prefer to install and configure claudelint yourself, follow these steps.
-
-### 1. Install
-
-Requires Node.js 22.13.0 or later.
-
-::: warning Upgrading from 0.8.x
-claudelint 0.9.0 raises the Node.js minimum from 22.0.0 to 22.13.0 for its updated
-interactive prompt dependencies. Check `node --version` in your terminal and CI
-environment, and upgrade Node before updating claudelint if necessary. Existing
-lint configuration files do not need a migration.
-:::
-
-<CodeTabs :tabs="[
-  { label: 'npm', code: 'npm install --save-dev claude-code-lint' },
-  { label: 'yarn', code: 'yarn add --dev claude-code-lint' },
-  { label: 'pnpm', code: 'pnpm add --save-dev claude-code-lint' }
-]" />
-
-Or install globally:
-
-<CodeTabs :tabs="[
-  { label: 'npm', code: 'npm install -g claude-code-lint' },
-  { label: 'yarn', code: 'yarn global add claude-code-lint' },
-  { label: 'pnpm', code: 'pnpm add -g claude-code-lint' },
-]" />
-
-### 2. Configure
-
-```bash
-claudelint init
+```text
+AGENTS.md (1 warning)
+  0  warning  File has 34010 bytes; Codex reads up to 32768  claude-md-codex-size
 ```
 
-This creates `.claudelintrc.json` with the recommended preset and `.claudelintignore` for excluding files. Add `.claudelint-cache/` to your `.gitignore` if it isn't there already -- claudelint uses this directory for caching and it should not be committed. See [Configuration](/guide/configuration) for presets, per-rule overrides, and advanced options.
+[Codex combines project instructions](/rules/claude-md/claude-md-codex-size) from the root down to the working directory. Remove repetition or move background material to a separate reference. Adding another `AGENTS.md` on the same path still counts toward the combined limit. Rerun the check and look for the warning even if the command succeeds.
 
-### 3. Validate
+After you restore the missing file and shorten the instructions, run the check once more. With just these two files and both readers enabled, the summary should say `Checked 2 files` and `No problems found`.
 
-```bash
-claudelint
+## Check with an agent {#set-up-with-claude}
+
+You can also ask Claude Code or Codex to run the check. The [agent setup guide](https://claudelint.com/setup-guide.md) covers both checking and installing.
+
+```text
+Check this project with the installed claudelint CLI. Tell me which agents
+and files the check covers, what it found and what it skipped. Leave the
+project unchanged. If setup is missing, explain the smallest change needed.
 ```
 
-That's it. claudelint scans your project and reports any issues. See the [CLI Reference](/guide/cli-reference) for all available commands and flags.
+## What gets validated
 
-### 4. Optional: Claude Code Plugin
+See [supported files](/guide/file-discovery) for paths, readers and commands. For example, use [`validate-approvals`](/validators/approvals) to check Claude Approvals policies. See [Troubleshooting](/guide/troubleshooting) for missing files and unexpected results.
 
-Install the claudelint plugin for slash commands like `/validate-all` and `/optimize-instructions` directly inside Claude Code sessions. See the [Plugin Guide](/integrations/claude-code-plugin) for installation.
+## Next steps
 
-### 5. Optional: SessionStart Hook
-
-Automatically validate your project every time a Claude Code session begins:
-
-```bash
-claudelint init --hooks
-```
-
-See [Hooks](/integrations/hooks) for details and alternative hook types.
-
-## What Gets Validated
-
-claudelint checks <RuleCount category="categories" /> different aspects of your Claude Code project:
-
-- **[CLAUDE.md](/validators/claude-md)** - File size, imports, paths, content structure
-- **[Skills](/validators/skills)** - Names, descriptions, security, versioning
-- **[Settings](/validators/settings)** - Permissions, environment variables
-- **[Hooks](/validators/hooks)** - Event types, script references
-- **[MCP Servers](/validators/mcp)** - Transport types, URLs, environment variables
-- **[Plugins](/validators/plugin)** - Manifest structure, component references
-- **[Agents](/validators/agents)** - Names, descriptions, tools, models
-- **[LSP](/validators/lsp)** - Transport config, language IDs, extensions
-- **[Output Styles](/validators/output-styles)** - Name validation
-- **[Commands](/validators/commands)** - Migration checks
-
-## Next Steps
-
-- **[Configuration](/guide/configuration)** - Presets, per-rule overrides, ignore patterns
-- **[Rules Overview](/rules/overview)** - Browse all <RuleCount category="total" /> rules
-- **[CI/CD Integration](/integrations/ci)** - GitHub Actions, GitLab CI, SARIF output
-- **[Auto-fix](/guide/auto-fix)** - Automatically fix common issues
-- **[Custom Rules](/development/custom-rules)** - Write your own validation rules
-- **[Why claudelint?](/guide/why-claudelint)** - What problems it solves and how
+- [Use the plugin](/integrations/claude-code-plugin)
+- [Configure your rules](/guide/configuration)
+- [Preview fixes](/guide/auto-fix)
+- [Run in CI](/integrations/ci)

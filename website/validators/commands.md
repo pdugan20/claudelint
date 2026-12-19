@@ -1,43 +1,22 @@
 ---
-description: Check for deprecated .claude/commands/ directory usage and get migration guidance for moving to the skills-based approach with claudelint's Commands validator.
+description: Find Claude Code slash commands you can migrate to skills.
 ---
 
-# Commands Validator
+# Claude Code slash commands
 
-The Commands validator checks for deprecated command directory usage and helps migrate to the newer skills-based approach.
-
-## What It Checks
-
-- Deprecated `.claude/commands/` directory detection
-- Migration guidance to skills
+Claude Code still loads existing commands from `.claude/commands/`. The migration check flags command directories so you can decide when to move a command to a [skill](/validators/skills). A finding here does not mean that Claude Code rejected the command.
 
 ## Rules
 
-This validator includes <RuleCount category="commands" /> rules. See the [Commands rules category](/rules/commands/commands-deprecated-directory) for the complete list.
+<!--@include: ../data/featured/commands.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="commands-deprecated-directory"
-  description="Deprecated .claude/commands/ directory detected"
-  severity="warning"
-  category="Commands"
-  link="/rules/commands/commands-deprecated-directory"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-# Check for deprecated commands
-claudelint validate-commands
-
-# Verbose output
-claudelint validate-commands --verbose
+npx claudelint validate-commands
 ```
 
 ## See Also
 
-- [Claude Code Slash Commands](https://code.claude.com/docs/en/slash-commands) - Official commands documentation
+- [How Claude Code loads skills and slash commands](https://code.claude.com/docs/en/skills)
 - [Configuration](/guide/configuration) - Customize rule severity

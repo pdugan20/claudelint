@@ -89,19 +89,25 @@ export const rule: Rule = {
       examples: {
         incorrect: [
           {
-            description: 'The Codex manifest was not bumped with the others',
-            code:
-              '// plugin.json\n{ "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json", "name": "notes", "version": "1.2.0" }\n' +
-              '// .codex-plugin/plugin.json\n{ "name": "notes", "version": "1.1.0" }',
+            description: '`plugin.json` declares version 1.2.0',
+            code: '{ "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json", "name": "notes", "version": "1.2.0" }',
+            language: 'json',
+          },
+          {
+            description: '`.codex-plugin/plugin.json` still declares 1.1.0',
+            code: '{ "name": "notes", "version": "1.1.0" }',
             language: 'json',
           },
         ],
         correct: [
           {
-            description: 'Every manifest gives the same version',
-            code:
-              '// plugin.json\n{ "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json", "name": "notes", "version": "1.2.0" }\n' +
-              '// .codex-plugin/plugin.json\n{ "name": "notes", "version": "1.2.0" }',
+            description: '`plugin.json` declares version 1.2.0',
+            code: '{ "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json", "name": "notes", "version": "1.2.0" }',
+            language: 'json',
+          },
+          {
+            description: '`.codex-plugin/plugin.json` declares the same version',
+            code: '{ "name": "notes", "version": "1.2.0" }',
             language: 'json',
           },
         ],

@@ -6,6 +6,14 @@ description: "Files referenced in plugin.json must exist"
 
 <RuleHeader description="Files referenced in plugin.json must exist" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 This rule checks that every path referenced in plugin.json actually exists. It validates skills, agents, commands, hooks, mcpServers, lspServers, and outputStyles paths. Paths resolve from the plugin root, one level above .claude-plugin/plugin.json. Inline configuration entries and remote MCP URLs are not filesystem paths. Missing referenced files will cause the plugin to fail at runtime when Claude Code tries to load the referenced resources.
@@ -48,6 +56,19 @@ Create the missing files or directories at the paths specified in plugin.json. A
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-missing-file": "off"
+  }
+}
+```
 
 ## Related Rules
 

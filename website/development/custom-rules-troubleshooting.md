@@ -1,291 +1,89 @@
 ---
-description: Fix common issues when developing claudelint custom rules, including rules not loading, ID conflicts, TypeScript errors, auto-fix failures, and performance problems.
+description: Find out why a local rule did not load, did not report a problem or could not apply a fix.
 ---
 
-# Custom Rules Troubleshooting
+# Troubleshoot a custom rule
 
-Common issues when developing [custom rules](/development/custom-rules) and how to resolve them.
+Start with a known input. The [quick start](/development/custom-rules#testing) has a skill that should trigger one warning, plus the change that clears it.
 
-## Rule Not Loading
+## Rule not loading
 
-**Problem:** Custom rule doesn't appear in output
+In a project you trust, run the check from the directory containing `.claudelint/rules/`. Checking a project runs its local rule code.
 
-**Solutions:**
-
-- Verify file is in `.claudelint/rules/` directory
-- Check file extension is `.ts` or `.js` (not `.d.ts`, `.test.ts`, etc.)
-- Export a named `rule` object using `export const rule`
-- Check for syntax errors in the rule file
-
-## Rule ID Conflicts
-
-**Problem:** `Error: Rule ID conflicts with existing rule`
-
-**Solutions:**
-
-- Choose a unique ID that doesn't match built-in rules
-- Check for duplicate IDs across your custom rules
-- Prefix custom rules with a namespace (e.g., `team-no-profanity`)
-
-## TypeScript Errors
-
-**Problem:** `Parameter 'context' implicitly has an 'any' type`
-
-**Solutions:**
-
-- Both `.ts` and `.js` files are supported
-- Add type annotations to resolve implicit `any` errors:
-
-```typescript
-import type { Rule, RuleContext } from 'claude-code-lint';
-
-export const rule: Rule = {
-  // ...
-  validate: async (context: RuleContext) => {
-    // ...
-  },
-};
+```bash
+npx claudelint check-all --verbose --no-cache
 ```
 
-## Rule Not Executing
+Read the load messages before looking at the findings. Check the extension (`.ts` or `.js`), the named `rule` export and the [metadata category](/development/custom-rules#valid-categories). Test and declaration files are skipped. The internal loader is outside the public API.
 
-**Problem:** Rule loads but doesn't report violations
+## Rule ID conflicts
 
-**Solutions:**
+Use a unique lowercase, hyphenated ID such as `team-require-owner`. Check built-in IDs with `npx claudelint list-rules` and compare local IDs under `.claudelint/rules/`.
 
-- Check rule is enabled in `.claudelintrc.json`
-- Verify `context.report()` is being called
-- Add debug logging to validate function
-- Ensure file being checked matches your rule's logic
+## TypeScript errors
 
-## Helper Functions Not Found
-
-**Problem:** `Cannot find module 'claude-code-lint/utils'`
-
-**Solutions:**
-
-- Use `import { ... } from 'claude-code-lint/utils'` for utility functions
-- Import types separately: `import type { RuleContext } from 'claude-code-lint'`
-- Ensure you're using the helpers within the `validate` function
-- Check that helpers are exported from your rule file
-
-Example:
+See [package requirements](/development/custom-rules#quick-start) if the compiler cannot find `Rule` or `RuleContext`. Annotating the rule object with `Rule` also types the `validate` callback. For a separate function, annotate its argument.
 
 ```typescript
-import { hasHeading, extractFrontmatter } from 'claude-code-lint/utils';
-import type { Rule } from 'claude-code-lint';
+import type { RuleContext } from 'claude-code-lint';
+import { hasHeading } from 'claude-code-lint/utils';
 
-export const rule: Rule = {
-  validate: async (context) => {
-    const fm = extractFrontmatter(context.fileContent);
-    // ...
-  },
-};
-```
-
-## Auto-Fix Not Working
-
-**Problem:** Auto-fix doesn't apply when using `--fix` flag
-
-**Solutions:**
-
-- Verify `meta.fixable: true` in rule metadata
-- Ensure `autoFix` object is passed to `context.report()`
-- Check that `apply()` function returns modified content
-- Make sure `apply()` is pure (doesn't mutate input)
-- Test `apply()` function independently
-
-Example:
-
-```typescript
-meta: {
-  fixable: true,  // Required for auto-fix
-  // ...
-},
-validate: async (context) => {
-  context.report({
-    message: 'Issue found',
-    autoFix: {
-      ruleId: 'my-rule',
-      description: 'Fix description',
-      filePath: context.filePath,
-      apply: (content) => {
-        return content.replace(/old/g, 'new');
-      },
-    },
-  });
-},
-```
-
-## Regex Issues
-
-**Problem:** Pattern doesn't match expected content
-
-**Solutions:**
-
-- Test regex at [regex101.com](https://regex101.com) first
-- Use `matchesPattern()` for quick existence checks
-- Use `findLinesMatching()` to get line numbers
-- Remember: `.` doesn't match newlines by default
-- Use `\s` for whitespace, `\S` for non-whitespace
-- Escape special characters: `\.`, `\?`, `\*`, etc.
-
-Example:
-
-```typescript
-// Find all TODO comments with line numbers
-const todos = findLinesMatching(context.fileContent, /TODO:/gi);
-todos.forEach(match => {
-  context.report({
-    message: 'Found TODO comment',
-    line: match.line,
-  });
-});
-```
-
-## Frontmatter Parsing
-
-**Problem:** `extractFrontmatter()` returns `null`
-
-**Solutions:**
-
-- Verify frontmatter has `---` delimiters at start/end
-- Check YAML syntax is valid (no tabs, proper indentation)
-- Ensure frontmatter is at the very beginning of file
-- Test YAML at [yamllint.com](http://www.yamllint.com)
-
-Valid frontmatter format:
-
-```yaml
----
-name: My File
-version: 1.0.0
-tags: [example, test]
----
-```
-
-## File Existence Checks
-
-**Problem:** `fileExists()` returns false for existing files
-
-**Solutions:**
-
-- Use absolute paths, not relative paths
-- Join paths with `path.join()` for cross-platform compatibility
-- Get file directory with `path.dirname(context.filePath)`
-- Check for typos in file path
-
-Example:
-
-```typescript
-import { join, dirname } from 'path';
-import { fileExists } from 'claude-code-lint/utils';
-
-const dir = dirname(context.filePath);
-const targetFile = join(dir, '../README.md');
-
-if (!(await fileExists(targetFile))) {
-  context.report({ message: 'README.md not found' });
+export function checkOwner(context: RuleContext) {
+  if (!hasHeading(context.fileContent, 'Owner', 2)) {
+    context.report({ message: 'Add an Owner heading' });
+  }
 }
 ```
 
-## Async/Await Errors
+## Rule not executing
 
-**Problem:** `await is only valid in async function`
+Confirm the rule loaded, the configuration enables its ID and the [input path](/guide/file-discovery) belongs to its category. Check ignored paths, file overrides and inline disables. For instruction files, confirm [targets](/guide/configuration#targets). A clean summary for zero files does not exercise the rule.
 
-**Solutions:**
+## Helper functions not found
 
-- Mark `validate` function as `async`
-- Use `await` for async helpers like `readFileContent()` and `fileExists()`
-- Don't use `await` with sync helpers (parseJSON, parseYAML, matchesPattern, etc.)
+Install `claude-code-lint` in the project and import helpers from `claude-code-lint/utils`. Use the [helper reference](/development/helper-library) for signatures. Avoid relative imports into claudelint's source tree.
 
-Example:
+## Auto-fix not working
 
-```typescript
-validate: async (context) => {  // Note: async keyword
-  const content = await readFileContent('./config.json');
-  const exists = await fileExists('./README.md');  // await needed
-  const data = parseJSON(content);  // No await needed (sync)
-},
-```
-
-## Performance Issues
-
-**Problem:** Rule is slow on large files
-
-**Solutions:**
-
-- Use `matchesPattern()` before expensive operations
-- Early return if file type doesn't match
-- Avoid calling `split('\n')` multiple times (cache it)
-- Use `findLinesMatching()` instead of manual iteration
-- Limit regex backtracking with atomic groups
-
-Example:
-
-```typescript
-validate: async (context) => {
-  // Early exit for irrelevant files
-  if (!context.filePath.endsWith('.md')) {
-    return;
-  }
-
-  // Quick check before expensive operation
-  if (!matchesPattern(context.fileContent, /TODO:/)) {
-    return;  // No TODOs, skip detailed analysis
-  }
-
-  // Only parse frontmatter if needed
-  const fm = extractFrontmatter(context.fileContent);
-  // ...
-},
-```
-
-## Debugging Tips
-
-**Problem:** Can't figure out why rule isn't working
-
-**Solutions:**
-
-1. Add console.log statements:
-
-```typescript
-validate: async (context) => {
-  console.log('Validating:', context.filePath);
-  const fm = extractFrontmatter(context.fileContent);
-  console.log('Frontmatter:', fm);
-  // ...
-},
-```
-
-1. Test rule in isolation:
-
-```typescript
-// test-my-rule.ts
-import { rule } from './.claudelint/rules/my-rule';
-
-const mockContext = {
-  filePath: './test.md',
-  fileContent: '---\nversion: 1.0.0\n---\n# Test',
-  options: {},
-  report: (issue) => console.log('Issue:', issue),
-};
-
-rule.validate(mockContext);
-```
-
-1. Check file is being validated:
+Set `meta.fixable` to `true`. A `fix` string is a suggestion. To change a file, supply `autoFix` with the rule ID, file path, description, replacement text and a zero-based character range. Check for overlapping edits. [See a complete example](/development/custom-rules-examples#auto-fix).
 
 ```bash
-claudelint check-all --verbose
+npx claudelint check-all --fix-dry-run
 ```
 
-1. Verify rule loads successfully:
+## Regex issues
+
+Test the pattern with a matching line and a nearby line that should pass. [`findLinesMatching`](/development/helper-library#pattern-matching) returns the line number, full line text and matched substring. Report the one-based line number.
+
+## Frontmatter parsing
+
+Read `context.frontmatter` when present. Frontmatter belongs at the start of the file. Check both YAML delimiters and handle missing optional fields.
+
+## File existence checks
+
+Resolve file references from the input’s directory. This example checks for a file beside the input.
 
 ```typescript
-import { CustomRuleLoader } from 'claude-code-lint/utils';
+import { dirname, join } from 'node:path';
+import type { RuleContext } from 'claude-code-lint';
+import { fileExists } from 'claude-code-lint/utils';
 
-const loader = new CustomRuleLoader();
-const results = await loader.loadCustomRules('.');
-console.log(results);
+export async function checkReadme(context: RuleContext) {
+  const path = join(dirname(context.filePath), 'README.md');
+  if (!(await fileExists(path))) {
+    context.report({ message: 'README.md not found' });
+  }
+}
 ```
+
+## Async/await errors
+
+Return a promise from `validate` when using asynchronous helpers. Await `fileExists` and `readFileContent` before using the result. Check for `null` before parsing a file.
+
+## Performance issues
+
+Filter by filename before reading other files. Reuse `context.frontmatter`, `context.bodyContent` and `context.contentWithoutCode` where applicable. Compare repeated checks of the same fixture with `--no-cache --timing`.
+
+## Debugging tips
+
+Change one condition at a time. If you can reproduce the problem with the [example rule](/development/custom-rules), include the CLI version, a minimal input, the rule and the exact command in your report.

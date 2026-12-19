@@ -2,18 +2,17 @@
 description: Build custom claudelint validation rules for your team or project. Learn the Rule interface, validation patterns, auto-fix, configurable options, and testing strategies.
 ---
 
-# Custom Rules Guide
+# Write a custom rule
 
-claudelint allows you to define custom validation rules to extend the built-in rule set with your own team-specific or project-specific requirements. For contributing built-in rules, see the [Contributing Guide](/development/contributing#adding-validation-rules).
+`check-all` loads project rule modules before validating the configuration. Review their code before you run them, even if the rules are disabled. The optional [startup check](/integrations/hooks#quick-setup) uses `--no-custom-rules` to skip those modules.
 
-## Quick Start
+Use a custom rule for a project convention. To change the rules shipped with claudelint, see [contributing a built-in rule](/development/contributing#adding-validation-rules).
 
-1. Create a `.claudelint/rules/` directory in your project root
-2. Add a custom rule file (`.ts` or `.js`)
-3. Export a `rule` object that implements the [Rule interface](/development/rule-system#rule-interface)
-4. Run `claudelint check-all` to load and execute your custom rules
+## Quick start
 
-Example custom rule that validates SKILL.md files have cross-references:
+This example asks for a cross-reference section in every skill. [Install the CLI](/guide/getting-started) as a project dependency and create `.claudelint/rules/require-skill-see-also.ts`. Export a named `rule` object.
+
+The examples use the public `Rule` and `RuleContext` types. Version 0.18.0 doesn’t export them. On that release, use a JavaScript module, omit the `import type` line and remove the `: Rule` annotation. The helper import stays the same.
 
 ```typescript
 import type { Rule } from 'claude-code-lint';
@@ -71,56 +70,59 @@ Custom rules must use one of the built-in categories. The category determines wh
 
 | Category | Description |
 |----------|-------------|
-| `CLAUDE.md` | Rules targeting CLAUDE.md configuration files |
+| `CLAUDE.md` | Project instruction files and path-scoped rules |
 | `Skills` | Rules for skill definitions (SKILL.md) |
 | `Settings` | Rules for settings files |
 | `Hooks` | Rules for hook configurations |
 | `MCP` | Rules for MCP server configurations |
 | `Plugin` | Rules for plugin manifests |
 | `Commands` | Rules for command definitions |
-| `Agents` | Rules for agent definitions |
+| `Agents` | Rules for Claude Code subagent definitions |
+| `Approvals` | Rules for [approval policies and classifiers](/validators/approvals) |
 | `OutputStyles` | Rules for output style configurations |
 | `LSP` | Rules for LSP server configurations |
 
 ## Examples
 
-See the [Custom Rule Examples](/development/custom-rules-examples) page for three practical examples covering pattern matching, auto-fix, and configurable options. All examples are real rules from claudelint's own [`.claudelint/rules/`](https://github.com/pdugan20/claudelint/tree/main/.claudelint/rules) directory.
+For pattern matching, automatic fixes and configurable options, see [custom rule examples](/development/custom-rules-examples). These versions import the public package. Built-in rules and the repository's own examples can import the source tree directly.
 
 ## Configuration
 
-Custom rules can be configured in `.claudelintrc.json` just like built-in rules:
+Enable the rule in the project’s `.claudelintrc.json`. Add the entry to your existing `rules` object if one exists.
 
 ```json
 {
+  "extends": "claudelint:recommended",
   "rules": {
-    "require-skill-see-also": "warn",
-    "no-user-paths": "error",
-    "normalize-code-fences": "off"
+    "require-skill-see-also": "warn"
   }
 }
 ```
 
 ## Testing
 
-Create test cases using a `collectIssues` helper. See the [dogfood rule tests](https://github.com/pdugan20/claudelint/blob/main/tests/integration/dogfood-rules.test.ts) for a working example:
+In a test project, save this file as `.agents/skills/report/SKILL.md`.
 
-```typescript
-import { rule } from './.claudelint/rules/my-rule';
+```markdown
+---
+name: report
+description: Summarize the current project status.
+---
 
-async function collectIssues(rule, filePath, fileContent) {
-  const issues = [];
-  await rule.validate({
-    filePath,
-    fileContent,
-    options: {},
-    report: (issue) => issues.push(issue),
-  });
-  return issues;
-}
+# Status report
 
-const issues = await collectIssues(rule, '/test/SKILL.md', 'content missing required section');
-expect(issues).toHaveLength(1);
+List the changes since the last release.
 ```
+
+From the root of the test project, run the command that discovers and registers custom rules.
+
+```bash
+npx claudelint check-all --verbose --no-cache
+```
+
+Look for `require-skill-see-also` and `Missing ## See Also section`. Add a `## See Also` heading and a reference to a related skill. Run the check again and confirm that the warning disappears.
+
+`validate-config` and `list-rules` know the built-in registry. Use `check-all` to verify local rule IDs. See [troubleshooting](/development/custom-rules-troubleshooting) if the rule fails to load.
 
 ## Helper Library
 

@@ -1,77 +1,104 @@
 /**
- * Verify that every file in tests/api-examples/ has a corresponding
- * "Corresponds to:" comment that references an existing docs page,
- * and that every TypeScript code block in recipes.md has a matching example file.
+ * Type-check the examples readers copy. Virtual .mts files sit inside the package
+ * so TypeScript resolves self-references through the published exports in dist/.
  */
-
-import * as fs from 'fs';
-import * as path from 'path';
 import { log } from '../util/logger';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { globSync } from 'glob';
+import ts from 'typescript';
+import { examples } from './markdown-examples';
 
-const EXAMPLES_DIR = path.resolve(__dirname, '../../tests/api-examples');
-const RECIPES_FILE = path.resolve(__dirname, '../../website/api/recipes.md');
-
-let exitCode = 0;
-
-function error(msg: string): void {
-  log.bracket.error(msg);
-  exitCode = 1;
+if (!existsSync('dist/index.d.ts')) {
+  throw new Error('Run npm run build before checking the public API examples.');
 }
 
-// 1. Check that every example file has a "Corresponds to:" comment
-const exampleFiles = fs
-  .readdirSync(EXAMPLES_DIR)
-  .filter(f => f.endsWith('.ts'));
-
-if (exampleFiles.length === 0) {
-  error('No example files found in tests/api-examples/');
-}
-
-const exampleSections = new Set<string>();
-
-for (const file of exampleFiles) {
-  const content = fs.readFileSync(path.join(EXAMPLES_DIR, file), 'utf-8');
-  const match = content.match(/^\/\/ Corresponds to: (.+)$/m);
-  if (!match) {
-    error(`${file}: missing "// Corresponds to:" comment on first line`);
-  } else {
-    // Extract section name (e.g., "Build Script" from "website/api/recipes.md — "Build Script"")
-    const sectionMatch = match[1].match(/\u2014 "(.+)"$/);
-    if (sectionMatch) {
-      exampleSections.add(sectionMatch[1]);
-    }
+const required = new Set(
+  globSync('website/{api/*.md,development/{custom-rules*,helper-library}.md}', {
+    ignore: 'website/api/schemas.md',
+    posix: true,
+  })
+);
+const pages = globSync(['website/**/*.md', 'README.md', 'CONTRIBUTING.md', '.claude-plugin/*.md'], {
+  ignore: ['website/AGENTS.md', 'website/data/**', 'website/node_modules/**'],
+  posix: true,
+  nocase: false,
+});
+const checked = new Set<string>();
+const programs = new Map<string, string>();
+for (const file of pages) {
+  for (const sample of examples(file)) {
+    if (!['ts', 'typescript'].includes(sample.language)) continue;
+    if (sample.labels.includes('[Signature]')) continue;
+    // Type declarations and individual helper expressions are reference excerpts.
+    // Always check complete imports, quick starts, every recipe and every [Example].
+    if (
+      !sample.labels.includes('[Example]') &&
+      file !== 'website/api/recipes.md' &&
+      !(required.has(file) && /^\s*import\b/m.test(sample.code)) &&
+      !/['"]claude-code-lint(?:\/[^'"]*)?['"]/.test(sample.code)
+    )
+      continue;
+    const name = resolve(`${file}.${sample.line}.mts`);
+    programs.set(name, '\n'.repeat(sample.line - 1) + sample.code);
+    checked.add(file);
   }
 }
-
-// 2. Check that every TypeScript code block in recipes.md with a preceding heading has a matching example
-const recipesContent = fs.readFileSync(RECIPES_FILE, 'utf-8');
-const lines = recipesContent.split('\n');
-const recipeSections: string[] = [];
-
-let currentHeading = '';
-for (const line of lines) {
-  const headingMatch = line.match(/^###\s+(.+)$/);
-  if (headingMatch) {
-    currentHeading = headingMatch[1];
-  }
-  if (line.startsWith('```typescript') && currentHeading) {
-    recipeSections.push(currentHeading);
-    currentHeading = '';
-  }
+for (const file of required) {
+  if (!checked.has(file)) throw new Error(`${file} has no checkable examples`);
 }
+if (!programs.size) throw new Error('No documentation examples found');
 
-for (const section of recipeSections) {
-  if (!exampleSections.has(section)) {
-    error(
-      `Recipe section "${section}" has a TypeScript code block but no matching example file in tests/api-examples/`
-    );
-  }
+// Compile the interface excerpts together because they reference one another.
+// Compare keys as well as assignability in both directions to catch optional
+// fields added, removed or renamed without changing any of the examples.
+const exampleCount = programs.size;
+const typesPage = 'website/api/types.md';
+const reference = [
+  "import type * as Public from 'claude-code-lint';",
+  "import type { TargetAgent } from 'claude-code-lint';",
+  "type DeprecatedRuleUsage = NonNullable<Public.LintResult['deprecatedRulesUsed']>[number];",
+  'type Shape<T> = [T, keyof T];',
+  'type Expect<T, U extends T> = U;',
+];
+let interfaceCount = 0;
+for (const sample of examples(typesPage)) {
+  if (!['ts', 'typescript'].includes(sample.language)) continue;
+  const name = /^interface (\w+)/m.exec(sample.code)?.[1];
+  if (!name) continue;
+  interfaceCount++;
+  reference[sample.line - 2] =
+    `type Published${name} = Expect<Shape<${name}>, Shape<Public.${name}>>; ` +
+    `type Documented${name} = Expect<Shape<Public.${name}>, Shape<${name}>>;`;
+  sample.code.split('\n').forEach((line, index) => {
+    reference[sample.line - 1 + index] = line;
+  });
 }
+if (!interfaceCount) throw new Error(`${typesPage} has no checkable interfaces`);
+programs.set(resolve(`${typesPage}.0.mts`), reference.join('\n'));
 
-if (exitCode === 0) {
-  log.bracket.success(
-    `All ${exampleFiles.length} example files are cross-referenced with recipes.md`
+const options: ts.CompilerOptions = {
+  module: ts.ModuleKind.Node20,
+  target: ts.ScriptTarget.ES2022,
+  types: ['node'],
+  lib: ['lib.es2022.d.ts'],
+  noEmit: true,
+  strict: true,
+  skipLibCheck: true,
+};
+const host = ts.createCompilerHost(options);
+const { readFile, fileExists } = host;
+host.readFile = (name) => programs.get(name) ?? readFile(name);
+host.fileExists = (name) => programs.has(name) || fileExists(name);
+
+const fixtures = globSync('tests/api-examples/*.ts');
+const program = ts.createProgram([...programs.keys(), ...fixtures], options, host);
+const diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) {
+  log.error(ts.formatDiagnostics(diagnostics, host).replace(/\.md\.\d+\.mts\(/g, '.md('));
+  process.exitCode = 1;
+} else {
+  log.info(
+    `Checked ${exampleCount} examples from ${checked.size} pages, ${interfaceCount} interfaces and ${fixtures.length} consumer fixtures.`
   );
 }
-
-process.exit(exitCode);

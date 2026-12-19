@@ -1,50 +1,34 @@
 ---
-description: Set up Claude Code SessionStart hooks to automatically validate your project configuration every time a Claude Code session begins.
+description: Run an optional claudelint check at Claude Code session start. Add it to project settings, preserve existing hooks and verify the command.
 ---
 
-# Claude Code Hooks
+# Run claudelint at Claude Code startup
 
-claudelint can automatically validate your Claude Code project when a session starts using Claude Code hooks.
+Use a `SessionStart` hook if your team wants a check when a session opens. To check hook definitions in Claude Code or Codex, see [Validate hooks](/validators/hooks). The [plugin dependency check](/integrations/claude-code-plugin) only checks the installed CLI.
 
-## How It Works
+## How it works
 
-SessionStart `command` hooks run a shell command when a Claude Code session begins. The command's stdout is fed into Claude's context — not displayed in your terminal. This means Claude is silently made aware of any validation issues and can proactively mention them when you start chatting.
+A project hook lives in `.claude/settings.json`, or `.claude/settings.local.json` for one user. A plugin can ship `hooks/hooks.json` at its root. See [Claude Code hook locations](https://code.claude.com/docs/en/hooks#hook-locations).
 
-## What It Looks Like
+## Quick setup
 
-Because the hook's stdout goes into Claude's context rather than your terminal, you never see the validation output directly. What you see is Claude bringing it up:
+Use a project and an [installed CLI](/guide/getting-started) you trust. Run `npx --no claudelint check-all --help` and look for `--no-custom-rules`. If the flag is missing, leave the hook off until you upgrade. Version 0.18.0 lacks this option.
 
-```text
-> Can you add a skill for deploying to staging?
+Try the startup command from the project root.
 
-I can do that. First though — claudelint flagged two problems in this project
-when the session started, and one of them will affect the skill I'm about to write:
-
-  .claude/skills/deploy/SKILL.md
-    error    Skill description missing trigger phrases   skill-description-missing-trigger
-  .claude/settings.json
-    warning  Permission rule has empty pattern: Bash()   settings-permission-empty-pattern
-
-The existing deploy skill has the same description problem I'd be copying, so
-let me fix that first, then add the staging skill.
+```bash
+npx --no claudelint check-all --no-custom-rules --format compact
 ```
 
-Claude gets the findings before you type anything, so it can factor them into what it does next rather than reporting them and moving on. The `--format json` flag is what makes this reliable: structured output means Claude parses rule IDs and file paths exactly, instead of guessing at a table.
+The `--no` option keeps npm from fetching a missing package. The `--no-custom-rules` option skips JavaScript and TypeScript modules in `.claudelint/rules/` and bypasses the cache. Project settings such as `targets` still apply.
 
-If you would rather see the results yourself at session start, use the [prompt hook](#alternative-prompt-hook) below.
+If the config names a custom rule, the check exits with a configuration error. Use `--config <path>` to select a config with only built-in rules, or keep linting manual. Run [custom rules](/development/custom-rules) only after reviewing the code.
 
-## Quick Setup
+If the check works, run `npx --no claudelint init --yes --hooks` to add the hook to `.claude/settings.json`. This preserves your preset, ignores, npm scripts and existing settings. To use a different config or local settings, follow the manual steps instead.
 
-Run `claudelint init` with the `--hooks` flag to create the hook file automatically:
+## Manual setup
 
-<CodeTabs :tabs="[
-  { label: 'New project', code: 'claudelint init --hooks' },
-  { label: 'Existing project', code: 'claudelint init --yes --hooks' },
-]" />
-
-## Manual Setup
-
-Alternatively, create `.claude/hooks/hooks.json` in your project manually:
+Add the following to your Claude Code project settings. If `hooks.SessionStart` already exists, append only the new group to its array. Preserve other settings, matchers and events. Check for an existing claudelint entry first.
 
 ```json
 {
@@ -54,7 +38,7 @@ Alternatively, create `.claude/hooks/hooks.json` in your project manually:
         "hooks": [
           {
             "type": "command",
-            "command": "npx claudelint check-all --format json"
+            "command": "npx --no claudelint check-all --no-custom-rules --format compact"
           }
         ]
       }
@@ -63,57 +47,16 @@ Alternatively, create `.claude/hooks/hooks.json` in your project manually:
 }
 ```
 
-When you start a Claude Code session, the hook runs `claudelint check-all` in the background. Claude receives the JSON results and can inform you about any errors or warnings in your project's Claude Code configuration.
+For older setups, check for a file at `.claude/hooks/hooks.json`. Claude Code reads project hooks from settings. Move only the desired entry into settings and verify it before retiring an old file. Avoid rerunning initialization on an existing project.
 
-The `--format json` flag produces structured output that is easy for Claude to parse and act on.
+## Verify the hook
 
-## Alternative: Prompt Hook
+1. Review the settings change. Confirm the command includes `--no-custom-rules` and that each existing hook still appears once.
+2. Use `/hooks` in Claude Code to inspect `SessionStart`. Confirm the command and project scope.
+3. Start a new session and check hook status. Run the same command in your terminal to see the full report.
 
-If you want Claude to actively run validation and report results (instead of receiving them silently), use a `prompt` hook:
-
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Run npx claudelint check-all and briefly report any issues."
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-This costs an extra turn at session start — Claude will run the command itself and show you the results before you begin working.
+On exit 0, Claude Code can use plain-text stdout as context. A lint failure can produce a nonzero hook status. Check the terminal for findings even if Claude says nothing. For structured responses, use [Claude Code's hook output format](https://code.claude.com/docs/en/hooks#sessionstart). Raw lint JSON has a different shape.
 
 ## Troubleshooting
 
-### Hook doesn't run
-
-**Problem:** The SessionStart hook doesn't execute when you start a Claude Code session.
-
-**Solution:**
-
-1. Check that `claudelint` is installed globally or in your project
-2. Verify the command works manually: `claudelint check-all --format json`
-3. Check hook syntax in `.claude/hooks/hooks.json`
-4. Ensure event names are PascalCase (e.g., `SessionStart`, not `session-start`)
-
-### Too many warnings
-
-**Problem:** The hook produces a large volume of warnings that clutter Claude's context.
-
-**Solution:**
-
-1. Configure rules in `.claudelintrc.json` to disable noisy rules
-2. Use `.claudelintignore` to skip large or irrelevant directories
-
-## See Also
-
-- [Configuration Guide](/guide/configuration) - Customize validation rules
-- [CLI Reference](/guide/cli-reference) - All available commands and flags
-- [Rules Reference](/rules/overview) - What gets validated
+If the command cannot find claudelint, verify your working directory, Node version and local installation. If it runs twice, check project and local settings for duplicate entries. To remove it, delete only the group you added.

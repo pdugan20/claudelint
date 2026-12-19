@@ -6,6 +6,14 @@ description: "LSP language IDs should be lowercase"
 
 <RuleHeader description="LSP language IDs should be lowercase" severity="warn" :fixable="false" :configurable="false" category="LSP" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+
 ## Rule Details
 
 This rule checks the values in the `extensionToLanguage` mapping of each LSP server entry in `lsp.json` and warns when a language ID contains uppercase characters. The LSP specification convention is to use lowercase language IDs (e.g., `typescript` not `TypeScript`). Using inconsistent casing can cause mismatches between editor expectations and server behavior.
@@ -49,6 +57,19 @@ Convert all language ID values to lowercase. For example, change `"TypeScript"` 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "lsp-language-id-not-lowercase": "warn"
+  }
+}
+```
 
 ## Related Rules
 

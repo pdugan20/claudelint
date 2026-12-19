@@ -83,11 +83,11 @@ export const rule: Rule = {
       optionExamples: [
         {
           description: 'Require at least 100 characters of body content',
-          config: { 'agent-body-too-short': ['warn', { minLength: 100 }] },
+          config: { minLength: 100 },
         },
         {
           description: 'Use a lower threshold for simple agents',
-          config: { 'agent-body-too-short': ['warn', { minLength: 30 }] },
+          config: { minLength: 30 },
         },
       ],
       whenNotToUse:

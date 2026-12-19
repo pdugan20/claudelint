@@ -29,6 +29,8 @@ export function ensureCustomRulesLoaded(): void {
 }
 
 interface ConfigLoaderOptions {
+  customRules?: boolean;
+  rule?: string[];
   config?: string | false; // Commander sets config to false when --no-config is used
   preset?: string; // Override default preset (e.g., 'all', 'strict')
   verbose?: boolean;
@@ -128,7 +130,10 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
  *
  * @param config - Previously loaded config object
  */
-export function validateLoadedConfig(config: ClaudeLintConfig): void {
+export function validateLoadedConfig(
+  config: ClaudeLintConfig,
+  options: ConfigLoaderOptions = {}
+): void {
   // Validate config against rule registry (rule IDs exist)
   const configErrors = validateConfig(config);
   if (configErrors.length > 0) {
@@ -141,6 +146,9 @@ export function validateLoadedConfig(config: ClaudeLintConfig): void {
     const hasErrors = configErrors.some((e) => e.severity === 'error');
     if (hasErrors) {
       logger.newline();
+      if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
+        logger.error('With --no-custom-rules, use --config <path> with built-in rules only.');
+      }
       logger.error('Please fix configuration errors before continuing.');
       process.exit(2);
     }
@@ -161,6 +169,30 @@ export function validateLoadedConfig(config: ClaudeLintConfig): void {
     }
     throw error; // Re-throw unexpected errors
   }
+
+  // Apply --rule CLI overrides (highest precedence)
+  if (options.rule && options.rule.length > 0) {
+    if (!config.rules) config.rules = {};
+    for (const ruleOverride of options.rule) {
+      const colonIdx = ruleOverride.lastIndexOf(':');
+      if (colonIdx === -1) {
+        logger.error(`Invalid --rule format: "${ruleOverride}". Expected "rule-id:severity"`);
+        process.exit(2);
+      }
+      const ruleId = ruleOverride.slice(0, colonIdx);
+      const severity = ruleOverride.slice(colonIdx + 1);
+      if (!['off', 'warn', 'error'].includes(severity)) {
+        logger.error(
+          `Invalid severity "${severity}" in --rule "${ruleOverride}". Use off, warn, or error.`
+        );
+        process.exit(2);
+      }
+      config.rules[ruleId] = severity as 'off' | 'warn' | 'error';
+      if (options.verbose) {
+        logger.info(`Rule override: ${ruleId} -> ${severity}`);
+      }
+    }
+  }
 }
 
 /**
@@ -175,7 +207,7 @@ export function validateLoadedConfig(config: ClaudeLintConfig): void {
  */
 export function loadAndValidateConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   const config = loadConfig(options);
-  ensureCustomRulesLoaded();
-  validateLoadedConfig(config);
+  if (options.customRules !== false) ensureCustomRulesLoaded();
+  validateLoadedConfig(config, options);
   return config;
 }

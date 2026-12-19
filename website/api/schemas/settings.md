@@ -2,13 +2,11 @@
 description: 'Schema reference for settings.json including permissions, attribution, and sandbox configuration.'
 ---
 
-# Settings
+# Claude Code settings
 
-<SchemaRef
-  validator="Settings" validator-link="/validators/settings"
-  docs="Settings" docs-link="https://code.claude.com/docs/en/settings-reference"
-  schema="claude-code-settings.json" schema-link="https://json.schemastore.org/claude-code-settings.json"
-/>
+[Validator](/validators/settings) · [Settings](https://code.claude.com/docs/en/settings-reference) · [JSON Schema](https://json.schemastore.org/claude-code-settings.json)
+
+claudelint checks project and local settings. See [project hooks](/integrations/hooks) to run checks at session start. [Codex configuration](/api/schemas#codex-and-shared-formats) has separate checks.
 
 The `settings.json` file configures Claude Code behavior. It can be located at `~/.claude/settings.json` (global), `.claude/settings.json` (project), or `.claude/settings.local.json` (local, gitignored).
 

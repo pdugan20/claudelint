@@ -2,14 +2,13 @@
 description: "Schema reference for output style YAML frontmatter fields."
 ---
 
-# Output Style Frontmatter
+# Claude Code output style frontmatter
 
-<SchemaRef
-  validator="Output Styles" validator-link="/validators/output-styles"
-  docs="Output styles" docs-link="https://code.claude.com/docs/en/output-styles#frontmatter"
-/>
+[Validator](/validators/output-styles) · [Output styles](https://code.claude.com/docs/en/output-styles#frontmatter)
 
-Output styles are defined as `.md` files in `output-styles/` directories (e.g., `.claude/output-styles/concise/concise.md`). The YAML frontmatter configures the style; the file body contains the style guidelines.
+See [file discovery](/guide/file-discovery) for project and plugin locations.
+
+Output styles are defined as `.md` files in `output-styles/` directories (e.g., `.claude/output-styles/concise.md`). The YAML frontmatter configures the style; the file body contains the style guidelines.
 
 ## Fields
 

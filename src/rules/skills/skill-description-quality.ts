@@ -110,12 +110,13 @@ export const rule: Rule = {
           type: 'number',
           description: 'Minimum word count for descriptions (default: 6)',
           default: DEFAULT_MIN_WORDS,
-          examples: [
-            { description: 'Require longer descriptions', config: { minWords: 8 } },
-            { description: 'Allow shorter descriptions', config: { minWords: 4 } },
-          ],
         },
       },
+      optionExamples: [
+        { description: 'Require longer descriptions', config: { minWords: 8 } },
+        { description: 'Allow shorter descriptions', config: { minWords: 4 } },
+      ],
+
       howToFix:
         'Rewrite the description to start with an imperative or third-person action verb ' +
         '(e.g., "Deploy", "Generate", "Validates") and include enough words to describe what the skill does ' +

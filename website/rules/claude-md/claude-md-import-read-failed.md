@@ -6,6 +6,14 @@ description: "Failed to read imported file"
 
 <RuleHeader description="Failed to read imported file" severity="error" :fixable="false" :configurable="false" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 This rule complements `claude-md-import-missing` by catching a different failure mode: the imported file exists on disk, but reading its contents fails. Common causes include insufficient file permissions, the file being a directory instead of a regular file, binary files that cannot be read as text, or filesystem-level errors. The rule first confirms the file exists (deferring to `claude-md-import-missing` otherwise), then attempts to read it and reports any errors encountered.
@@ -43,6 +51,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 There is no reason to disable this rule. An unreadable import always indicates a problem that needs to be fixed.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-import-read-failed": "off"
+  }
+}
+```
 
 ## Related Rules
 

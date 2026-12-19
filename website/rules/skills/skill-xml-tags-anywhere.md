@@ -6,6 +6,14 @@ description: "XML tags in SKILL.md can cause prompt injection"
 
 <RuleHeader description="XML tags in SKILL.md can cause prompt injection" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Claude interprets XML tags as structural delimiters in its prompt processing. Rogue XML-like tags (e.g., `<instructions>`, `<system>`) in SKILL.md can cause prompt injection or unexpected behavior by altering how Claude parses the skill content. This rule strips fenced code blocks and inline code, then scans for XML-like tags that are not standard HTML elements. Standard tags like `<b>`, `<code>`, `<table>`, `<details>`, etc. are allowed. Each unique non-standard tag is reported once.
@@ -87,6 +95,19 @@ Remove non-standard XML tags from the SKILL.md body, or move them inside a fence
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-xml-tags-anywhere": "error"
+  }
+}
+```
 
 ## Related Rules
 

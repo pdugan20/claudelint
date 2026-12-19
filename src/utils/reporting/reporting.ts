@@ -16,7 +16,8 @@ import { toGitHub } from './github';
 /**
  * Output format for validation results
  */
-export type OutputFormat = 'stylish' | 'json' | 'compact' | 'sarif' | 'github';
+export const OUTPUT_FORMATS = ['stylish', 'json', 'compact', 'sarif', 'github'] as const;
+export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 
 /**
  * Configuration options for Reporter
@@ -30,7 +31,7 @@ export interface ReportingOptions {
   warningsAsErrors?: boolean;
   /** Show detailed explanations for each issue */
   explain?: boolean;
-  /** Output format (stylish, json, or compact) */
+  /** Output format for validation results */
   format?: OutputFormat;
   /** Enable colored output (auto-detected if not specified) */
   color?: boolean;
@@ -108,7 +109,7 @@ export class Reporter {
   /**
    * Check if current format is machine-readable (no human chrome)
    */
-  private isMachineFormat(): boolean {
+  isMachineFormat(): boolean {
     const f = this.options.format;
     return f === 'json' || f === 'sarif' || f === 'github';
   }
@@ -270,6 +271,23 @@ export class Reporter {
       this.reportCompact(result, validatorName);
     }
     // JSON format is handled in reportAllJSON() at the end
+  }
+
+  /** Write the requested aggregate report. Human formats are printed as results arrive. */
+  reportMachineResults(): boolean {
+    switch (this.options.format) {
+      case 'json':
+        this.reportAllJSON();
+        return true;
+      case 'sarif':
+        this.reportAllSARIF();
+        return true;
+      case 'github':
+        this.reportAllGitHub();
+        return true;
+      default:
+        return false;
+    }
   }
 
   /**

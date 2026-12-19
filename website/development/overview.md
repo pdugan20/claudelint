@@ -42,7 +42,9 @@ Rule documentation pages on this site are **auto-generated from source code meta
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `recommended` | `boolean` | No | Whether the rule is in the recommended config |
+| `recommended` | `boolean` | No | Include in the recommended preset |
+| `strict` | `boolean` | No | Include in the strict preset |
+| `rationale` | `string` | No | Explain the consequence of a finding |
 | `summary` | `string` | Yes | One-sentence summary for search and overviews |
 | `details` | `string` | Yes | Detailed explanation (supports markdown) |
 | `examples` | `object` | Yes | `{ incorrect: ExampleBlock[], correct: ExampleBlock[] }` |
@@ -69,4 +71,4 @@ npm run docs:dev        # Generate + start dev server
 npm run docs:build      # Generate + production build
 ```
 
-See the [Contributing guide](/development/contributing) for examples of good metadata.
+See [Contribute](/development/contributing#rule-docs-metadata) for how to review the generated output.

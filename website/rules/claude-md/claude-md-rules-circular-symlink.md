@@ -6,6 +6,14 @@ description: "Circular symlink detected in import path"
 
 <RuleHeader description="Circular symlink detected in import path" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Claude Code rules files](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 Symbolic links can create cycles where a symlink points to a path that eventually resolves back to itself. When Claude Code attempts to resolve `@path` imports, a circular symlink would cause infinite recursion. This rule checks each imported file to determine if it is a symlink and, if so, follows the symlink chain up to the configured maximum depth (default: 100). If the chain revisits a path or exceeds the depth limit, a circular symlink is reported.
@@ -39,6 +47,8 @@ Remove or recreate the symlink so it points to the correct target without creati
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -58,6 +68,19 @@ Reduce the symlink depth limit to detect cycles faster:
 ## When Not To Use It
 
 Disable this rule only if your project does not use symlinks for any imported files.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-rules-circular-symlink": "off"
+  }
+}
+```
 
 ## Related Rules
 

@@ -6,6 +6,14 @@ description: "Shell script lacks error handling (set -e or set -euo pipefail)"
 
 <RuleHeader description="Shell script lacks error handling (set -e or set -euo pipefail)" severity="warn" :fixable="true" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: yes · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Without proper error handling, shell scripts continue executing after a command fails, which can cause cascading issues and data corruption. This rule checks `.sh` and `.bash` files for the presence of `set -e`, `set -euo pipefail`, or a `trap ... ERR` handler. If none are found, a warning is reported with an auto-fix that inserts `set -euo pipefail` after the shebang line.
@@ -50,6 +58,19 @@ Add `set -euo pipefail` immediately after the shebang line. This causes the scri
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-shell-script-no-error-handling": "warn"
+  }
+}
+```
 
 ## Related Rules
 

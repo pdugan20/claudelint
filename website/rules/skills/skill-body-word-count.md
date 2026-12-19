@@ -6,6 +6,14 @@ description: "SKILL.md body exceeds recommended word count"
 
 <RuleHeader description="SKILL.md body exceeds recommended word count" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule counts the words in the body of SKILL.md files (everything after the YAML frontmatter) and warns when the count exceeds a configurable threshold. Anthropic recommends keeping skills concise so AI models can process them efficiently. Lengthy content should be moved to reference files for progressive disclosure, allowing the model to load detailed information only when needed.
@@ -46,6 +54,8 @@ Extract verbose sections, long examples, and reference material into separate fi
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -73,6 +83,19 @@ Enforce a stricter 3,000-word limit:
 ## When Not To Use It
 
 Disable this rule if your skill requires extensive inline documentation and splitting into reference files would reduce clarity or usability.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-body-word-count": "warn"
+  }
+}
+```
 
 ## Related Rules
 

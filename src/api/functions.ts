@@ -35,7 +35,7 @@ export async function lint(patterns: string[], options?: LintOptions): Promise<L
 }
 
 /**
- * Lint text content without accessing the filesystem
+ * Lint in-memory text. Supply a recognized filePath to select validators.
  *
  * @param code - Source code to lint
  * @param options - Linting options including virtual file path
@@ -126,8 +126,7 @@ export async function getFileInfo(filePath: string, options?: { cwd?: string }):
   // Check if file is ignored
   const ignored = linter.isPathIgnored(filePath);
 
-  // Get validators that would run for this file
-  // We'll use a minimal approach - import ValidatorRegistry directly
+  // Report the registered validators. File discovery happens during linting.
   const { ValidatorRegistry } = await import('../utils/validators/factory.js');
   const allValidators = ValidatorRegistry.getAll({
     path: filePath,

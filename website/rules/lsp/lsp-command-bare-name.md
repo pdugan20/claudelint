@@ -6,6 +6,14 @@ description: "LSP server commands should use explicit paths instead of bare name
 
 <RuleHeader description="LSP server commands should use explicit paths instead of bare names" severity="warn" :fixable="false" :configurable="false" category="LSP" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+
 ## Rule Details
 
 This rule checks each LSP server entry in `lsp.json` for its `command` field and warns when the command does not start with `/` (absolute path) or `./` (explicit relative path). Commands that rely on being in the system PATH may fail in environments where PATH is configured differently, such as CI systems, containers, or other developers' machines.
@@ -55,6 +63,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 Disable this rule if you have consistent PATH configuration across all environments and prefer shorter command references.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "lsp-command-bare-name": "warn"
+  }
+}
+```
 
 ## Related Rules
 

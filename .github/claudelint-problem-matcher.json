@@ -4,15 +4,16 @@
       "owner": "claudelint",
       "pattern": [
         {
-          "regexp": "(Error|Warning): (.+?) \\[(.+?)\\]",
-          "severity": 1,
-          "message": 2,
-          "code": 3
+          "regexp": "^(?!\\d+ problems? )(.+?) \\((?:\\d+ errors?(?:, \\d+ warnings?)?|\\d+ warnings?)\\)$",
+          "file": 1
         },
         {
-          "regexp": "^\\s+at: (.+?)(?::(\\d+))?$",
-          "file": 1,
-          "line": 2
+          "regexp": "^\\s+(\\d+)\\s+(error|warning)\\s+(.+?)\\s{2,}([\\w-]+)\\s*$",
+          "line": 1,
+          "severity": 2,
+          "message": 3,
+          "code": 4,
+          "loop": true
         }
       ]
     }

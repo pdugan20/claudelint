@@ -1,4 +1,3 @@
-// Corresponds to: website/api/recipes.md — "CI/CD Pipeline"
 import { writeFile } from 'fs/promises';
 import { lint, formatResults } from 'claude-code-lint';
 
@@ -17,7 +16,7 @@ async function ciValidation() {
   const sarif = await formatResults(results, 'sarif');
   await writeFile('lint-report.sarif', sarif);
 
-  const hasErrors = results.some(r => r.errorCount > 0);
+  const hasErrors = results.some((r) => r.errorCount > 0);
   process.exit(hasErrors ? 1 : 0);
 }
 

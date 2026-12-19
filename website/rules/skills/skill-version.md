@@ -6,6 +6,14 @@ description: "Skill version must follow semantic versioning format (e.g., 1.0.0)
 
 <RuleHeader description="Skill version must follow semantic versioning format (e.g., 1.0.0)" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 The `version` frontmatter field communicates the skill's release state to users. When present, it must follow semantic versioning format (e.g., `1.0.0`, `0.3.1`). This rule delegates to the skill frontmatter Zod schema for validation. Invalid version strings prevent proper version tracking and dependency resolution. The field is optional; this rule only fires when it is present but malformed.
@@ -75,6 +83,19 @@ Set the `version` field to a valid semantic version string in `MAJOR.MINOR.PATCH
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-version": "off"
+  }
+}
+```
 
 ## Related Rules
 

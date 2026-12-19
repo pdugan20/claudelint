@@ -1,12 +1,15 @@
 # Contributing to claudelint
 
-Thank you for your interest in contributing to claudelint! This document provides guidelines for contributing to the project.
+## Quick start for contributors
 
-## Quick Start for Contributors
+Start with [local setup](#getting-started), then choose what you want to contribute.
 
-**Want to add a validation rule?** See the [Rule Development Guide](https://claudelint.com/development/custom-rules) - this is our detailed technical guide for writing rules.
+- [Add a built-in rule](#adding-validation-rules)
+- [Contribute a plugin skill](#contributing-skills)
+- [Change the public API](#public-api-changes)
+- [Update documentation and examples](#documentation)
 
-**Want to contribute in other ways?** Keep reading this document for general contribution guidelines (git workflow, testing, code style, etc.).
+To enforce a convention in just your project, [write a custom rule](https://claudelint.com/development/custom-rules).
 
 ## Code of Conduct
 
@@ -22,7 +25,7 @@ This project adheres to a Code of Conduct that all contributors are expected to 
 
 The development toolchain uses the Node version in `.nvmrc`. npm 11+ checks the
 `devEngines` requirement before install/run commands. This contributor requirement
-does not change the published CLI's Node 22+ runtime support.
+does not change the published CLI’s minimum of Node.js 22.13.0.
 
 ### Setup Development Environment
 
@@ -37,7 +40,7 @@ does not change the published CLI's Node 22+ runtime support.
 3. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 4. Build the project:
@@ -206,7 +209,6 @@ npm run check:model-names
 3. Update `src/schemas/constants.ts` if needed
 4. Run tests: `npm test`
 5. Re-verify: `npm run check:constants`
-6. Re-verify: `npm run check:constants`
 
 **Note:** Regular contributors don't need Claude CLI installed. This is only for maintainers doing releases.
 
@@ -252,105 +254,33 @@ claudelint/
 │   └── integration/     # Integration tests
 ├── docs/projects/       # Internal project tracking
 ├── website/             # Documentation site (claudelint.com)
-├── .claude/             # Claude Code plugin files
-│   ├── skills/          # Plugin skills
-│   └── hooks/           # Plugin hooks
+├── skills/              # Shared plugin skills
+├── plugin.json          # Portable manifest
+├── .codex-plugin/       # Codex manifest
+├── .claude-plugin/      # Claude Code manifests and dependency check
 └── scripts/             # Build and automation scripts
 ```
 
-## Adding Validation Rules
+## Adding validation rules
 
-claudelint uses a rule-based architecture (similar to ESLint). Contributors write individual validation rules, not validators.
+1. Create `src/rules/<category>/<rule-id>.ts`. Use a stable ID and supply the name, category, severity, fixability and validation function.
+2. Add [`meta.docs`](https://claudelint.com/development/overview#ruledocumentation-schema) with correct and incorrect examples. Document configurable options and preset membership.
+3. Add focused tests under `tests/rules/<category>/`. Include valid and invalid inputs and check any automatic fix.
+4. Run `npm run generate:types` and `npm run docs:generate`. Review the generated registry, rule IDs, presets, rule pages and summaries with the source changes.
+5. Run the focused tests, [documentation checks](#documentation) and `npm run validate`.
 
-**See the comprehensive [Rule Development Guide](https://claudelint.com/development/custom-rules) for:**
+See [the rule system](https://claudelint.com/development/rule-system) for implementation patterns.
 
-- Understanding rules and architecture
-- Writing custom rules (external developers)
-- Contributing built-in rules (contributors)
-- Rule structure and metadata
-- Validation logic patterns
-- Testing strategies
-- Auto-fix capabilities
-- Best practices
+## Contributing skills
 
-**Quick checklist:**
+Plugin skills live in `skills/<name>/SKILL.md`. A repository’s `.agents/skills/` and `.claude/skills/` are for local development.
 
-1. ✓ Create rule file in `src/rules/{category}/{rule-id}.ts`
-2. ✓ Define rule metadata (id, name, description, category, severity)
-3. ✓ Implement `validate()` function
-4. ✓ Add rule to category index in `src/rules/{category}/index.ts`
-5. ✓ Write unit tests in `tests/rules/{category}/{rule-id}.test.ts`
-6. ✓ Run `npm run docs:generate` to generate rule documentation
-7. ✓ Test the rule with `npm test`
-8. ✓ Run validation on project: `npm run validate`
+1. Pick a specific, action-oriented name that matches the directory. Describe what the skill does and when to invoke it. Include realistic trigger phrases.
+2. For a complex workflow, include an example and troubleshooting guidance. Move long reference material into accompanying files.
+3. Build the CLI, then run `node bin/claudelint validate-skills --path skills/your-skill` with the real directory name.
+4. Add the skill to the [plugin guide](website/integrations/claude-code-plugin.md). Test the intended workflow and requests that should leave the skill inactive. Report which hosts you tested and any changes the skill makes.
 
-## Contributing Skills
-
-Skills are interactive capabilities that allow Claude to help users validate, optimize, and fix their Claude Code projects through natural conversation.
-
-### Skill Quality Standards
-
-All skills must follow Anthropic's best practices for skill development.
-
-**Required for all skills:**
-
-1. **Description with trigger phrases** - Must include what, when, triggers, and capabilities
-2. **Proper naming** - No single-word verbs, use suffixes like `-all`, `-cc`, `-cc-md`
-3. **Automated validation** - Must pass `claudelint validate-skills`
-4. **Manual testing** - Trigger phrases tested, functionality verified
-
-**Required for complex skills:**
-
-1. **Examples section** - Scenario-based examples (User says → Actions → Result)
-2. **Troubleshooting section** - For skills with >3 scripts or that edit files
-
-**Recommended:**
-
-1. **Progressive disclosure** - For skills with >3,000 words, use references/ directory
-
-### Submitting a New Skill
-
-Before submitting a PR:
-
-1. **Validate structure**:
-
-   ```bash
-   claudelint validate-skills .claude/skills/your-skill
-   ```
-
-2. **Test trigger phrases**:
-   - Start fresh Claude session
-   - Test phrases from description field
-   - Verify 90%+ trigger success rate
-
-3. **Test functionality**:
-   - Valid inputs work correctly
-   - Invalid inputs detected properly
-   - Edge cases handled
-
-4. **Update documentation**:
-   - Add to README.md skills list
-   - Add to .claude-plugin/README.md
-   - Include in PR description
-
-### Skill PR checklist
-
-When submitting a skill PR, include the following in your PR description (the PR template will guide you):
-
-- Skill name and one-line description
-- Trigger phrases (list at least 3)
-- Confirmation that `claudelint validate-skills` passes
-- Trigger phrase test results (90%+ success rate)
-
-**Review criteria:**
-
-- Follows naming conventions (no generic names like "format", "validate")
-- Description includes trigger phrases
-- Progressive disclosure used (if >3,000 words)
-- Examples follow scenario format
-- Troubleshooting addresses skill usage issues (not issues skill fixes)
-
-See the [Contributing Guide](https://claudelint.com/development/contributing) for detailed requirements.
+See [plugin development](.claude-plugin/DEVELOPMENT.md) for local checks and the manifest layout.
 
 ## Rule Deprecation Policy
 
@@ -583,124 +513,26 @@ CI will fail if the API report is stale, the export snapshot doesn't match, or p
 
 ## Documentation
 
-- Update README.md for user-facing changes
-- All documentation lives at [claudelint.com](https://claudelint.com) (source in `website/`)
-- Add JSDoc comments for API changes
-- Include code examples where helpful
+The [website](https://claudelint.com) lives in `website/`. Keep the README focused on the first check and link to the site for details. Update the [CLI reference](https://claudelint.com/guide/cli-reference) and runnable examples when behavior changes. The [rules index](https://claudelint.com/rules/overview) and [featured cards](website/data/featured) come from the generator.
 
-### Key Documentation
+- Change rule facts in `src/rules/`, featured selections in `scripts/generate/rule-docs.ts` and shared paths in `website/data/file-types.md`.
+- Show essential commands and links in Markdown so the individual page exports and `llms-full.txt` retain them. Use `website/public/setup-guide.md` for agent setup.
+- Use complete TypeScript programs for API examples. Mark reference signatures as `[Signature]`. The example check reads the Markdown and resolves the package’s public exports from `dist/`. It also compares the [documented interfaces](website/api/types.md) with the package declarations.
 
-**For contributing code:**
+Run these checks from the repository root.
 
-- **[Custom Rules](https://claudelint.com/development/custom-rules)** - How to write validation rules (START HERE)
-- **[Architecture](https://claudelint.com/development/architecture)** - System architecture and design decisions
-- **[Contributing](https://claudelint.com/development/contributing)** - Contribution guidelines
-
-**For users:**
-
-- **[Getting Started](https://claudelint.com/guide/getting-started)** - Installation and first steps
-- **[Rules Overview](https://claudelint.com/guide/rules-overview)** - Understanding validation categories
-- **[Configuration](https://claudelint.com/guide/configuration)** - Configuring claudelint
-- **[Troubleshooting](https://claudelint.com/guide/troubleshooting)** - Common issues and solutions
-
-## Release Process
-
-(For maintainers only)
-
-**Pre-release checklist:**
-
-1. **Verify constants are current:**
-
-   ```bash
-   npm run check:constants
-   ```
-
-   If drift detected, fix it before proceeding. See [Verifying Constants](#verifying-constants-maintainers-only) section.
-
-2. **Run full validation:**
-
-   ```bash
-   npm run validate:all
-   ```
-
-3. **Choose release type:**
-
-   ```bash
-   # Patch (bug fixes): 0.2.0 -> 0.2.1
-   npm run release:patch
-
-   # Minor (new features): 0.2.0 -> 0.3.0
-   npm run release:minor
-
-   # Major (breaking changes): 0.2.0 -> 1.0.0
-   npm run release:major
-
-   # Or interactive (prompts for version):
-   npm run release
-   ```
-
-4. **What `npm run release` does:**
-   - Runs lint, test, and build
-   - Analyzes commits since last release
-   - Auto-generates CHANGELOG section
-   - Bumps version in package.json
-   - Syncs skill versions
-   - Creates git commit and tag
-   - Pushes to GitHub
-   - Creates GitHub release
-
-   npm publishing happens automatically via CI when the `v*` tag is pushed, using OIDC trusted publishing with provenance attestation.
-
-**Note:** The `npm run release` command uses [release-it](https://github.com/release-it/release-it) and handles all steps automatically. Manual version/changelog updates are not needed.
-
-## CI Integration (Optional)
-
-### Constants Verification in CI
-
-You can optionally run constants verification in CI, but be aware of trade-offs:
-
-**Trade-offs:**
-
-- Pro: Catches drift automatically on every PR
-- Con: Costs tokens (~$0.01 per run, adds up)
-- Con: Requires `ANTHROPIC_API_KEY` in CI secrets
-- Con: Adds ~30 seconds to CI runs
-
-**Example GitHub Actions workflow:**
-
-```yaml
-# .github/workflows/verify-constants.yml (optional)
-name: Verify Constants
-
-on:
-  pull_request:
-  schedule:
-    # Run weekly on Mondays at 9am UTC
-    - cron: '0 9 * * 1'
-
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - run: npm ci
-
-      # Install Claude CLI (example for Linux)
-      - name: Install Claude CLI
-        run: |
-          curl -fsSL https://code.claude.com/install.sh | sh
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Verify Constants
-        run: npm run check:constants
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+```bash
+npm run build
+npm run check:api-examples
+npm run docs:build
+npm run check:docs
 ```
 
-**Recommendation:** Don't enable this initially. Manual verification before releases is sufficient for most projects.
+Use `npm run docs:dev` to preview the site. Check a relevant search, command, link and exported Markdown page. Review generated changes and include them in the same commit as their source.
+
+## Release process
+
+Maintainers should follow the [release runbook](docs/releasing.md) for release checks, version synchronization, publishing and verification.
 
 ## Getting Help
 

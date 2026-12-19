@@ -6,6 +6,14 @@ description: "Environment variables must use proper expansion syntax"
 
 <RuleHeader description="Environment variables must use proper expansion syntax" severity="warn" :fixable="false" :configurable="true" category="MCP" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 This rule checks that environment variable references in MCP transport fields (command, args, url, headers, and env values) use proper ${VAR} expansion syntax and that variable names match a configurable naming pattern. It warns on empty env values, empty expansion syntax like ${}, variable names that do not match the expected pattern, and bare $VAR references that should use the ${VAR} format. The special variable ${CLAUDE_PLUGIN_ROOT} is always excluded from pattern validation.
@@ -65,6 +73,8 @@ Use the ${VAR_NAME} format for environment variable references. Ensure variable 
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -78,6 +88,19 @@ Allow lowercase environment variable names:
 ```json
 {
   "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+}
+```
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-invalid-env-var": "off"
+  }
 }
 ```
 

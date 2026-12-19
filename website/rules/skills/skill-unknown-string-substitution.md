@@ -6,6 +6,14 @@ description: "Unknown string substitution pattern detected"
 
 <RuleHeader description="Unknown string substitution pattern detected" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skills support a limited set of string substitution variables: `$ARGUMENTS`, positional parameters `$0` through `$9`, and `${VARIABLE}` syntax. Other `$UPPERCASE` patterns outside of code blocks may indicate typos or unsupported substitutions that will not be replaced at runtime. This rule strips fenced code blocks and inline code to avoid false positives on shell variables in examples, then scans for `$UPPERCASE_WORDS` patterns that are not in the allowed list.
@@ -56,6 +64,19 @@ Use only supported substitution patterns: `$ARGUMENTS` for the full argument str
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-unknown-string-substitution": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -28,7 +28,7 @@ import { ValidationError, ValidationWarning, AutoFix } from '../validators/file-
  *   file: '/path/to/file.md',
  *   line: 1,
  *   severity: 'error',
- *   ruleId: 'claude-md-size-limit'
+ *   ruleId: 'claude-md-size'
  * };
  *
  * const lintMessage = buildLintMessage(error, 'error');

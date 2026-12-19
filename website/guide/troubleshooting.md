@@ -7,24 +7,21 @@ description: Fix common claudelint errors including CLAUDE.md issues, skill misc
 
 Solutions for common errors, cache issues, CI failures, and custom rule debugging. If your issue isn't listed here, [open a GitHub issue](https://github.com/pdugan20/claudelint/issues).
 
-## Reading Error Output
+## No files checked or missing Codex findings
 
-claudelint error messages follow this format:
+1. Run `npx claudelint check-all --verbose --no-cache` from the project root. Check the file count and skipped validators. A zero exit code can mean zero checked files.
+2. Compare the paths with [File Discovery](/guide/file-discovery). Check `.gitignore`, `.claudelintignore` and `ignorePatterns`.
+3. With an existing configuration, run `npx claudelint print-config --format table`. If you need Codex's instruction checks, look for `codex` under **Targets**. Without configuration the default reader is Claude Code.
+4. [Set targets](/guide/configuration#targets) if needed. A nonempty `AGENTS.override.md` wins over `AGENTS.md` in the same folder for Codex. Seeing a Codex MCP finding alone tells you nothing about the instruction budget.
+
+## Reading error output
 
 ```text
-/path/to/file.md (1 error)
-12  error  Referenced skill not found: authentication  skill-referenced-file-not-found
-
-1 problem (1 error, 0 warnings)
+CLAUDE.md (1 error)
+  2  error  Imported file not found: missing.md  claude-md-import-missing
 ```
 
-- **Path**: `/path/to/file.md (1 error)` — File with the issue and count
-- **Line**: `12` — Line number (0 for file-level issues)
-- **Severity**: `error` or `warning`
-- **Message**: `Referenced skill not found: authentication` — What's wrong
-- **Rule ID**: `skill-referenced-file-not-found` — Which rule triggered this
-
-Every rule ID links to a documentation page with examples and fix guidance. Browse the [Rules Reference](/rules/overview) or use `claudelint check-all --explain` for inline details.
+Open `CLAUDE.md` at line 2. A line number of 0 means the finding applies to the whole file. The last field is the [rule ID](/rules/claude-md/claude-md-import-missing). Look it up in the [rules index](/rules/overview) or run `claudelint check-all --explain` for details.
 
 ## Common Errors by Category
 
@@ -75,21 +72,7 @@ Splitting a file with `@path` imports doesn't help, because imported files load 
 
 ### Missing version field
 
-**Problem:** SKILL.md missing required `version` field in frontmatter.
-
-**Solution:** Add version to frontmatter:
-
-```yaml
----
-name: my-skill
-description: Does something
-version: 1.0.0
----
-```
-
-Run `claudelint check-all --fix` to auto-fix.
-
-**See:** [skill-missing-version](/rules/skills/skill-missing-version)
+`version` is an optional claudelint extension for `SKILL.md`. [skill-missing-version](/rules/skills/skill-missing-version) is off in the recommended preset. If you opted in, add the actual semantic version to the frontmatter or turn off the rule. It has no automatic fix.
 
 ### Skill name-directory mismatch
 
@@ -103,7 +86,7 @@ Run `claudelint check-all --fix` to auto-fix.
 
 **Problem:** Executable `.sh` file doesn't start with a shebang line.
 
-**Solution:** Add `#!/usr/bin/env bash` as the first line of the script. Run `claudelint check-all --fix` to auto-fix.
+**Solution:** Add `#!/usr/bin/env bash` as the first line of the script. If you enabled this rule, [preview fixes](/guide/auto-fix) before applying them across the project.
 
 **See:** [skill-missing-shebang](/rules/skills/skill-missing-shebang)
 
@@ -135,16 +118,9 @@ Run `claudelint check-all --fix` to auto-fix.
 
 ### Hook not running at session start
 
-**Problem:** SessionStart hook runs but Claude doesn't mention validation results.
+Open `/hooks` in Claude Code and inspect `SessionStart`. Project hooks belong in `.claude/settings.json` or `.claude/settings.local.json`. The plugin's dependency check is separate.
 
-SessionStart command hooks send output to Claude's context, not your terminal. If Claude doesn't mention results:
-
-**Solution:**
-
-1. Verify `.claude/hooks.json` (or `.claude/hooks/hooks.json`) exists
-2. Validate: `claudelint validate-hooks`
-3. Check event name is `"SessionStart"` (capital S)
-4. Test the command manually: `claudelint check-all --format json`
+If `--no-custom-rules` is unknown, keep the hook off until you upgrade. If a rule ID is unknown, check whether your config requires custom code. See [startup checks](/integrations/hooks#quick-setup) for how to select a built-in-only config. Follow [Run at startup](/integrations/hooks) to test the exact command, output and exit status.
 
 ### Environment variables in CI
 
@@ -198,7 +174,7 @@ Possible causes: file doesn't exist, invalid file content (can't parse frontmatt
 
 **Problem:** A fix modifies files in an unintended way.
 
-**Solution:** Always use `--fix-dry-run` first to preview changes. Use `git checkout .` to revert if needed. [Report an issue](https://github.com/pdugan20/claudelint/issues) if a fix is incorrect, including original content and the diff from `--fix-dry-run`.
+**Solution:** Always use `--fix-dry-run` first to preview changes. Review `git diff` and undo only the unwanted edits. Preserve any other work in those files. [Report an issue](https://github.com/pdugan20/claudelint/issues) if a fix is incorrect, including original content and the diff from `--fix-dry-run`.
 
 ## Inline Disable Issues
 
@@ -242,20 +218,7 @@ For in-depth custom rule debugging, see the [Custom Rules Troubleshooting](/deve
 
 1. Verify file is in `.claudelint/rules/` directory
 2. Check file extension is `.ts` or `.js` (not `.d.ts`, `.test.ts`)
-3. Ensure a named `rule` export is used:
-
-   ```typescript
-   import type { Rule } from 'claude-code-lint';
-
-   export const rule: Rule = {
-     meta: {
-       /* ... */
-     },
-     validate: async (context) => {
-       /* ... */
-     },
-   };
-   ```
+3. Check that the module exports a named `rule` object, as in [Write a custom rule](/development/custom-rules).
 
 4. Check for syntax errors in the rule file
 
@@ -265,12 +228,12 @@ For in-depth custom rule debugging, see the [Custom Rules Troubleshooting](/deve
 
 **Solution:**
 
-1. Check rule is enabled in `.claudelintrc.json`:
+1. Check that your rule is enabled in `.claudelintrc.json`. For example, the [custom rule tutorial](/development/custom-rules) uses this ID.
 
    ```json
    {
      "rules": {
-       "my-custom-rule": "error"
+       "require-skill-see-also": "error"
      }
    }
    ```

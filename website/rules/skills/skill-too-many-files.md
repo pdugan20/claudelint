@@ -6,6 +6,14 @@ description: "Skill directory has too many files at root level"
 
 <RuleHeader description="Skill directory has too many files at root level" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skill directories with a large number of loose files become difficult to navigate and maintain. This rule counts files at the root level of the skill directory (excluding known documentation files like SKILL.md, README.md, CHANGELOG.md, .gitignore, and .DS_Store) and warns when the count exceeds the configured threshold (default: 10). The suggestion is to organize scripts into subdirectories such as `bin/`, `lib/`, and `tests/`.
@@ -64,6 +72,8 @@ Organize files into subdirectories. Common patterns include `bin/` for executabl
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -83,6 +93,19 @@ Allow up to 15 root-level files before warning:
 ## When Not To Use It
 
 If the skill intentionally provides many standalone scripts that are each invoked independently, you may increase the threshold or disable this rule.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-too-many-files": "warn"
+  }
+}
+```
 
 ## Related Rules
 

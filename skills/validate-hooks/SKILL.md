@@ -9,7 +9,7 @@ allowed-tools:
 
 # Validate Hooks
 
-Runs `claudelint validate-hooks` to validate `.claude/hooks/hooks.json` files.
+Run `claudelint validate-hooks` for plugin `hooks/hooks.json`, Codex `.codex/hooks.json` and inline `[hooks]` in `.codex/config.toml`. Run `claudelint validate-settings` for Claude Code project hooks in settings.
 
 ## Usage
 
@@ -26,7 +26,7 @@ claudelint validate-hooks $ARGUMENTS
 ## What Gets Validated
 
 - JSON syntax
-- Hook events (tool-use, user-prompt-submit, etc.)
+- Hook events such as `PreToolUse` and `UserPromptSubmit`
 - Hook types (command, prompt, agent)
 - Matcher validation (tool names, regex patterns)
 - Command script file existence
