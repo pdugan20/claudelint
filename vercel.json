@@ -54,5 +54,22 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/guide/rules-overview",
+      "destination": "/rules/overview",
+      "permanent": true
+    },
+    {
+      "source": "/public/setup-guide",
+      "destination": "/setup-guide.md",
+      "permanent": true
+    },
+    {
+      "source": "/public/setup-guide.md",
+      "destination": "/setup-guide.md",
+      "permanent": true
+    }
   ]
 }

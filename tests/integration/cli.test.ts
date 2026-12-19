@@ -42,6 +42,31 @@ describe('CLI Integration Tests', () => {
     }
   });
 
+  it.each([
+    ['list-rules', '--category', 'Approvals'],
+    ['resolve-config', 'CLAUDE.md'],
+    ['check-deprecated'],
+    ['migrate', '--dry-run'],
+  ])('writes %s JSON to stdout, separate from diagnostics', (...args) => {
+    writeFileSync(
+      join(testProjectDir, '.claudelintrc.json'),
+      '{"rules":{"claude-md-size":"warn"}}'
+    );
+    writeFileSync(join(testProjectDir, 'CLAUDE.md'), '# Project\n');
+    const result = runCLI(claudelintBin, [...args, '--format', 'json'], testProjectDir);
+    expect(result.exitCode).toBe(0);
+    const data = JSON.parse(result.stdout);
+    if (args[0] === 'list-rules') {
+      expect(data).toContainEqual(expect.objectContaining({ id: 'approvals-invalid-policy' }));
+    } else if (args[0] === 'resolve-config') {
+      expect(data.targets).toEqual(['claude-code']);
+    } else if (args[0] === 'check-deprecated') {
+      expect(data.deprecatedRulesCount).toBe(0);
+    } else {
+      expect(data.success).toBe(true);
+    }
+  });
+
   describe('check-all command', () => {
     it('should validate a valid project successfully', async () => {
       // Create valid files
@@ -151,6 +176,36 @@ describe('CLI Integration Tests', () => {
   });
 
   describe('--format flag', () => {
+    it.each(['stylish', 'compact', 'json', 'sarif', 'github'])(
+      'honors the configured %s format and accepts a CLI override',
+      async (format) => {
+        await claudeMd(testProjectDir).withSize(50000).build();
+        writeFileSync(
+          join(testProjectDir, '.claudelintrc.json'),
+          JSON.stringify({
+            extends: 'claudelint:recommended',
+            output: { format },
+          })
+        );
+        const check = runCLI(claudelintBin, ['validate-config'], testProjectDir);
+        expect(check.exitCode).toBe(0);
+        const result = runCLI(claudelintBin, ['check-all', '--no-cache'], testProjectDir);
+        expect(result.exitCode).toBe(0);
+        if (format === 'json') expect(JSON.parse(result.stdout).warningCount).toBe(1);
+        else if (format === 'sarif')
+          expect(JSON.parse(result.stdout).runs[0].results[0].ruleId).toBe('claude-md-size');
+        else if (format === 'github') expect(result.stdout).toMatch(/^::warning /m);
+        else if (format === 'compact') expect(result.stdout).toContain('CLAUDE.md:0:0: warning:');
+        else expect(result.stdout).toContain('CLAUDE.md (1 warning)');
+        const override = runCLI(
+          claudelintBin,
+          ['check-all', '--format', 'json', '--no-cache'],
+          testProjectDir
+        );
+        expect(JSON.parse(override.stdout).warningCount).toBe(1);
+      }
+    );
+
     it('should output JSON format with --format json', async () => {
       await claudeMd(testProjectDir).withMinimalContent().build();
 
@@ -179,11 +234,7 @@ describe('CLI Integration Tests', () => {
     it('should output github format with --format github', async () => {
       await claudeMd(testProjectDir).withSize(50000).build();
 
-      const { stdout } = runCLI(
-        claudelintBin,
-        ['check-all', '--format', 'github'],
-        testProjectDir
-      );
+      const { stdout } = runCLI(claudelintBin, ['check-all', '--format', 'github'], testProjectDir);
 
       // GitHub format: ::warning annotations on stdout (claude-md-size has severity: warn)
       expect(stdout).toMatch(/^::warning /m);
@@ -194,11 +245,7 @@ describe('CLI Integration Tests', () => {
     it('should produce no stdout for clean project with --format github', async () => {
       await claudeMd(testProjectDir).withMinimalContent().build();
 
-      const { stdout } = runCLI(
-        claudelintBin,
-        ['check-all', '--format', 'github'],
-        testProjectDir
-      );
+      const { stdout } = runCLI(claudelintBin, ['check-all', '--format', 'github'], testProjectDir);
 
       // No annotations when clean
       expect(stdout.trim()).toBe('');
@@ -340,11 +387,7 @@ describe('CLI Integration Tests', () => {
       // Create invalid settings that trigger actual errors (severity: error)
       await settings(testProjectDir).buildInvalid();
 
-      const { output, exitCode } = runCLI(
-        claudelintBin,
-        ['check-all', '--quiet'],
-        testProjectDir
-      );
+      const { output, exitCode } = runCLI(claudelintBin, ['check-all', '--quiet'], testProjectDir);
 
       // Errors still shown
       expect(output).toMatch(/error/i);
@@ -468,23 +511,27 @@ describe('CLI Integration Tests', () => {
       expect(config).toHaveProperty('extends', 'claudelint:recommended');
     });
 
-    it('should create hooks file with --yes --hooks', () => {
-      const { output } = runCLI(claudelintBin, ['init', '--yes', '--hooks'], testProjectDir);
-
-      expect(output).toContain('.claude/hooks/hooks.json');
-
-      const hooksPath = join(testProjectDir, '.claude', 'hooks', 'hooks.json');
-      expect(existsSync(hooksPath)).toBe(true);
-
-      const hooks = JSON.parse(readFileSync(hooksPath, 'utf-8'));
-      expect(hooks.hooks.SessionStart).toBeDefined();
+    it('adds only the requested hook after choosing a preset, including with --force', () => {
+      const config = join(testProjectDir, '.claudelintrc.json');
+      const pkg = join(testProjectDir, 'package.json');
+      const ignore = join(testProjectDir, '.claudelintignore');
+      runCLI(claudelintBin, ['init', '--yes', '--preset', 'strict'], testProjectDir);
+      writeFileSync(pkg, '{"scripts":{"check":"echo ok"}}');
+      writeFileSync(ignore, 'private/\n');
+      const original = [config, pkg, ignore].map((file) => readFileSync(file, 'utf8'));
+      const result = runCLI(claudelintBin, ['init', '--yes', '--hooks', '--force'], testProjectDir);
+      expect(result.exitCode).toBe(0);
+      expect([config, pkg, ignore].map((file) => readFileSync(file, 'utf8'))).toEqual(original);
+      const settings = JSON.parse(
+        readFileSync(join(testProjectDir, '.claude/settings.json'), 'utf8')
+      );
+      expect(settings.hooks.SessionStart).toHaveLength(1);
+      expect(result.output).toContain('.claude/settings.json');
     });
 
-    it('should NOT create hooks file with --yes alone', () => {
+    it('leaves settings alone with --yes alone', () => {
       runCLI(claudelintBin, ['init', '--yes'], testProjectDir);
-
-      const hooksPath = join(testProjectDir, '.claude', 'hooks', 'hooks.json');
-      expect(existsSync(hooksPath)).toBe(false);
+      expect(existsSync(join(testProjectDir, '.claude/settings.json'))).toBe(false);
     });
   });
 
@@ -505,23 +552,14 @@ describe('CLI Integration Tests', () => {
       expect(output).toContain('Searched locations');
     });
 
-    it('should print config when config file exists', () => {
-      // Create a config file first
-      const configPath = join(testProjectDir, '.claudelintrc.json');
+    it('prints machine-readable JSON with the effective default target on stdout', () => {
       writeFileSync(
-        configPath,
-        JSON.stringify({
-          rules: {
-            'size-error': 'error',
-          },
-        })
+        join(testProjectDir, '.claudelintrc.json'),
+        '{"extends":"claudelint:recommended"}'
       );
-
-      const { output } = runCLI(claudelintBin, ['print-config'], testProjectDir);
-
-      // Result should contain configuration info (may not be pure JSON due to headers)
-      expect(output).toBeTruthy();
-      expect(output).toContain('size-error');
+      const { stdout, exitCode } = runCLI(claudelintBin, ['print-config'], testProjectDir);
+      expect(exitCode).toBe(0);
+      expect(JSON.parse(stdout)).toMatchObject({ targets: ['claude-code'] });
     });
   });
 
@@ -613,11 +651,7 @@ describe('CLI Integration Tests', () => {
     it('should enable color output', async () => {
       await claudeMd(testProjectDir).withSize(50000).build();
 
-      const { output } = runCLI(
-        claudelintBin,
-        ['check-all', '--color'],
-        testProjectDir
-      );
+      const { output } = runCLI(claudelintBin, ['check-all', '--color'], testProjectDir);
 
       // Should contain output (warnings from oversized file)
       expect(output).toBeTruthy();
@@ -698,11 +732,7 @@ describe('CLI Integration Tests', () => {
       await claudeMd(testProjectDir).withMinimalContent().build();
 
       // Run from the project root but point --cwd at the test dir
-      const { output } = runCLI(
-        claudelintBin,
-        ['check-all', '--cwd', testProjectDir],
-        projectRoot
-      );
+      const { output } = runCLI(claudelintBin, ['check-all', '--cwd', testProjectDir], projectRoot);
 
       expect(output).toContain('No problems found');
     });
@@ -724,11 +754,10 @@ describe('CLI Integration Tests', () => {
     it('should exit 0 when warnings are under the limit', async () => {
       await claudeMd(testProjectDir).withSize(45000).build(); // Triggers claude-md-size warning
 
-      const result = spawnSync(
-        claudelintBin,
-        ['validate-claude-md', '--max-warnings', '10'],
-        { cwd: testProjectDir, encoding: 'utf-8' }
-      );
+      const result = spawnSync(claudelintBin, ['validate-claude-md', '--max-warnings', '10'], {
+        cwd: testProjectDir,
+        encoding: 'utf-8',
+      });
 
       expect(result.status).toBe(0);
     });
@@ -736,11 +765,10 @@ describe('CLI Integration Tests', () => {
     it('should exit 1 when warnings exceed the limit', async () => {
       await claudeMd(testProjectDir).withSize(45000).build(); // Triggers claude-md-size warning
 
-      const result = spawnSync(
-        claudelintBin,
-        ['validate-claude-md', '--max-warnings', '0'],
-        { cwd: testProjectDir, encoding: 'utf-8' }
-      );
+      const result = spawnSync(claudelintBin, ['validate-claude-md', '--max-warnings', '0'], {
+        cwd: testProjectDir,
+        encoding: 'utf-8',
+      });
 
       expect(result.status).toBe(1);
       const output = (result.stdout || '') + (result.stderr || '');

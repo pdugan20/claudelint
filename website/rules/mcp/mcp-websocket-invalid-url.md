@@ -6,6 +6,14 @@ description: "MCP WebSocket transport URL must be valid"
 
 <RuleHeader description="MCP WebSocket transport URL must be valid" severity="error" :fixable="false" :configurable="false" category="MCP" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 This rule checks that the url field of MCP servers with type "ws" is a valid URL by attempting to parse it with the URL constructor. URLs containing variable expansions (${ or $) are skipped since they are resolved at runtime. An invalid URL will prevent Claude Code from establishing a WebSocket connection to the MCP server.
@@ -60,6 +68,19 @@ Provide a fully qualified URL with a ws:// or wss:// scheme. Ensure the URL is w
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-websocket-invalid-url": "off"
+  }
+}
+```
 
 ## Related Rules
 

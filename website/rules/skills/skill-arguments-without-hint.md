@@ -6,6 +6,14 @@ description: "Skills using $ARGUMENTS or positional parameters should include an
 
 <RuleHeader description="Skills using $ARGUMENTS or positional parameters should include an argument-hint in frontmatter" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 The `argument-hint` frontmatter field provides placeholder text that helps users understand what arguments a skill expects when invoked. This rule detects when the skill body references `$ARGUMENTS`, `$0`, `$1`, or other positional parameters but the frontmatter does not include an `argument-hint`. Without the hint, users have no guidance on what input the skill expects.
@@ -55,6 +63,19 @@ Add `argument-hint: "<description of expected arguments>"` to the SKILL.md front
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-arguments-without-hint": "warn"
+  }
+}
+```
 
 ## Related Rules
 

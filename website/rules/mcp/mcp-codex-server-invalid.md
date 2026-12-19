@@ -6,6 +6,14 @@ description: "An MCP server in .codex/config.toml has a wrong type or mixes tran
 
 <RuleHeader description="An MCP server in .codex/config.toml has a wrong type or mixes transports" severity="error" :fixable="false" :configurable="false" category="MCP" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Codex MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 Codex configures MCP servers in `[mcp_servers.<id>]` tables of `.codex/config.toml`. A stdio server sets `command`, and can add `args`, `env`, `env_vars` and `cwd`. A streamable HTTP server sets `url`, and can add `auth`, `oauth`, `bearer_token_env_var`, the header settings, `scopes` and `oauth_resource`. This rule checks each documented setting's type and allowed values, such as `auth = "oauth" | "chatgpt"` and `default_tools_approval_mode = "auto" | "prompt" | "writes" | "approve"`. It reports a server with both `command` and `url`, a setting for the other transport, and an empty `oauth.client_id` or `oauth.client_secret` next to a secret. Settings that can come from your user config are not required here: a project config can switch on a server with only `enabled = true`, or add a client secret for a client ID set in your user config, and Codex merges the layers. The file is checked whenever it exists, whatever your `targets`, since only Codex reads it.
@@ -51,6 +59,19 @@ Fix the reported value, keep one of command or url, and remove settings for the 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-codex-server-invalid": "off"
+  }
+}
+```
 
 ## Related Rules
 

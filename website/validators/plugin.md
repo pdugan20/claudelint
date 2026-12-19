@@ -2,7 +2,7 @@
 description: Validate Claude Code, Codex and Agent Plugins manifests for schema compliance, semantic versioning, required fields, component paths, and agreement between manifests.
 ---
 
-# Plugin Validator
+# Plugin manifests
 
 The Plugin validator checks plugin manifests for Claude Code (`.claude-plugin/plugin.json`), Codex (`.codex-plugin/plugin.json`) and the portable [Agent Plugins](https://agent-plugins.org/specification) format (a root `plugin.json`), plus `marketplace.json`.
 
@@ -10,7 +10,7 @@ The Plugin validator checks plugin manifests for Claude Code (`.claude-plugin/pl
 
 - plugin.json schema validation
 - Semantic versioning format
-- Required fields (name, version, description)
+- A required `name` in the [Claude Code manifest](/api/schemas/plugin). Claude Code makes `version` and `description` optional.
 - Skill, agent, and hook references
 - Component file existence
 - Directory structure
@@ -34,54 +34,19 @@ Claude Code ships `claude plugin validate`, which reports what its plugin loader
 
 ## Rules
 
-This validator includes <RuleCount category="plugin" /> rules. See the [Plugin rules category](/rules/plugin/plugin-commands-deprecated) for the complete list.
+<!--@include: ../data/featured/plugin.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="plugin-name-required"
-  description="Plugin manifest is missing the required name field"
-  severity="error"
-  category="Plugin"
-  link="/rules/plugin/plugin-name-required"
-/>
-
-<RuleCard
-  rule-id="plugin-invalid-version"
-  description="Version string does not follow semantic versioning"
-  severity="error"
-  category="Plugin"
-  link="/rules/plugin/plugin-invalid-version"
-/>
-
-<RuleCard
-  rule-id="plugin-missing-file"
-  description="Referenced component file does not exist"
-  severity="error"
-  category="Plugin"
-  link="/rules/plugin/plugin-missing-file"
-/>
-
-<RuleCard
-  rule-id="plugin-invalid-marketplace-manifest"
-  description="Marketplace manifest has structural errors"
-  severity="error"
-  category="Plugin"
-  link="/rules/plugin/plugin-invalid-marketplace-manifest"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-claudelint validate-plugin
-claudelint validate-plugin --verbose
+npx claudelint validate-plugin
 ```
 
-## Plugin Skill
+Add `--verbose` for more detail. To preview automatic fixes across the project, use [`check-all --fix-dry-run`](/guide/auto-fix).
 
-If you have the [claudelint plugin](/integrations/claude-code-plugin) installed, you can run this validator inside Claude Code with `/validate-plugin` or by asking "Check my plugin manifest."
+## Plugin skill
+
+With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:validate-plugin` in Claude Code or `$validate-plugin` in Codex.
 
 ## See Also
 

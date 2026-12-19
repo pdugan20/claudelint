@@ -5,7 +5,15 @@
  */
 
 import inquirer from 'inquirer';
-import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from 'fs';
 import { join } from 'path';
 import chalk from 'chalk';
 import { ClaudeLintConfig } from '../utils/config/types';
@@ -24,7 +32,6 @@ interface ProjectInfo {
   hasSkills: boolean;
   hasSettings: boolean;
   hasHooks: boolean;
-  hasProjectHooks: boolean;
   hasAgents: boolean;
   hasOutputStyles: boolean;
   hasCommands: boolean;
@@ -80,8 +87,6 @@ export class InitWizard {
     // --hooks --yes without --preset: hooks-only mode (skip config/ignore/scripts)
     if (options.yes && options.hooks && !options.preset) {
       this.writeHooksFile();
-      logger.success('Hooks created successfully!');
-      this.displayNextSteps(projectInfo, true);
       return;
     }
 
@@ -97,7 +102,7 @@ export class InitWizard {
         this.writeHooksFile();
       }
       logger.success('Configuration created successfully!');
-      this.displayNextSteps(projectInfo, !!options.hooks);
+      this.displayNextSteps();
       return;
     }
 
@@ -112,15 +117,13 @@ export class InitWizard {
       this.writeHooksFile();
     }
 
-    const hooksCreated = !!(answers.setupHooks || options.hooks);
-
     logger.newline();
     logger.success('Configuration created successfully!');
-    this.displayNextSteps(projectInfo, hooksCreated);
+    this.displayNextSteps();
   }
 
   /**
-   * Detect existing Claude Code project structure
+   * Detect existing project files
    */
   private detectProject(): ProjectInfo {
     return {
@@ -130,7 +133,6 @@ export class InitWizard {
         existsSync(join(this.cwd, INIT_DETECTION_PATHS.agentsSkills)),
       hasSettings: existsSync(join(this.cwd, INIT_DETECTION_PATHS.settings)),
       hasHooks: existsSync(join(this.cwd, INIT_DETECTION_PATHS.hooks)),
-      hasProjectHooks: existsSync(join(this.cwd, INIT_DETECTION_PATHS.projectHooks)),
       hasAgents: existsSync(join(this.cwd, INIT_DETECTION_PATHS.agents)),
       hasOutputStyles: existsSync(join(this.cwd, INIT_DETECTION_PATHS.outputStyles)),
       hasCommands: existsSync(join(this.cwd, INIT_DETECTION_PATHS.commands)),
@@ -159,9 +161,6 @@ export class InitWizard {
     logger.detail(`${info.hasSkills ? chalk.green('[YES]') : chalk.gray('[NO]')} Skills`);
     logger.detail(`${info.hasSettings ? chalk.green('[YES]') : chalk.gray('[NO]')} Settings`);
     logger.detail(`${info.hasHooks ? chalk.green('[YES]') : chalk.gray('[NO]')} Hooks`);
-    logger.detail(
-      `${info.hasProjectHooks ? chalk.green('[YES]') : chalk.gray('[NO]')} Project hooks (.claude/hooks/)`
-    );
     logger.detail(`${info.hasAgents ? chalk.green('[YES]') : chalk.gray('[NO]')} Agents`);
     logger.detail(
       `${info.hasOutputStyles ? chalk.green('[YES]') : chalk.gray('[NO]')} Output styles`
@@ -276,8 +275,8 @@ export class InitWizard {
         type: 'confirm',
         name: 'setupHooks',
         message: 'Set up automatic validation hook for Claude Code?',
-        default: info.hasClaudeDir || info.hasCLAUDEmd,
-        when: (_answers: Partial<WizardAnswers>) => !hooksFlag && !info.hasProjectHooks,
+        default: false,
+        when: !hooksFlag,
       },
     ]);
 
@@ -463,39 +462,60 @@ export class InitWizard {
     }
   }
 
-  /**
-   * Write .claude/hooks/hooks.json with SessionStart validation hook
-   */
+  /** Add a project hook without taking ownership of the user's other Claude settings. */
   private writeHooksFile(): void {
-    const hooksPath = join(this.cwd, '.claude', 'hooks', 'hooks.json');
-
-    if (existsSync(hooksPath) && !this.force) {
-      logger.warn(
-        '.claude/hooks/hooks.json already exists, skipping... (use --force to overwrite)'
+    const dir = join(this.cwd, '.claude');
+    const path = join(this.cwd, INIT_DETECTION_PATHS.settings);
+    const existing = lstatSync(path, { throwIfNoEntry: false });
+    if (
+      lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink() ||
+      (existing && !existing.isFile())
+    ) {
+      throw new Error(
+        'Add the hook manually. .claude/settings.json must be a regular project file.'
       );
-      return;
+    }
+    const isObject = (value: unknown): value is Record<string, unknown> =>
+      typeof value === 'object' && value !== null && !Array.isArray(value);
+    const settings: unknown = existing ? JSON.parse(readFileSync(path, 'utf8')) : {};
+    const invalid =
+      'Cannot merge the startup hook. Check hooks.SessionStart in .claude/settings.json.';
+    if (!isObject(settings)) throw new Error(invalid);
+    const hooks = settings.hooks === undefined ? {} : settings.hooks;
+    if (!isObject(hooks)) throw new Error(invalid);
+    const sessionStart = hooks.SessionStart === undefined ? [] : hooks.SessionStart;
+    if (!Array.isArray(sessionStart)) throw new Error(invalid);
+    const groups: unknown[] = sessionStart;
+    const command = 'npx --no claudelint check-all --format compact';
+    for (const group of groups) {
+      if (!isObject(group) || !Array.isArray(group.hooks)) throw new Error(invalid);
+      if (
+        !group.matcher &&
+        group.hooks.some(
+          (hook: unknown) => isObject(hook) && hook.type === 'command' && hook.command === command
+        )
+      ) {
+        logger.info('The claudelint SessionStart hook is already in .claude/settings.json.');
+        return;
+      }
     }
 
-    const hooksConfig = {
-      hooks: {
-        SessionStart: [
-          {
-            hooks: [
-              {
-                type: 'command' as const,
-                command: 'npx claudelint check-all --format json',
-              },
-            ],
-          },
-        ],
-      },
-    };
-
-    mkdirSync(join(this.cwd, '.claude', 'hooks'), { recursive: true });
-
-    const verb = existsSync(hooksPath) ? 'Overwrote' : 'Created';
-    writeFileSync(hooksPath, JSON.stringify(hooksConfig, null, 2) + '\n', 'utf-8');
-    logger.success(`${verb} .claude/hooks/hooks.json`);
+    hooks.SessionStart = [...groups, { hooks: [{ type: 'command', command }] }];
+    settings.hooks = hooks;
+    mkdirSync(dir, { recursive: true });
+    const temporary = `${path}.${process.pid}.tmp`;
+    writeFileSync(temporary, JSON.stringify(settings, null, 2) + '\n', {
+      flag: 'wx',
+      mode: existing?.mode ?? 0o600,
+    });
+    try {
+      renameSync(temporary, path);
+    } finally {
+      rmSync(temporary, { force: true });
+    }
+    logger.success(
+      'Added a SessionStart hook to .claude/settings.json. Check /hooks in Claude Code.'
+    );
   }
 
   /**
@@ -511,7 +531,7 @@ export class InitWizard {
   /**
    * Display next steps
    */
-  private displayNextSteps(info: ProjectInfo, hooksCreated: boolean): void {
+  private displayNextSteps(): void {
     const ruleCount = RuleRegistry.getAll().length;
 
     // Remind about .gitignore if needed
@@ -525,35 +545,9 @@ export class InitWizard {
     logger.newline();
     logger.detail(`1. Review .claudelintrc.json (${ruleCount} rules available)`);
 
-    if (info.hasCLAUDEmd || info.hasClaudeDir) {
-      logger.detail('2. Run validation: claudelint');
-    } else {
-      logger.detail('2. Create a CLAUDE.md file, then run: claudelint');
-    }
-
-    logger.detail('3. See docs: https://claudelint.com');
-    logger.newline();
-
-    if (hooksCreated) {
-      logger.log(chalk.bold('Validation hook:'));
-      logger.newline();
-      logger.detail('SessionStart hook created at .claude/hooks/hooks.json');
-      logger.detail('claudelint will run automatically when Claude Code starts a session.');
-      logger.newline();
-    } else if (!info.hasProjectHooks) {
-      logger.info('Tip: Run "claudelint init --hooks" to add a SessionStart validation hook');
-      logger.newline();
-    }
-
-    logger.log(chalk.bold('To enable interactive skills in Claude Code:'));
-    logger.newline();
-    logger.detail('Load the plugin with:');
-    logger.detail(chalk.cyan('  claude --plugin-dir ./node_modules/claude-code-lint'));
-    logger.newline();
-    logger.detail('Or see full options:');
-    logger.detail(chalk.cyan('  npx claudelint install-plugin'));
-    logger.newline();
-    logger.info('Tip: Use "claudelint list-rules" to see all available rules');
+    logger.detail('2. Check the active targets: npx claudelint print-config --format table');
+    logger.detail('3. Run validation: npx claudelint check-all');
+    logger.info('Setup for Claude Code and Codex: https://claudelint.com/guide/getting-started');
     logger.newline();
   }
 }

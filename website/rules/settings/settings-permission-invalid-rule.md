@@ -6,6 +6,14 @@ description: "Permission rules must use valid Tool(pattern) syntax"
 
 <RuleHeader description="Permission rules must use valid Tool(pattern) syntax" severity="error" :fixable="false" :configurable="false" category="Settings" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+
 ## Rule Details
 
 This rule checks the syntax of permission rule strings in settings.json and settings.local.json. Each rule must be either a plain tool name like "Bash" or a tool name with a pattern like "Bash(npm run *)". It checks the outer delimiter, empty rule strings, and MCP specifiers ignored in settings. Parentheses inside a specifier are literal. Incorrect syntax prevents the permission system from matching commands properly, which can lead to unexpected access behavior.
@@ -51,6 +59,19 @@ Ensure each permission rule uses the format "Tool" or "Tool(pattern)". Check for
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "settings-permission-invalid-rule": "off"
+  }
+}
+```
 
 ## Related Rules
 

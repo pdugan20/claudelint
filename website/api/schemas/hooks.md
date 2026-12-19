@@ -2,12 +2,11 @@
 description: 'Schema reference for hooks.json configuration including events, matchers, and handler types.'
 ---
 
-# Hooks Configuration
+# Claude Code plugin hooks
 
-<SchemaRef
-  validator="Hooks" validator-link="/validators/hooks"
-  docs="Hooks" docs-link="https://code.claude.com/docs/en/hooks"
-/>
+[Validator](/validators/hooks) · [Hooks](https://code.claude.com/docs/en/hooks)
+
+This is the shape of a plugin’s `hooks/hooks.json`. For Claude Code project hooks, see [settings](/api/schemas/settings) and [startup checks](/integrations/hooks). Codex has [different events and locations](/validators/hooks#claude-code-and-codex).
 
 Hooks run commands or prompts in response to Claude Code events. Each key is a [hook event](/api/schemas#hook-events) name (PascalCase), mapping to an array of matchers.
 

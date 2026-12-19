@@ -13,13 +13,9 @@ Runs `claudelint check-all` to validate all Claude Code and Codex project files 
 
 ## Before You Run It
 
-claudelint checks only Claude Code's files unless the project's `targets` includes `"codex"`. When the project has an `AGENTS.md`, a `.codex/` folder or other Codex files, run `claudelint print-config --format table` and read its Targets first. No configuration file means Claude Code only. If the targets lack `"codex"`, tell the user that Codex's instruction files and limits won't be checked, and offer to add it to `.claudelintrc.json`:
+Check the instruction readers with `claudelint print-config --format table` when the project has a config. Without a config the default is Claude Code. To check Codex's instruction budget, `targets` must include `"codex"`. For a mixed project the value is `["claude-code", "codex"]`. Explain any gap and offer to update the existing config. Do not change it during a check.
 
-```json
-{ "targets": ["claude-code", "codex"] }
-```
-
-Don't report a clean result for Codex files until `targets` includes `"codex"`.
+Finding Codex hooks, MCP servers, plugin manifests or skill metadata does not prove that Codex instruction checks ran. Report the files checked, findings and any missing coverage, including zero files checked.
 
 ## Usage
 
@@ -109,28 +105,15 @@ Treat warnings as errors (strict mode):
 claudelint check-all --warnings-as-errors
 ```
 
-## What Gets Validated
+## Results
 
-The validate skill checks:
-
-1. **CLAUDE.md files** - File size, imports, frontmatter, sections
-2. **Skills** - SKILL.md schema, naming, documentation, security
-3. **Settings** - settings.json schema, permissions, environment variables
-4. **Hooks** - hooks.json schema, events, commands
-5. **MCP Servers** - .mcp.json schema, transport config, variables
-6. **Plugins** - plugin.json schema, semantic versioning, references
-
-## Exit Codes
-
-- `0` - No errors or warnings
-- `1` - Warnings found (or warnings treated as errors)
-- `2` - Errors found or fatal error (invalid config, crash)
+Use the [file reference](https://claudelint.com/guide/file-discovery) to compare detected files with the project layout. `check-all` normally exits 0 with warnings alone and 1 for errors or an exceeded warning limit. Report warnings even on success. If the command failed to run, report the diagnostic separately.
 
 For troubleshooting, see [common issues](./references/common-issues.md). For customization, see [configuration](./references/configuration.md).
 
 ## See Also
 
-- [validate-instructions](../validate-instructions/SKILL.md) - Validate only CLAUDE.md files
+- [validate-instructions](../validate-instructions/SKILL.md) - Check Claude Code and Codex instructions
 - [validate-skills](../validate-skills/SKILL.md) - Validate only skills
 - [validate-settings](../validate-settings/SKILL.md) - Validate only settings
 - [format-agent-files](../format-agent-files/SKILL.md) - Format Claude files with prettier/markdownlint

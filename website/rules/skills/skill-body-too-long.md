@@ -6,6 +6,14 @@ description: "SKILL.md body should not exceed 500 lines"
 
 <RuleHeader description="SKILL.md body should not exceed 500 lines" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule checks the body content of SKILL.md files (everything after the YAML frontmatter) and warns when it exceeds a configurable line count threshold. Overly long skill files are harder to maintain and slower for AI models to process. Detailed reference material should be extracted into separate files in a `references/` directory and linked from the main SKILL.md for progressive disclosure.
@@ -46,6 +54,8 @@ Move detailed documentation, long code examples, and reference material into sep
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -73,6 +83,19 @@ Enforce a stricter 300-line limit:
 ## When Not To Use It
 
 Disable this rule if your skill genuinely requires a large inline body and splitting into reference files would harm usability.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-body-too-long": "warn"
+  }
+}
+```
 
 ## Related Rules
 

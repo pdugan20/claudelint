@@ -6,6 +6,14 @@ description: "Skills must use SKILL.md, not README.md"
 
 <RuleHeader description="Skills must use SKILL.md, not README.md" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Anthropic explicitly requires skills to use SKILL.md as their primary documentation file, not README.md. Having both files creates ambiguity about which one is the source of truth for the skill definition. This rule checks whether a README.md exists in the same directory as a SKILL.md and reports an error if found. If a skill has complex documentation needs, consolidate all content into SKILL.md rather than splitting across multiple files.
@@ -38,6 +46,19 @@ Remove the README.md file from the skill directory. Migrate any useful content f
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-readme-forbidden": "off"
+  }
+}
+```
 
 ## Related Rules
 

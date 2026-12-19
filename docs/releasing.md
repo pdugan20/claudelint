@@ -5,25 +5,23 @@ The npm release happens in two places:
 - **Locally** — `release-it` runs lint/test/build, bumps the version, generates the CHANGELOG entry, syncs versions to plugin/marketplace files, commits, tags, and pushes.
 - **In CI** — `.github/workflows/publish.yml` triggers on the tag push, publishes to npm with OIDC trusted publishing + provenance, then creates a GitHub Release from the CHANGELOG entry. The release also gets `claudelint-plugin.zip` attached (`npm run package:plugin`) so users can trial the plugin via `claude --plugin-url` without registering the marketplace.
 
+## Before a release
+
+Start on a clean, up-to-date default branch. Review the changes since the last tag. Keep migrations and retired command names in the release notes.
+
+1. Run `npm run sync:versions:check`. The package, Claude Code, portable and Codex plugin manifests, marketplace entry and dependency check should agree. The release hook synchronizes them after the bump.
+2. Follow the [documentation checks](../CONTRIBUTING.md#documentation) and run `npm run check:upstream`. Review any changes to file discovery, targets, presets, flags, schemas or skills against the README, guides, plugin catalog, CLI help and share images.
+3. Pack the candidate locally with `npm pack --ignore-scripts --pack-destination <temporary-directory>`. Try the first check in a new project and in an existing mixed project with a custom preset and hooks. Verify coverage, preserve existing settings and review the file diff.
+4. Follow the same path through `llms.txt`, the exported Markdown and `setup-guide.md`. Compare IDs, counts, JSON and exit status with the candidate. Verify an affected integration in its host. Remove any temporary archive from the release checkout before proceeding.
+5. Inspect `npm run release:dry`. Check the proposed version and migration notes. The changelog is generated from commits.
+
 ## Normal release
 
-```bash
-npm run release:patch    # bug fixes only
-npm run release:minor    # any new feat: commits since last release
-npm run release:major    # breaking changes
-```
+Choose one release command. `npm run release:patch` is for fixes, `npm run release:minor` for features and `npm run release:major` for breaking releases. `npm run release` prompts for the version.
 
-`--ci` skips the interactive prompts:
+[release-it](../.release-it.cjs) runs the local checks, updates the changelog and version, synchronizes manifests and pushes the commit and tag. Local npm publishing and GitHub release creation are disabled. The [tag workflow](../.github/workflows/publish.yml) owns both.
 
-```bash
-GITHUB_TOKEN=$(gh auth token) npx release-it minor --ci
-```
-
-After the tag push, watch the publish workflow:
-
-```bash
-gh run watch $(gh run list --workflow=publish.yml --limit 1 --json databaseId --jq '.[0].databaseId') --exit-status
-```
+After the push, identify the run for that tag with `gh run list --workflow=publish.yml`. Follow it with `gh run watch <run-id> --exit-status`, then [verify the release](#verifying-a-release).
 
 ## If publish fails
 
@@ -34,7 +32,7 @@ gh run watch $(gh run list --workflow=publish.yml --limit 1 --json databaseId --
 - URL: <https://www.npmjs.com/package/claude-code-lint/access> → Trusted Publisher
 - Required values:
   - Organization or user: `pdugan20`
-  - Repository: `claudelint` *(no hyphen — local dir is `claude-lint` but the GitHub repo is `claudelint`)*
+  - Repository: `claudelint`
   - Workflow filename: `publish.yml`
   - Environment: blank
 - **Symptom of failure**: `npm error 404 Not Found - PUT https://registry.npmjs.org/claude-code-lint`. The 404 is misleading — npm returns it when the OIDC subject doesn't match a configured trusted publisher.

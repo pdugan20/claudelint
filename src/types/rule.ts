@@ -68,9 +68,9 @@ export interface DeprecationInfo {
  * This replaces the manual RuleRegistry.register() calls.
  * All rule metadata is co-located with the rule implementation.
  */
-export interface RuleMetadata {
+export interface RuleMetadata<Id extends string = RuleId> {
   /** Unique rule identifier - must match filename */
-  id: RuleId;
+  id: Id;
 
   /** Human-readable rule name */
   name: string;
@@ -146,7 +146,7 @@ export interface RuleMetadata {
  *
  * Keep messages concise and actionable. Detailed explanations belong in rule documentation.
  */
-export interface RuleIssue {
+export interface RuleIssue<Id extends string = RuleId> {
   /** Error/warning message to display (keep concise and actionable) */
   message: string;
 
@@ -157,7 +157,7 @@ export interface RuleIssue {
   fix?: string;
 
   /** Optional automatic fix that can be applied */
-  autoFix?: AutoFix;
+  autoFix?: AutoFix<Id>;
 }
 
 /**
@@ -167,7 +167,7 @@ export interface RuleIssue {
  * Pre-parsed fields (frontmatter, bodyContent, contentWithoutCode) are
  * lazy-computed on first access to avoid unnecessary work.
  */
-export interface RuleContext {
+export interface RuleContext<Id extends string = RuleId> {
   /** Absolute path to file being validated */
   filePath: string;
 
@@ -196,7 +196,7 @@ export interface RuleContext {
    * Report a validation issue
    * Issues are collected and formatted for output
    */
-  report: (issue: RuleIssue) => void;
+  report: (issue: RuleIssue<Id>) => void;
 
   /**
    * Parsed YAML frontmatter (lazy-computed on first access).
@@ -263,16 +263,16 @@ export interface RuleContext {
  * };
  * ```
  */
-export interface Rule {
+export interface Rule<Id extends string = RuleId> {
   /** Rule metadata */
-  meta: RuleMetadata;
+  meta: RuleMetadata<Id>;
 
   /**
    * Validation function
    * Receives context with file info and reports issues
    * Can be async for I/O operations
    */
-  validate: (context: RuleContext) => Promise<void> | void;
+  validate: (context: RuleContext<Id>) => Promise<void> | void;
 }
 
 /**

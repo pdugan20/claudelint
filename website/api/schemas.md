@@ -1,12 +1,24 @@
 ---
-description: "Overview of all configuration schemas claudelint validates, with quick-reference links and valid values."
+description: Look up Claude Code file fields and find the checks for Codex configuration, Agent Skills and portable plugins.
 ---
 
-# Configuration Schemas
+# File schemas
 
-claudelint validates Claude Code configuration files against schemas derived from the official documentation. Each schema has its own reference page with full field details.
+A schema describes the fields a file accepts. The [rules index](/rules/overview) shows which checks are enabled by a preset, including optional conventions. For claudelint’s own settings, see [configuration](/guide/configuration).
 
-## Quick Reference
+## Codex and shared formats
+
+| File | Checks |
+|---|---|
+| `AGENTS.md` and `AGENTS.override.md` | [Instruction selection and size](/validators/claude-md#codex) |
+| `SKILL.md` and `agents/openai.yaml` | [Shared fields and Codex metadata](/validators/skills) |
+| `.codex/config.toml` | [MCP server tables](/validators/mcp#codex-config-toml) and [inline hooks](/validators/hooks#claude-code-and-codex) |
+| `.codex/hooks.json` | [Codex events and handlers](/validators/hooks) |
+| `plugin.json` and `.codex-plugin/plugin.json` | [Portable and Codex manifests](/validators/plugin#portable-and-codex-manifests) |
+
+The TOML checks cover those sections only. For supported locations, see [file discovery](/guide/file-discovery).
+
+## Claude Code fields {#quick-reference}
 
 | Schema | Config File | Official Docs |
 |--------|-------------|---------------|
@@ -14,16 +26,18 @@ claudelint validates Claude Code configuration files against schemas derived fro
 | [Agents](/api/schemas/agents) | `.claude/agents/*.md` frontmatter | [Subagent fields](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields) |
 | [Hooks](/api/schemas/hooks) | `hooks.json` | [Hooks](https://code.claude.com/docs/en/hooks) |
 | [MCP](/api/schemas/mcp) | `.mcp.json` | [MCP servers](https://code.claude.com/docs/en/mcp) |
-| [Plugin Manifest](/api/schemas/plugin) | `plugin.json` | [Plugin schema](https://code.claude.com/docs/en/plugins-reference#complete-schema) |
-| [Marketplace](/api/schemas/marketplace) | `marketplace.json` | [Marketplace schema](https://code.claude.com/docs/en/plugin-marketplaces#marketplace-schema) |
-| [Settings](/api/schemas/settings) | `settings.json` | [Settings](https://code.claude.com/docs/en/settings) |
-| [LSP](/api/schemas/lsp) | `.lsp.json` | [LSP servers](https://code.claude.com/docs/en/plugins-reference#lsp-servers) |
-| [Output Styles](/api/schemas/output-styles) | `.claude/output-styles/*/*.md` frontmatter | [Output styles](https://code.claude.com/docs/en/output-styles#frontmatter) |
+| [Plugin Manifest](/api/schemas/plugin) | `.claude-plugin/plugin.json` | [Plugin schema](https://code.claude.com/docs/en/plugins/manifest-reference#manifest-file) |
+| [Marketplace](/api/schemas/marketplace) | `marketplace.json` | [Marketplace schema](https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file) |
+| [Settings](/api/schemas/settings) | `settings.json` | [Settings](https://code.claude.com/docs/en/settings-reference) |
+| [LSP](/api/schemas/lsp) | `.lsp.json` | [LSP servers](https://code.claude.com/docs/en/plugins/manifest-reference#lspservers) |
+| [Output Styles](/api/schemas/output-styles) | `.claude/output-styles/*.md` frontmatter | [Output styles](https://code.claude.com/docs/en/output-styles#frontmatter) |
 | [Rules](/api/schemas/rules) | `.claude/rules/*.md` frontmatter | [Path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules) |
+
+For policy and classifier YAML, see [Claude Approvals](/validators/approvals).
 
 ## Valid Values Reference
 
-These constant sets are used across multiple schemas. claudelint flags any value not in these lists.
+These lists describe the Claude Code values used by several checks. Consult the relevant field and rule for exceptions.
 
 ### Tool Names
 

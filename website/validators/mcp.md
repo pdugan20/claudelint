@@ -23,56 +23,23 @@ Codex configures MCP servers in `[mcp_servers.<id>]` tables of `.codex/config.to
 
 A project's config only needs the settings it changes. A server with just `enabled = true` is accepted, because Codex merges it with the same server in your user config.
 
+For the `[[hooks.<Event>]]` tables in the same file, see [Codex hooks](/validators/hooks#claude-code-and-codex).
+
 ## Rules
 
-This validator includes <RuleCount category="mcp" /> rules. See the [MCP rules category](/rules/mcp/mcp-http-empty-url) for the complete list.
+<!--@include: ../data/featured/mcp.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="mcp-invalid-transport"
-  description="Unknown or invalid MCP transport type"
-  severity="error"
-  category="MCP"
-  link="/rules/mcp/mcp-invalid-transport"
-/>
-
-<RuleCard
-  rule-id="mcp-stdio-empty-command"
-  description="Stdio transport is missing the command field"
-  severity="error"
-  category="MCP"
-  link="/rules/mcp/mcp-stdio-empty-command"
-/>
-
-<RuleCard
-  rule-id="mcp-http-invalid-url"
-  description="HTTP transport URL is malformed or invalid"
-  severity="error"
-  category="MCP"
-  link="/rules/mcp/mcp-http-invalid-url"
-/>
-
-<RuleCard
-  rule-id="mcp-invalid-env-var"
-  description="Environment variable name is invalid"
-  severity="warning"
-  category="MCP"
-  link="/rules/mcp/mcp-invalid-env-var"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-claudelint validate-mcp
-claudelint validate-mcp --verbose
+npx claudelint validate-mcp
 ```
 
-## Plugin Skill
+Add `--verbose` for more detail. To preview automatic fixes across the project, use [`check-all --fix-dry-run`](/guide/auto-fix).
 
-If you have the [claudelint plugin](/integrations/claude-code-plugin) installed, you can run this validator inside Claude Code with `/validate-mcp` or by asking "Validate my MCP config."
+## Plugin skill
+
+With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:validate-mcp` in Claude Code or `$validate-mcp` in Codex.
 
 ## See Also
 

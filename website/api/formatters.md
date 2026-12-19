@@ -8,81 +8,71 @@ Formatters transform lint results into human-readable or machine-parseable outpu
 
 ## Built-in Formatters
 
+These are excerpts for the [first check](/guide/getting-started#resolve-a-finding). The project directory is shortened to `/project`.
+
 ### stylish
 
-Human-readable output with colors. Best for terminal display.
+Group findings by file in the terminal.
 
 ```text
-CLAUDE.md (1 error, 1 warning)
-  10  error    File exceeds 40KB limit                  claude-md-size
-  25  warning  Missing examples section                 claude-md-content-too-many-sections
+AGENTS.md
+  -  warning  File has 34010 bytes; Codex reads up to 32768  claude-md-codex-size
 
-skills/test/SKILL.md (1 error)
-   5  error    Missing description field                skill-description
-
-3 problems (2 errors, 1 warning)
+CLAUDE.md
+  2:0  error  Imported file not found: missing.md  claude-md-import-missing
 ```
-
-Features: color-coded severity, grouped by file, line numbers, rule IDs, summary totals.
 
 ### json
 
-Machine-parseable JSON output. Best for programmatic consumption and CI/CD artifacts.
+The Node.js formatter serializes an array of [`LintResult`](/api/types#lintresult) objects. Each contains a file path, messages and counts. This excerpt shows selected fields for one file.
 
 ```json
 [
   {
-    "filePath": "CLAUDE.md",
+    "filePath": "/project/CLAUDE.md",
     "messages": [
       {
-        "ruleId": "claude-md-size",
+        "ruleId": "claude-md-import-missing",
         "severity": "error",
-        "message": "File exceeds 40KB limit",
-        "line": 10
+        "message": "Imported file not found: missing.md",
+        "line": 2
       }
     ],
     "errorCount": 1,
-    "warningCount": 0,
-    "fixableErrorCount": 0,
-    "fixableWarningCount": 0
+    "warningCount": 0
   }
 ]
 ```
 
+[CLI JSON](/guide/cli-reference#output-streams) groups findings by validator in an object. Use `validators[].errors` and `validators[].warnings` there.
+
 ### compact
 
-One violation per line. Best for grep-able output and log files.
+Write one line per finding for log files.
 
 ```text
-CLAUDE.md: line 10, error - File exceeds 40KB limit (claude-md-size)
-CLAUDE.md: line 25, warning - Missing examples section (claude-md-content-too-many-sections)
-skills/test/SKILL.md: line 5, error - Missing description field (skill-description)
+/project/CLAUDE.md:2:0: Error - Imported file not found: missing.md (claude-md-import-missing)
 ```
 
 ### sarif
 
-[SARIF](https://sarifweb.azurewebsites.net/) (Static Analysis Results Interchange Format) output. Best for GitHub Code Scanning, VS Code SARIF Viewer, and other SARIF-compatible tools.
-
-See the [SARIF Integration Guide](/integrations/sarif) for setup instructions.
+Produce a report for code scanning or a SARIF viewer. See the [report structure](/integrations/sarif#output-structure) for a sample result.
 
 ### github
 
-GitHub Actions workflow command format. Produces `::error` and `::warning` annotations that appear inline on PR diffs.
+Emit GitHub Actions annotations without a separate upload step. See [the workflow example](/integrations/ci#basic-setup).
 
 ```text
-::error file=CLAUDE.md,line=12,title=claude-md-size::File exceeds 40KB limit (66669 bytes)
-::warning file=.claude/skills/deploy/SKILL.md,line=5,title=skill-description::Missing description field
+::error file=/project/CLAUDE.md,line=2,title=claude-md-import-missing::Imported file not found: missing.md
 ```
-
-Lightweight alternative to SARIF — no upload step, no `security-events` permission needed. Use `github` for quick annotations; use `sarif` when you need Code Scanning integration and persistent results.
-
-See the [CI/CD Integration Guide](/integrations/ci#github-actions-annotations) for workflow setup.
 
 ## Loading Formatters
 
 ### Class API
 
 ```typescript
+import { ClaudeLint } from 'claude-code-lint';
+
 const linter = new ClaudeLint();
 const results = await linter.lintFiles(['**/*.md']);
 
@@ -128,14 +118,13 @@ const summaryFormatter: Formatter = {
 export default summaryFormatter;
 ```
 
-Load a custom formatter by path:
+Compile the example to `./formatters/summary.js`. Then pass that path to `loadFormatter` or `formatResults`.
 
 ```typescript
-// Class API
-const formatter = await linter.loadFormatter('./formatters/summary.ts');
+import { lint, formatResults } from 'claude-code-lint';
 
-// Functional API
-const output = await formatResults(results, './formatters/summary.ts');
+const results = await lint(['CLAUDE.md']);
+console.log(await formatResults(results, './formatters/summary.js'));
 ```
 
 For a more advanced custom formatter example (group-by-rule), see [Recipes](./recipes.md#custom-formatters).

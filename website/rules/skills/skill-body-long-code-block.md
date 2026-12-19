@@ -6,6 +6,14 @@ description: "Long code blocks in SKILL.md should be moved to reference files"
 
 <RuleHeader description="Long code blocks in SKILL.md should be moved to reference files" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule scans the body of SKILL.md files for fenced code blocks (triple backticks) and reports any that exceed the maximum line count. Long code blocks inflate the skill file size, slow down AI model processing, and make the skill harder to maintain. Large code examples and templates should be moved to separate files in the `references/` directory and linked from the main SKILL.md for progressive disclosure.
@@ -67,6 +75,8 @@ Move the long code block into a file under the `references/` directory and link 
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -94,6 +104,19 @@ Enforce a strict 10-line limit:
 ## When Not To Use It
 
 Disable this rule if your skill requires inline code blocks that cannot be meaningfully extracted into separate reference files.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-body-long-code-block": "warn"
+  }
+}
+```
 
 ## Related Rules
 

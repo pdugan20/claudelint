@@ -12,7 +12,7 @@ For simple one-off operations, see the [Functional API](./functional-api.md).
 
 ### new ClaudeLint(options?)
 
-Creates a new ClaudeLint instance with optional configuration.
+Pass the same [options](/api/types#claudelintoptions) as the `lint` function and reuse this instance across calls. Set [targets](/guide/configuration#targets) for instruction readers. [Lint results](/api/types#lintresult) include messages and any proposed fixes.
 
 - **Parameters:** `options` ([ClaudeLintOptions](./types.md#claudelintoptions), optional) - Configuration options
 
@@ -23,6 +23,7 @@ const linter = new ClaudeLint({
   fix: true,
   cwd: process.cwd(),
   config: {
+    targets: ['claude-code', 'codex'],
     rules: { 'claude-md-size': 'warn' },
   },
 });
@@ -44,6 +45,9 @@ async lintFiles(patterns: string[]): Promise<LintResult[]>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
 const results = await linter.lintFiles(['**/*.md', '!node_modules/**']);
 
 for (const result of results) {
@@ -67,6 +71,9 @@ async lintText(code: string, options?: LintTextOptions): Promise<LintResult[]>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
 const results = await linter.lintText('# CLAUDE.md\n\nMy instructions', {
   filePath: 'CLAUDE.md',
 });
@@ -88,6 +95,10 @@ async loadFormatter(nameOrPath: string): Promise<Formatter>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
+const results = await linter.lintFiles(['CLAUDE.md']);
 const formatter = await linter.loadFormatter('stylish');
 console.log(formatter.format(results));
 ```
@@ -108,6 +119,9 @@ async calculateConfigForFile(filePath: string): Promise<ClaudeLintConfig>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
 const config = await linter.calculateConfigForFile('skills/test-skill/SKILL.md');
 console.log('Active rules:', config.rules);
 ```
@@ -128,6 +142,9 @@ isPathIgnored(filePath: string): boolean
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
 if (linter.isPathIgnored('node_modules/package/file.md')) {
   console.log('File is ignored');
 }
@@ -149,6 +166,10 @@ getRulesMetaForResults(results: LintResult[]): Map<string, RuleMetadata>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
+const results = await linter.lintFiles(['CLAUDE.md']);
 const rulesUsed = linter.getRulesMetaForResults(results);
 for (const [ruleId, meta] of rulesUsed) {
   console.log(`${ruleId}: ${meta.description} (${meta.category})`);
@@ -170,6 +191,9 @@ getRules(): Map<string, RuleMetadata>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
 const allRules = linter.getRules();
 console.log(`Total rules: ${allRules.size}`);
 ```
@@ -191,6 +215,8 @@ static async outputFixes(results: LintResult[]): Promise<void>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
 const linter = new ClaudeLint({ fix: true });
 const results = await linter.lintFiles(['**/*.md']);
 await ClaudeLint.outputFixes(results);
@@ -212,6 +238,10 @@ static getFixedContent(results: LintResult[]): Map<string, string>
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint({ fix: true });
+const results = await linter.lintFiles(['.agents/skills/*/SKILL.md']);
 const fixes = ClaudeLint.getFixedContent(results);
 for (const [filePath, fixedContent] of fixes) {
   console.log(`Fixed: ${filePath}`);
@@ -234,6 +264,10 @@ static getErrorResults(results: LintResult[]): LintResult[]
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
+const results = await linter.lintFiles(['CLAUDE.md']);
 const errors = ClaudeLint.getErrorResults(results);
 if (errors.length > 0) process.exit(1);
 ```
@@ -254,6 +288,10 @@ static getWarningResults(results: LintResult[]): LintResult[]
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
+const linter = new ClaudeLint();
+const results = await linter.lintFiles(['CLAUDE.md']);
 const warnings = ClaudeLint.getWarningResults(results);
 console.log(`${warnings.length} files with warnings`);
 ```
@@ -274,6 +312,8 @@ static findConfigFile(cwd: string): string | null
 ```
 
 ```typescript [Example]
+import { ClaudeLint } from 'claude-code-lint';
+
 const configPath = ClaudeLint.findConfigFile(process.cwd());
 if (configPath) console.log(`Found config: ${configPath}`);
 ```
@@ -287,7 +327,9 @@ Returns the claudelint version string.
 - **Returns:** `string`
 
 ```typescript
-static getVersion(): string
+import { ClaudeLint } from 'claude-code-lint';
+
+console.log(ClaudeLint.getVersion());
 ```
 
 ## See Also

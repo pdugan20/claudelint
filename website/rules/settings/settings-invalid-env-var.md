@@ -6,6 +6,14 @@ description: "Environment variables must follow naming conventions"
 
 <RuleHeader description="Environment variables must follow naming conventions" severity="warn" :fixable="false" :configurable="false" category="Settings" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+
 ## Rule Details
 
 This rule checks the `env` object in `settings.json` and `settings.local.json` for three issues: (1) environment variable names that do not follow the `UPPER_CASE_WITH_UNDERSCORES` convention (must start with a letter and contain only uppercase letters, digits, and underscores), (2) empty or whitespace-only values, and (3) potential hardcoded secrets in variables whose names contain "secret", "key", "token", or "password". Secrets should use variable expansion syntax instead of plain text values.
@@ -53,6 +61,19 @@ Rename environment variables to use `UPPER_CASE_WITH_UNDERSCORES` format. Remove
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "settings-invalid-env-var": "off"
+  }
+}
+```
 
 ## Related Rules
 

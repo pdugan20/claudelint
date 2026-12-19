@@ -12,6 +12,8 @@ import {
   formatResults,
   resolveConfig,
   getFileInfo,
+  type Rule,
+  type RuleContext,
   loadFormatter,
   ClaudeLint,
   BUILTIN_FORMATTERS,
@@ -82,3 +84,27 @@ expectAssignable<ClaudeLintOptions>({});
 
 // BUILTIN_FORMATTERS is a readonly array
 expectType<readonly ['stylish', 'json', 'compact', 'sarif', 'github']>(BUILTIN_FORMATTERS);
+
+// User-defined IDs are independent of the generated list of built-in rules.
+expectAssignable<Rule>({
+  meta: {
+    id: 'require-team-heading',
+    name: 'Team heading',
+    description: 'Require the team heading.',
+    category: 'Skills',
+    severity: 'warn',
+    fixable: true,
+  },
+  validate(context: RuleContext) {
+    context.report({
+      message: 'Missing team heading',
+      autoFix: {
+        ruleId: 'require-team-heading',
+        description: 'Insert heading',
+        filePath: context.filePath,
+        range: [0, 0],
+        text: '## Team',
+      },
+    });
+  },
+});

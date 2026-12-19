@@ -6,6 +6,14 @@ description: "When skill context is \"fork\", agent field is required to specify
 
 <RuleHeader description="When skill context is &quot;fork&quot;, agent field is required to specify which agent to use" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 When a skill sets `context: fork`, it runs in a separate agent process. The `agent` field must be specified to tell the system which agent to use for the forked context. Without this field, the system cannot determine which agent should handle the skill execution. This rule performs cross-field validation between `context` and `agent` to catch this misconfiguration.
@@ -51,6 +59,19 @@ Add an `agent` field to your SKILL.md frontmatter specifying which agent to use.
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-agent": "off"
+  }
+}
+```
 
 ## Related Rules
 

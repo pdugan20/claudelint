@@ -6,6 +6,14 @@ description: "An MCP server in .codex/config.toml has a setting Codex does not d
 
 <RuleHeader description="An MCP server in .codex/config.toml has a setting Codex does not define" severity="warn" :fixable="false" :configurable="false" category="MCP" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Codex MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 This rule compares each `[mcp_servers.<id>]` table, its `oauth` table and each `tools.<tool>` table with the settings Codex documents. Settings from Claude Code's `.mcp.json` often look right but differ, for example `headers`, which is `http_headers` in Codex, and `type`, which Codex infers from `command` or `url`.
@@ -38,6 +46,19 @@ Rename the setting to Codex's name, or remove it if Codex has no equivalent.
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-codex-server-unknown-keys": "off"
+  }
+}
+```
 
 ## Related Rules
 

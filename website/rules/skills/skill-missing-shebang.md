@@ -6,6 +6,14 @@ description: "Shell script lacks shebang line"
 
 <RuleHeader description="Shell script lacks shebang line" severity="warn" :fixable="true" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: yes · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Shell scripts must start with a shebang line (e.g., `#!/bin/bash` or `#!/usr/bin/env bash`) to specify which interpreter should execute them. Without a shebang, the script may fail or run under an unexpected shell, leading to subtle bugs. This rule checks all `.sh` files within skill directories. This rule is auto-fixable and will prepend `#!/usr/bin/env bash` to scripts that lack a shebang.
@@ -44,6 +52,19 @@ Add a shebang line as the very first line of your shell script. The recommended 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-missing-shebang": "warn"
+  }
+}
+```
 
 ## Related Rules
 

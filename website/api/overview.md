@@ -2,19 +2,24 @@
 description: Explore the claudelint programmatic API. Compare the functional API and ClaudeLint class to choose the right style for build scripts, CI pipelines, and IDE integrations.
 ---
 
-# API Reference
+# Node.js API
 
-claudelint provides a programmatic API for integrating validation into your tools and scripts. Everything is available from the `claude-code-lint` package.
+Use `claude-code-lint` to integrate validation into a script, editor or build tool. To look up a field in a file the linter reads, see [file schemas](/api/schemas).
 
-## Quick Start
+## Quick start
+
+In a project with both instruction files, you can select both [readers](/guide/configuration#targets) explicitly. Use TypeScript or an ES module for examples with top-level `await`.
 
 ```typescript
 import { lint, formatResults } from 'claude-code-lint';
 
-const results = await lint(['**/*.md']);
-const output = await formatResults(results);
-console.log(output);
+const results = await lint(['CLAUDE.md', 'AGENTS.md'], {
+  config: { targets: ['claude-code', 'codex'] },
+});
+console.log(await formatResults(results));
 ```
+
+An explicit `config` overrides configuration file discovery. Omit it to use the project configuration. Inspect each [result](/api/types#lintresult) for messages.
 
 ## Choosing an API Style
 
@@ -25,7 +30,7 @@ claudelint offers two API styles. Both provide the same core linting functionali
 Stateless, one-call convenience functions. Each call creates a fresh `ClaudeLint` instance internally.
 
 ```typescript
-import { lint, lintText, formatResults } from 'claude-code-lint';
+import { lint, formatResults } from 'claude-code-lint';
 
 const results = await lint(['**/*.md']);
 const output = await formatResults(results);
@@ -41,8 +46,7 @@ Stateful instance you configure once and reuse across multiple operations.
 import { ClaudeLint } from 'claude-code-lint';
 
 const linter = new ClaudeLint({
-  fix: true,
-  onProgress: (file, i, total) => console.log(`[${i + 1}/${total}] ${file}`),
+  onProgress: (file, i, total) => console.log(`[${i}/${total}] ${file}`),
 });
 
 const results = await linter.lintFiles(['**/*.md']);
@@ -62,7 +66,7 @@ Best for: IDE integrations, watch mode, custom progress tracking, selective auto
 | Resolve config | `resolveConfig(path)` | `linter.calculateConfigForFile(path)` |
 | File info | `getFileInfo(path)` | `linter.isPathIgnored(path)` |
 | Progress callbacks | Yes (via `LintOptions`) | Yes |
-| Fix predicates | No | Yes |
+| Fix predicates | Yes | Yes |
 | Shared configuration | No (new instance per call) | Yes |
 | Static utilities | N/A | `outputFixes`, `getErrorResults`, etc. |
 
@@ -71,6 +75,6 @@ Best for: IDE integrations, watch mode, custom progress tracking, selective auto
 - [ClaudeLint Class](/api/claudelint-class) - Full class-based API reference
 - [Functional API](/api/functional-api) - Stateless convenience functions
 - [Types](/api/types) - TypeScript type definitions
-- [Schemas](/api/schemas) - Configuration schema reference
+- [Schemas](/api/schemas) - Fields in supported files
 - [Formatters](/api/formatters) - Built-in and custom formatters
 - [Recipes](/api/recipes) - Practical usage patterns and examples

@@ -6,6 +6,14 @@ description: "Legacy output style name must match its directory"
 
 <RuleHeader description="Legacy output style name must match its directory" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
 
+<llm-only>
+
+Severity: error · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended · [All rules in this category](/rules/overview#output-styles)
+
 ## Rule Details
 
 Claude Code output styles are flat markdown files. An explicit frontmatter `name` overrides the filename and does not need to match it. This rule skips flat styles. For compatibility, it still checks names in legacy directory-per-style layouts. It is not included in the recommended preset.
@@ -41,6 +49,19 @@ Use a flat file in output-styles/ with any frontmatter name. For a legacy nested
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "output-style-name-directory-mismatch": "error"
+  }
+}
+```
 
 ## Related Rules
 

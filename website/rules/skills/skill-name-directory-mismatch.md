@@ -6,6 +6,14 @@ description: "Skill name must match parent directory name"
 
 <RuleHeader description="Skill name must match parent directory name" severity="error" :fixable="true" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: yes · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 The skill name declared in SKILL.md frontmatter must match the directory the skill lives in. A mismatch between the two causes confusion when browsing skills on disk versus invoking them by name. This rule compares the `name` field against the parent directory name and reports an error if they differ. The rule provides an auto-fix that updates the frontmatter name to match the directory.
@@ -48,6 +56,19 @@ Update the `name` field in SKILL.md frontmatter to exactly match the parent dire
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-name-directory-mismatch": "off"
+  }
+}
+```
 
 ## Related Rules
 

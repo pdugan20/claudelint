@@ -2,9 +2,8 @@
  * Metadata Consistency Tests for Bundled Skills
  *
  * Verifies that:
- * - Skill versions match package.json
- * - Skills documented in README match actual skills
- * - Skill descriptions are consistent between SKILL.md and README
+ * - Skill versions use semantic versioning
+ * - The README links to the plugin guide, which documents each shipped skill
  * - No obsolete command names referenced
  */
 
@@ -108,69 +107,34 @@ describe('Skill Metadata Consistency', () => {
       expect(skillDirs.length).toBeGreaterThan(0);
     });
 
-    it.each(getSkillDirs())(
-      'skill %s should have version field in SKILL.md',
-      (skillName) => {
-        const metadata = getSkillMetadata(skillName);
-        expect(metadata).not.toBeNull();
-        expect(metadata?.version).toBeDefined();
-        expect(metadata?.version).toMatch(/^\d+\.\d+\.\d+/); // Semantic versioning
-      }
-    );
+    it.each(getSkillDirs())('skill %s should have version field in SKILL.md', (skillName) => {
+      const metadata = getSkillMetadata(skillName);
+      expect(metadata).not.toBeNull();
+      expect(metadata?.version).toBeDefined();
+      expect(metadata?.version).toMatch(/^\d+\.\d+\.\d+/); // Semantic versioning
+    });
   });
 
-  describe('README Documentation', () => {
-    it('should document all skills in README', () => {
-      skillDirs.forEach((skillName) => {
-        // Skip utility directories like "lib"
-        if (skillName === 'lib') {
-          return;
-        }
+  describe('Plugin documentation', () => {
+    const guide = readFileSync(
+      join(__dirname, '../../website/integrations/claude-code-plugin.md'),
+      'utf-8'
+    );
 
-        // Check if skill is mentioned in README
-        const isDocumented =
-          readmeContent.includes(skillName) ||
-          readmeContent.includes(`/${skillName}`);
-
-        expect(isDocumented).toBe(true);
-      });
+    it('links to the complete plugin guide from the quick start', () => {
+      expect(readmeContent).toContain('https://claudelint.com/integrations/claude-code-plugin)');
     });
 
-    it('should have skill descriptions in README match SKILL.md frontmatter', () => {
-      skillDirs.forEach((skillName) => {
-        if (skillName === 'lib') {
-          return; // Skip utility directory
-        }
-
-        const metadata = getSkillMetadata(skillName);
-        if (!metadata || !metadata.description) {
-          return; // Skip if no description
-        }
-
-        // Extract first sentence/clause from SKILL.md description
-        const skillDescription = metadata.description.split('.')[0];
-
-        // Check if this description appears in README
-        // (Allow for slight variations in wording)
-        const normalizedSkillDesc = skillDescription
-          .toLowerCase()
-          .replace(/\s+/g, ' ');
-
-        const normalizedReadme = readmeContent
-          .toLowerCase()
-          .replace(/\s+/g, ' ');
-
-        // We're being lenient here - just check if key words appear
-        const keyWords = normalizedSkillDesc
-          .split(' ')
-          .filter((word: string) => word.length > 4); // Filter out short words
-
-        const hasKeyWords = keyWords.some((word: string) =>
-          normalizedReadme.includes(word)
+    it('lists each shipped skill exactly once with its source and a description', () => {
+      const rows = [...guide.matchAll(/^\| \[`([^`]+)`\]\(([^)]+)\) \| (.+?) \|$/gm)];
+      expect(rows.map(([, name]) => name).sort()).toEqual([...skillDirs].sort());
+      for (const [, name, url, description] of rows) {
+        expect(url).toBe(
+          `https://github.com/pdugan20/claudelint/blob/main/skills/${name}/SKILL.md`
         );
-
-        expect(hasKeyWords).toBe(true);
-      });
+        expect(getSkillMetadata(name)?.name).toBe(name);
+        expect(description.trim()).not.toBe('');
+      }
     });
   });
 
@@ -204,27 +168,29 @@ describe('Skill Metadata Consistency', () => {
       });
     });
 
-    it('should not reference old skill invocations in README', () => {
+    it('should not reference old skill invocations in the README or plugin guide', () => {
+      const guide = readFileSync(
+        join(__dirname, '../../website/integrations/claude-code-plugin.md'),
+        'utf-8'
+      );
       obsoleteSkillInvocations.forEach((obsoleteInvocation) => {
         expect(readmeContent).not.toContain(obsoleteInvocation);
+        expect(guide).not.toContain(obsoleteInvocation);
       });
     });
   });
 
   describe('Required Frontmatter Fields', () => {
-    it.each(getSkillDirs())(
-      'skill %s should have name field',
-      (skillName) => {
-        if (skillName === 'lib') {
-          return;
-        }
-
-        const metadata = getSkillMetadata(skillName);
-        expect(metadata).not.toBeNull();
-        expect(metadata?.name).toBeDefined();
-        expect(metadata?.name).toBe(skillName); // Name should match directory
+    it.each(getSkillDirs())('skill %s should have name field', (skillName) => {
+      if (skillName === 'lib') {
+        return;
       }
-    );
+
+      const metadata = getSkillMetadata(skillName);
+      expect(metadata).not.toBeNull();
+      expect(metadata?.name).toBeDefined();
+      expect(metadata?.name).toBe(skillName); // Name should match directory
+    });
 
     it.each(getSkillDirs())(
       'skill %s should have description field (min 10 chars)',
@@ -259,27 +225,21 @@ describe('Skill Metadata Consistency', () => {
       }
     );
 
-    it.each(getSkillDirs())(
-      'skill %s should have allowed-tools field',
-      (skillName) => {
-        if (skillName === 'lib') {
-          return;
-        }
-
-        const skillMdPath = join(SKILLS_DIR, skillName, 'SKILL.md');
-        if (!existsSync(skillMdPath)) {
-          return;
-        }
-
-        const content = readFileSync(skillMdPath, 'utf-8');
-
-        // allowed-tools can be in frontmatter or as a YAML array
-        expect(
-          content.includes('allowed-tools:') ||
-            content.includes('allowedTools:')
-        ).toBe(true);
+    it.each(getSkillDirs())('skill %s should have allowed-tools field', (skillName) => {
+      if (skillName === 'lib') {
+        return;
       }
-    );
+
+      const skillMdPath = join(SKILLS_DIR, skillName, 'SKILL.md');
+      if (!existsSync(skillMdPath)) {
+        return;
+      }
+
+      const content = readFileSync(skillMdPath, 'utf-8');
+
+      // allowed-tools can be in frontmatter or as a YAML array
+      expect(content.includes('allowed-tools:') || content.includes('allowedTools:')).toBe(true);
+    });
 
     it.each(getSkillDirs())(
       'skill %s should not have non-official tags or dependencies fields',

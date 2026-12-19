@@ -6,6 +6,14 @@ description: "Claude MD paths must be a non-empty array with at least one path p
 
 <RuleHeader description="Claude MD paths must be a non-empty array with at least one path pattern" severity="error" :fixable="false" :configurable="false" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code rules files](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 Rule files in `.claude/rules/` use YAML frontmatter to declare which file paths the rule applies to via the `paths` field. When present, this field must be a non-empty array where each element is a non-empty string (typically a glob pattern). This rule checks three conditions: (1) `paths` must be an array, not a string or other type; (2) the array must contain at least one entry; (3) each entry must be a non-empty string. If `paths` is not present at all, the rule passes silently since paths are optional in some configurations.
@@ -68,6 +76,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 There is no reason to disable this rule. Malformed paths always indicate a configuration error that should be corrected.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-paths": "off"
+  }
+}
+```
 
 ## Related Rules
 

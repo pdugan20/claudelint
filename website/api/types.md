@@ -4,7 +4,7 @@ description: Learn the complete TypeScript type definitions for the claudelint A
 
 # TypeScript Types
 
-Complete TypeScript type reference for the claudelint API. All types are exported from `claude-code-lint`.
+Import public types from `claude-code-lint`. The declarations below summarize the fields used by the [Node.js API](/api/overview).
 
 ```typescript
 import {
@@ -253,18 +253,21 @@ interface ClaudeLintConfig {
 | `ignorePatterns` | `string[]` | Glob patterns to ignore |
 | `output` | `object` | Output settings: `format` (built-in name), `verbose`, `color`, `collapseRepetitive` |
 | `reportUnusedDisableDirectives` | `boolean` | Warn about unused disable comments |
-| `maxWarnings` | `number` | Maximum warnings before exit code 1 |
+| `maxWarnings` | `number` | Maximum warnings allowed by `check-all` before exit code 1 |
 | `instructionFiles` | `string` | Which `AGENTS.md` files to validate: `"claude-md-or-agents-md"` (default) or `"claude-md-and-agents-md"` |
 | `targets` | `TargetAgent[]` | Agents the project is set up for: `"claude-code"` and/or `"codex"`. Defaults to `["claude-code"]` |
 
 **Example:**
 
 ```typescript
+import type { ClaudeLintConfig } from 'claude-code-lint';
+
 const config: ClaudeLintConfig = {
-  extends: 'recommended',
+  extends: 'claudelint:recommended',
+  targets: ['claude-code', 'codex'],
   rules: {
     'claude-md-size': 'warn',
-    'skill-missing-examples': { severity: 'error', options: { minExamples: 2 } },
+    'skill-missing-examples': 'error',
   },
   ignorePatterns: ['node_modules/**', 'dist/**'],
   overrides: [
@@ -298,7 +301,7 @@ interface RuleConfig {
 const rules = {
   'claude-md-size': 'warn',                                    // shorthand
   'skill-missing-examples': 'off',                                     // shorthand
-  'skill-body-too-long': { severity: 'error', options: { maxLength: 5000 } },  // full
+  'skill-body-too-long': { severity: 'error', options: { maxLines: 600 } },  // full
 };
 ```
 
@@ -428,7 +431,7 @@ interface FileInfo {
 ```
 
 - `ignored` - Whether the file matches ignore patterns
-- `validators` - Names of validators that would run on this file
+- `validators` - Names of all registered validators. This list does not establish which files they check.
 
 ## Utility Functions
 

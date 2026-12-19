@@ -6,6 +6,14 @@ description: "SSE transport is deprecated, use HTTP or WebSocket instead"
 
 <RuleHeader description="SSE transport is deprecated, use HTTP or WebSocket instead" severity="warn" :fixable="false" :configurable="false" category="MCP" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+
 ## Rule Details
 
 The Server-Sent Events (SSE) transport for MCP servers is deprecated in favor of the HTTP streamable transport. This rule emits a warning whenever a server has type set to "sse" so that configurations can be migrated before SSE support is removed entirely. The HTTP transport offers better bidirectional communication and is the recommended replacement.
@@ -64,6 +72,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 Disable this rule if you are intentionally targeting an MCP server that only supports the SSE transport and cannot be upgraded.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "mcp-sse-transport-deprecated": "off"
+  }
+}
+```
 
 ## Related Rules
 

@@ -6,6 +6,14 @@ description: "Unknown key in SKILL.md frontmatter"
 
 <RuleHeader description="Unknown key in SKILL.md frontmatter" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Accepted keys depend on the `targets` in your configuration:
@@ -68,6 +76,19 @@ Check for typos in the field name. Move custom values under `metadata`. For a Cl
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-frontmatter-unknown-keys": "warn"
+  }
+}
+```
 
 ## Related Rules
 

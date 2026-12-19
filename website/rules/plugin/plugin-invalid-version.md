@@ -6,6 +6,14 @@ description: "Plugin version should follow semantic versioning format"
 
 <RuleHeader description="Plugin version should follow semantic versioning format" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 Claude Code accepts arbitrary version strings. This advisory recommends that the version field in plugin.json conforms to the Semantic Versioning (semver) specification. Valid formats include major.minor.patch (e.g., 1.0.0), optional pre-release identifiers (e.g., 2.1.0-beta.1), and optional build metadata (e.g., 1.0.0+build.42). Proper semver ensures consistent dependency resolution and clear communication about breaking changes.
@@ -61,6 +69,19 @@ Update the version field to follow the semver format: MAJOR.MINOR.PATCH. Optiona
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-invalid-version": "off"
+  }
+}
+```
 
 ## Related Rules
 

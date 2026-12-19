@@ -6,6 +6,97 @@ import claudeLight from './theme/claude-light.json';
 import claudeDark from './theme/claude-dark.json';
 import { sourceLinkPlugin } from './plugins/source-link';
 
+// Keep existing URLs while grouping pages by what readers want to do.
+const start = {
+  text: 'Get started',
+  items: [
+    { text: 'First check', link: '/guide/getting-started' },
+    { text: 'Why claudelint?', link: '/guide/why-claudelint' },
+  ],
+};
+const guides = {
+  text: 'Guides',
+  items: [
+    { text: 'Overview', link: '/integrations/overview' },
+    { text: 'Use the plugin', link: '/integrations/claude-code-plugin' },
+    { text: 'Preview and apply fixes', link: '/guide/auto-fix' },
+    { text: 'Suppress a finding', link: '/guide/inline-disables' },
+    { text: 'Run at Claude Code startup', link: '/integrations/hooks' },
+    { text: 'Use npm scripts', link: '/integrations/npm-scripts' },
+    { text: 'Check a monorepo', link: '/integrations/monorepos' },
+    { text: 'Run in CI', link: '/integrations/ci' },
+    { text: 'Publish SARIF', link: '/integrations/sarif' },
+    { text: 'Troubleshoot', link: '/guide/troubleshooting' },
+  ],
+};
+const extensions = {
+  text: 'Custom rules',
+  items: [
+    { text: 'Write a custom rule', link: '/development/custom-rules' },
+    { text: 'Examples', link: '/development/custom-rules-examples' },
+    { text: 'Helper library', link: '/development/helper-library' },
+    { text: 'Troubleshoot a rule', link: '/development/custom-rules-troubleshooting' },
+  ],
+};
+const files = {
+  text: 'Files',
+  items: [
+    { text: 'Supported files', link: '/guide/file-discovery' },
+    { text: 'Check a file', link: '/validators/overview' },
+    { text: 'CLAUDE.md and AGENTS.md', link: '/validators/claude-md' },
+    { text: 'Skills', link: '/validators/skills' },
+    { text: 'Settings', link: '/validators/settings' },
+    { text: 'Hooks', link: '/validators/hooks' },
+    { text: 'MCP servers', link: '/validators/mcp' },
+    { text: 'Plugin manifests', link: '/validators/plugin' },
+    { text: 'Claude Code subagents', link: '/validators/agents' },
+    { text: 'LSP', link: '/validators/lsp' },
+    { text: 'Output styles', link: '/validators/output-styles' },
+    { text: 'Commands', link: '/validators/commands' },
+    { text: 'Approvals', link: '/validators/approvals' },
+  ],
+};
+const schemas = {
+  text: 'File schemas',
+  items: [
+    { text: 'Overview', link: '/api/schemas' },
+    { text: 'Skills', link: '/api/schemas/skills' },
+    { text: 'Claude Code subagents', link: '/api/schemas/agents' },
+    { text: 'Hooks', link: '/api/schemas/hooks' },
+    { text: 'MCP', link: '/api/schemas/mcp' },
+    { text: 'Plugin manifest', link: '/api/schemas/plugin' },
+    { text: 'Marketplace', link: '/api/schemas/marketplace' },
+    { text: 'Settings', link: '/api/schemas/settings' },
+    { text: 'LSP', link: '/api/schemas/lsp' },
+    { text: 'Output styles', link: '/api/schemas/output-styles' },
+    { text: 'Path-scoped rules', link: '/api/schemas/rules' },
+  ],
+};
+const reference = {
+  text: 'Reference',
+  items: [
+    { text: 'CLI commands', link: '/guide/cli-reference' },
+    { text: 'Configuration', link: '/guide/configuration' },
+    { text: 'Node.js API', link: '/api/overview' },
+    { text: 'ClaudeLint class', link: '/api/claudelint-class' },
+    { text: 'Functional API', link: '/api/functional-api' },
+    { text: 'Types', link: '/api/types' },
+    { text: 'Formatters', link: '/api/formatters' },
+    { text: 'Recipes', link: '/api/recipes' },
+  ],
+};
+const contribute = {
+  text: 'Contribute',
+  items: [
+    { text: 'Overview', link: '/development/overview' },
+    { text: 'Set up and contribute', link: '/development/contributing' },
+    { text: 'Design philosophy', link: '/development/design-philosophy' },
+    { text: 'Architecture', link: '/development/architecture' },
+    { text: 'Rule system', link: '/development/rule-system' },
+    { text: 'Internals', link: '/development/internals' },
+  ],
+};
+
 export default defineConfig({
   title: 'claudelint',
   description: 'Linter for Claude Code and Codex projects',
@@ -13,6 +104,7 @@ export default defineConfig({
 
   base: '/',
   cleanUrls: true,
+  srcExclude: ['**/AGENTS.md', 'public/**', 'data/**'],
   lastUpdated: true,
   deadLinks: 'error',
 
@@ -48,16 +140,34 @@ export default defineConfig({
       alt: 'claudelint logo',
     },
     nav: [
-      { text: 'Guide', link: '/guide/getting-started', activeMatch: '^/guide/' },
       {
-        text: 'Validators',
-        link: '/validators/overview',
-        activeMatch: '^/validators/',
+        text: 'Get started',
+        link: '/guide/getting-started',
+        activeMatch: '^/guide/(getting-started|why-claudelint)',
+      },
+      {
+        text: 'Guides',
+        link: '/integrations/overview',
+        activeMatch:
+          '^/(integrations/|guide/(auto-fix|inline-disables|troubleshooting)|development/(custom-rules|helper-library))',
+      },
+      {
+        text: 'Files',
+        link: '/guide/file-discovery',
+        activeMatch: '^/(guide/file-discovery|validators/|api/schemas)',
       },
       { text: 'Rules', link: '/rules/overview', activeMatch: '^/rules/' },
-      { text: 'Integrations', link: '/integrations/overview', activeMatch: '^/integrations/' },
-      { text: 'API', link: '/api/overview', activeMatch: '^/api/' },
-      { text: 'Development', link: '/development/overview', activeMatch: '^/development/' },
+      {
+        text: 'Reference',
+        link: '/guide/cli-reference',
+        activeMatch: '^/(guide/(cli-reference|configuration)|api/(?!schemas))',
+      },
+      {
+        text: 'Contribute',
+        link: '/development/overview',
+        activeMatch: '^/development/(?!custom-rules|helper-library)',
+      },
+
       {
         text: `v${pkg.version}`,
         items: [
@@ -74,126 +184,18 @@ export default defineConfig({
     ],
 
     sidebar: {
-      '/guide/': [
-        {
-          text: 'Getting Started',
-          items: [
-            { text: 'Getting Started', link: '/guide/getting-started' },
-            { text: 'Why claudelint?', link: '/guide/why-claudelint' },
-          ],
-        },
-        {
-          text: 'Usage',
-          items: [
-            { text: 'Configuration', link: '/guide/configuration' },
-            { text: 'CLI Reference', link: '/guide/cli-reference' },
-            { text: 'File Discovery', link: '/guide/file-discovery' },
-            { text: 'Auto-fix', link: '/guide/auto-fix' },
-            { text: 'Inline Disables', link: '/guide/inline-disables' },
-          ],
-        },
-        {
-          text: 'Help',
-          items: [
-            { text: 'Troubleshooting', link: '/guide/troubleshooting' },
-          ],
-        },
-      ],
-      '/validators/': [
-        {
-          text: 'Validators',
-          items: [
-            { text: 'Overview', link: '/validators/overview' },
-            { text: 'CLAUDE.md', link: '/validators/claude-md' },
-            { text: 'Skills', link: '/validators/skills' },
-            { text: 'Settings', link: '/validators/settings' },
-            { text: 'Hooks', link: '/validators/hooks' },
-            { text: 'MCP Servers', link: '/validators/mcp' },
-            { text: 'Plugins', link: '/validators/plugin' },
-            { text: 'Agents', link: '/validators/agents' },
-            { text: 'LSP', link: '/validators/lsp' },
-            { text: 'Output Styles', link: '/validators/output-styles' },
-            { text: 'Commands', link: '/validators/commands' },
-            { text: 'Approvals', link: '/validators/approvals' },
-          ],
-        },
-      ],
+      '/guide/file-discovery': [files, schemas],
+      '/validators/': [files, schemas],
+      '/api/schemas': [files, schemas],
+      '/guide/cli-reference': [reference],
+      '/guide/configuration': [reference],
+      '/api/': [reference],
+      '/development/custom-rules': [guides, extensions],
+      '/development/helper-library': [guides, extensions],
+      '/development/': [contribute],
+      '/integrations/': [guides, extensions],
+      '/guide/': [start, guides, extensions],
       '/rules/': rulesSidebar,
-      '/integrations/': [
-        {
-          text: 'Integrations',
-          items: [
-            { text: 'Overview', link: '/integrations/overview' },
-            { text: 'CI/CD', link: '/integrations/ci' },
-            { text: 'Claude Code Hooks', link: '/integrations/hooks' },
-            { text: 'Npm Scripts', link: '/integrations/npm-scripts' },
-            {
-              text: 'Plugin for Claude Code and Codex',
-              link: '/integrations/claude-code-plugin',
-            },
-            { text: 'Monorepos', link: '/integrations/monorepos' },
-{ text: 'SARIF', link: '/integrations/sarif' },
-          ],
-        },
-      ],
-      '/api/': [
-        {
-          text: 'API Reference',
-          items: [
-            { text: 'Overview', link: '/api/overview' },
-            { text: 'ClaudeLint Class', link: '/api/claudelint-class' },
-            { text: 'Functional API', link: '/api/functional-api' },
-            { text: 'Types', link: '/api/types' },
-            {
-              text: 'Schemas',
-              collapsed: false,
-              items: [
-                { text: 'Overview', link: '/api/schemas' },
-                { text: 'Skills', link: '/api/schemas/skills' },
-                { text: 'Agents', link: '/api/schemas/agents' },
-                { text: 'Hooks', link: '/api/schemas/hooks' },
-                { text: 'MCP', link: '/api/schemas/mcp' },
-                { text: 'Plugin Manifest', link: '/api/schemas/plugin' },
-                { text: 'Marketplace', link: '/api/schemas/marketplace' },
-                { text: 'Settings', link: '/api/schemas/settings' },
-                { text: 'LSP', link: '/api/schemas/lsp' },
-                { text: 'Output Styles', link: '/api/schemas/output-styles' },
-                { text: 'Rules', link: '/api/schemas/rules' },
-              ],
-            },
-            { text: 'Formatters', link: '/api/formatters' },
-            { text: 'Recipes', link: '/api/recipes' },
-          ],
-        },
-      ],
-      '/development/': [
-        {
-          text: 'Development',
-          items: [
-            { text: 'Overview', link: '/development/overview' },
-            { text: 'Design Philosophy', link: '/development/design-philosophy' },
-            { text: 'Architecture', link: '/development/architecture' },
-            { text: 'Rule System', link: '/development/rule-system' },
-            { text: 'Internals', link: '/development/internals' },
-            {
-              text: 'Custom Rules',
-              link: '/development/custom-rules',
-              items: [
-                {
-                  text: 'Examples',
-                  link: '/development/custom-rules-examples',
-                },
-                {
-                  text: 'Troubleshooting',
-                  link: '/development/custom-rules-troubleshooting',
-                },
-              ],
-            },
-            { text: 'Helper Library', link: '/development/helper-library' },
-            { text: 'Contributing', link: '/development/contributing' },
-          ],
-        },
-      ],
     },
 
     socialLinks: [
@@ -205,7 +207,15 @@ export default defineConfig({
     ],
 
     editLink: {
-      pattern: 'https://github.com/pdugan20/claudelint/edit/main/website/:path',
+      pattern: ({ relativePath }) => {
+        const rule = /^rules\/([^/]+\/[^/]+)\.md$/.exec(relativePath);
+        const source = rule
+          ? 'src/rules/' + rule[1] + '.ts'
+          : relativePath === 'rules/overview.md'
+            ? 'scripts/generate/rule-docs.ts'
+            : 'website/' + relativePath;
+        return 'https://github.com/pdugan20/claudelint/edit/main/' + source;
+      },
       text: 'Edit this page on GitHub',
     },
 
@@ -229,14 +239,36 @@ export default defineConfig({
   },
 
   vite: {
-    plugins: [llmstxt()],
+    plugins: [
+      llmstxt({
+        excludeIndexPage: false,
+        sidebar: [
+          { ...start, items: [{ text: 'Home', link: '/index' }, ...start.items] },
+          guides,
+          extensions,
+          files,
+          schemas,
+          reference,
+          contribute,
+          ...rulesSidebar,
+        ],
+        ignoreFiles: ['404.md', '**/AGENTS.md', 'public/**', 'data/**'],
+        details:
+          '[Check or set up a project with an agent](/setup-guide.md). Start here for existing configurations, Codex targets and reporting coverage.',
+      }),
+    ],
   },
 
   sitemap: {
     hostname: 'https://claudelint.com',
+    transformItems: (items) => items.filter(({ url }) => !/(^|\/)404(?:\.html)?$/.test(url)),
   },
 
   transformPageData(pageData) {
+    if (pageData.relativePath === '404.md') {
+      pageData.frontmatter.head = [['meta', { name: 'robots', content: 'noindex' }]];
+      return;
+    }
     const isHomepage = pageData.relativePath === 'index.md';
     const title = pageData.frontmatter.title || pageData.title;
     const description =
@@ -245,7 +277,7 @@ export default defineConfig({
       .replace(/index\.md$/, '')
       .replace(/\.md$/, '');
     const ogTitle = isHomepage
-      ? 'claudelint - The linter for Claude Code'
+      ? 'claudelint - The linter for Claude Code and Codex'
       : `${title} | claudelint`;
 
     // Per-page OG image slug (must match scripts/generate/og-images.ts)

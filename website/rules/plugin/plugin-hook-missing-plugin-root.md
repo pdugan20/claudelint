@@ -6,6 +6,14 @@ description: "Inline hook commands must use ${CLAUDE_PLUGIN_ROOT} for portable s
 
 <RuleHeader description="Inline hook commands must use ${CLAUDE_PLUGIN_ROOT} for portable script paths" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 This rule checks inline hook definitions in plugin.json for command-type hooks that reference script files via relative paths. These commands must use ${CLAUDE_PLUGIN_ROOT} to form absolute paths that resolve correctly regardless of where the plugin is installed. String and array hook file paths are resolved by the plugin system and do not need this variable.
@@ -71,6 +79,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 There is no good reason to disable this. A hook command that omits ${CLAUDE_PLUGIN_ROOT} does not fire, and it fails silently: the plugin loads, the hook never runs, and no error is printed.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-hook-missing-plugin-root": "off"
+  }
+}
+```
 
 ## Related Rules
 

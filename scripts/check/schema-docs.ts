@@ -4,7 +4,7 @@
  *
  * Validates that all individual schema pages in website/api/schemas/
  * follow the standard template:
- * 1. Has a <SchemaRef> component
+ * 1. Links to the validator and official reference in plain Markdown
  * 2. Has a ## Fields heading
  * 3. Has a ## Example heading
  * 4. All tables use the 4-column format: Field | Type | Required | Description
@@ -32,11 +32,14 @@ async function checkPage(filePath: string): Promise<void> {
   const content = await readFile(filePath, 'utf-8');
   const relativePath = relative(projectRoot, filePath);
 
-  // 1. Must have <SchemaRef component
-  if (!content.includes('<SchemaRef')) {
+  // Keep both references available in the machine-readable version too.
+  if (
+    !/\[Validator\]\(\/validators\/[\w-]+\)/.test(content) ||
+    !/\]\(https:\/\/code\.claude\.com\/docs\/en\//.test(content)
+  ) {
     violations.push({
       file: relativePath,
-      issue: 'Missing <SchemaRef> component',
+      issue: 'Missing validator or official documentation link',
     });
   }
 

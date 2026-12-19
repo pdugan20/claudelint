@@ -135,6 +135,7 @@ jobs:
         run: npm run check:types:api
 
       - name: Check API code examples compile
+        timeout-minutes: 1
         run: npm run check:api-examples
 
       - name: Check API report is up to date
@@ -367,8 +368,12 @@ jobs:
       - name: Build documentation site
         run: npm run docs:build
 
-      - name: Verify llms.txt generated
-        run: test -f website/.vitepress/dist/llms.txt && test -f website/.vitepress/dist/llms-full.txt
+      - name: Verify published docs and CLI examples
+        timeout-minutes: 1
+        run: |
+          npm run check:docs
+          git diff --exit-code -- website/rules website/data
+          test -z "$(git ls-files --others --exclude-standard -- website/rules website/data)"
 
   ci-gate:
     name: CI Gate

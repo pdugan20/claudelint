@@ -13,7 +13,7 @@ claudelint supports inline comments to disable specific validation rules for par
 Disable a specific rule for the entire file:
 
 ```markdown
-<!-- claudelint-disable-file import-missing -->
+<!-- claudelint-disable-file claude-md-import-missing -->
 
 @non-existent-file.md
 @another-missing-file.md
@@ -24,7 +24,7 @@ Disable all rules for the entire file:
 ```markdown
 <!-- claudelint-disable-file -->
 
-This file won't be validated at all.
+@optional.md
 ```
 
 ### Disable Next Line
@@ -32,7 +32,7 @@ This file won't be validated at all.
 Disable a specific rule for the next line only:
 
 ```markdown
-<!-- claudelint-disable-next-line import-missing -->
+<!-- claudelint-disable-next-line claude-md-import-missing -->
 @non-existent-file.md
 
 This line will still be validated.
@@ -50,13 +50,13 @@ Disable all rules for the next line:
 Disable a specific rule on the same line as the comment:
 
 ```markdown
-<!-- claudelint-disable-line size-warning --> This is a very long line...
+@optional.md <!-- claudelint-disable-line claude-md-import-missing -->
 ```
 
 Disable all rules on the current line:
 
 ```markdown
-<!-- claudelint-disable-line --> Any violation on this line is ignored
+@optional.md <!-- claudelint-disable-line -->
 ```
 
 ### Disable Range
@@ -64,11 +64,11 @@ Disable all rules on the current line:
 Disable a specific rule for a block of lines:
 
 ```markdown
-<!-- claudelint-disable import-missing -->
+<!-- claudelint-disable claude-md-import-missing -->
 @file1.md
 @file2.md
 @file3.md
-<!-- claudelint-enable import-missing -->
+<!-- claudelint-enable claude-md-import-missing -->
 
 Validation resumes here.
 ```
@@ -77,7 +77,7 @@ Disable all rules for a block:
 
 ```markdown
 <!-- claudelint-disable -->
-Content in this block won't be validated.
+@optional.md
 <!-- claudelint-enable -->
 ```
 
@@ -93,25 +93,17 @@ claudelint can warn about disable directives that don't suppress any violations:
 }
 ```
 
-When enabled, unnecessary disables produce a warning:
-
-```text
-! Warning: Unused disable directive for 'size-error' [unused-disable]
-  at: CLAUDE.md:3
-  Fix: Remove the unused disable comment
-```
-
-This helps keep disable comments clean by catching stale directives left over after violations are fixed.
+Remove a directive when the underlying issue is fixed. If it still applies, check that the rule ID and the line it covers are correct.
 
 ## Best Practices
 
 - **Use sparingly** — if you're disabling rules frequently, consider adjusting your config in `.claudelintrc.json` instead
-- **Be specific** — prefer `<!-- claudelint-disable-next-line import-missing -->` over `<!-- claudelint-disable-next-line -->` so only the necessary rule is suppressed
+- **Be specific** — prefer `<!-- claudelint-disable-next-line claude-md-import-missing -->` over `<!-- claudelint-disable-next-line -->` so only the necessary rule is suppressed
 - **Document why** — add a comment above the disable explaining the reason:
 
   ```markdown
   <!-- Imported file will be created by build script -->
-  <!-- claudelint-disable-next-line import-missing -->
+  <!-- claudelint-disable-next-line claude-md-import-missing -->
   @generated-content.md
   ```
 
@@ -122,29 +114,18 @@ This helps keep disable comments clean by catching stale directives left over af
 
 ### Multiple Rules
 
-Each rule needs its own disable comment:
+A next-line directive covers only the immediately following line. For two findings on the same line, wrap the line in a scoped block for one rule and use a next-line directive for the other. For repeated instances of one rule, use one block.
 
 ```markdown
-<!-- claudelint-disable-next-line import-missing -->
-<!-- claudelint-disable-next-line size-warning -->
-@very-large-non-existent-file.md
+<!-- claudelint-disable claude-md-import-missing -->
+@optional-a.md
+@optional-b.md
+<!-- claudelint-enable claude-md-import-missing -->
 ```
 
-### Nested Ranges
+### Check the scope
 
-Range disables can overlap:
-
-```markdown
-<!-- claudelint-disable import-missing -->
-@file1.md
-
-<!-- claudelint-disable size-warning -->
-@file2.md
-<!-- claudelint-enable size-warning -->
-
-@file3.md
-<!-- claudelint-enable import-missing -->
-```
+Remove the directive from a copy of an example and run `npx claudelint check-all --no-cache`. A missing import should produce `claude-md-import-missing`. Restore the directive, add `@still-missing.md` just outside its range and check again. Only the new import should appear.
 
 For troubleshooting inline disables (wrong line numbers, disables not working), see [Troubleshooting](./troubleshooting.md).
 

@@ -6,6 +6,14 @@ description: "PreSkillShellCommand hooks must be command, http, or mcp_tool hook
 
 <RuleHeader description="PreSkillShellCommand hooks must be command, http, or mcp_tool hooks" severity="error" :fixable="false" :configurable="false" category="Hooks" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Hook definitions](/validators/hooks) · Enabled in recommended · [All rules in this category](/rules/overview#hooks)
+
 ## Rule Details
 
 The `PreSkillShellCommand` event runs before each shell command a skill [injects while it loads](https://code.claude.com/docs/en/skills#inject-dynamic-context). Only `command`, `http`, and `mcp_tool` hooks can run on this event. This rule checks the hooks in `hooks/hooks.json`, `.claude/settings.json`, and `.claude/settings.local.json` and reports each `prompt` or `agent` handler under `PreSkillShellCommand`.
@@ -58,6 +66,19 @@ Use a `command`, `http`, or `mcp_tool` hook for `PreSkillShellCommand`. To revie
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "hooks-pre-skill-shell-command-unsupported-type": "off"
+  }
+}
+```
 
 ## Related Rules
 

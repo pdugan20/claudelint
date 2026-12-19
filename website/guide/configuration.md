@@ -4,7 +4,30 @@ description: Configure claudelint with rules, presets, ignore patterns, override
 
 # Configuration
 
-claudelint supports configuration through multiple methods, allowing you to customize linting rules and behavior for your project.
+Choose which agents read your project instructions, then select a preset and override individual rules. For a new project, start with [Getting started](/guide/getting-started).
+
+## Targets for Claude Code and Codex {#targets}
+
+`targets` selects instruction readers and affects which skill fields claudelint recognizes. The default is `["claude-code"]`. To include Codex's instruction checks, merge `targets` into your existing configuration. Keep your current preset, ignores and overrides.
+
+| Project | Value | Instruction files |
+|---|---|---|
+| Claude Code | `["claude-code"]` | `CLAUDE.md` and the [AGENTS.md files Claude Code reads](#instruction-files) |
+| Codex | `["codex"]` | The nonempty `AGENTS.override.md` or `AGENTS.md` in each folder |
+| Both | `["claude-code", "codex"]` | Each file receives the checks for the agents that read it |
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "targets": ["claude-code", "codex"]
+}
+```
+
+If `CLAUDE.md` sits beside `AGENTS.md`, Claude Code normally reads the first and Codex the second. Codex checks include the [combined 32 KiB budget](/rules/claude-md/claude-md-codex-size). A file read only by Codex skips Claude Code's import and per-file size checks.
+
+Some files identify their reader by their path. A project can get findings for [Codex hooks](/validators/hooks#claude-code-and-codex), [MCP servers](/validators/mcp#codex-config-toml), [plugin manifests](/validators/plugin#portable-and-codex-manifests) or [skill metadata](/validators/skills) even if `codex` is absent from `targets`.
+
+When initializing, claudelint adds both targets for `AGENTS.md`, `.agents/`, `.codex/` or `.codex-plugin/` at the root. Check the **Targets** section of `npx claudelint print-config --format table` after setup, especially with nested instructions or just `AGENTS.override.md`.
 
 ## Configuration Files
 
@@ -21,9 +44,9 @@ The search starts in the current directory and walks up the directory tree until
 
 ```json
 {
-  "extends": "string or array",
+  "extends": "claudelint:recommended",
   "rules": {
-    "rule-name": "severity"
+    "claude-md-size": "warn"
   },
   "overrides": [],
   "ignorePatterns": [],
@@ -92,7 +115,7 @@ You can extend a preset and override individual rules:
 ```
 
 ::: tip
-claudelint defaults to the **recommended** preset. Run `claudelint init` to choose a different preset, or use `--preset all` for maximum coverage.
+Without a configuration file, the CLI uses the **recommended** preset. In a standalone configuration, include `"extends": "claudelint:recommended"` to keep that selection. With no preset or base, unspecified rules use their registered defaults, which can enable additional checks. The CLI’s `--preset` option applies when no configuration is loaded.
 :::
 
 **Merge behavior:**
@@ -153,7 +176,7 @@ Override rules for specific file patterns. Patterns are relative to the configur
 {
   "overrides": [
     {
-      "files": ["*.test.ts", "*.spec.ts"],
+      "files": ["examples/**/CLAUDE.md"],
       "rules": {
         "claude-md-size": "off"
       }
@@ -161,7 +184,7 @@ Override rules for specific file patterns. Patterns are relative to the configur
     {
       "files": [".claude/skills/**/SKILL.md"],
       "rules": {
-        "claude-md-size": "off"
+        "skill-body-too-long": "warn"
       }
     }
   ]
@@ -174,7 +197,7 @@ Patterns to exclude from linting (in addition to `.claudelintignore`):
 
 ```json
 {
-  "ignorePatterns": ["**/*.generated.ts", ".cache/", "coverage/"]
+  "ignorePatterns": ["fixtures/**/CLAUDE.md", ".cache/", "coverage/"]
 }
 ```
 
@@ -194,7 +217,7 @@ Configure output formatting:
 
 Options:
 
-- `format` - Output format: `"stylish"`, `"json"`, `"compact"`, or `"sarif"`
+- `format` selects `stylish`, `compact`, `json`, `sarif` or `github` for `check-all`. For machine-readable output with version 0.18.0, pass `--format` on the command line.
 - `verbose` - Enable verbose output
 - `color` - Enable/disable color output (auto-detected by default)
 
@@ -204,7 +227,7 @@ You can disable rules for specific files, lines, or blocks using HTML comments, 
 
 ### Max Warnings
 
-Exit with error if warning count exceeds this threshold:
+`check-all` fails when the warning count exceeds `maxWarnings`. Individual validators use their own [warning thresholds](/guide/cli-reference#exit-codes).
 
 ```json
 {
@@ -220,11 +243,13 @@ The CLI `--max-warnings` option overrides this config value:
 # Override config maxWarnings with CLI option
 claudelint check-all --max-warnings 5
 
-# Allow unlimited warnings (ignores config)
+# Fail on any warning
 claudelint check-all --max-warnings 0
 ```
 
 ### Instruction Files
+
+This option affects Claude Code only. Choose [targets](/guide/configuration#targets) to check Codex instructions.
 
 Tell claudelint which project instruction files Claude Code reads, so it validates the same `AGENTS.md` files. The values match Claude Code's **Project instructions** setting:
 
@@ -240,25 +265,6 @@ Tell claudelint which project instruction files Claude Code reads, so it validat
 ```
 
 Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. `claudelint format` uses the same option to decide which `AGENTS.md` files to format. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
-
-### Targets
-
-Tell claudelint which agents the project is set up for. It decides which instruction files are found and which agent-specific checks run.
-
-| Value | What it adds |
-|---|---|
-| `"claude-code"` | `CLAUDE.md` files, and `AGENTS.md` files as Claude Code reads them (see [Instruction Files](#instruction-files)) |
-| `"codex"` | In each folder, the `AGENTS.override.md` or `AGENTS.md` Codex reads, whether or not a `CLAUDE.md` exists, and the [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) check of Codex's 32 KiB limit on combined project instructions |
-
-```json
-{
-  "targets": ["claude-code", "codex"]
-}
-```
-
-Without `targets`, claudelint checks for Claude Code only, as earlier versions did. `claudelint init` adds both targets when the project has a `.codex/`, `.codex-plugin/` or `.agents/` folder or an `AGENTS.md`. `claudelint print-config` shows the targets in effect.
-
-With both targets, each instruction file gets the checks for the agents that read it. An `AGENTS.md` that only Codex reads, because a `CLAUDE.md` sits beside it, skips Claude Code's `@path` import and size checks. A `CLAUDE.md` that an `AGENTS.md` symlinks to gets Codex's size check.
 
 ## package.json Configuration
 
@@ -299,13 +305,13 @@ Complete example `.claudelintrc.json`:
   },
   "overrides": [
     {
-      "files": ["*.test.ts"],
+      "files": ["examples/**/CLAUDE.md"],
       "rules": {
         "claude-md-size": "off"
       }
     }
   ],
-  "ignorePatterns": ["**/*.generated.ts", ".cache/"],
+  "ignorePatterns": ["fixtures/**/CLAUDE.md", ".cache/"],
   "output": {
     "format": "stylish",
     "verbose": false,
@@ -328,10 +334,4 @@ The first configuration file found is used. Files lower in the tree take precede
 
 ## Programmatic API
 
-claudelint exposes a programmatic API for use in custom tooling and scripts:
-
-```typescript
-import { ClaudeLint } from 'claude-code-lint';
-```
-
-See the [API Overview](/api/overview) for full documentation, including the [ClaudeLint class](/api/claudelint-class), [functional API](/api/functional-api), and [recipes](/api/recipes).
+To lint files from another tool or script, start with the [Node.js API](/api/overview). Use [`resolveConfig`](/api/functional-api#resolveconfig) to inspect the rules for a particular file.

@@ -41,7 +41,7 @@ export function registerCheckDeprecatedCommand(program: Command): void {
 
         const config = loadConfig(configPath);
 
-        if (!config.rules || Object.keys(config.rules).length === 0) {
+        if (options.format !== 'json' && Object.keys(config.rules ?? {}).length === 0) {
           logger.newline();
           logger.info('No rules configured in your config file.');
           logger.newline();
@@ -58,7 +58,7 @@ export function registerCheckDeprecatedCommand(program: Command): void {
           url?: string;
         }> = [];
 
-        for (const ruleId of Object.keys(config.rules)) {
+        for (const ruleId of Object.keys(config.rules ?? {})) {
           const rule = RuleRegistry.getRule(ruleId);
 
           if (rule && isRuleDeprecated(rule)) {
@@ -78,18 +78,14 @@ export function registerCheckDeprecatedCommand(program: Command): void {
 
         // Output results
         if (options.format === 'json') {
-          logger.log(
-            JSON.stringify(
-              {
-                configFile: configPath,
-                deprecatedRulesCount: deprecatedRulesInConfig.length,
-                deprecatedRules: deprecatedRulesInConfig,
-              },
-              null,
-              2
-            )
-          );
-          process.exit(deprecatedRulesInConfig.length > 0 ? 1 : 0);
+          const report = {
+            configFile: configPath,
+            deprecatedRulesCount: deprecatedRulesInConfig.length,
+            deprecatedRules: deprecatedRulesInConfig,
+          };
+          process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+          process.exitCode = deprecatedRulesInConfig.length > 0 ? 1 : 0;
+          return;
         }
 
         // Table format (default)

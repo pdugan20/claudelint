@@ -1,6 +1,6 @@
 /**
  * LSP config schema
- * Based on https://code.claude.com/docs/en/plugins-reference#lsp-servers
+ * Based on https://code.claude.com/docs/en/plugins/manifest-reference#lspservers
  */
 
 import { z } from 'zod';

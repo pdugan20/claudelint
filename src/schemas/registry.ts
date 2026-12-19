@@ -66,7 +66,7 @@ export const SCHEMA_REGISTRY: SchemaRegistryEntry[] = [
     manualSchemaFile: 'plugin-manifest.schema.json',
     generatedSchemaFile: 'plugin-manifest.generated.json',
     description: 'Generated JSON Schema for plugin.json manifest files',
-    officialDocsUrl: 'https://code.claude.com/docs/en/plugins-reference#plugin-manifest-schema',
+    officialDocsUrl: 'https://code.claude.com/docs/en/plugins/manifest-reference#manifest-file',
   },
   {
     name: 'SkillFrontmatterSchema',
@@ -98,7 +98,7 @@ export const SCHEMA_REGISTRY: SchemaRegistryEntry[] = [
     manualSchemaFile: 'lsp-config.schema.json',
     generatedSchemaFile: 'lsp-config.generated.json',
     description: 'Generated JSON Schema for .lsp.json configuration',
-    officialDocsUrl: 'https://code.claude.com/docs/en/plugins-reference#lsp-servers',
+    officialDocsUrl: 'https://code.claude.com/docs/en/plugins/manifest-reference#lspservers',
   },
   {
     name: 'AgentFrontmatterSchema',
@@ -130,6 +130,7 @@ export const SCHEMA_REGISTRY: SchemaRegistryEntry[] = [
     manualSchemaFile: 'marketplace.schema.json',
     generatedSchemaFile: 'marketplace.generated.json',
     description: 'Generated JSON Schema for marketplace.json configuration',
-    officialDocsUrl: 'https://code.claude.com/docs/en/plugin-marketplaces#marketplace-schema',
+    officialDocsUrl:
+      'https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file',
   },
 ];

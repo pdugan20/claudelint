@@ -6,76 +6,33 @@ description: Use claudelint's built-in helper functions in custom rules for head
 
 claudelint provides utility functions for [custom rules](/development/custom-rules). All helpers are imported from `claude-code-lint/utils`.
 
-## Quick Start
+## Quick start
+
+Import the helpers you need from `claude-code-lint/utils`. This example finds the second-level heading and the line that contains a reminder.
 
 ```typescript
-import { hasHeading, extractFrontmatter } from 'claude-code-lint/utils';
+import { hasHeading, findLinesMatching } from 'claude-code-lint/utils';
 
-export const rule: Rule = {
-  meta: { id: 'my-rule', /* ... */ },
-  validate: async (context) => {
-    const { frontmatter } = extractFrontmatter(context.fileContent);
-    if (!hasHeading(context.fileContent, 'Usage', 2)) {
-      context.report({ message: 'Missing ## Usage section' });
-    }
-  },
-};
+const content = '## Usage\nTODO: add an example.';
+console.log(hasHeading(content, 'Usage', 2));
+for (const { line, text, match } of findLinesMatching(content, /TODO:/)) {
+  console.log(line, text, match);
+}
 ```
 
-## Available Helpers
+## Available helpers
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 16px 0;">
+The following sections show excerpts from a rule's `validate(context)` callback. See the [full rule](/development/custom-rules#quick-start) for the surrounding code.
 
-<HelperCard
-  name="Headings"
-  returns="hasHeading, extractHeadings"
-  description="Check for specific headings and analyze document structure."
-  link="#headings"
-/>
-
-<HelperCard
-  name="Pattern Matching"
-  returns="matchesPattern, countOccurrences, findLinesMatching"
-  description="Search content with strings and regular expressions."
-  link="#pattern-matching"
-/>
-
-<HelperCard
-  name="Frontmatter"
-  returns="extractFrontmatter, validateSemver"
-  description="Parse YAML frontmatter and validate version fields."
-  link="#frontmatter"
-/>
-
-<HelperCard
-  name="File System"
-  returns="fileExists, readFileContent"
-  description="Check file existence and read file content."
-  link="#file-system"
-/>
-
-<HelperCard
-  name="Parsing"
-  returns="parseJSON, parseYAML"
-  description="Safely parse JSON and YAML data formats."
-  link="#parsing"
-/>
-
-<HelperCard
-  name="Markdown Utilities"
-  returns="extractBodyContent, stripCodeBlocks, extractImports, extractImportsWithLineNumbers, getFrontmatterFieldLine, countLines"
-  description="Manipulate markdown structure: extract body, strip fences, find imports."
-  link="#markdown-utilities"
-/>
-
-<HelperCard
-  name="Patterns and Constants"
-  returns="escapeRegExp, containsEnvVar, isValidSemver, isImportPath"
-  description="Regex escaping, environment variable detection, and path classification."
-  link="#patterns-and-constants"
-/>
-
-</div>
+| Task | Helpers |
+|---|---|
+| [Headings](#headings) | `hasHeading`, `extractHeadings` |
+| [Pattern Matching](#pattern-matching) | `matchesPattern`, `countOccurrences`, `findLinesMatching` |
+| [Frontmatter](#frontmatter) | `extractFrontmatter`, `validateSemver` |
+| [File System](#file-system) | `fileExists`, `readFileContent` |
+| [Parsing](#parsing) | `parseJSON`, `parseYAML` |
+| [Markdown Utilities](#markdown-utilities) | `extractBodyContent`, `stripCodeBlocks`, `extractImports`, `extractImportsWithLineNumbers`, `getFrontmatterFieldLine`, `countLines` |
+| [Patterns and Constants](#patterns-and-constants) | `escapeRegExp`, `containsEnvVar`, `isValidSemver`, `isImportPath` |
 
 ## Headings
 
@@ -133,7 +90,7 @@ if (todoCount > 0) {
 
 ### findLinesMatching(content, pattern)
 
-Returns `Array<{ line, content }>`. Find all matching lines with line numbers.
+Returns `Array<{ line, text, match }>`. Each match includes the one-based line number, the full line in `text` and the matched substring in `match`.
 
 ```typescript
 const matches = findLinesMatching(context.fileContent, /password\s*=/i);

@@ -6,6 +6,14 @@ description: "SKILL.md should avoid time-sensitive references"
 
 <RuleHeader description="SKILL.md should avoid time-sensitive references" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skills should contain evergreen content that remains accurate over time. Relative time words ("today", "yesterday", "this week") are always flagged. Specific dates ("January 15, 2025", "2025-01-15") are only flagged if they are older than `maxAgeDays` (default: 180 days). This allows recently-added dates to exist without noise while catching stale references.
@@ -64,6 +72,8 @@ Replace specific dates with version references or relative terms that age well. 
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -91,6 +101,19 @@ Flag dates older than 90 days:
 ## When Not To Use It
 
 If the skill documentation intentionally tracks a changelog or release history with dates, you may disable this rule for that specific file.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-time-sensitive-content": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -2,7 +2,7 @@
  * Rule: plugin-invalid-marketplace-manifest
  *
  * Validates marketplace.json schema against the official spec.
- * https://code.claude.com/docs/en/plugin-marketplaces#marketplace-schema
+ * https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file
  */
 
 import { Rule } from '../../types/rule';
@@ -61,7 +61,7 @@ export const rule: Rule = {
       howToFix:
         'Ensure marketplace.json has the required fields: name (string), owner (object with name), ' +
         'and plugins (array). Each plugin entry needs name and source. See the ' +
-        '[official docs](https://code.claude.com/docs/en/plugin-marketplaces#marketplace-schema).',
+        '[official docs](https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file).',
       relatedRules: ['plugin-marketplace-files-not-found'],
     },
   },

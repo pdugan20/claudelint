@@ -6,7 +6,7 @@
  * that will go stale as rules are added or removed.
  *
  * Website files should use <RuleCount> components.
- * Non-website docs should use approximate language ("100+ rules").
+ * Other docs should describe coverage without hardcoded totals.
  * Generated files are allowlisted.
  */
 
@@ -47,7 +47,7 @@ const ALLOWLISTED_PATHS = [
  */
 const COUNT_PATTERNS = [
   /\b(\d+)\+?\s+(?:validation\s+)?rules?\b/gi,
-  /\b(\d+)\+?\s+rules?\s+total\b/gi,
+  /\b(\d{2,})\+?\s+(?:validator categories|categories|validators|config (?:file )?types)\b/gi,
 ];
 
 /**
@@ -65,8 +65,6 @@ const VERSION_PATTERNS = [
  * Check if a line should be excluded from detection
  */
 function isExcludedLine(line: string): boolean {
-  // Lines using the RuleCount component
-  if (line.includes('<RuleCount')) return true;
   // Inline disable escape hatch
   if (line.includes('claudelint-allow-counts')) return true;
   return false;
@@ -135,7 +133,7 @@ async function scanFile(filePath: string): Promise<void> {
           file: relativePath,
           line: i + 1,
           content: line.trim(),
-          issue: `Hardcoded rule count "${match[0]}" found. Use <RuleCount> in website/ or generic language in docs/.`,
+          issue: `Hardcoded count "${match[0]}" found. Use <RuleCount> in website/ or generic language in docs/.`,
         });
       }
     }
@@ -168,6 +166,7 @@ async function findFiles(dir: string, extensions: string[]): Promise<string[]> {
 
     // Skip node_modules and .git
     if (entry === 'node_modules' || entry === '.git' || entry === '.claude') continue;
+    if (fullPath === join(projectRoot, 'website/.vitepress/dist')) continue;
 
     const stats = await stat(fullPath);
     if (stats.isDirectory()) {

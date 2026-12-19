@@ -6,6 +6,14 @@ description: "Shell script lacks explanatory comments"
 
 <RuleHeader description="Shell script lacks explanatory comments" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Shell scripts that are longer than a configurable threshold (default: 10 non-empty lines) should include comments explaining their purpose, approach, and any non-obvious logic. This rule counts non-empty lines and comment lines (lines starting with `#`). If the script exceeds the threshold but has at most one comment line (typically just the shebang), the rule reports a warning. Comments improve maintainability and help other developers (and AI models) understand the script without executing it.
@@ -53,6 +61,8 @@ Add comments to the script explaining what it does, why certain steps are needed
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -80,6 +90,19 @@ Require comments for any script longer than 5 lines:
 ## When Not To Use It
 
 Disable this rule for auto-generated scripts where comments would be immediately overwritten.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-missing-comments": "warn"
+  }
+}
+```
 
 ## Related Rules
 

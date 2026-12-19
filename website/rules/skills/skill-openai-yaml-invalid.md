@@ -6,6 +6,14 @@ description: "A skill's agents/openai.yaml is invalid"
 
 <RuleHeader description="A skill's agents/openai.yaml is invalid" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Codex skill metadata](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 A skill can include `agents/openai.yaml` to set its display name, description, icons and brand color in ChatGPT and Codex, whether Codex may invoke it without being asked (`policy.allow_implicit_invocation`), and the tools it depends on. This rule checks that the file is a single valid YAML document, that each documented field has the right type (strings, and a boolean for `allow_implicit_invocation`), that `dependencies.tools` is a list, and that `icon_small` and `icon_large` point to files that exist. Icon paths are resolved from the skill folder, as in the documented example `./assets/small-logo.svg`. The file is checked whenever it exists, whatever your `targets`, since only ChatGPT and Codex read it.
@@ -49,6 +57,19 @@ Fix the YAML syntax or the field reported. Quote strings, use true or false for 
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-openai-yaml-invalid": "off"
+  }
+}
+```
 
 ## Related Rules
 

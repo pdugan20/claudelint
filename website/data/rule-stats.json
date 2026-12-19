@@ -3,7 +3,7 @@
   "categoryCount": 11,
   "categories": {
     "claude-md": {
-      "display": "CLAUDE.md",
+      "display": "CLAUDE.md and AGENTS.md",
       "count": 16
     },
     "skills": {
@@ -27,7 +27,7 @@
       "count": 21
     },
     "agents": {
-      "display": "Agents",
+      "display": "Claude Code subagents",
       "count": 12
     },
     "lsp": {
@@ -47,5 +47,5 @@
       "count": 2
     }
   },
-  "generatedAt": "2026-12-18T15:05:05.881Z"
+  "generatedAt": "2026-12-19T22:15:08.202Z"
 }

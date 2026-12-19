@@ -6,6 +6,14 @@ description: "Skill description should start with an action verb and include suf
 
 <RuleHeader description="Skill description should start with an action verb and include sufficient context" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Good skill descriptions follow the pattern "[Action Verb] [what it does] [context/technology]". This rule performs two checks: (1) the description must not start with an article, pronoun, or filler word (e.g., "The", "This", "A", "Just"), and (2) the description must contain at least 6 words (configurable via `minWords`) to provide meaningful context.
@@ -53,6 +61,47 @@ description: Validates TypeScript code against project style guidelines
 ## How To Fix
 
 Rewrite the description to start with an imperative or third-person action verb (e.g., "Deploy", "Generate", "Validates") and include enough words to describe what the skill does and what technology or domain it targets.
+
+## Options
+
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
+Default options:
+
+```json
+{
+  "minWords": 6
+}
+```
+
+Require longer descriptions:
+
+```json
+{
+  "minWords": 8
+}
+```
+
+Allow shorter descriptions:
+
+```json
+{
+  "minWords": 4
+}
+```
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-description-quality": "warn"
+  }
+}
+```
 
 ## Related Rules
 

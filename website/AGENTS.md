@@ -7,6 +7,8 @@ npm run docs:dev         # Dev server (auto-generates rule docs first)
 npm run docs:build       # Production build
 npm run docs:preview     # Preview production build locally
 npm run docs:generate    # Regenerate rule docs from source metadata
+npm run check:docs       # Verify the built site, agent exports and CLI examples
+npm run check:api-examples # Compile examples against the built package
 ```
 
 ## Auto-Generated Pages
@@ -17,7 +19,11 @@ Run `npm run docs:generate` to regenerate. This creates:
 
 - `rules/**/*.md` — one page per rule, from `rule.meta.docs`
 - `rules/_sidebar.json` — sidebar nav structure
-- `data/rule-stats.json` — rule counts used by `<RuleCount />` component
+- `data/rule-stats.json` — rule counts used by `<RuleCount />`
+- `data/showcase-rules.json` — homepage examples
+- `data/featured/*.md` — validator cards and their Markdown equivalents
+
+Edit `data/file-types.md` directly to update the shared file discovery table. Use ordinary Markdown for commands, tables and links. When a component conveys information, include the same facts for agents and check both outputs.
 
 To change rule documentation, edit the rule's `meta.docs` fields in `src/rules/<category>/<rule-name>.ts`.
 
@@ -27,14 +33,13 @@ Available in `website/.vitepress/theme/components/`:
 
 | Component | Purpose |
 |-----------|---------|
-| `<CodeTabs />` | Tabbed code examples |
 | `<ConfigExample />` | Configuration file examples |
 | `<FeatureGrid />` | Feature cards on landing page |
 | `<RuleBadge />` | Severity/category badge for rules |
 | `<RuleCard />` | Rule summary card |
 | `<RuleCount />` | Dynamic rule count from `data/rule-stats.json` |
 | `<RuleHeader />` | Standardized rule page header |
-| `<TerminalDemo />` | Animated terminal on homepage |
+| `<TerminalDemo />` | Example CLI output on the homepage |
 
 Components are registered globally in `.vitepress/theme/index.ts`.
 

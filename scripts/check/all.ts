@@ -50,7 +50,7 @@ function runScript(scriptPath: string, name: string): Promise<CheckResult> {
     proc.on('close', (code) => {
       resolve({
         name,
-        exitCode: code || 0,
+        exitCode: code ?? 1,
         output,
       });
     });

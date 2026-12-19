@@ -6,6 +6,14 @@ description: "LSP server names should be descriptive"
 
 <RuleHeader description="LSP server names should be descriptive" severity="warn" :fixable="false" :configurable="true" category="LSP" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+
 ## Rule Details
 
 This rule checks the top-level keys in `lsp.json`, which serve as server names, and warns when any name is shorter than the configured minimum length. Descriptive names like `typescript-server` or `python-lsp` make configurations easier to maintain and debug.
@@ -40,6 +48,8 @@ Rename the server key to a more descriptive name that identifies the language or
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -59,6 +69,19 @@ Require server names of at least 3 characters:
 ## When Not To Use It
 
 Disable this rule if you have an established convention using short abbreviations for server names that are well-understood by your team.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "lsp-server-name-too-short": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -6,6 +6,14 @@ description: "Skill directory lacks CHANGELOG.md"
 
 <RuleHeader description="Skill directory lacks CHANGELOG.md" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 A changelog helps users understand what changed between versions and track the evolution of a skill. This rule checks that a `CHANGELOG.md` file exists in the same directory as the SKILL.md file. Without a changelog, users have no reliable way to review the history of changes or assess the impact of upgrading to a newer version.
@@ -38,6 +46,19 @@ Create a `CHANGELOG.md` file in the skill directory alongside SKILL.md. Follow t
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-missing-changelog": "warn"
+  }
+}
+```
 
 ## Related Rules
 

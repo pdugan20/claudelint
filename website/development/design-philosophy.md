@@ -1,46 +1,29 @@
 ---
-description: "Understand claudelint's validation philosophy: why it focuses exclusively on Claude-specific checks, delegates generic linting to other tools, and covers only project-scoped files."
+description: How claudelint separates shared formats, agent behavior and optional project conventions.
 ---
 
-# Design Philosophy
+# Design philosophy
 
-claudelint is built on a simple premise: Claude Code projects need their own linter, but that linter shouldn't try to do everything. These are the principles that guide what claudelint does and — just as importantly — what it doesn't.
+A useful check tells a developer which agent will read a file, what can go wrong and what change would help.
 
-## Separation of Concerns
+## Separation of concerns
 
-claudelint follows the pattern established by successful linter ecosystems (ESLint + Prettier, markdownlint + Vale). It validates Claude-specific configurations and delegates everything else to specialized tools — markdownlint for markdown formatting, prettier for code style, Vale for prose quality. See the [Integrations Overview](/integrations/overview) for multi-tool setups.
+Start with the shared format, then check each reader’s behavior. A portable [skill](/validators/skills) has a name and description. Claude Code recognizes extra frontmatter fields. Codex reads optional metadata from `agents/openai.yaml`.
 
-claudelint enforces this through <RuleCount category="total" /> rules across <RuleCount category="categories" /> categories, all focused on Claude-specific validation:
+The distinction also matters for instructions. A valid `AGENTS.md` can exceed [Codex’s combined size budget](/rules/claude-md/claude-md-codex-size) because of a file higher in the tree.
 
-- Context constraints (file size limits, import depth)
-- Claude-specific syntax (`@path` imports)
-- Configuration schemas (skills frontmatter, settings, hooks)
-- Ecosystem validation (MCP servers, plugins)
-- Cross-reference integrity (files referenced actually exist)
+## Project-scoped by design
 
-claudelint is available as both an [NPM package](/integrations/npm-scripts) for CI pipelines and npm scripts, and a [Claude Code plugin](/integrations/claude-code-plugin) for interactive use via slash commands. Both share the same validation engine and rule set.
+[Discovery](/guide/file-discovery) focuses on repository and plugin files so CI can check the same inputs as a local run. User-level files and runtime options can change what happens in a session. A lint result describes the project files claudelint examined.
 
-## Project-Scoped by Design
+## Guiding principles
 
-claudelint validates **project-level** and **plugin-level** files only. Global user configurations (`~/.claude/`) and runtime flags (`--agents`) are out of scope. See [File Discovery](/guide/file-discovery) for the complete list of files and locations.
+- **Separate requirements from conventions.** A missing import breaks a reference. A team might also want a changelog for each skill. The [recommended preset](/guide/configuration) treats these differently.
+- **Explain the reader.** Identify when a check depends on `targets` and when the path already identifies the host.
+- **Keep fixes predictable.** Automate mechanical edits and let users [preview the diff](/guide/auto-fix). Leave decisions about instruction content to the author.
 
-- **CI/CD integration** — claudelint runs in pipelines where only project files exist
-- **Version control** — Project files are committed to git; global configs are personal preferences
-- **Config as code** — Project config should be validated like any other committed artifact
-- **Reproducibility** — Every developer sees the same validation results
+## See also
 
-## Guiding Principles
-
-1. **Domain Expertise** — Focus on deep Claude knowledge, not generic rules
-2. **No Conflicts** — Never overlap with existing tool responsibilities
-3. **User Control** — Users configure complementary tools independently
-4. **Performance** — Stay lightweight by avoiding redundant validation
-5. **Ecosystem Integration** — Provide clear guidance on multi-tool setups
-
-## See Also
-
-- [Why claudelint?](/guide/why-claudelint) — The problem space and value proposition
-- [Architecture](/development/architecture) — Internal system design and project structure
-- [Rules Overview](/rules/overview) — Browse all <RuleCount category="total" /> rules by category
-- [File Discovery](/guide/file-discovery) — How claudelint finds files to validate
-- [Getting Started](/guide/getting-started) — Install and run your first check
+- [Architecture](/development/architecture)
+- [Rule system](/development/rule-system)
+- [Rules by category](/rules/overview)

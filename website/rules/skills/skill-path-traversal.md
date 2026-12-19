@@ -6,6 +6,14 @@ description: "Potential path traversal pattern detected"
 
 <RuleHeader description="Potential path traversal pattern detected" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule scans skill script files (.sh, .py, .js, .ts) for path traversal sequences such as `../` or `..\`. These patterns can be exploited to escape the skill working directory and access or modify files elsewhere on the filesystem. Path traversal is a common attack vector in web applications and script-based tools. All file path references in skills should use absolute paths or resolve paths safely.
@@ -57,6 +65,19 @@ This rule does not have any configuration options.
 ## When Not To Use It
 
 Disable this rule only if your skill legitimately needs to reference parent directories and you have verified that the paths are safe and not influenced by external input.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-path-traversal": "off"
+  }
+}
+```
 
 ## Related Rules
 

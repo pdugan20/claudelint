@@ -50,9 +50,47 @@ export function getCategoryDir(category: RuleCategory): string {
   return CATEGORY_DIR_MAP[category];
 }
 
-/**
- * Generate a complete VitePress markdown page for a rule
- */
+/** Point readers to the discovery rules that apply to this file. */
+function scopeLabel(meta: RuleMetadata): string {
+  if (meta.id === 'claude-md-codex-size') return 'Codex instructions';
+  if (meta.id.startsWith('skill-openai-yaml-')) return 'Codex skill metadata';
+  if (meta.id.startsWith('mcp-codex-')) return 'Codex MCP servers';
+  if (meta.id.startsWith('plugin-codex-')) return 'Codex plugin manifests';
+  if (meta.id.startsWith('plugin-portable-')) return 'Agent Plugins manifests';
+  if (meta.id === 'plugin-manifest-mismatch') return 'Claude Code, Codex and portable manifests';
+  switch (meta.category) {
+    case 'CLAUDE.md':
+      if (meta.id.startsWith('claude-md-import-') || meta.id === 'claude-md-size') {
+        return 'Instructions read by Claude Code';
+      }
+      if (/^claude-md-(glob-|paths|rules-)/.test(meta.id)) return 'Claude Code rules files';
+      return 'Project instructions';
+    case 'Skills':
+      return 'Skill files';
+    case 'Hooks':
+      return 'Hook definitions';
+    case 'Agents':
+      return 'Claude Code subagents';
+    case 'MCP':
+      return 'Claude Code MCP servers';
+    case 'Plugin':
+      return 'Claude Code plugin files';
+    default:
+      return 'Claude Code ' + CATEGORY_DISPLAY_MAP[meta.category];
+  }
+}
+
+export function ruleFacts(meta: RuleMetadata): string {
+  return [
+    `Severity: ${meta.severity}`,
+    `Recommended: ${meta.docs?.recommended ? meta.severity : 'off'}`,
+    `Fixable: ${meta.fixable ? 'yes' : 'no'}`,
+    `Configurable: ${meta.schema ? 'yes' : 'no'}`,
+  ].join(' · ');
+}
+
+/** Generate one reference page from the same metadata as the presets. */
+
 export function generateRulePage(meta: RuleMetadata): string {
   const docs = meta.docs;
   if (!docs) {
@@ -77,9 +115,18 @@ export function generateRulePage(meta: RuleMetadata): string {
   // Header component with description and badges
   const escapedDesc = meta.description.replace(/"/g, '&quot;');
   parts.push(
-    `<RuleHeader description="${escapedDesc}" severity="${meta.severity}" :fixable="${meta.fixable}" :configurable="${!!meta.schema}" category="${categoryDisplay}" />`,
+    `<RuleHeader description="${escapedDesc}" severity="${meta.severity}" :fixable="${meta.fixable}" :configurable="${!!meta.schema}" category="${categoryDisplay}" />`
   );
   parts.push('');
+
+  // Keep the badges accessible to clients that consume the Markdown export.
+  parts.push('<llm-only>', '', ruleFacts(meta), '', '</llm-only>', '');
+  const scope = `[${scopeLabel(meta)}](/validators/${categoryDir})`;
+  const status = docs.recommended ? 'Enabled in recommended' : 'Off in recommended';
+  parts.push(
+    `${scope} · ${status} · [All rules in this category](/rules/overview#${categoryDir})`,
+    ''
+  );
 
   // Rule Details
   parts.push('## Rule Details');
@@ -127,8 +174,11 @@ export function generateRulePage(meta: RuleMetadata): string {
 
   // Options
   if (docs.optionExamples && docs.optionExamples.length > 0) {
-    parts.push('## Options');
-    parts.push('');
+    parts.push('## Options', '');
+    parts.push(
+      'Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).',
+      ''
+    );
     if (meta.defaultOptions) {
       parts.push('Default options:');
       parts.push('');
@@ -160,6 +210,20 @@ export function generateRulePage(meta: RuleMetadata): string {
     parts.push('');
   }
 
+  parts.push('## Configure this rule', '');
+  const severity = docs.recommended ? 'off' : meta.severity;
+  const action = docs.recommended ? 'disable' : 'enable';
+  parts.push(
+    `To ${action} this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.`,
+    ''
+  );
+  parts.push(
+    '```json',
+    JSON.stringify({ extends: 'claudelint:recommended', rules: { [meta.id]: severity } }, null, 2),
+    '```',
+    ''
+  );
+
   // Related Rules
   if (docs.relatedRules && docs.relatedRules.length > 0) {
     parts.push('## Related Rules');
@@ -184,10 +248,10 @@ export function generateRulePage(meta: RuleMetadata): string {
   parts.push('## Resources');
   parts.push('');
   parts.push(
-    `- [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/${categoryDir}/${meta.id}.ts)`,
+    `- [Rule Implementation](https://github.com/pdugan20/claudelint/blob/main/src/rules/${categoryDir}/${meta.id}.ts)`
   );
   parts.push(
-    `- [Rule Tests](https://github.com/pdugan20/claudelint/blob/main/tests/rules/${categoryDir}/${meta.id}.test.ts)`,
+    `- [Rule Tests](https://github.com/pdugan20/claudelint/blob/main/tests/rules/${categoryDir}/${meta.id}.test.ts)`
   );
   parts.push('');
 

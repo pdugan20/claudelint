@@ -77,10 +77,10 @@ export function registerInstallPluginCommand(program: Command): void {
         logger.detail('Choose how to install:');
         logger.newline();
         logger.detail(
-          `${chalk.bold('All projects (recommended):')}  ${chalk.cyan('npm install -g claude-code-lint')}`
+          `${chalk.bold('All projects:')}  ${chalk.cyan('npm install -g claude-code-lint')}`
         );
         logger.detail(
-          `${chalk.bold('This project only:')}            ${chalk.cyan('npm install --save-dev claude-code-lint')}`
+          `${chalk.bold('This project (recommended):')}            ${chalk.cyan('npm install --save-dev claude-code-lint')}`
         );
       }
 
@@ -124,19 +124,11 @@ export function registerInstallPluginCommand(program: Command): void {
       logger.log(chalk.bold('Step 4: Verify'));
       logger.newline();
       logger.detail('Run inside Claude Code:');
-      logger.detail(chalk.cyan('/validate-all'));
+      logger.detail(chalk.cyan('/claudelint:validate-all'));
       logger.newline();
-
-      // Skills reference
-      logger.log(chalk.bold('Available skills:'));
-      logger.newline();
-      logger.detail('/validate-all          - Validate all project files');
-      logger.detail('/validate-instructions - Validate CLAUDE.md and AGENTS.md files');
-      logger.detail('/validate-skills       - Validate skills structure');
-      logger.detail('/format-agent-files    - Format CLAUDE.md, AGENTS.md and other agent files');
-      logger.detail('/optimize-instructions - Interactively optimize CLAUDE.md');
-      logger.newline();
-      logger.info('See all skills: /skills (filter by "claudelint")');
+      logger.info(
+        'All skills and Codex setup: https://claudelint.com/integrations/claude-code-plugin'
+      );
       logger.newline();
 
       process.exit(0);
@@ -157,7 +149,7 @@ function outputJson(): void {
       development: 'claude --plugin-dir ./node_modules/claude-code-lint',
     },
     autoUpdate: '/plugin > Marketplaces > your installed marketplace > Enable auto-update',
-    verify: '/validate-all',
+    verify: '/claudelint:validate-all',
     status: {
       globalInstall: isGloballyInstalled(),
       localInstall: isLocallyInstalled(),

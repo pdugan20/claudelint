@@ -18,47 +18,23 @@ To save to a file:
 claudelint check-all --format sarif > results.sarif
 ```
 
-SARIF output is only available with the `check-all` command.
+For the CLI, use `check-all`. Node.js users can also [format API results](/api/formatters#sarif).
 
-## GitHub Code Scanning
+## GitHub code scanning
 
-Upload SARIF results to GitHub Code Scanning for inline PR annotations and the Security tab.
+Keep the [required lint job](/integrations/ci#basic-setup). To publish findings separately, add these steps to an **advisory reporting job** after checkout, Node.js setup and `npm ci`. Give that job `contents: read` and `security-events: write` where uploads are supported. See [GitHub’s upload guide](https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github) for repository requirements.
 
 ```yaml
-# .github/workflows/claudelint.yml
-name: claudelint
-
-on: [push, pull_request]
-
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    permissions:
-      security-events: write
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-
-      - run: npm install -g claude-code-lint
-
-      - name: Run claudelint
-        run: claudelint check-all --format sarif > results.sarif
-        continue-on-error: true
-
-      - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: results.sarif
+- name: Generate SARIF even when lint finds issues
+  run: npx claudelint check-all --format sarif > results.sarif
+  continue-on-error: true
+- name: Upload SARIF
+  uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: results.sarif
 ```
 
-Once uploaded, results appear as:
-
-- Inline annotations on pull request diffs
-- Entries in the repository Security tab under Code Scanning
-- Filterable alerts by rule ID and severity
+`continue-on-error` lets the upload run after a lint finding. An upload alone cannot enforce the lint threshold.
 
 ## VS Code SARIF Viewer
 
@@ -72,44 +48,29 @@ claudelint check-all --format sarif > results.sarif
 code results.sarif
 ```
 
-## Output Structure
+## Output structure
 
-SARIF output follows the v2.1.0 schema. Each validation error or warning becomes a SARIF result with rule ID, severity level, message, and file location.
+Read `runs[0].tool.driver` for tool metadata and `runs[0].results` for findings. The report format version is `2.1.0`. For an exact CLI version on older builds that report `0.0.0`, run `npx claudelint --version`.
+
+Here is one entry from `results` for the [missing import example](/guide/getting-started#resolve-a-finding). This is an excerpt, not a complete SARIF file.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
-  "version": "2.1.0",
-  "runs": [
+  "ruleId": "claude-md-import-missing",
+  "level": "error",
+  "message": {
+    "text": "Imported file not found: missing.md"
+  },
+  "locations": [
     {
-      "tool": {
-        "driver": {
-          "name": "claudelint",
-          "version": "0.5.0",
-          "informationUri": "https://www.npmjs.com/package/claude-code-lint",
-          "rules": [
-            {
-              "id": "skill-missing-shebang",
-              "defaultConfiguration": { "level": "warning" }
-            }
-          ]
+      "physicalLocation": {
+        "artifactLocation": {
+          "uri": "CLAUDE.md"
+        },
+        "region": {
+          "startLine": 2
         }
-      },
-      "results": [
-        {
-          "ruleId": "skill-missing-shebang",
-          "level": "warning",
-          "message": { "text": "Shell script missing shebang line" },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": { "uri": ".claude/skills/test/test.sh" },
-                "region": { "startLine": 1 }
-              }
-            }
-          ]
-        }
-      ]
+      }
     }
   ]
 }

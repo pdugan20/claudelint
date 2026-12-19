@@ -9,6 +9,7 @@
  * @see https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
  */
 
+import packageJson from '../../../package.json';
 import {
   ValidationError,
   ValidationWarning,
@@ -69,7 +70,7 @@ interface SarifLog {
  */
 export function toSarif(
   results: Array<{ validator: string; result: ValidationResult }>,
-  version: string = '0.0.0'
+  version: string = packageJson.version
 ): string {
   const ruleMap = new Map<string, SarifRule>();
   const sarifResults: SarifResult[] = [];

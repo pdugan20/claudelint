@@ -194,7 +194,7 @@ export interface FileInfo {
   /** Whether this file would be ignored by configuration */
   ignored: boolean;
 
-  /** Names of validators that would run on this file */
+  /** Names of all registered validators, independent of file discovery */
   validators: string[];
 }
 

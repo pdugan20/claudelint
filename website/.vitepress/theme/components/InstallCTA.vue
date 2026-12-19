@@ -1,31 +1,46 @@
 <template>
   <section class="install-cta">
     <div class="install-inner">
-      <h2 class="install-heading">Start linting in 30 seconds</h2>
-      <p class="install-subtitle">One command to validate your Claude Code and Codex setup.</p>
-      <div class="install-command" @click="copy">
-        <code class="install-code">npx claudelint check-all</code>
-        <button class="install-copy" :class="{ copied }" type="button">
-          {{ copied ? 'Copied!' : 'Copy' }}
+      <h2 class="install-heading">Check your project</h2>
+      <p class="install-subtitle">Install the CLI, then choose Claude Code, Codex or both.</p>
+      <div class="install-command">
+        <code class="install-code">{{ installCommand }}</code>
+        <button
+          class="install-copy"
+          :class="{ copied: status === 'Copied!' }"
+          type="button"
+          aria-live="polite"
+          @click="copy"
+        >
+          {{ status }}
         </button>
       </div>
-      <a href="/guide/getting-started" class="install-link">Read the docs &rarr;</a>
+      <a href="/guide/getting-started" class="install-link">Run your first check &rarr;</a>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onUnmounted } from 'vue';
 
-const copied = ref(false);
+const installCommand = 'npm install --save-dev claude-code-lint';
+const status = ref('Copy');
+let reset: ReturnType<typeof setTimeout>;
 
-function copy() {
-  navigator.clipboard.writeText('npx claudelint check-all');
-  copied.value = true;
-  setTimeout(() => {
-    copied.value = false;
+async function copy() {
+  clearTimeout(reset);
+  try {
+    await navigator.clipboard.writeText(installCommand);
+    status.value = 'Copied!';
+  } catch {
+    status.value = 'Select the text';
+  }
+  reset = setTimeout(() => {
+    status.value = 'Copy';
   }, 2000);
 }
+
+onUnmounted(() => clearTimeout(reset));
 </script>
 
 <style scoped>
@@ -65,12 +80,12 @@ function copy() {
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
   padding: 14px 16px 14px 20px;
-  cursor: pointer;
-  transition: border-color 0.2s;
 }
 
-.install-command:hover {
-  border-color: var(--vp-c-border);
+@media (hover: hover) and (pointer: fine) {
+  .install-command:hover {
+    border-color: var(--vp-c-border);
+  }
 }
 
 .install-code {
@@ -79,7 +94,8 @@ function copy() {
   color: var(--vp-c-text-1);
   background: none;
   padding: 0;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .install-copy {
@@ -92,14 +108,13 @@ function copy() {
   border: 1px solid var(--vp-c-divider);
   border-radius: 4px;
   cursor: pointer;
-  transition:
-    color 0.2s,
-    background 0.2s;
 }
 
-.install-copy:hover {
-  color: var(--vp-c-text-1);
-  background: var(--vp-c-bg);
+@media (hover: hover) and (pointer: fine) {
+  .install-copy:hover {
+    color: var(--vp-c-text-1);
+    background: var(--vp-c-bg);
+  }
 }
 
 .install-copy.copied {
@@ -114,10 +129,11 @@ function copy() {
   font-weight: 500;
   color: var(--vp-c-text-2);
   text-decoration: none;
-  transition: color 0.2s;
 }
 
-.install-link:hover {
-  color: var(--vp-c-text-1);
+@media (hover: hover) and (pointer: fine) {
+  .install-link:hover {
+    color: var(--vp-c-text-1);
+  }
 }
 </style>

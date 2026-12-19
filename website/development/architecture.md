@@ -8,38 +8,19 @@ This document describes the internal architecture of claudelint for contributors
 
 ## System Overview
 
-claudelint runs all validators in parallel, each executing its category's rules against discovered files, then aggregates and formats the results.
+`check-all` reads configuration, discovers files, determines which agents read them, runs applicable checks and formats the findings. The warning threshold determines whether warnings fail the command.
 
 <PipelineDiagram />
 
-## Rules vs Validators
-
-claudelint uses a **rule-based architecture** inspired by ESLint. Understanding the distinction between rules and validators is critical for contributors.
+## Rules vs validators
 
 ### Rules
 
-Rules are what contributors write. They are individual, focused validation checks located in [`src/rules/{category}/{rule-id}.ts`](https://github.com/pdugan20/claudelint/tree/main/src/rules/).
-
-**Characteristics:**
-
-- **<RuleCount category="total" /> rules total** organized into <RuleCount category="categories" /> categories (ClaudeMd, Skills, Settings, Hooks, MCP, Plugin, Agents, Output Styles, LSP, Commands)
-- **User-configurable** - Can be enabled/disabled, severity changed per-project
-- **Self-contained** - Each rule validates one specific aspect
-- **Metadata-driven** - Include id, name, description, severity, fixable flag
-- **ESLint-style** - Similar pattern to ESLint rules
+A rule checks one condition and reports findings. For example, [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) checks the size of the instruction chain Codex reads. Rule modules in [`src/rules/`](https://github.com/pdugan20/claudelint/tree/main/src/rules) contain the implementation and metadata for the [generated reference](/rules/overview).
 
 ### Validators
 
-Validators are internal orchestrators — classes in `src/validators/` that collect and run rules.
-
-**Characteristics:**
-
-- **10 validators** (one per category)
-- **Not user-facing** - Users interact with rules, not validators
-- **Implementation detail** - Orchestrate file discovery, parsing, rule execution
-- **Extend FileValidator or SchemaValidator** - Share common validation infrastructure
-
-See the [Validators reference](/validators/overview) for details on each validator.
+A validator discovers and parses files for a category, then runs its enabled rules. For example, the [instructions validator](/validators/claude-md) identifies which reader uses each file. A Claude Code import check can skip files read only by Codex. The [file index](/validators/overview) maps paths to validators.
 
 ## Validation Pipeline
 
@@ -58,11 +39,9 @@ Each validator declares file patterns (e.g., `SKILL.md`, `.mcp.json`). Validator
 All enabled validators run concurrently via `Promise.all()`. Each validator independently:
 
 1. Finds files matching its patterns
-2. Reads and parses file contents (Markdown, JSON, YAML)
+2. Reads and parses Markdown, JSON, YAML or TOML content
 3. Executes its category's rules via `executeRulesForCategory()`
 4. Aggregates results
-
-Total wall-clock time equals the slowest validator, not the sum.
 
 ### Rule Execution
 
@@ -72,11 +51,9 @@ Each rule receives a `RuleContext` with the file path, content, and user-configu
 
 Results are formatted for output. Built-in formatters: `stylish` (default table), `json`, `compact`, `sarif`, and `github` (for PR annotations). Custom formatters can be loaded by path. See the [API Formatters docs](/api/formatters) for details.
 
-### Exit Code
+### Exit code
 
-- **0** — No errors or warnings
-- **1** — Warnings found (or errors with `--warnings-as-errors`)
-- **2** — Errors found
+The CLI reports the result according to the [command and warning threshold](/guide/cli-reference#exit-codes). Consumers of the Node.js API decide how to handle the returned results.
 
 ## Project Structure
 
@@ -85,23 +62,15 @@ claudelint/
 ├── src/
 │   ├── api/               # Programmatic API (ClaudeLint class, formatters)
 │   ├── cli/               # CLI commands (Commander.js)
-│   ├── rules/             # Validation rules (auto-discovered)
-│   │   ├── claude-md/     # CLAUDE.md rules
-│   │   ├── skills/        # Skills rules
-│   │   ├── settings/      # Settings rules
-│   │   ├── hooks/         # Hooks rules
-│   │   ├── mcp/           # MCP rules
-│   │   ├── plugin/        # Plugin rules
-│   │   ├── agents/        # Agents rules
-│   │   ├── lsp/           # LSP rules
-│   │   ├── output-styles/ # Output Styles rules
-│   │   └── commands/      # Commands rules
+│   ├── rules/             # One directory per rule category
 │   ├── schemas/           # Zod schemas for frontmatter validation
 │   ├── types/             # TypeScript types and interfaces
 │   ├── validators/        # Validator orchestrators
 │   └── utils/             # Shared utilities
 ├── tests/                 # Test files
-├── skills/                # Claude Code plugin skills
+├── skills/                # Shared plugin skills
+├── plugin.json            # Portable plugin manifest
+├── .codex-plugin/         # Codex plugin manifest
 ├── .claude-plugin/        # Plugin manifest and metadata
 ├── website/               # VitePress documentation site
 ├── scripts/               # Build and automation scripts
@@ -120,7 +89,7 @@ Zod schemas in [`src/schemas/`](https://github.com/pdugan20/claudelint/tree/main
 
 ### Caching
 
-The [`ValidationCache`](/development/internals#caching) caches results keyed by validator name. Cache entries are invalidated when the claudelint version or configuration changes, when a validated file's modification time changes, when discovery finds a different set of files, or when a file a rule depends on is created, deleted or changed. Enable with `--cache` or the `cache` config option.
+The [`ValidationCache`](/development/internals#caching) caches results keyed by validator name. Cache entries are invalidated when the claudelint version or configuration changes, when a validated file's modification time changes, when discovery finds a different set of files, or when a file a rule depends on is created, deleted or changed. Use `--no-cache` for a fresh project check.
 
 ### Diagnostic Collection
 

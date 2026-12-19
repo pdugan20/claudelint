@@ -6,6 +6,14 @@ description: "Skill allowed-tools must be an array of tool names"
 
 <RuleHeader description="Skill allowed-tools must be an array of tool names" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule validates that the `allowed-tools` frontmatter field is an array of valid tool name strings. Malformed values (e.g., a single string or non-string entries) will cause validation errors. The rule delegates to the Zod schema for format validation.
@@ -44,6 +52,19 @@ Ensure `allowed-tools` is a YAML array of tool name strings.
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-allowed-tools": "off"
+  }
+}
+```
 
 ## Related Rules
 

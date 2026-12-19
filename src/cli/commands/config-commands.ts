@@ -22,12 +22,11 @@ export function registerConfigCommands(program: Command): void {
     .command('init')
     .description('Initialize claudelint configuration')
     .option('-y, --yes', 'Use default configuration without prompts')
-    .option('--force', 'Overwrite existing configuration files')
-    .option('--hooks', 'Create SessionStart validation hook for Claude Code')
+    .option('--force', 'Overwrite .claudelintrc.json during full setup')
+    .option('--hooks', 'Add a Claude Code startup check (with --yes alone, only update settings)')
     .option(
       '--preset <name>',
-      'Preset to use with --yes: recommended, strict, or all',
-      'recommended'
+      'Preset for full setup with --yes: recommended (default), strict, or all'
     )
     .action(
       async (options: { yes?: boolean; force?: boolean; hooks?: boolean; preset?: string }) => {

@@ -4,7 +4,7 @@ description: Complete reference for all claudelint CLI commands, flags, options,
 
 # CLI Reference
 
-Complete reference for all claudelint commands, options, and usage patterns.
+Run these commands from the project root. For a project-local installation, use `npx claudelint` in place of `claudelint`. For example, run `npx claudelint check-all`.
 
 ## Table of Contents
 
@@ -35,7 +35,7 @@ Complete reference for all claudelint commands, options, and usage patterns.
 
 ### check-all
 
-Run all validators on your Claude Code project. This is the **default command** -- running `claudelint` with no arguments is equivalent to `claudelint check-all`.
+Run all validators on your Claude Code or Codex project. Running `claudelint` with no arguments is equivalent to `claudelint check-all`.
 
 **Usage:**
 
@@ -56,11 +56,11 @@ claudelint check-all [options]
 | `--config <path>` | Path to custom config file | Auto-detect |
 | `--no-config` | Disable configuration file loading | - |
 | `--preset <name>` | Built-in preset when no config file: `recommended`, `strict`, or `all` | `recommended` |
-| `--strict` | Exit with error on any issues (errors, warnings, or info) | `false` |
-| `--max-warnings <number>` | Fail if warning count exceeds this limit | Unlimited |
+| `--strict` | Fail on errors or warnings | `false` |
+| `--max-warnings <number>` | Fail above this count. Zero allows no warnings | Unlimited |
 | `--no-collapse` | Show all issues without collapsing repeated rules | `false` |
 | `--warnings-as-errors` | Treat all warnings as errors | `false` |
-| `--explain` | Show Why: and Fix: lines under each issue (Tier 2 progressive disclosure) | `false` |
+| `--explain` | Explain findings and suggest fixes | `false` |
 | `--fix` | Automatically fix problems | `false` |
 | `--fix-dry-run` | Preview fixes without applying them | `false` |
 | `--fix-type <type>` | Fix `errors`, `warnings`, or `all` | `all` |
@@ -75,7 +75,7 @@ claudelint check-all [options]
 | `--no-deprecated-warnings` | Suppress warnings about deprecated rules | `false` |
 | `--error-on-deprecated` | Treat usage of deprecated rules as errors | `false` |
 | `--timing` | Show per-validator timing breakdown | `false` |
-| `--allow-empty-input` | Exit 0 when no files are found to check | `false` |
+| `--allow-empty-input` | Suppress the message when no files are found | `false` |
 | `-o, --output-file <path>` | Write results to file (in addition to stdout) | - |
 | `--ignore-pattern <pattern>` | Additional pattern to ignore (repeatable) | - |
 | `--no-ignore` | Disable ignore file and pattern processing | `false` |
@@ -135,7 +135,8 @@ claudelint check-all --preset all
 claudelint check-all --rule skill-name:error --rule claude-md-size:off
 
 # Pipe JSON to jq (status messages go to stderr)
-claudelint check-all --format json | jq '.[] | select(.errorCount > 0)'
+set -o pipefail
+claudelint check-all --format json | jq -r '.validators[].errors[].ruleId'
 
 # Validate from stdin (editor integration)
 cat CLAUDE.md | claudelint check-all --stdin --stdin-filename CLAUDE.md
@@ -145,54 +146,27 @@ See [Exit Codes](#exit-codes) for return values.
 
 ### init
 
-Initialize claudelint configuration for your project. Interactive wizard that detects your project structure and generates appropriate config files.
+Run `claudelint init` for interactive setup or `claudelint init --yes` for recommended defaults in a new project. This creates `.claudelintrc.json` and `.claudelintignore` and can add [npm scripts](/integrations/npm-scripts). Check [targets](/guide/configuration#targets) after setup.
 
-**Usage:**
-
-```bash
-claudelint init [options]
-```
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `-y, --yes` | Use default configuration without prompts (non-interactive mode) |
-| `--force` | Overwrite existing configuration files |
-| `--hooks` | Create a SessionStart validation hook for Claude Code |
-| `--preset <name>` | Preset to use with `--yes`: `recommended`, `strict`, or `all` (default: `recommended`) |
-
-**Examples:**
+| Option | Effect |
+|---|---|
+| `-y, --yes` | Skip prompts |
+| `--preset <name>` | Choose `recommended`, `strict` or `all` for full setup with `--yes` |
+| `--hooks` | Opt in to a Claude Code `SessionStart` check |
+| `--force` | Overwrite the existing `.claudelintrc.json` during full setup |
 
 ```bash
-# Interactive setup (recommended)
-claudelint init
-
-# Non-interactive with defaults
-claudelint init --yes
-
-# Non-interactive with SessionStart hook
-claudelint init --yes --hooks
-
-# Non-interactive with strict preset
-claudelint init --yes --preset strict --hooks
-
-# Overwrite existing config
-claudelint init --yes --force
+# New project with the strict preset
+claudelint init --yes --preset strict
 ```
 
-**What it creates:**
-
-- `.claudelintrc.json` - Configuration file with rules
-- `.claudelintignore` - Patterns for files to ignore
-- `.claude/hooks/hooks.json` - SessionStart validation hook (with `--hooks`)
-- Optional: npm scripts in `package.json`
+In builds where `init --help` lists a settings-only mode, `init --yes --hooks` by itself adds the startup check to `.claude/settings.json`. An explicit preset requests full setup. Version 0.18.0 lacks this settings-only behavior. For an existing project, follow the [manual hook setup](/integrations/hooks#manual-setup) and keep your current configuration.
 
 ## Config Management
 
 ### print-config
 
-Display the resolved configuration that claudelint is using. Useful for debugging config file loading and cascading.
+Display the resolved configuration. Use `--format table` to inspect the effective [targets](/guide/configuration#targets). Without a configuration file the command exits 1. The linter itself can still use defaults.
 
 **Usage:**
 
@@ -296,7 +270,7 @@ claudelint list-rules [options]
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `--category <category>` | Filter by category: `CLAUDE.md`, `Skills`, `Settings`, `Hooks`, `MCP`, `Plugin` | All |
+| `--category <category>` | Exact category name from `list-rules`, such as `CLAUDE.md`, `OutputStyles` or `Approvals` | All |
 | `--fixable` | Show only rules that support auto-fix | `false` |
 | `--format <format>` | Output format: `table` or `json` | `table` |
 
@@ -493,34 +467,41 @@ claudelint cache-clear --cache-location /tmp/my-cache
 
 ## Individual Validators
 
-Run a specific validator instead of all at once. Usage: `claudelint validate-<type> [options]`
+Run `claudelint validate-<type> [options]` to check one kind of file. These commands have their own [warning behavior](#exit-codes). For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
 
 **Shared Options** (available on all validators):
 
 | Option | Description | Default |
 |--------|-------------|---------|
+| `--cwd <path>` | Start the check in this directory | Current directory |
+| `--preset <name>` | Select `recommended`, `strict` or `all` when there’s no configuration | `recommended` |
+| `--debug-config` | Show how configuration loads | `false` |
+| `--rule <id:severity>` | Override a rule for this run. Repeat for several rules | - |
 | `--path <path>` | Custom path to the target file or directory. Exits with code 1 when nothing there matches the validator | Auto-detect |
 | `-v, --verbose` | Verbose output | `false` |
 | `--warnings-as-errors` | Treat warnings as errors | `false` |
 | `-c, --config <path>` | Path to configuration file | Auto-detect |
 | `--no-config` | Disable configuration file loading | - |
-| `--max-warnings <number>` | Fail if warning count exceeds this limit | Unlimited |
+| `--max-warnings <number>` | Accept up to this many warnings | See [exit codes](#exit-codes) |
 | `--no-collapse` | Show all issues without collapsing repeated rules | `false` |
+
+Version 0.18.0 accepts `--rule` on individual validators but ignores it. To override a rule on that version, use `check-all --rule`.
 
 **Available validators:**
 
 | Command | Validates |
 |---------|-----------|
-| `validate-claude-md` | CLAUDE.md files (supports `--explain`) |
+| `validate-claude-md` | CLAUDE.md and AGENTS.md instructions (supports `--explain`) |
 | `validate-skills` | Skill structure and frontmatter (supports `--skill <name>`) |
-| `validate-agents` | Agent structure and frontmatter |
-| `validate-hooks` | hooks.json files |
+| `validate-agents` | Claude Code subagent definitions |
+| `validate-hooks` | Hook files and inline Codex hooks |
 | `validate-mcp` | MCP server configuration |
 | `validate-settings` | settings.json files |
 | `validate-plugin` | Plugin manifest files |
 | `validate-lsp` | LSP configuration |
 | `validate-output-styles` | Output style structure and frontmatter |
-| `validate-commands` | Deprecated commands (suggests migration to skills) |
+| `validate-commands` | Claude Code command directories and migration to skills |
+| `validate-approvals` | [Claude Approvals policies and classifiers](/validators/approvals) |
 
 **Examples:**
 
@@ -652,42 +633,26 @@ Press `Ctrl+C` to stop watching.
 
 ### install-plugin
 
-Show instructions for installing claudelint as a Claude Code plugin. Auto-detects whether claudelint is installed locally in `node_modules` and shows the appropriate installation command.
-
-**Usage:**
+Print Claude Code installation instructions. Add `--json` for machine-readable setup information. This command does not install the plugin. For either host, follow [Use the plugin](/integrations/claude-code-plugin).
 
 ```bash
-claudelint install-plugin
+claudelint install-plugin --json
 ```
 
-**No options.** This is an informational command that prints installation instructions.
+## Output streams
 
-**Output varies based on context:**
+`check-all --format json` writes one object to stdout. Read `errorCount` and `warningCount` for totals, or `validators[].errors` and `validators[].warnings` for findings. Status messages go to stderr. This shape differs from [API results](/api/formatters).
 
-- Shows `claude --plugin-dir ./node_modules/claude-code-lint` for local loading
-- Shows marketplace install syntax for distribution
-
-See the [Claude Code Plugin Guide](/integrations/claude-code-plugin) for detailed setup instructions.
-
-## Output Streams
-
-claudelint separates data output from status messages for clean piping:
-
-- **stdout**: Lint results (formatted output from `--format json`, `--format sarif`, `--format github`)
-- **stderr**: Status messages, progress indicators, timing info, "Using config file: ..."
-
-This enables piping to other tools:
+Use Bash's `pipefail` to keep a failing exit status when piping through `jq`.
 
 ```bash
-# Pipe JSON to jq
-claudelint check-all --format json | jq '.[] | select(.errorCount > 0)'
-
-# Save SARIF while still seeing progress
-claudelint check-all --format sarif > results.sarif
-
-# GitHub annotations to stdout, progress to stderr
-claudelint check-all --format github
+set -o pipefail
+claudelint check-all --format json | jq -r '.validators[].errors[].ruleId'
 ```
+
+Replace `errors` with `warnings` to list warning IDs. To save a report directly, use `claudelint check-all --format sarif > results.sarif`.
+
+With a configuration present, the current source also writes JSON for `print-config`, `resolve-config`, `list-rules`, `check-deprecated` and `migrate` to stdout. In the 0.18.0 CLI those commands send JSON to stderr alongside diagnostics. Check your installed version before scripting them.
 
 ## Environment Variables
 
@@ -702,35 +667,21 @@ Color is auto-detected based on TTY status. The `--color` and `--no-color` flags
 
 claudelint checks the npm registry for newer versions once every 24 hours and displays a notification if an update is available. Set `CI=true` or `NO_UPDATE_NOTIFIER=1` to suppress this behavior.
 
-## Exit Codes
+## Exit codes
 
-claudelint uses standard POSIX exit codes:
+Check the command and flags before interpreting an exit code. With **one instruction warning and no errors**, the following commands return different results.
 
-| Exit Code | Meaning | When It Happens |
-|-----------|---------|-----------------|
-| `0` | Success | No issues found, all checks passed |
-| `1` | Issues found | Errors or warnings detected (depending on flags) |
-| `2` | Fatal error | Invalid config, command failure, or internal error |
-| `130` | Interrupted | Process terminated by SIGINT (Ctrl+C) or SIGTERM |
+| Command | Default | `--max-warnings 0` | `--max-warnings 1` |
+|---|---|---|---|
+| `check-all` | 0 | 1 | 0 |
+| `validate-claude-md` | 1 | 1 | 0 |
 
-**Exit code 1 is returned when:**
+- **0** means the command passed its threshold. `check-all` can succeed with warnings or zero files checked. Read the summary to confirm coverage. `--allow-empty-input` suppresses the empty-input message.
+- **1** can mean a lint error, a warning above the threshold or an unknown option. A validator also returns 1 when an explicit `--path` matches nothing.
+- **2** can mean an invalid configuration or a runtime failure in `check-all`.
+- **130** indicates an interrupted `check-all`.
 
-- Any errors are found (always)
-- Warnings are found AND `--warnings-as-errors` is set
-- Any issues are found AND `--strict` is set
-- Warning count exceeds `--max-warnings` threshold
-
-**Exit code 0 is returned when:**
-
-- No errors or warnings found
-- Only warnings found (without `--warnings-as-errors` or `--strict`)
-- Warnings found but under `--max-warnings` threshold
-
-**Exit code 2 is returned when:**
-
-- Config file is invalid or cannot be loaded
-- Command syntax is incorrect
-- Internal error or exception occurs
+For CI, use `check-all --max-warnings 0` to reject any warning. To allow warnings, omit the limit and leave `--strict` and `--warnings-as-errors` off.
 
 ## See Also
 

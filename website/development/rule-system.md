@@ -88,39 +88,7 @@ export const rule: Rule = {
 
 **Use when:** Validating file-level properties, cross-references, or complex logic that doesn't fit in schemas.
 
-This is the actual pattern from [`claude-md-size.ts`](https://github.com/pdugan20/claudelint/blob/main/src/rules/claude-md/claude-md-size.ts):
-
-```typescript
-export const rule: Rule = {
-  meta: {
-    id: 'claude-md-size',
-    name: 'CLAUDE.md File Size',
-    description: 'CLAUDE.md exceeds maximum file size limit',
-    category: 'CLAUDE.md',
-    severity: 'warn',
-    fixable: false,
-    since: '0.2.0',
-    schema: z.object({
-      maxSize: z.number().positive().int().optional(),
-    }),
-    defaultOptions: { maxSize: 40000 },
-    docs: { /* ... */ },
-  },
-  validate: async (context) => {
-    const maxSize = (context.options.maxSize as number) ?? 40000;
-    const fileSize = await getFileSize(context.filePath);
-
-    if (fileSize >= maxSize) {
-      context.report({
-        message: `File size (${fileSize} bytes) exceeds limit (${maxSize} bytes)`,
-        line: 1,
-      });
-    }
-  },
-};
-```
-
-**Categories using this pattern:** CLAUDE.md, MCP, Settings, Hooks
+[`claude-md-size.ts`](https://github.com/pdugan20/claudelint/blob/main/src/rules/claude-md/claude-md-size.ts) first checks whether Claude Code reads the file. It counts characters in `context.fileContent`, so the check also works with unsaved input. It reports when the count reaches `maxSize`. Codex uses a separate rule for the [combined size in bytes](/rules/claude-md/claude-md-codex-size).
 
 ### Choosing the Right Pattern
 
@@ -211,15 +179,15 @@ These are **discovery/parsing failures**, not validation failures.
 If a user might disagree with the check or want to disable it, it MUST be a rule:
 
 ```json
-// .claudelintrc.json
 {
+  "extends": "claudelint:recommended",
   "rules": {
     "lsp-server-name-too-short": "off"
   }
 }
 ```
 
-This matches ESLint, Prettier, and all modern linting tools.
+Run `npm run docs:generate` after changing rule metadata. The generator uses `meta.docs`, severity, fixability and the option schema for rule pages, the index and featured cards. Select featured IDs in `scripts/generate/rule-docs.ts`. Edit the rule source to change the facts.
 
 ## Custom Rules
 
@@ -228,5 +196,5 @@ Custom rules are loaded from `.claudelint/rules/` and integrate seamlessly with 
 See the [Custom Rules Guide](/development/custom-rules) for complete documentation.
 
 ::: info "Rules" vs `.claude/rules/`
-claudelint uses the term "rule" to mean a validation check (e.g., `skill-missing-version`). This is different from Claude Code's [`.claude/rules/`](https://code.claude.com/docs/en/memory#modular-rules-with-claude%2Frules%2F) directory, which stores modular behavioral instructions that Claude loads at session start (e.g., code style guidelines, testing conventions). claudelint *validates* those files but doesn't use them as rules.
+claudelint uses the term "rule" to mean a validation check (e.g., `skill-missing-version`). This is different from Claude Code's [`.claude/rules/`](https://code.claude.com/docs/en/memory#path-specific-rules) directory, which stores modular behavioral instructions that Claude loads at session start (e.g., code style guidelines, testing conventions). claudelint *validates* those files but doesn't use them as rules.
 :::

@@ -12,6 +12,7 @@
  */
 
 import { Command } from 'commander';
+import { OUTPUT_FORMATS } from '../../utils/reporting/reporting';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
 
@@ -45,7 +46,7 @@ export function addCommonOptions(cmd: Command): Command {
     .option('--max-warnings <number>', 'Fail if warning count exceeds limit', parseInt)
     .option(
       '--rule <rule:severity>',
-      'Override rule severity (repeatable, e.g., --rule size-error:off)',
+      'Override rule severity (repeatable, e.g., --rule claude-md-size:off)',
       collectValues,
       []
     );
@@ -66,10 +67,7 @@ function collectValues(value: string, previous: string[]): string[] {
  */
 export function addOutputOptions(cmd: Command): Command {
   return cmd
-    .option(
-      '--format <format>',
-      'Output format: stylish, json, compact, sarif, github (default: stylish)'
-    )
+    .option('--format <format>', `Output format: ${OUTPUT_FORMATS.join(', ')} (default: stylish)`)
     .option('-o, --output-file <path>', 'Write results to file')
     .option('-q, --quiet', 'Suppress warnings, show only errors')
     .option('--color', 'Force color output')

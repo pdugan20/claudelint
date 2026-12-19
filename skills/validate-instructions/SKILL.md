@@ -19,13 +19,9 @@ Runs `claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules
 
 ## Before You Run It
 
-claudelint checks only Claude Code's files unless the project's `targets` includes `"codex"`. When the project has an `AGENTS.md`, a `.codex/` folder or other Codex files, run `claudelint print-config --format table` and read its Targets first. No configuration file means Claude Code only. If the targets lack `"codex"`, tell the user that Codex's instruction files and limits won't be checked, and offer to add it to `.claudelintrc.json`:
+Check the instruction readers with `claudelint print-config --format table` when the project has a config. Without a config the default is Claude Code. To check Codex's instruction budget, `targets` must include `"codex"`. For a mixed project the value is `["claude-code", "codex"]`. Explain any gap and offer to update the existing config. Do not change it during a check.
 
-```json
-{ "targets": ["claude-code", "codex"] }
-```
-
-Don't report a clean result for Codex files until `targets` includes `"codex"`.
+Finding Codex hooks, MCP servers, plugin manifests or skill metadata does not prove that Codex instruction checks ran. Report the files checked, findings and any missing coverage, including zero files checked.
 
 ## Usage
 

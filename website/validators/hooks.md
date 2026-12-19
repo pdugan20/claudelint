@@ -6,6 +6,8 @@ description: Validate Claude Code and Codex hooks files for schema compliance, v
 
 The Hooks validator checks hooks configuration files for schema compliance, event validity, and script references. It discovers `hooks/hooks.json` at a plugin root, `.codex/hooks.json` in any folder, the inline `[hooks]` tables in `.codex/config.toml`, and the hooks files a plugin's Codex settings point to.
 
+For hooks in `.claude/settings.json`, use [settings](/validators/settings). To run claudelint when Claude Code starts, see [Run at startup](/integrations/hooks).
+
 ## What It Checks
 
 - hooks.json schema validation
@@ -30,46 +32,19 @@ In Codex files, [`hooks-missing-script`](/rules/hooks/hooks-missing-script) chec
 
 ## Rules
 
-This validator includes <RuleCount category="hooks" /> rules. See the [Hooks rules category](/rules/hooks/hooks-invalid-config) for the complete list.
+<!--@include: ../data/featured/hooks.md-->
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 16px 0;">
-
-<RuleCard
-  rule-id="hooks-missing-script"
-  description="Hook references a command script that does not exist"
-  severity="error"
-  category="Hooks"
-  link="/rules/hooks/hooks-missing-script"
-/>
-
-<RuleCard
-  rule-id="hooks-invalid-event"
-  description="Hook uses an unrecognized event name"
-  severity="error"
-  category="Hooks"
-  link="/rules/hooks/hooks-invalid-event"
-/>
-
-<RuleCard
-  rule-id="hooks-invalid-config"
-  description="hooks.json does not match the expected schema"
-  severity="error"
-  category="Hooks"
-  link="/rules/hooks/hooks-invalid-config"
-/>
-
-</div>
-
-## CLI Usage
+## CLI usage
 
 ```bash
-claudelint validate-hooks
-claudelint validate-hooks --verbose
+npx claudelint validate-hooks
 ```
 
-## Plugin Skill
+Add `--verbose` for more detail. To preview automatic fixes across the project, use [`check-all --fix-dry-run`](/guide/auto-fix).
 
-If you have the [claudelint plugin](/integrations/claude-code-plugin) installed, you can run this validator inside Claude Code with `/validate-hooks` or by asking "Why is my hook not firing?"
+## Plugin skill
+
+With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:validate-hooks` in Claude Code or `$validate-hooks` in Codex.
 
 ## See Also
 

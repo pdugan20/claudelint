@@ -6,6 +6,14 @@ description: "Skill name must be lowercase-with-hyphens, under 64 characters, wi
 
 <RuleHeader description="Skill name must be lowercase-with-hyphens, under 64 characters, with no XML tags or reserved words" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skill names serve as identifiers throughout the Claude Code ecosystem. This rule validates that the `name` field in SKILL.md frontmatter follows a strict format: lowercase letters and hyphens only, no longer than 64 characters, and free of XML tags or reserved words. Consistent naming prevents conflicts and ensures skills are discoverable and portable across projects.
@@ -61,6 +69,19 @@ Rename the skill to use only lowercase letters and hyphens. Remove any uppercase
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-name": "off"
+  }
+}
+```
 
 ## Related Rules
 

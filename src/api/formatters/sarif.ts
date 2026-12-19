@@ -8,6 +8,7 @@
  * @see https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
  */
 
+import packageJson from '../../../package.json';
 import { LintResult, LintMessage, Formatter } from '../types';
 
 interface SarifRule {
@@ -61,6 +62,7 @@ export class SarifFormatter implements Formatter {
           tool: {
             driver: {
               name: 'claudelint',
+              version: packageJson.version,
               informationUri: 'https://www.npmjs.com/package/claude-code-lint',
               rules: Array.from(ruleMap.values()),
             },

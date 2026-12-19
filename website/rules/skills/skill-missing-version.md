@@ -6,6 +6,14 @@ description: "Skill frontmatter lacks version field"
 
 <RuleHeader description="Skill frontmatter lacks version field" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Version numbers help users and Claude track skill updates and ensure compatibility. This rule checks that the `version` field is present in the SKILL.md frontmatter. Without a version, users cannot tell which iteration of a skill they are running or whether an update has introduced breaking changes.
@@ -50,6 +58,19 @@ Add a `version` field to the frontmatter section of your SKILL.md file. Use sema
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-missing-version": "warn"
+  }
+}
+```
 
 ## Related Rules
 

@@ -1,7 +1,6 @@
 [
   {
-    "label": "CLAUDE.md",
-    "totalRules": 16,
+    "label": "Instructions",
     "rules": [
       {
         "id": "claude-md-size",
@@ -18,17 +17,16 @@
         "link": "/rules/claude-md/claude-md-import-missing"
       },
       {
-        "id": "claude-md-import-circular",
-        "summary": "Detects circular `@path` import chains between CLAUDE.md files that would cause infinite loops.",
+        "id": "claude-md-codex-size",
+        "summary": "Warns when the AGENTS.md files Codex combines for a folder are over Codex's 32 KiB limit.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/claude-md/claude-md-import-circular"
+        "link": "/rules/claude-md/claude-md-codex-size"
       }
     ]
   },
   {
     "label": "Skills",
-    "totalRules": 45,
     "rules": [
       {
         "id": "skill-dangerous-command",
@@ -45,17 +43,16 @@
         "link": "/rules/skills/skill-hardcoded-secrets"
       },
       {
-        "id": "skill-description-quality",
-        "summary": "Checks that skill descriptions start with an action verb and include sufficient context.",
-        "severity": "warn",
+        "id": "skill-openai-yaml-invalid",
+        "summary": "Errors when a skill's agents/openai.yaml isn't valid YAML, has a field of the wrong type, or points to a missing icon.",
+        "severity": "error",
         "fixable": false,
-        "link": "/rules/skills/skill-description-quality"
+        "link": "/rules/skills/skill-openai-yaml-invalid"
       }
     ]
   },
   {
-    "label": "Agents",
-    "totalRules": 12,
+    "label": "Subagents",
     "rules": [
       {
         "id": "agent-description",
@@ -82,7 +79,6 @@
   },
   {
     "label": "MCP",
-    "totalRules": 13,
     "rules": [
       {
         "id": "mcp-invalid-transport",
@@ -99,17 +95,16 @@
         "link": "/rules/mcp/mcp-http-invalid-url"
       },
       {
-        "id": "mcp-sse-transport-deprecated",
-        "summary": "Warns when an MCP server uses the deprecated SSE transport type.",
-        "severity": "warn",
+        "id": "mcp-codex-server-invalid",
+        "summary": "Errors when an [mcp_servers] entry in .codex/config.toml has a value of the wrong type, both transports, or settings for the other transport.",
+        "severity": "error",
         "fixable": false,
-        "link": "/rules/mcp/mcp-sse-transport-deprecated"
+        "link": "/rules/mcp/mcp-codex-server-invalid"
       }
     ]
   },
   {
     "label": "Plugins",
-    "totalRules": 21,
     "rules": [
       {
         "id": "plugin-invalid-version",
@@ -119,18 +114,18 @@
         "link": "/rules/plugin/plugin-invalid-version"
       },
       {
-        "id": "plugin-missing-file",
-        "summary": "Validates that files and directories referenced in plugin.json exist on disk.",
+        "id": "plugin-manifest-mismatch",
+        "summary": "Errors when a plugin's portable plugin.json, .claude-plugin/plugin.json and .codex-plugin/plugin.json give different names or versions.",
         "severity": "error",
         "fixable": false,
-        "link": "/rules/plugin/plugin-missing-file"
+        "link": "/rules/plugin/plugin-manifest-mismatch"
       },
       {
-        "id": "plugin-description-required",
-        "summary": "Warns when plugin.json is missing a description field.",
-        "severity": "warn",
+        "id": "plugin-codex-paths-invalid",
+        "summary": "Errors when a path in .codex-plugin/plugin.json or extensions[\"com.openai\"] doesn't start with ./, leaves the plugin root or points to a missing file.",
+        "severity": "error",
         "fixable": false,
-        "link": "/rules/plugin/plugin-description-required"
+        "link": "/rules/plugin/plugin-codex-paths-invalid"
       }
     ]
   }

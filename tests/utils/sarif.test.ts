@@ -2,10 +2,15 @@
  * Tests for SARIF formatter
  */
 
+import packageJson from '../../package.json';
 import { toSarif } from '../../src/utils/reporting/sarif';
 import { ValidationResult } from '../../src/validators/file-validator';
 
 describe('SARIF Formatter', () => {
+  it('defaults to the installed version when called by the CLI', () => {
+    expect(JSON.parse(toSarif([])).runs[0].tool.driver.version).toBe(packageJson.version);
+  });
+
   it('should produce valid SARIF v2.1.0 structure', () => {
     const results: Array<{ validator: string; result: ValidationResult }> = [];
 

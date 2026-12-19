@@ -6,6 +6,14 @@ description: "Output style body content should meet minimum length requirements"
 
 <RuleHeader description="Output style body content should meet minimum length requirements" severity="warn" :fixable="false" :configurable="true" category="Output Styles" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended · [All rules in this category](/rules/overview#output-styles)
+
 ## Rule Details
 
 This rule checks the body of output style markdown files (everything after the YAML frontmatter) and warns when the content is shorter than the configured minimum length. Output styles need substantive content including formatting examples, guidelines, and instructions to be effective. Very short body content suggests the style definition is incomplete or lacks enough detail to guide output formatting consistently.
@@ -53,6 +61,8 @@ Add more detail to the output style body. Include sections for guidelines, forma
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -80,6 +90,19 @@ Allow shorter body content for simple styles:
 ## When Not To Use It
 
 Disable this rule for intentionally minimal output styles that rely on a short description and a few key directives rather than extensive documentation.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "output-style-body-too-short": "warn"
+  }
+}
+```
 
 ## Related Rules
 

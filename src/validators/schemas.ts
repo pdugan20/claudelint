@@ -886,7 +886,7 @@ const PluginEnginesSchema = z.object({ 'claude-code': z.string().optional() });
 
 /**
  * Plugin manifest schema (plugin.json)
- * Based on official spec: https://code.claude.com/docs/en/plugins-reference#complete-schema
+ * Based on official spec: https://code.claude.com/docs/en/plugins/manifest-reference#manifest-file
  *
  * Note: author must be an object with name (required), email/url (optional).
  * String format is NOT supported by Claude Code.
@@ -1073,7 +1073,7 @@ export const MarketplaceOwnerSchema = z.object({
 
 /**
  * Marketplace metadata schema (marketplace.json)
- * Based on: https://code.claude.com/docs/en/plugin-marketplaces#marketplace-schema
+ * Based on: https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file
  * Verified against:
  * - https://github.com/anthropics/claude-code/blob/main/.claude-plugin/marketplace.json
  * - https://github.com/anthropics/claude-plugins-official/blob/main/.claude-plugin/marketplace.json

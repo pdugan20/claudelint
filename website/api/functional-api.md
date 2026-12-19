@@ -112,10 +112,10 @@ const sarif = await formatResults(results, 'sarif');   // SARIF
 
 ### getFileInfo()
 
-Gets information about a file without linting it.
+Checks the ignore status of a path without linting it. `validators` lists the full registry, including validators for other file types. To check coverage, use [file discovery](/guide/file-discovery) and run a check.
 
 - **Parameters:** `filePath` (`string`) - Path to check; `options` ([FileInfoOptions](./types.md#configoptions-fileinfooptions-loadformatteroptions), optional)
-- **Returns:** [FileInfo](./types.md#fileinfo) - Whether the file is ignored and which validators apply
+- **Returns:** [FileInfo](./types.md#fileinfo) - Whether the file is ignored and which validators are registered
 
 ::: code-group
 
@@ -128,7 +128,7 @@ import { getFileInfo } from 'claude-code-lint';
 
 const info = await getFileInfo('CLAUDE.md');
 if (!info.ignored) {
-  console.log('Validators:', info.validators);
+  console.log('Registered validators:', info.validators);
 }
 ```
 
@@ -151,8 +151,9 @@ async function loadFormatter(
 ```
 
 ```typescript [Example]
-import { loadFormatter } from 'claude-code-lint';
+import { lint, loadFormatter } from 'claude-code-lint';
 
+const results = await lint(['CLAUDE.md']);
 const formatter = await loadFormatter('json');
 console.log(formatter.format(results));
 ```

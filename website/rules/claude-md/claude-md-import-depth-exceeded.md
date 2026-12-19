@@ -6,6 +6,14 @@ description: "Import chain is deeper than Claude Code follows"
 
 <RuleHeader description="Import chain is deeper than Claude Code follows" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
+<llm-only>
+
+Severity: error · Recommended: error · Fixable: no · Configurable: yes
+
+</llm-only>
+
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+
 ## Rule Details
 
 Imported files can import other files, up to four hops from the CLAUDE.md that starts the chain. Claude Code doesn't load files past that, and nothing tells you they were skipped. This rule follows `@path` imports and reports a chain deeper than `maxDepth` (default: 4). With the default, CLAUDE.md can import A, which imports B, which imports C, which imports D. If D imports E, E is reported, because Claude Code would not load it.
@@ -41,6 +49,8 @@ Flatten the import hierarchy by importing files directly from the main CLAUDE.md
 
 ## Options
 
+Use these values in the rule’s `options` object. See [rule configuration](/guide/configuration#rules).
+
 Default options:
 
 ```json
@@ -60,6 +70,19 @@ Strict mode: limit to 3 levels of nesting:
 ## When Not To Use It
 
 Keep this rule on, since Claude Code doesn't load files past four hops whatever the configuration. Lower `maxDepth` if you want to keep chains shallower than that.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "claude-md-import-depth-exceeded": "off"
+  }
+}
+```
 
 ## Related Rules
 

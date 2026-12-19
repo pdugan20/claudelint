@@ -6,6 +6,14 @@ description: "Plugin components should be in .claude/ not .claude-plugin/"
 
 <RuleHeader description="Plugin components should be in .claude/ not .claude-plugin/" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+
 ## Rule Details
 
 Plugin components such as skills, agents, hooks, commands, mcpServers, lspServers, and outputStyles should be located in the .claude/ directory. The .claude-plugin/ directory is reserved for plugin metadata like plugin.json and marketplace.json. Placing components in .claude-plugin/ may cause them to not be discovered correctly by Claude Code.
@@ -42,6 +50,19 @@ Move the component directories (skills, agents, hooks, commands, mcpServers, lsp
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "plugin-components-wrong-location": "off"
+  }
+}
+```
 
 ## Related Rules
 

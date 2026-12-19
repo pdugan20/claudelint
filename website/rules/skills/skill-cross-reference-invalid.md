@@ -6,6 +6,14 @@ description: "Cross-reference points to non-existent skill"
 
 <RuleHeader description="Cross-reference points to non-existent skill" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: warn · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 Skills can link to other skills using relative markdown links (e.g., `[Other Skill](../other/SKILL.md)`). This rule checks that each cross-reference target actually exists on disk. Broken cross-references mislead users and the AI model, leading to confusion when referenced skills cannot be found. The rule matches markdown link syntax with relative paths ending in `SKILL.md`.
@@ -47,6 +55,19 @@ Verify the relative path in the markdown link points to an existing SKILL.md fil
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-cross-reference-invalid": "off"
+  }
+}
+```
 
 ## Related Rules
 

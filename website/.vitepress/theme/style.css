@@ -201,6 +201,7 @@
 }
 
 .VPHero .text {
+  text-wrap: balance;
   font-size: 56px !important;
   line-height: 1.12 !important;
   font-weight: 600;
@@ -246,30 +247,31 @@
   }
 }
 
-/* ===== Hero: Wider layout, vertically centered, terminal bleeds right ===== */
-
-html {
-  overflow-x: hidden !important;
-}
+/* Keep both diagnostics inside the viewport at tablet and desktop widths. */
 
 @media (min-width: 960px) {
   .VPHero .container {
     max-width: 1400px !important;
     align-items: center !important;
-    gap: 96px;
+    gap: clamp(32px, 4vw, 64px);
   }
 
   .VPHero.has-image .main {
+    flex: 0 1 46%;
+    min-width: 0;
     max-width: 640px !important;
   }
 
   .VPHero .image {
+    flex: 1 1 54%;
+    min-width: 0;
+    margin: 0 !important;
     overflow: visible !important;
   }
 
   .VPHero .image-container {
     transform: none !important;
-    width: auto !important;
+    width: 100% !important;
     height: auto !important;
   }
 }

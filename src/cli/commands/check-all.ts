@@ -86,31 +86,7 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Now validate config (custom rule IDs are registered)
-      validateLoadedConfig(config);
-
-      // Apply --rule CLI overrides (highest precedence)
-      if (options.rule && options.rule.length > 0) {
-        if (!config.rules) config.rules = {};
-        for (const ruleOverride of options.rule) {
-          const colonIdx = ruleOverride.lastIndexOf(':');
-          if (colonIdx === -1) {
-            logger.error(`Invalid --rule format: "${ruleOverride}". Expected "rule-id:severity"`);
-            process.exit(2);
-          }
-          const ruleId = ruleOverride.slice(0, colonIdx);
-          const severity = ruleOverride.slice(colonIdx + 1);
-          if (!['off', 'warn', 'error'].includes(severity)) {
-            logger.error(
-              `Invalid severity "${severity}" in --rule "${ruleOverride}". Use off, warn, or error.`
-            );
-            process.exit(2);
-          }
-          config.rules[ruleId] = severity as 'off' | 'warn' | 'error';
-          if (options.verbose) {
-            logger.info(`Rule override: ${ruleId} -> ${severity}`);
-          }
-        }
-      }
+      validateLoadedConfig(config, options);
 
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
@@ -190,13 +166,7 @@ export function registerCheckAllCommand(program: Command): void {
 
         reporter.reportParallelResults(results);
 
-        if (options.format === 'json') {
-          reporter.reportAllJSON();
-        } else if (options.format === 'sarif') {
-          reporter.reportAllSARIF();
-        } else if (options.format === 'github') {
-          reporter.reportAllGitHub();
-        } else {
+        if (!reporter.reportMachineResults()) {
           logger.newline();
           if (totalErrors === 0 && totalWarnings === 0) {
             logger.success(`stdin (${stdinFilename}): No problems found.`);
@@ -412,7 +382,7 @@ export function registerCheckAllCommand(program: Command): void {
               enabled: true,
               location: options.cacheLocation || '.claudelint-cache',
               strategy: options.cacheStrategy === 'content' ? 'content' : 'mtime',
-              scope: changedFiles ? `changed:${[...changedFiles].sort().join(' ')}` : undefined,
+              scope: changedFiles ? `changed:${[...changedFiles].sort().join('\0')}` : undefined,
             })
           : null;
 
@@ -479,8 +449,7 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Verbose mode: show component status (active with files, skipped with reasons)
-      const isMachine =
-        options.format === 'json' || options.format === 'sarif' || options.format === 'github';
+      const isMachine = reporter.isMachineFormat();
       if (options.verbose && !isMachine) {
         const cwd = process.cwd();
         logger.newline();
@@ -613,13 +582,7 @@ export function registerCheckAllCommand(program: Command): void {
       const endTime = Date.now();
       const duration = endTime - startTime;
 
-      if (options.format === 'json') {
-        reporter.reportAllJSON();
-      } else if (options.format === 'sarif') {
-        reporter.reportAllSARIF();
-      } else if (options.format === 'github') {
-        reporter.reportAllGitHub();
-      } else {
+      if (!reporter.reportMachineResults()) {
         // Summary line
         const categoryStr =
           activeCategories.length > 0
@@ -691,11 +654,7 @@ export function registerCheckAllCommand(program: Command): void {
           return;
         }
         // Without --allow-empty-input, warn the user (but still exit 0)
-        if (
-          options.format !== 'json' &&
-          options.format !== 'sarif' &&
-          options.format !== 'github'
-        ) {
+        if (!isMachine) {
           logger.info('No files found to check. Use --allow-empty-input to suppress this message.');
         }
       }

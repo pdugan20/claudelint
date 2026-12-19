@@ -6,6 +6,14 @@ description: "Tools listed in allowed-tools are never referenced in the skill bo
 
 <RuleHeader description="Tools listed in allowed-tools are never referenced in the skill body" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
+<llm-only>
+
+Severity: warn · Recommended: off · Fixable: no · Configurable: no
+
+</llm-only>
+
+[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+
 ## Rule Details
 
 This rule checks the `allowed-tools` frontmatter array against the SKILL.md body content. If none of the listed tools appear anywhere in the body, the list is likely stale or copy-pasted. If at least one tool is referenced, the list is considered intentional. Supports both plain tool names and MCP-qualified names (`mcp__server__tool`).
@@ -55,6 +63,19 @@ Remove unused tools from the `allowed-tools` list, or add instructions in the sk
 ## Options
 
 This rule does not have any configuration options.
+
+## Configure this rule
+
+To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "rules": {
+    "skill-allowed-tools-not-used": "warn"
+  }
+}
+```
 
 ## Related Rules
 

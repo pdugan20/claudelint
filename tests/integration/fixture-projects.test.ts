@@ -4,8 +4,8 @@
  * Runs `claudelint check-all` against pre-built fixture projects to validate
  * the full pipeline: file discovery -> parsing -> validation -> reporting.
  *
- * - valid-complete: All 10 config types present and valid. Expects zero issues.
- * - invalid-all-categories: Intentional errors in every category. Expects errors from all 10 validators.
+ * - valid-complete: The included files should pass without warnings.
+ * - invalid-all-categories: Mixed errors and warnings with pinned totals.
  *
  * Forward-compatibility: Error and warning counts are pinned. If a new rule is added
  * and fires against these fixtures, the pinned counts will change and this test will
@@ -43,7 +43,7 @@ function runClaudelint(fixturePath: string): { output: string; exitCode: number 
 
   // Combine stdout and stderr for end-to-end assertions
   // (stdout has lint results, stderr has status/summary messages)
-  const output = (result.output || '') + (result.stderr || '');
+  const output = (result.stdout || '') + (result.stderr || '');
 
   return {
     output,

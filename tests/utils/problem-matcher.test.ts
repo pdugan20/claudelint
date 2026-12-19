@@ -1,110 +1,80 @@
 import { readFileSync } from 'fs';
-import { join } from 'path';
+import { resolve } from 'path';
+import { Reporter } from '../../src/utils/reporting/reporting';
 
-/**
- * Tests that the problem matcher regex patterns match the actual stylish output format.
- */
-describe('Problem Matcher', () => {
-  const matcherPath = join(__dirname, '../../.github/claudelint-problem-matcher.json');
-  let patterns: Array<{ regexp: string }>;
+describe('GitHub Actions problem matcher', () => {
+  const { problemMatcher } = JSON.parse(
+    readFileSync('.github/claudelint-problem-matcher.json', 'utf8')
+  );
+  const [file, issue] = problemMatcher[0].pattern;
+  const header = new RegExp(file.regexp);
+  const row = new RegExp(issue.regexp);
 
-  beforeAll(() => {
-    const matcher = JSON.parse(readFileSync(matcherPath, 'utf-8'));
-    patterns = matcher.problemMatcher[0].pattern;
+  it('captures the actual stylish file header and each following diagnostic', () => {
+    const path = 'test files/CLAUDE.md';
+    const filename = resolve(path);
+    const output = jest.spyOn(console, 'log').mockImplementation();
+    try {
+      new Reporter({ color: false }).report(
+        {
+          errors: [
+            {
+              file: filename,
+              line: 2,
+              message: 'Missing import: example.md',
+              ruleId: 'claude-md-import-missing',
+              severity: 'error',
+            },
+          ],
+          warnings: [
+            {
+              file: filename,
+              message: 'Large file',
+              ruleId: 'claude-md-size',
+              severity: 'warning',
+            },
+          ],
+          valid: false,
+        },
+        'Test'
+      );
+      const lines = output.mock.calls.map(([line]) => line).filter(Boolean);
+      expect(lines[0].match(header)?.[file.file]).toBe(path);
+      expect(issue.loop).toBe(true);
+      const findings = lines.slice(1).map((line) => {
+        const match = row.exec(line);
+        return [
+          match?.[issue.line],
+          match?.[issue.severity],
+          match?.[issue.message],
+          match?.[issue.code],
+        ];
+      });
+      expect(findings).toEqual(
+        expect.arrayContaining([
+          ['2', 'error', 'Missing import: example.md', 'claude-md-import-missing'],
+          ['0', 'warning', 'Large file', 'claude-md-size'],
+        ])
+      );
+    } finally {
+      output.mockRestore();
+    }
   });
 
-  it('should be valid JSON', () => {
-    expect(() => JSON.parse(readFileSync(matcherPath, 'utf-8'))).not.toThrow();
+  it.each([
+    'CLAUDE.md (1 error)',
+    'AGENTS.md (1 warning)',
+    '.agents/skills/test/SKILL.md (2 errors, 3 warnings)',
+  ])('matches %s', (text) => {
+    expect(header.test(text)).toBe(true);
   });
 
-  it('should have two patterns (severity+message, then file+line)', () => {
-    expect(patterns).toHaveLength(2);
-  });
-
-  describe('pattern 1 (severity, message, code)', () => {
-    let regex: RegExp;
-
-    beforeAll(() => {
-      regex = new RegExp(patterns[0].regexp);
-    });
-
-    it('should match error lines from stylish format', () => {
-      const line = '✗ Error: File exceeds 40KB limit (66669 bytes) [claude-md-size]';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('Error');
-      expect(match![2]).toBe('File exceeds 40KB limit (66669 bytes)');
-      expect(match![3]).toBe('claude-md-size');
-    });
-
-    it('should match warning lines from stylish format', () => {
-      const line = '! Warning: File approaching size limit (38000 bytes) [claude-md-size]';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('Warning');
-      expect(match![2]).toBe('File approaching size limit (38000 bytes)');
-      expect(match![3]).toBe('claude-md-size');
-    });
-
-    it('should match errors with complex messages', () => {
-      const line = '✗ Error: Missing required field "name" in frontmatter [skill-name]';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('Error');
-      expect(match![3]).toBe('skill-name');
-    });
-
-    it('should not match summary lines', () => {
-      const line = '1 error, 1 warning';
-      expect(line.match(regex)).toBeNull();
-    });
-
-    it('should not match status lines', () => {
-      const line = '✓ CLAUDE.md Validator (12ms)';
-      expect(line.match(regex)).toBeNull();
-    });
-  });
-
-  describe('pattern 2 (file, line)', () => {
-    let regex: RegExp;
-
-    beforeAll(() => {
-      regex = new RegExp(patterns[1].regexp);
-    });
-
-    it('should match file path without line number', () => {
-      const line = '  at: CLAUDE.md';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('CLAUDE.md');
-      expect(match![2]).toBeUndefined();
-    });
-
-    it('should match file path with line number', () => {
-      const line = '  at: .claude/skills/deploy/SKILL.md:12';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('.claude/skills/deploy/SKILL.md');
-      expect(match![2]).toBe('12');
-    });
-
-    it('should match absolute file paths', () => {
-      const line = '  at: /Users/user/project/CLAUDE.md:5';
-      const match = line.match(regex);
-
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe('/Users/user/project/CLAUDE.md');
-      expect(match![2]).toBe('5');
-    });
-
-    it('should not match non-indented lines', () => {
-      const line = 'CLAUDE.md:12';
-      expect(line.match(regex)).toBeNull();
-    });
+  it.each([
+    '2 problems (1 error, 1 warning)',
+    'claude-md (20ms)',
+    '  ... and 3 more claude-md-size',
+  ])('ignores %s', (text) => {
+    expect(header.test(text)).toBe(false);
+    expect(row.test(text)).toBe(false);
   });
 });

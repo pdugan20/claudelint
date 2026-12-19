@@ -81,6 +81,15 @@ export {
 } from './api/formatter';
 export type { BuiltinFormatterName } from './api/formatter';
 
+// Custom rules choose their own IDs. Keep the generated ID union for built-ins.
+import type { Rule as BuiltinRule, RuleContext as BuiltinRuleContext } from './types/rule';
+
+/** A user-defined rule in .claudelint/rules/. */
+export type Rule = BuiltinRule<string>;
+
+/** Context passed to a custom rule, including its report callback. */
+export type RuleContext = BuiltinRuleContext<string>;
+
 // ============================================================================
 // Configuration Utilities
 // ============================================================================

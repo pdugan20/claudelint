@@ -2,11 +2,11 @@
 description: "Schema reference for .claude/rules/*.md YAML frontmatter including path-scoping patterns."
 ---
 
-# Rules File Frontmatter
+# Claude Code path-scoped instructions
 
-<SchemaRef
-  docs="Path-specific rules" docs-link="https://code.claude.com/docs/en/memory#path-specific-rules"
-/>
+[Validator](/validators/claude-md) · [Path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules)
+
+These files contain instructions for Claude Code. To configure claudelint checks, see [lint rules](/guide/configuration#rules).
 
 Files in `.claude/rules/` can include YAML frontmatter to scope rules to specific file paths. Without a `paths` field, the rule applies to all files in the project.
 

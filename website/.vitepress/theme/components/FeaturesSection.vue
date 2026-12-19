@@ -4,46 +4,38 @@
       <span class="features-eyebrow">Validators</span>
       <h2 class="features-heading">What it catches</h2>
       <p class="features-subtitle">
-        Circular CLAUDE.md imports, dangerous skill commands, misconfigured MCP servers &mdash;
-        caught by
+        Check CLAUDE.md imports, the combined size of Codex instructions and files referenced by
+        skills.
         <a href="/rules/overview" class="features-rules-link"
-          >{{ totalRules }} rules across {{ categoryCount }} categories</a
-        >
-        before Claude ever sees them.
+          >Browse {{ totalRules }} rules across {{ categoryCount }} categories</a
+        >.
       </p>
 
-      <!-- Tabs with sliding underline -->
-      <div class="features-tabs-wrap" @mouseenter="onHoverEnter" @mouseleave="onHoverLeave">
-        <div ref="tabsRef" class="features-tabs">
+      <div class="features-tabs-wrap">
+        <div class="features-tabs" role="group" aria-label="Examples by file type">
           <button
             v-for="(tab, i) in tabs"
             :key="tab.label"
-            :class="['features-tab', { active: activeIndex === i }]"
+            class="features-tab"
             type="button"
-            @click="selectTab(i)"
+            :aria-pressed="activeIndex === i"
+            @click="activeIndex = i"
           >
-            <span ref="tabTextRefs">{{ tab.label }}</span>
+            <span>{{ tab.label }}</span>
           </button>
-
-          <!-- Sliding underline -->
-          <span class="features-underline" :style="underlineStyle" />
         </div>
       </div>
 
       <!-- Cards -->
       <div class="features-cards">
         <ShowcaseCard
-          v-for="(rule, i) in activeRules"
+          v-for="rule in activeRules"
           :key="`${activeIndex}-${rule.id}`"
           :rule-id="rule.id"
           :description="rule.summary"
           :severity="rule.severity"
           :fixable="rule.fixable"
           :link="rule.link"
-          class="features-card-animated"
-          :style="{
-            animationDelay: `${i * 200}ms`,
-          }"
         />
       </div>
     </div>
@@ -51,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import { ref, computed } from 'vue';
 import ShowcaseCard from './ShowcaseCard.vue';
 import showcaseTabs from '../../../data/showcase-rules.json';
 import stats from '../../../data/rule-stats.json';
@@ -66,102 +58,15 @@ interface ShowcaseRule {
 
 interface ShowcaseTab {
   label: string;
-  totalRules: number;
   rules: ShowcaseRule[];
 }
-
-const TIMER_DURATION = 8000;
 
 const tabs = showcaseTabs as ShowcaseTab[];
 const totalRules = stats.total;
 const categoryCount = stats.categoryCount;
 
 const activeIndex = ref(0);
-const isPaused = ref(false);
-
-const tabsRef = ref<HTMLElement | null>(null);
-const tabTextRefs = ref<HTMLElement[]>([]);
-const underlineLeft = ref(0);
-const underlineWidth = ref(0);
-
-let timer: ReturnType<typeof setTimeout> | null = null;
-let timerStart = 0;
-let remaining = TIMER_DURATION;
-
 const activeRules = computed(() => tabs[activeIndex.value]?.rules || []);
-
-const underlineStyle = computed(() => ({
-  left: `${underlineLeft.value}px`,
-  width: `${underlineWidth.value}px`,
-}));
-
-function measureTab() {
-  const container = tabsRef.value;
-  const el = tabTextRefs.value[activeIndex.value];
-  if (!container || !el) return;
-  const containerRect = container.getBoundingClientRect();
-  const textRect = el.getBoundingClientRect();
-  underlineLeft.value = textRect.left - containerRect.left;
-  underlineWidth.value = textRect.width;
-}
-
-function startTimer() {
-  stopTimer();
-  remaining = TIMER_DURATION;
-  timerStart = Date.now();
-  timer = setTimeout(advance, TIMER_DURATION);
-}
-
-function stopTimer() {
-  if (timer) {
-    clearTimeout(timer);
-    timer = null;
-  }
-}
-
-function advance() {
-  const next = (activeIndex.value + 1) % tabs.length;
-  activeIndex.value = next;
-  startTimer();
-}
-
-function selectTab(index: number) {
-  activeIndex.value = index;
-  startTimer();
-}
-
-function onHoverEnter() {
-  isPaused.value = true;
-  if (timer) {
-    clearTimeout(timer);
-    timer = null;
-  }
-  const elapsed = Date.now() - timerStart;
-  remaining = Math.max(0, TIMER_DURATION - elapsed);
-}
-
-function onHoverLeave() {
-  isPaused.value = false;
-  if (remaining <= 0) {
-    advance();
-    return;
-  }
-  timerStart = Date.now();
-  timer = setTimeout(advance, remaining);
-}
-
-watch(activeIndex, () => {
-  nextTick(measureTab);
-});
-
-onMounted(() => {
-  measureTab();
-  startTimer();
-});
-
-onUnmounted(() => {
-  stopTimer();
-});
 </script>
 
 <style scoped>
@@ -210,11 +115,12 @@ onUnmounted(() => {
   color: var(--vp-c-text-2);
   text-decoration: underline;
   text-underline-offset: 2px;
-  transition: color 0.2s;
 }
 
-.features-rules-link:hover {
-  color: var(--vp-c-text-1);
+@media (hover: hover) and (pointer: fine) {
+  .features-rules-link:hover {
+    color: var(--vp-c-text-1);
+  }
 }
 
 /* --- Tabs --- */
@@ -227,14 +133,7 @@ onUnmounted(() => {
   position: relative;
   display: inline-flex;
   justify-content: center;
-  gap: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.features-tabs::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
 }
 
 .features-tab {
@@ -247,29 +146,21 @@ onUnmounted(() => {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.2s;
 }
 
-.features-tab:hover {
+@media (hover: hover) and (pointer: fine) {
+  .features-tab:hover {
+    color: var(--vp-c-text-1);
+  }
+}
+
+.features-tab[aria-pressed='true'] {
   color: var(--vp-c-text-1);
 }
 
-.features-tab.active {
-  color: var(--vp-c-text-1);
-  font-weight: 600;
-}
-
-/* --- Sliding underline --- */
-
-.features-underline {
-  position: absolute;
-  bottom: 0;
-  height: 2px;
-  background: var(--vp-c-text-1);
-  border-radius: 1px;
-  transition:
-    left 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-    width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+.features-tab[aria-pressed='true'] span {
+  border-bottom: 2px solid currentcolor;
+  padding-bottom: 4px;
 }
 
 /* --- Card grid --- */
@@ -280,22 +171,6 @@ onUnmounted(() => {
   gap: 16px;
   text-align: left;
   min-height: 160px;
-}
-
-/* Stagger animation */
-.features-card-animated {
-  animation: cardFadeIn 400ms ease both;
-}
-
-@keyframes cardFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* --- Responsive --- */
@@ -313,10 +188,6 @@ onUnmounted(() => {
 
   .features-heading {
     font-size: 1.75rem;
-  }
-
-  .features-tabs {
-    justify-content: flex-start;
   }
 
   .features-tab {
