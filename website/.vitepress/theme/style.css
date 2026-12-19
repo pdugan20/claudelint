@@ -411,7 +411,50 @@
   display: none;
 }
 
-/* ===== Content Links: Underline treatment ===== */
+/* Leave the copy button clear of shell commands on phones. */
+@media (max-width: 639px) {
+  .vp-doc div:is(.language-bash, .language-sh, .language-shell) pre code {
+    width: 100%;
+    padding-inline-end: 64px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .vp-doc div:is(.language-bash, .language-sh, .language-shell) code > .line:only-child > span {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+  }
+
+  /* Read a path, its scope and the complete command without panning. */
+  .file-reference .vp-doc thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .file-reference .vp-doc tbody,
+  .file-reference .vp-doc tr,
+  .file-reference .vp-doc td {
+    display: block;
+  }
+
+  .file-reference .vp-doc tr {
+    padding: 12px;
+  }
+
+  .file-reference .vp-doc td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .file-reference .vp-doc td + td {
+    margin-top: 6px;
+  }
+}
 
 /* ===== Rules Sidebar: Lighter category headers ===== */
 

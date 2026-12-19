@@ -163,7 +163,7 @@ checkReference();
 const files = globSync(
   [
     'website/{guide,api,development,validators,integrations,rules}/**/*.md',
-    'website/{index,public/setup-guide}.md',
+    'website/{index,public/setup-guide,data/file-types}.md',
     'skills/*/SKILL.md',
     'README.md',
     'CONTRIBUTING.md',

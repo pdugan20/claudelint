@@ -326,11 +326,11 @@ async function generateRuleStats(
     total += rules.length;
   }
 
+  // These files are tracked. An unchanged registry must produce an identical build.
   const stats = {
     total,
     categoryCount: sortedCategories.length,
     categories,
-    generatedAt: new Date().toISOString(),
   };
 
   const statsPath = join(dataDir, 'rule-stats.json');

@@ -1,4 +1,5 @@
 ---
+pageClass: file-reference
 description: Choose a command to check instructions, skills, settings, hooks, servers, plugins or Claude Approvals.
 ---
 

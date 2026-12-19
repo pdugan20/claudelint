@@ -1,10 +1,11 @@
 ---
+pageClass: file-reference
 description: Find which Claude Code and Codex files claudelint checks, where it looks and which command to run.
 ---
 
 # File discovery
 
-Run `npx claudelint check-all` at the project root to check all supported files. To check one kind of file, use the command in the last column. For example, `npx claudelint validate-claude-md` checks instructions for the [agents you select](/guide/configuration#targets).
+Run `npx claudelint check-all` at the project root to check all supported files. For a single file type, find its command below. For example, `npx claudelint validate-claude-md` checks instructions for the [agents you select](/guide/configuration#targets).
 
 ## File type reference
 
