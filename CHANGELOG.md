@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.0](https://github.com/pdugan20/claudelint/compare/v0.17.0...v0.18.0) (2026-12-19)
+
+### BREAKING CHANGES
+
+* /claudelint:validate-cc-md, /claudelint:format-cc and
+  /claudelint:optimize-cc-md no longer exist. Use validate-instructions,
+  format-agent-files and optimize-instructions.
+
+  Closes PAT-355
+
+### Code Refactoring
+
+* remove the old plugin skill names ([#330](https://github.com/pdugan20/claudelint/issues/330)) ([422dc76](https://github.com/pdugan20/claudelint/commit/422dc7624fada16c94d42d8ecd16e5139e84d013))
+
 ## [0.17.0](https://github.com/pdugan20/claudelint/compare/v0.16.0...v0.17.0) (2026-12-18)
 
 ### Features
