@@ -15,16 +15,6 @@ const SKILLS_DIR = join(__dirname, '../../skills');
 const README_PATH = join(__dirname, '../../README.md');
 
 /**
- * Former skill names kept for one release. Each points to its new skill and is hidden from
- * automatic selection, so it may set disable-model-invocation.
- */
-const RENAMED_SKILLS: Record<string, string> = {
-  'validate-cc-md': 'validate-instructions',
-  'format-cc': 'format-agent-files',
-  'optimize-cc-md': 'optimize-instructions',
-};
-
-/**
  * Parse frontmatter from a SKILL.md file
  * Handles both single-line values and YAML arrays
  */
@@ -265,10 +255,6 @@ describe('Skill Metadata Consistency', () => {
         }
 
         const content = readFileSync(skillMdPath, 'utf-8');
-        if (skillName in RENAMED_SKILLS) {
-          expect(content).toContain(`../${RENAMED_SKILLS[skillName]}/SKILL.md`);
-          return;
-        }
         expect(content).not.toContain('disable-model-invocation: true');
       }
     );
@@ -276,8 +262,7 @@ describe('Skill Metadata Consistency', () => {
     it.each(getSkillDirs())(
       'skill %s should have allowed-tools field',
       (skillName) => {
-        // A renamed skill's stand-in only points to the new skill and runs nothing.
-        if (skillName === 'lib' || skillName in RENAMED_SKILLS) {
+        if (skillName === 'lib') {
           return;
         }
 

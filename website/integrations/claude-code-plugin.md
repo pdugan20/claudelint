@@ -101,7 +101,7 @@ claude --plugin-dir ./node_modules/claude-code-lint
 
 Once installed, the plugin adds 9 skills that the agent can use automatically. Ask naturally, or invoke one directly with `/<name>` in Claude Code or `$<name>` in Codex.
 
-`validate-instructions`, `format-agent-files` and `optimize-instructions` were called `validate-cc-md`, `format-cc` and `optimize-cc-md` before 0.17.0. The old names still work until a later release.
+`validate-instructions`, `format-agent-files` and `optimize-instructions` were called `validate-cc-md`, `format-cc` and `optimize-cc-md` before 0.17.0. The old names were removed in 0.18.0.
 
 ### Validation
 

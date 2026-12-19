@@ -34,10 +34,8 @@ claude-lint/                     # Repository root
 │   │   └── SKILL.md
 │   ├── format-agent-files/
 │   │   └── SKILL.md
-│   ├── optimize-instructions/
-│   │   └── SKILL.md
-│   └── validate-cc-md/, format-cc/, optimize-cc-md/
-│                                # Former names that point to the renamed skills
+│   └── optimize-instructions/
+│       └── SKILL.md
 ├── package.json                 # npm package config
 └── src/                         # Source code
 ```
@@ -80,7 +78,7 @@ Once Claude starts:
 /skills list
 ```
 
-You should see 9 claudelint skills with descriptions, plus the three former names that point to the renamed skills:
+You should see 9 claudelint skills with descriptions:
 
 - validate-all
 - validate-instructions
