@@ -103,7 +103,7 @@ After installing the plugin, use skills via natural language, `/skill-name` in C
 | `format-agent-files` | Format CLAUDE.md, AGENTS.md and other agent files |
 | `optimize-instructions` | Interactively optimize CLAUDE.md |
 
-`validate-cc-md`, `format-cc` and `optimize-cc-md` are the names these skills had before 0.17.0. They still work until a later release.
+`validate-instructions`, `format-agent-files` and `optimize-instructions` were called `validate-cc-md`, `format-cc` and `optimize-cc-md` before 0.17.0. The old names were removed in 0.18.0.
 
 ## Documentation
 
