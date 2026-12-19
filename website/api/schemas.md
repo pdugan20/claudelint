@@ -218,4 +218,4 @@ Running `npm run generate:json-schemas` produces auto-generated versions (from Z
 - [Validators Overview](/validators/overview) - What each validator checks
 - [Types](/api/types) - TypeScript type definitions for the claudelint API
 - [Configuration](/guide/configuration) - claudelint configuration options
-- [Claude Code Documentation](https://code.claude.com/docs) - Official Claude Code reference
+- [Claude Code overview](https://code.claude.com/docs/en/overview)

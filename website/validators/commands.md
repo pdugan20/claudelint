@@ -18,5 +18,5 @@ npx claudelint validate-commands
 
 ## See Also
 
-- [Claude Code Slash Commands](https://code.claude.com/docs/en/slash-commands) - Official commands documentation
+- [How Claude Code loads skills and slash commands](https://code.claude.com/docs/en/skills)
 - [Configuration](/guide/configuration) - Customize rule severity

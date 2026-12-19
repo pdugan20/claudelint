@@ -4,7 +4,7 @@ description: Generate SARIF output from claudelint to integrate with GitHub Code
 
 # SARIF Output
 
-claudelint can output validation results in [SARIF](https://sarifweb.azurewebsites.net/) (Static Analysis Results Interchange Format) v2.1.0. This enables integration with GitHub Code Scanning, VS Code, and other SARIF-compatible tools.
+Export findings in [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html) to review them in GitHub code scanning or VS Code. SARIF stands for Static Analysis Results Interchange Format.
 
 ## Generating SARIF Output
 
@@ -12,7 +12,7 @@ claudelint can output validation results in [SARIF](https://sarifweb.azurewebsit
 claudelint check-all --format sarif
 ```
 
-To save to a file:
+Redirect the report to a file.
 
 ```bash
 claudelint check-all --format sarif > results.sarif
@@ -22,7 +22,7 @@ For the CLI, use `check-all`. Node.js users can also [format API results](/api/f
 
 ## GitHub code scanning
 
-Keep the [required lint job](/integrations/ci#basic-setup). To publish findings separately, add these steps to an **advisory reporting job** after checkout, Node.js setup and `npm ci`. Give that job `contents: read` and `security-events: write` where uploads are supported. See [GitHub’s upload guide](https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github) for repository requirements.
+Keep the [required lint job](/integrations/ci#basic-setup). To publish findings separately, add these steps to an **advisory reporting job** after checkout, Node.js setup and `npm ci`. Give that job `contents: read` and `security-events: write` where uploads are supported. See [GitHub’s upload guide](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file) for repository requirements.
 
 ```yaml
 - name: Generate SARIF even when lint finds issues
@@ -52,7 +52,7 @@ code results.sarif
 
 Read `runs[0].tool.driver` for tool metadata and `runs[0].results` for findings. The report format version is `2.1.0`. For an exact CLI version on older builds that report `0.0.0`, run `npx claudelint --version`.
 
-Here is one entry from `results` for the [missing import example](/guide/getting-started#resolve-a-finding). This is an excerpt, not a complete SARIF file.
+The [missing import example](/guide/getting-started#resolve-a-finding) produces this entry in `runs[0].results`.
 
 ```json
 {
@@ -78,7 +78,7 @@ Here is one entry from `results` for the [missing import example](/guide/getting
 
 ## Severity Mapping
 
-claudelint severities map to SARIF levels:
+The `level` field uses these values.
 
 | claudelint | SARIF |
 |-----------|-------|

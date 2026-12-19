@@ -50,5 +50,5 @@ With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:
 
 ## See Also
 
-- [Claude Code Plugins Reference](https://code.claude.com/docs/en/plugins-reference) - Official plugin documentation
-- [Claude Code Plugin Integration](/integrations/claude-code-plugin) - Plugin usage guide
+- [Claude Code plugin manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)
+- [Install the claudelint plugin in Claude Code or Codex](/integrations/claude-code-plugin)
