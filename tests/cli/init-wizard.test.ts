@@ -208,7 +208,7 @@ describe('InitWizard', () => {
           hooks: [
             {
               type: 'command',
-              command: expect.stringContaining('claudelint check-all --format compact'),
+              command: 'npx --no claudelint check-all --no-custom-rules --format compact',
             },
           ],
         },

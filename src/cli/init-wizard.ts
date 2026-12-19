@@ -274,7 +274,7 @@ export class InitWizard {
       {
         type: 'confirm',
         name: 'setupHooks',
-        message: 'Set up automatic validation hook for Claude Code?',
+        message: 'Run built-in rules when Claude Code starts?',
         default: false,
         when: !hooksFlag,
       },
@@ -486,7 +486,7 @@ export class InitWizard {
     const sessionStart = hooks.SessionStart === undefined ? [] : hooks.SessionStart;
     if (!Array.isArray(sessionStart)) throw new Error(invalid);
     const groups: unknown[] = sessionStart;
-    const command = 'npx --no claudelint check-all --format compact';
+    const command = 'npx --no claudelint check-all --no-custom-rules --format compact';
     for (const group of groups) {
       if (!isObject(group) || !Array.isArray(group.hooks)) throw new Error(invalid);
       if (

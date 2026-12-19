@@ -12,13 +12,19 @@ A project hook lives in `.claude/settings.json`, or `.claude/settings.local.json
 
 ## Quick setup
 
-Install the [project dependency](/guide/getting-started) first. From the project root, run the command that the hook will use.
+Use a project and an [installed CLI](/guide/getting-started) you trust. Run `npx --no claudelint check-all --help` and look for `--no-custom-rules`. If the flag is missing, leave the hook off until you upgrade. Version 0.18.0 lacks this option.
+
+Try the startup command from the project root.
 
 ```bash
-npx --no claudelint check-all --format compact
+npx --no claudelint check-all --no-custom-rules --format compact
 ```
 
-Check the result and resolve any errors. The `--no` option keeps npm from fetching a missing package.
+The `--no` option keeps npm from fetching a missing package. The `--no-custom-rules` option skips JavaScript and TypeScript modules in `.claudelint/rules/` and bypasses the cache. Project settings such as `targets` still apply.
+
+If the config names a custom rule, the check exits with a configuration error. Use `--config <path>` to select a config with only built-in rules, or keep linting manual. Run [custom rules](/development/custom-rules) only after reviewing the code.
+
+If the check works, run `npx --no claudelint init --yes --hooks` to add the hook to `.claude/settings.json`. This preserves your preset, ignores, npm scripts and existing settings. To use a different config or local settings, follow the manual steps instead.
 
 ## Manual setup
 
@@ -32,7 +38,7 @@ Add the following to your Claude Code project settings. If `hooks.SessionStart` 
         "hooks": [
           {
             "type": "command",
-            "command": "npx --no claudelint check-all --format compact"
+            "command": "npx --no claudelint check-all --no-custom-rules --format compact"
           }
         ]
       }
@@ -45,7 +51,7 @@ For older setups, check for a file at `.claude/hooks/hooks.json`. Claude Code re
 
 ## Verify the hook
 
-1. Run `npx claudelint validate-settings` and resolve settings errors.
+1. Review the settings change. Confirm the command includes `--no-custom-rules` and that each existing hook still appears once.
 2. Use `/hooks` in Claude Code to inspect `SessionStart`. Confirm the command and project scope.
 3. Start a new session and check hook status. Run the same command in your terminal to see the full report.
 

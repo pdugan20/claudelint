@@ -4,6 +4,8 @@ description: Build custom claudelint validation rules for your team or project. 
 
 # Write a custom rule
 
+`check-all` loads project rule modules before validating the configuration. Review their code before you run them, even if the rules are disabled. The optional [startup check](/integrations/hooks#quick-setup) uses `--no-custom-rules` to skip those modules.
+
 Use a custom rule for a project convention. To change the rules shipped with claudelint, see [contributing a built-in rule](/development/contributing#adding-validation-rules).
 
 ## Quick start

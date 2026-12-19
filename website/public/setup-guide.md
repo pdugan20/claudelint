@@ -6,7 +6,8 @@ Use the user's requested scope. For a check-only request, skip installation and 
 
 1. Locate the project root, package manager and installed `claudelint` executable. Use the project's installed version when available. Do not download a package during a check.
 2. Look for existing configuration, including a `claudelint` key in `package.json`. Read ignore files. Look for `CLAUDE.md`, `AGENTS.md`, `AGENTS.override.md`, `.agents/`, `.claude/`, `.codex/` and plugin manifests, including in nested packages.
-3. If the CLI is missing and installation is out of scope, report the missing dependency and stop. If it is present, continue to coverage.
+3. If the CLI is missing and installation is out of scope, report the missing dependency and stop. Use a trusted executable.
+4. Check for project code in `.claudelint/rules/`. Ordinary lint runs load these modules even if their rules are disabled. Unless the user trusts that code, use `check-all --no-custom-rules` and report that custom checks were skipped. If the installed CLI lacks this flag or the config requires custom rules, report the limitation and stop.
 
 ## Install only when requested
 
@@ -22,7 +23,7 @@ For a **new** configuration only, initialize once with the user's selected prese
 
 ## Run and report
 
-Run `claudelint check-all --no-cache` with the installed executable. A local npm install can use `npx --no claudelint check-all --no-cache`.
+For a full check, run `claudelint check-all --no-cache` with the installed executable. A local npm install can use `npx --no claudelint check-all --no-cache`. For built-in rules only, use `claudelint check-all --no-custom-rules`. It already bypasses the cache.
 
 Report the command, active targets, checked file count, errors, warnings, changes and unverified coverage. A successful exit can include warnings or zero checked files. If zero files were checked, investigate the working directory, file locations and ignores. Mark each step completed, skipped or blocked. Explain why you skipped a step or what prevented it.
 

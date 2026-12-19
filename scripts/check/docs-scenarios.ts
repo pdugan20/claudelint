@@ -100,6 +100,29 @@ export function checkScenarios(): void {
       ...previous,
       hooks: { SessionStart: [hook, ...added] },
     });
+
+    // Use fixed arguments, never shell input from the guide. The same local
+    // module must load on an ordinary run and remain absent at startup.
+    const args = ['check-all', '--no-custom-rules', '--format', 'compact'];
+    const marker = file('rule-loaded.txt');
+    write(
+      '.claudelint/rules/example.ts',
+      "import { writeFileSync } from 'node:fs'; writeFileSync('rule-loaded.txt', 'loaded');"
+    );
+    write('CLAUDE.md', instruction + '@missing.md\n');
+    run(1, 'check-all', '--no-cache');
+    assert.equal(read(marker), 'loaded');
+    rmSync(marker);
+    const startup = run(1, ...args);
+    assert.equal(existsSync(marker), false);
+    assert.match(startup.stdout, /claude-md-import-missing/);
+    assert.equal(existsSync(file('.claudelint-cache')), false);
+    assert.equal(added[0].hooks[0].command, `npx --no claudelint ${args.join(' ')}`);
+
+    write(config, '{"rules":{"my-project-rule":"warn"}}');
+    const invalid = run(2, ...args);
+    assert.equal(existsSync(marker), false);
+    assert.match(invalid.stderr, /--no-custom-rules/);
   });
 
   project('mixed', ({ file, write, run }) => {

@@ -47,6 +47,7 @@ export function registerCheckAllCommand(program: Command): void {
   addFileSelectionOptions(cmd);
   addWorkspaceOptions(cmd);
   cmd.option('--fast', 'Fast mode: skip expensive checks');
+  cmd.option('--no-custom-rules', 'Skip project rule modules and bypass the validation cache');
 
   cmd.action(async (options: CheckAllOptions) => {
     const startTime = Date.now();
@@ -67,7 +68,7 @@ export function registerCheckAllCommand(program: Command): void {
       // Load custom rules before config validation so their IDs are in the registry
       const customRuleLoader = new CustomRuleLoader({
         customRulesPath: '.claudelint/rules',
-        enableCustomRules: true,
+        enableCustomRules: options.customRules !== false,
       });
 
       const customRuleResults = await customRuleLoader.loadCustomRules(process.cwd());
@@ -85,7 +86,7 @@ export function registerCheckAllCommand(program: Command): void {
         }
       }
 
-      // Now validate config (custom rule IDs are registered)
+      // Keep unknown IDs as errors when the project requires a rule we skipped.
       validateLoadedConfig(config, options);
 
       // Resolve VCS-aware file selection (--changed, --since)
@@ -376,8 +377,12 @@ export function registerCheckAllCommand(program: Command): void {
       // A scoped run only validated a SUBSET, so caching it as though it were a full result
       // makes the next `claudelint check-all` report "No problems found" while real errors
       // sit in files the scoped run never opened.
+      // A built-in-only run must not reuse or populate a full run's cache.
       const cache =
-        options.cache !== false && !options.fix && !options.fixDryRun
+        options.cache !== false &&
+        options.customRules !== false &&
+        !options.fix &&
+        !options.fixDryRun
           ? new ValidationCache({
               enabled: true,
               location: options.cacheLocation || '.claudelint-cache',

@@ -213,7 +213,7 @@ requireContent(
 );
 requireContent(
   '/integrations/hooks',
-  'npx --no claudelint check-all --format compact',
+  'npx --no claudelint check-all --no-custom-rules --format compact',
   '.claude/settings.json'
 );
 requireContent(

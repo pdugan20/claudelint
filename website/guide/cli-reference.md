@@ -72,6 +72,7 @@ claudelint check-all [options]
 | `--debug-config` | Show configuration loading debug info | `false` |
 | `--show-docs-url` | Show documentation URLs for rules | `false` |
 | `--fast` | Fast mode: skip expensive checks | `false` |
+| `--no-custom-rules` | Skip project rule modules and bypass the cache. Configured rule IDs must be built in. See [startup checks](/integrations/hooks#quick-setup) | `false` |
 | `--no-deprecated-warnings` | Suppress warnings about deprecated rules | `false` |
 | `--error-on-deprecated` | Treat usage of deprecated rules as errors | `false` |
 | `--timing` | Show per-validator timing breakdown | `false` |
@@ -152,7 +153,7 @@ Run `claudelint init` for interactive setup or `claudelint init --yes` for recom
 |---|---|
 | `-y, --yes` | Skip prompts |
 | `--preset <name>` | Choose `recommended`, `strict` or `all` for full setup with `--yes` |
-| `--hooks` | Opt in to a Claude Code `SessionStart` check |
+| `--hooks` | Run built-in rules when Claude Code starts |
 | `--force` | Overwrite the existing `.claudelintrc.json` during full setup |
 
 ```bash
@@ -160,7 +161,7 @@ Run `claudelint init` for interactive setup or `claudelint init --yes` for recom
 claudelint init --yes --preset strict
 ```
 
-In builds where `init --help` lists a settings-only mode, `init --yes --hooks` by itself adds the startup check to `.claude/settings.json`. An explicit preset requests full setup. Version 0.18.0 lacks this settings-only behavior. For an existing project, follow the [manual hook setup](/integrations/hooks#manual-setup) and keep your current configuration.
+Check `check-all --help` for `--no-custom-rules` before enabling [startup checks](/integrations/hooks#quick-setup). On supported builds, `init --yes --hooks` alone adds the hook to `.claude/settings.json`. An explicit preset requests full setup. Version 0.18.0 lacks both the flag and the settings-only mode.
 
 ## Config Management
 

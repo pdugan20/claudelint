@@ -110,6 +110,7 @@ export interface CheckAllOptions
     FileSelectionOptions,
     WorkspaceOptions {
   fast?: boolean;
+  customRules?: boolean;
 }
 
 /**

@@ -29,6 +29,7 @@ export function ensureCustomRulesLoaded(): void {
 }
 
 interface ConfigLoaderOptions {
+  customRules?: boolean;
   rule?: string[];
   config?: string | false; // Commander sets config to false when --no-config is used
   preset?: string; // Override default preset (e.g., 'all', 'strict')
@@ -145,6 +146,9 @@ export function validateLoadedConfig(
     const hasErrors = configErrors.some((e) => e.severity === 'error');
     if (hasErrors) {
       logger.newline();
+      if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
+        logger.error('With --no-custom-rules, use --config <path> with built-in rules only.');
+      }
       logger.error('Please fix configuration errors before continuing.');
       process.exit(2);
     }
@@ -203,7 +207,7 @@ export function validateLoadedConfig(
  */
 export function loadAndValidateConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   const config = loadConfig(options);
-  ensureCustomRulesLoaded();
+  if (options.customRules !== false) ensureCustomRulesLoaded();
   validateLoadedConfig(config, options);
   return config;
 }

@@ -7,6 +7,7 @@
 
 import { findConfigFile, loadConfig } from '../../src/utils/config/types';
 import { loadAndValidateConfig } from '../../src/cli/utils/config-loader';
+import { CustomRuleLoader } from '../../src/utils/rules/loader';
 import { writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
@@ -156,6 +157,16 @@ describe('Config edge cases', () => {
       const found = findConfigFile(childDir);
       expect(found).toBe(rcPath);
     });
+  });
+
+  it('skips project modules when the caller disables custom rules', () => {
+    const load = jest.spyOn(CustomRuleLoader.prototype, 'loadCustomRulesSync').mockReturnValue([]);
+    try {
+      loadAndValidateConfig({ config: false, customRules: false });
+      expect(load).not.toHaveBeenCalled();
+    } finally {
+      load.mockRestore();
+    }
   });
 
   describe('--no-config flag', () => {

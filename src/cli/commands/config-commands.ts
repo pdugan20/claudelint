@@ -23,7 +23,10 @@ export function registerConfigCommands(program: Command): void {
     .description('Initialize claudelint configuration')
     .option('-y, --yes', 'Use default configuration without prompts')
     .option('--force', 'Overwrite .claudelintrc.json during full setup')
-    .option('--hooks', 'Add a Claude Code startup check (with --yes alone, only update settings)')
+    .option(
+      '--hooks',
+      'Run built-in rules at Claude Code startup (with --yes alone, only update settings)'
+    )
     .option(
       '--preset <name>',
       'Preset for full setup with --yes: recommended (default), strict, or all'

@@ -118,7 +118,9 @@ Splitting a file with `@path` imports doesn't help, because imported files load 
 
 ### Hook not running at session start
 
-Open `/hooks` in Claude Code and inspect `SessionStart`. Project hooks belong in `.claude/settings.json` or `.claude/settings.local.json`. The plugin's dependency check is separate. Follow [Run at startup](/integrations/hooks) to test the exact command, output and exit status.
+Open `/hooks` in Claude Code and inspect `SessionStart`. Project hooks belong in `.claude/settings.json` or `.claude/settings.local.json`. The plugin's dependency check is separate.
+
+If `--no-custom-rules` is unknown, keep the hook off until you upgrade. If a rule ID is unknown, check whether your config requires custom code. See [startup checks](/integrations/hooks#quick-setup) for how to select a built-in-only config. Follow [Run at startup](/integrations/hooks) to test the exact command, output and exit status.
 
 ### Environment variables in CI
 
