@@ -7,8 +7,8 @@ description: Learn the complete TypeScript type definitions for the claudelint A
 Import public types from `claude-code-lint`. The declarations below summarize the fields used by the [Node.js API](/api/overview).
 
 ```typescript
-import {
-  ClaudeLint, LintResult, LintMessage, ClaudeLintOptions,
+import type {
+  LintResult, LintMessage, ClaudeLintOptions,
   ClaudeLintConfig, Formatter, RuleMetadata,
 } from 'claude-code-lint';
 ```
@@ -160,40 +160,33 @@ interface ClaudeLintOptions {
 }
 ```
 
-**Configuration:**
+#### Configuration and fixes
 
-- `config` - Explicit `ClaudeLintConfig` object (overrides config file)
-- `overrideConfigFile` - Path to config file (overrides auto-discovery)
+- `config` supplies the configuration directly. Otherwise, use `overrideConfigFile` to choose a file or let claudelint discover one.
+- `fix` accepts a boolean or a [predicate that selects fixes](/api/recipes#selective-auto-fix). The default is `false`. A proposed edit appears in the result’s `output` field.
+- Set `config.rules` to choose rules and `config.reportUnusedDisableDirectives` to report unused inline comments.
 
-**Linting behavior:**
+#### Finding files
 
-- `fix` - Enable auto-fix: `boolean` or predicate function (default: `false`)
-- `fixTypes` - Types of fixes to apply (e.g., `['problem', 'suggestion']`)
-- `allowInlineConfig` - Allow inline disable comments (default: `true`)
-- `reportUnusedDisableDirectives` - Warn about unused disable comments (default: `false`)
+- `cwd` sets the working directory. It defaults to `process.cwd()`.
+- `ignorePatterns` excludes glob matches from `lintFiles`. Set `ignore: false` to skip this filter. [`isPathIgnored`](/api/claudelint-class#ispathignored) uses `config.ignorePatterns`.
+- `errorOnUnmatchedPattern` defaults to `true`. A nonempty set of patterns that matches no files throws an error.
 
-**File handling:**
+#### Progress
 
-- `cwd` - Working directory (default: `process.cwd()`)
-- `ignore` - Enable ignore patterns from config (default: `true`)
-- `ignorePatterns` - Additional glob patterns to ignore
-- `errorOnUnmatchedPattern` - Throw if patterns match no files (default: `true`)
+`lintFiles` calls `onStart` with the file count, `onProgress` with each path, its one-based index and the total, then `onComplete` with all results. See [progress tracking](/api/recipes#progress-tracking).
 
-**Caching:**
+#### Options without an effect
 
-- `cache` - Enable result caching (default: `false`)
-- `cacheLocation` - Cache directory (default: `'.claudelint-cache'`)
-- `cacheStrategy` - `'metadata'` or `'content'` (default: `'metadata'`)
+The constructor accepts the following options, but they currently have no effect on lint results.
 
-**Progress callbacks:**
-
-- `onStart` - Called when linting starts with file count
-- `onProgress` - Called for each file with path, index, and total
-- `onComplete` - Called when linting completes with results
-
-**Filtering:**
-
-- `ruleFilter` - Predicate to filter which rules run
+| Option | What to use today |
+|---|---|
+| `fixTypes` | Pass a function to `fix`. |
+| `ruleFilter` | Configure specific rules with `config.rules`. |
+| `allowInlineConfig` | Inline directives remain active. Passing `false` does not disable them. |
+| Top-level `reportUnusedDisableDirectives` | Set `config.reportUnusedDisableDirectives`. |
+| `cache`, `cacheLocation`, `cacheStrategy` | The Node.js API does not cache lint results. The [CLI cache](/development/internals#caching) is separate. |
 
 ### LintTextOptions
 
@@ -206,7 +199,7 @@ interface LintTextOptions {
 }
 ```
 
-- `filePath` - Virtual file path that determines which validators run (default: random temp file)
+- `filePath` - Use a recognized filename to select validators. The default is a generated `temp-….md` path that may match none. No temporary file is written.
 - `warnIgnored` - Warn if the file path would be ignored
 
 ### ConfigOptions, FileInfoOptions, LoadFormatterOptions
@@ -254,8 +247,8 @@ interface ClaudeLintConfig {
 | `output` | `object` | Output settings: `format` (built-in name), `verbose`, `color`, `collapseRepetitive` |
 | `reportUnusedDisableDirectives` | `boolean` | Warn about unused disable comments |
 | `maxWarnings` | `number` | Maximum warnings allowed by `check-all` before exit code 1 |
-| `instructionFiles` | `string` | Which `AGENTS.md` files to validate: `"claude-md-or-agents-md"` (default) or `"claude-md-and-agents-md"` |
-| `targets` | `TargetAgent[]` | Agents the project is set up for: `"claude-code"` and/or `"codex"`. Defaults to `["claude-code"]` |
+| `instructionFiles` | `string` | How Claude Code uses [AGENTS.md](/validators/claude-md#agents-md) alongside CLAUDE.md. Codex selects its own instruction chain. |
+| `targets` | `TargetAgent[]` | [Instruction readers](/guide/configuration#targets). Defaults to `["claude-code"]`. Add `"codex"` for Codex instruction checks. |
 
 **Example:**
 
@@ -332,14 +325,9 @@ type LintOptions = ClaudeLintOptions;
 Information about a deprecated rule that was triggered during linting.
 
 ```typescript
-interface DeprecatedRuleUsage {
-  ruleId: string;
-  reason: string;
-  replacedBy?: string[];
-  deprecatedSince?: string;
-  removeInVersion?: string | null;
-  url?: string;
-}
+import type { LintResult } from 'claude-code-lint';
+
+type DeprecatedRuleUsage = NonNullable<LintResult['deprecatedRulesUsed']>[number];
 ```
 
 | Property | Type | Description |

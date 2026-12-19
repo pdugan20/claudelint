@@ -36,7 +36,7 @@ const results = await lint(['**/*.md']);
 const output = await formatResults(results);
 ```
 
-Best for: build scripts, pre-commit hooks, CI pipelines, quick validation checks.
+Use this style for a single check in a build script, pre-commit hook or CI job.
 
 ### ClaudeLint Class
 
@@ -54,17 +54,19 @@ const formatter = await linter.loadFormatter('stylish');
 console.log(formatter.format(results));
 ```
 
-Best for: IDE integrations, watch mode, custom progress tracking, selective auto-fix, reusing configuration across multiple operations.
+Reuse the instance in an editor or a watch process. You can share its configuration across calls.
 
 ### At a Glance
+
+For in-memory text, set [`filePath`](/api/types#linttextoptions) to the real filename, such as `CLAUDE.md`. It determines which validators run.
 
 | Capability | Functional API | ClaudeLint Class |
 |---|---|---|
 | Lint files | `lint(patterns)` | `linter.lintFiles(patterns)` |
-| Lint text | `lintText(code)` | `linter.lintText(code)` |
-| Format results | `formatResults(results)` | `linter.loadFormatter(name)` |
+| Lint text | `lintText(code, { filePath })` | `linter.lintText(code, { filePath })` |
+| Format results | `formatResults(results)` | `(await linter.loadFormatter(name)).format(results)` |
 | Resolve config | `resolveConfig(path)` | `linter.calculateConfigForFile(path)` |
-| File info | `getFileInfo(path)` | `linter.isPathIgnored(path)` |
+| Check ignores | `(await getFileInfo(path)).ignored` | `linter.isPathIgnored(path)` |
 | Progress callbacks | Yes (via `LintOptions`) | Yes |
 | Fix predicates | Yes | Yes |
 | Shared configuration | No (new instance per call) | Yes |

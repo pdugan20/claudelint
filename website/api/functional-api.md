@@ -14,7 +14,7 @@ For shared configuration, progress tracking, or multiple operations, use the [Cl
 
 Lints files matching glob patterns.
 
-- **Parameters:** `patterns` (`string[]`) - Glob patterns to match files; `options` ([ClaudeLintOptions](./types.md#claudelintoptions), optional) - All constructor options plus `errorOnUnmatchedPattern`
+- **Parameters:** `patterns` (`string[]`) - Glob patterns to match files; `options` ([ClaudeLintOptions](./types.md#claudelintoptions), optional) - The same options as the class constructor
 - **Returns:** [`LintResult[]`](./types.md#lintresult)
 
 ::: code-group
@@ -36,7 +36,7 @@ if (hasErrors) process.exit(1);
 
 ### lintText()
 
-Lints text content without a file on disk.
+Pass a recognizable `filePath` such as `CLAUDE.md` or `.agents/skills/review/SKILL.md` so claudelint can select a validator. Without one, the generated filename can produce a clean result with no checks. The source stays in memory. Rules can still read referenced files.
 
 - **Parameters:** `code` (`string`) - Text content to lint; `options` ([LintTextOptions](./types.md#linttextoptions), optional) - The `filePath` option determines which validators run
 - **Returns:** [`LintResult[]`](./types.md#lintresult)
@@ -94,7 +94,7 @@ Formats lint results using a built-in or custom formatter.
 async function formatResults(
   results: LintResult[],
   formatterName?: string,
-  options?: FormatterOptions
+  options?: { cwd?: string }
 ): Promise<string>
 ```
 

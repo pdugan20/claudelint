@@ -124,36 +124,36 @@ export interface ClaudeLintOptions {
   /** Enable automatic fixing of issues (boolean or predicate function) */
   fix?: boolean | ((message: LintMessage) => boolean);
 
-  /** Types of fixes to apply (e.g., ['problem', 'suggestion']) */
+  /** Currently unused. Pass a predicate to fix to select which edits to apply. */
   fixTypes?: string[];
 
-  /** Allow inline disable comments (default: true) */
+  /** Currently unused. Inline directives remain active. */
   allowInlineConfig?: boolean;
 
-  /** Warn about unused disable directives */
+  /** Set config.reportUnusedDisableDirectives instead of this unused top-level option. */
   reportUnusedDisableDirectives?: boolean;
 
   // File handling
   /** Current working directory (default: process.cwd()) */
   cwd?: string;
 
-  /** Enable ignore patterns from config (default: true) */
+  /** Apply ignorePatterns during lintFiles glob expansion (default: true). */
   ignore?: boolean;
 
-  /** Additional ignore patterns (glob patterns) */
+  /** Glob patterns to exclude when discovering files in lintFiles. */
   ignorePatterns?: string[];
 
   /** Throw error if glob patterns don't match any files */
   errorOnUnmatchedPattern?: boolean;
 
   // Caching
-  /** Enable result caching for better performance */
+  /** Reserved. The Node.js API does not cache lint results. */
   cache?: boolean;
 
-  /** Directory to store cache files (default: '.claudelint-cache') */
+  /** Reserved for result caching. Currently unused. */
   cacheLocation?: string;
 
-  /** Cache invalidation strategy ('metadata' | 'content') */
+  /** Reserved for result caching. Currently unused. */
   cacheStrategy?: 'metadata' | 'content';
 
   // Progress callbacks
@@ -167,7 +167,7 @@ export interface ClaudeLintOptions {
   onComplete?: (results: LintResult[]) => void;
 
   // Filtering
-  /** Filter which rules to run (return true to include) */
+  /** Currently unused. Select rules with config.rules. */
   ruleFilter?: (ruleId: string) => boolean;
 }
 
@@ -180,7 +180,7 @@ export type LintOptions = ClaudeLintOptions;
  * Options for linting text content
  */
 export interface LintTextOptions {
-  /** Virtual file path for config resolution and rule application */
+  /** Use a recognized path to select validators. A generated path may match none. */
   filePath?: string;
 
   /** Warn if the file path would be ignored by config */

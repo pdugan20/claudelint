@@ -517,7 +517,7 @@ The [website](https://claudelint.com) lives in `website/`. Keep the README focus
 
 - Change rule facts in `src/rules/`, featured selections in `scripts/generate/rule-docs.ts` and shared paths in `website/data/file-types.md`.
 - Show essential commands and links in Markdown so the individual page exports and `llms-full.txt` retain them. Use `website/public/setup-guide.md` for agent setup.
-- Use complete TypeScript programs for API examples. Mark reference signatures as `[Signature]`. The example check reads the Markdown and resolves the package’s public exports from `dist/`.
+- Use complete TypeScript programs for API examples. Mark reference signatures as `[Signature]`. The example check reads the Markdown and resolves the package’s public exports from `dist/`. It also compares the [documented interfaces](website/api/types.md) with the package declarations.
 
 Run these checks from the repository root.
 

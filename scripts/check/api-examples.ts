@@ -49,6 +49,34 @@ for (const file of required) {
 }
 if (!programs.size) throw new Error('No documentation examples found');
 
+// Compile the interface excerpts together because they reference one another.
+// Compare keys as well as assignability in both directions to catch optional
+// fields added, removed or renamed without changing any of the examples.
+const exampleCount = programs.size;
+const typesPage = 'website/api/types.md';
+const reference = [
+  "import type * as Public from 'claude-code-lint';",
+  "import type { TargetAgent } from 'claude-code-lint';",
+  "type DeprecatedRuleUsage = NonNullable<Public.LintResult['deprecatedRulesUsed']>[number];",
+  'type Shape<T> = [T, keyof T];',
+  'type Expect<T, U extends T> = U;',
+];
+let interfaceCount = 0;
+for (const sample of examples(typesPage)) {
+  if (!['ts', 'typescript'].includes(sample.language)) continue;
+  const name = /^interface (\w+)/m.exec(sample.code)?.[1];
+  if (!name) continue;
+  interfaceCount++;
+  reference[sample.line - 2] =
+    `type Published${name} = Expect<Shape<${name}>, Shape<Public.${name}>>; ` +
+    `type Documented${name} = Expect<Shape<Public.${name}>, Shape<${name}>>;`;
+  sample.code.split('\n').forEach((line, index) => {
+    reference[sample.line - 1 + index] = line;
+  });
+}
+if (!interfaceCount) throw new Error(`${typesPage} has no checkable interfaces`);
+programs.set(resolve(`${typesPage}.0.mts`), reference.join('\n'));
+
 const options: ts.CompilerOptions = {
   module: ts.ModuleKind.Node20,
   target: ts.ScriptTarget.ES2022,
@@ -71,6 +99,6 @@ if (diagnostics.length) {
   process.exitCode = 1;
 } else {
   log.info(
-    `Checked ${programs.size} examples from ${checked.size} pages and ${fixtures.length} consumer fixtures.`
+    `Checked ${exampleCount} examples from ${checked.size} pages, ${interfaceCount} interfaces and ${fixtures.length} consumer fixtures.`
   );
 }

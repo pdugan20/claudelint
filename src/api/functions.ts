@@ -35,7 +35,7 @@ export async function lint(patterns: string[], options?: LintOptions): Promise<L
 }
 
 /**
- * Lint text content without accessing the filesystem
+ * Lint in-memory text. Supply a recognized filePath to select validators.
  *
  * @param code - Source code to lint
  * @param options - Linting options including virtual file path

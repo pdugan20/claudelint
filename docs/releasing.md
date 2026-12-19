@@ -12,7 +12,7 @@ Start on a clean, up-to-date default branch. Review the changes since the last t
 1. Run `npm run sync:versions:check`. The package, Claude Code, portable and Codex plugin manifests, marketplace entry and dependency check should agree. The release hook synchronizes them after the bump.
 2. Follow the [documentation checks](../CONTRIBUTING.md#documentation) and run `npm run check:upstream`. Review any changes to file discovery, targets, presets, flags, schemas or skills against the README, guides, plugin catalog, CLI help and share images.
 3. Pack the candidate locally with `npm pack --ignore-scripts --pack-destination <temporary-directory>`. Try the first check in a new project and in an existing mixed project with a custom preset and hooks. Verify coverage, preserve existing settings and review the file diff.
-4. Follow the same path through `llms.txt`, the exported Markdown and `setup-guide.md`. Compare IDs, counts, JSON and exit status with the candidate. Verify an affected integration in its host. Remove any temporary archive from the release checkout before proceeding.
+4. Follow the same path through `llms.txt`, the exported Markdown and `setup-guide.md`. Compare IDs, counts, JSON and exit status with the candidate. Verify an affected integration in its host. For changed API options, run the example and check its effect. Update the [option support table](https://claudelint.com/api/types#claudelintoptions). Remove any temporary archive from the release checkout before proceeding.
 5. Inspect `npm run release:dry`. Check the proposed version and migration notes. The changelog is generated from commits.
 
 ## Normal release

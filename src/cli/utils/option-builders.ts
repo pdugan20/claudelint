@@ -105,7 +105,7 @@ export function addCacheOptions(cmd: Command): Command {
     .option('--cache-location <path>', 'Cache directory', '.claudelint-cache')
     .option(
       '--cache-strategy <strategy>',
-      'Cache invalidation strategy: metadata or content',
+      'Accept metadata or content (both use file modification times)',
       'metadata'
     );
 }

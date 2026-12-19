@@ -12,8 +12,7 @@
  * import { ClaudeLint } from 'claude-code-lint';
  *
  * const linter = new ClaudeLint({
- *   fix: true,
- *   cache: true
+ *   fix: true
  * });
  *
  * const results = await linter.lintFiles(['**\/*.md']);
@@ -59,7 +58,6 @@ import packageJson from '../../package.json';
  * ```typescript
  * const linter = new ClaudeLint({
  *   fix: true,
- *   cache: true,
  *   onProgress: (file, idx, total) => {
  *     console.log(`[${idx}/${total}] ${file}`);
  *   }
@@ -116,21 +114,20 @@ export class ClaudeLint {
    * @example
    * ```typescript
    * // With default options
-   * const linter = new ClaudeLint();
+   * const defaults = new ClaudeLint();
    *
    * // With custom configuration
    * const linter = new ClaudeLint({
    *   fix: true,
-   *   cache: true,
    *   config: {
    *     rules: {
-   *       'claude-md-size-limit': 'error'
+   *       'claude-md-size': 'error'
    *     }
    *   }
    * });
    *
    * // With configuration file
-   * const linter = new ClaudeLint({
+   * const fromFile = new ClaudeLint({
    *   overrideConfigFile: './custom-config.json'
    * });
    * ```
@@ -171,10 +168,10 @@ export class ClaudeLint {
       ruleFilter: options.ruleFilter,
     };
 
-    // Load configuration (will be implemented in Task 1.2.2)
+    // Resolve configuration before validating files.
     this.config = this.loadConfiguration();
 
-    // Initialize cache (will be implemented in Task 1.2.3)
+    // Result caching is reserved for future use.
     this.initializeCache();
   }
 
@@ -228,7 +225,7 @@ export class ClaudeLint {
   }
 
   /**
-   * Lint text content without accessing the filesystem
+   * Lint in-memory text. Supply a recognized filePath to select validators.
    *
    * @param code - Source code to lint
    * @param options - Linting options including virtual file path
@@ -573,7 +570,6 @@ export class ClaudeLint {
 
   /**
    * Load configuration from file or use provided config
-   * Implemented in Task 1.2.2
    */
   private loadConfiguration(): ClaudeLintConfig {
     // If explicit config provided, use it
@@ -610,7 +606,7 @@ export class ClaudeLint {
 
   /**
    * Initialize cache system
-   * Implemented in Task 1.2.3
+   * The constructor accepts cache options but does not persist validation results.
    */
   private initializeCache(): void {
     // Cache initialization will be implemented here
@@ -622,7 +618,6 @@ export class ClaudeLint {
 
   /**
    * Discover files matching the given patterns
-   * Task 1.4.1: File discovery
    */
   private async discoverFiles(patterns: string[]): Promise<string[]> {
     const { glob } = await import('glob');
@@ -655,7 +650,6 @@ export class ClaudeLint {
 
   /**
    * Validate a single file
-   * Task 1.4.2 & 1.4.3: Validation orchestration and validator integration
    */
   private async validateFile(filePath: string): Promise<LintResult> {
     const { readFileSync } = await import('fs');

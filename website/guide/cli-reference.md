@@ -80,7 +80,7 @@ claudelint check-all [options]
 | `--ignore-pattern <pattern>` | Additional pattern to ignore (repeatable) | - |
 | `--no-ignore` | Disable ignore file and pattern processing | `false` |
 | `--rule <rule:severity>` | Override rule severity from CLI (repeatable) | - |
-| `--cache-strategy <strategy>` | Cache invalidation strategy: `metadata` or `content` | `metadata` |
+| `--cache-strategy <strategy>` | Accepts `metadata` or `content`. Both currently [compare modification times](/development/internals#caching). Use `--no-cache` when timestamps may be preserved | `metadata` |
 | `--changed` | Only check files with uncommitted git changes | `false` |
 | `--since <ref>` | Only check files changed since a git ref (branch, tag, or SHA) | - |
 | `--stats` | Include per-rule statistics in output | `false` |

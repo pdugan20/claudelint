@@ -59,7 +59,7 @@ for (const result of results) {
 
 ### lintText()
 
-Lints text content without requiring a file on disk.
+Pass a [virtual file path](/api/types#linttextoptions) to select a validator. A generated filename can match no validator and return no findings. The source stays in memory. Rules can still read referenced files.
 
 - **Parameters:** `code` (`string`) - The text content to lint; `options` ([LintTextOptions](./types.md#linttextoptions), optional) - The `filePath` option determines which validators run
 - **Returns:** [`LintResult[]`](./types.md#lintresult)
@@ -130,7 +130,7 @@ console.log('Active rules:', config.rules);
 
 ### isPathIgnored()
 
-Checks if a file path matches any ignore patterns.
+Checks the path against `config.ignorePatterns`. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`.
 
 - **Parameters:** `filePath` (`string`) - Path to check
 - **Returns:** `boolean`
