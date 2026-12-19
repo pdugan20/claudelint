@@ -10,14 +10,14 @@ The optional plugin gives your agent skills for running the claudelint CLI. You 
 
 ### Prerequisites
 
-Install the CLI once in your project. If it’s already installed, check the version from the project root.
+Run these commands from the project root. Skip the first one if you already installed the CLI.
 
 ```bash
 npm install --save-dev claude-code-lint
-npx --no claudelint --version
+npm exec --no -- claudelint --version
 ```
 
-Use the steps for your agent. If you work in both, install the plugin in each.
+Look for `claudelint` followed by a version number. Install the plugin in each agent you use.
 
 ### In Claude Code
 
@@ -103,7 +103,7 @@ The plugin's dependency check looks for an installed or outdated CLI. To run a p
 ## Troubleshooting
 
 - **No skills appear.** Check `/plugin` or `codex plugin list`. Start a fresh session in the project after installing the plugin.
-- **Command not found.** Run `npx --no claudelint --version` in the project. If the agent can’t find a project-local binary, ask it to use `npx --no claudelint` from that directory. For a shared shell command across projects, install with `npm install -g claude-code-lint`.
+- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works, ask the agent to run `npm exec --no -- claudelint check-all` there. To use `claudelint` across projects, install it with `npm install -g claude-code-lint`.
 - **Results differ from CI.** Compare the working directory, CLI version, [configuration](/guide/configuration) and targets. See [Troubleshooting](/guide/troubleshooting).
 
 ## Keeping up to date

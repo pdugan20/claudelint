@@ -76,11 +76,19 @@ function checkJson(where: string, code: string): void {
 function checkCommand(where: string, line: string): void {
   // Include shell examples, package.json scripts and workflow run steps.
   const match = line.match(
-    /(?:^|run:\s*|["']|&&\s*)(?:\$ )?(?:npx (?:--no(?:-install)? )?|node bin\/)?(?:claudelint|claude-code-lint)(?:\s+|$)([^|;&\n]*)/
+    /(?:^|run:\s*|["']|&&\s*)(?:\$ )?(npx (?:--no(?:-install)? (?:-- )?)?|npm exec --no -- |node bin\/)?(?:claudelint|claude-code-lint)(?:\s+|$)([^|;&\n]*)/
   );
   if (!match) return;
-  const args = match[1].split(/\s+#/)[0].replace(/["',]/g, '').trim().split(/\s+/);
+  const [, launcher, input] = match;
+  const args = input.split(/\s+#/)[0].replace(/["',]/g, '').trim().split(/\s+/);
   const name = args[0];
+  // With a bare --no, npm can consume a leading flag such as --version itself.
+  if (launcher === 'npx --no ' && name.startsWith('-')) {
+    problems.add(
+      `${where}: use npm exec --no -- claudelint ${name} to pass the flag to claudelint`
+    );
+    return;
+  }
   if (!name || ['--version', '-V', '-h', '--help', 'help'].includes(name) || name.includes('<'))
     return;
   const cmd = cli.commands.find(
