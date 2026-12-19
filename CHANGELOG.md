@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.18.1](https://github.com/pdugan20/claudelint/compare/v0.18.0...v0.18.1) (2026-12-19)
+
+### Bug Fixes
+
+* align Claude Code and Codex setup, examples and docs checks ([#331](https://github.com/pdugan20/claudelint/issues/331)) ([4d9d77f](https://github.com/pdugan20/claudelint/commit/4d9d77fc833882dcec4afb6c7f028d5913f31a6b))
+
 ## [0.18.0](https://github.com/pdugan20/claudelint/compare/v0.17.0...v0.18.0) (2026-12-19)
 
 ### BREAKING CHANGES
