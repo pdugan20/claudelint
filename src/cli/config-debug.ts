@@ -8,7 +8,7 @@
  */
 
 import { existsSync } from 'fs';
-import { OUTPUT_FORMATS } from '../utils/reporting/reporting';
+import { loadAndValidateConfig } from './utils/config-loader';
 import { resolve, dirname } from 'path';
 import chalk from 'chalk';
 import { findConfigFile, ClaudeLintConfig, resolveTargets } from '../utils/config/types';
@@ -18,8 +18,9 @@ import { RuleRegistry } from '../utils/rules/registry';
 import { logger } from './utils/logger';
 
 export interface ConfigDebugOptions {
-  format?: 'json' | 'yaml' | 'table';
+  format?: 'json' | 'table';
   configPath?: string;
+  customRules?: boolean;
 }
 
 export class ConfigDebugger {
@@ -150,110 +151,40 @@ export class ConfigDebugger {
     const fileDir = dirname(absolutePath);
     const configPath = options.configPath || findConfigFile(fileDir);
 
-    if (!configPath) {
-      logger.log(`No configuration file found for: ${filePath}`);
-      logger.log('Using default configuration.');
-      logger.newline();
-      this.writeConfig(
-        { rules: {}, output: { format: 'stylish', verbose: false } },
-        'Defaults',
-        options.format
-      );
-      return;
-    }
-
-    const config = applyOverrides(loadConfig(configPath), absolutePath);
+    const config = applyOverrides(
+      loadAndValidateConfig({
+        config: configPath ?? undefined,
+        projectRoot: configPath ? dirname(resolve(configPath)) : fileDir,
+        customRules: options.customRules === true,
+        inspecting: true,
+      }),
+      absolutePath
+    );
+    const source = configPath ?? 'claudelint:recommended';
     logger.log(`File: ${filePath}`);
-    logger.log(`Config: ${configPath}`);
+    logger.log(`Config: ${source}`);
     logger.newline();
-    this.writeConfig(config, configPath, options.format);
+    this.writeConfig(config, source, options.format);
   }
 
   /**
    * Validate configuration and show helpful errors
    */
-  static validateConfig(configPath?: string): void {
-    const cwd = process.cwd();
-    const actualConfigPath = configPath || findConfigFile(cwd);
-
-    if (!actualConfigPath) {
-      logger.log('✓ No configuration file found (using defaults)');
-      return;
-    }
-
-    try {
-      const config = loadConfig(actualConfigPath);
-
-      logger.log(`Validating: ${actualConfigPath}`);
-      logger.newline();
-
-      let hasErrors = false;
-
-      // Validate rules exist in registry
-      if (config.rules) {
-        const unknownRules = Object.keys(config.rules).filter(
-          (ruleId) => !RuleRegistry.exists(ruleId)
-        );
-
-        if (unknownRules.length > 0) {
-          hasErrors = true;
-          logger.log('✗ Unknown rules found:');
-          for (const ruleId of unknownRules) {
-            logger.detail(`- ${ruleId}`);
-          }
-          logger.newline();
-          logger.log('Run "claudelint list-rules" to see available rules.');
-          logger.newline();
-        }
-      }
-
-      // Validate rule severities
-      if (config.rules) {
-        const invalidSeverities = Object.entries(config.rules).filter(([, ruleConfig]) => {
-          const severity = typeof ruleConfig === 'string' ? ruleConfig : ruleConfig.severity;
-          return !['error', 'warn', 'off'].includes(severity);
-        });
-
-        if (invalidSeverities.length > 0) {
-          hasErrors = true;
-          logger.log('✗ Invalid rule severities:');
-          for (const [ruleId, ruleConfig] of invalidSeverities) {
-            const severity = typeof ruleConfig === 'string' ? ruleConfig : ruleConfig.severity;
-            logger.detail(`- ${ruleId}: "${severity}" (must be "error", "warn", or "off")`);
-          }
-          logger.newline();
-        }
-      }
-
-      // Validate output format
-      if (config.output?.format && !OUTPUT_FORMATS.includes(config.output.format)) {
-        hasErrors = true;
-        logger.log(`✗ Invalid output format: "${config.output.format}"`);
-        logger.detail(`Valid formats: ${OUTPUT_FORMATS.join(', ')}`);
-        logger.newline();
-      }
-
-      if (!hasErrors) {
-        logger.log('✓ Configuration is valid');
-        logger.newline();
-
-        // Show summary
-        const enabledRules = config.rules
-          ? Object.entries(config.rules).filter(([, severity]) => severity !== 'off')
-          : [];
-        logger.log(`Summary:`);
-        logger.detail(`${enabledRules.length} rules enabled`);
-        logger.detail(`Format: ${config.output?.format || 'stylish'}`);
-        if (config.maxWarnings !== undefined) {
-          logger.detail(`Max warnings: ${config.maxWarnings}`);
-        }
-      } else {
-        process.exit(1);
-      }
-    } catch (error) {
-      logger.error('✗ Failed to load configuration:');
-      logger.detail(error instanceof Error ? error.message : String(error));
-      process.exit(1);
-    }
+  static validateConfig(configPath?: string, customRules = false): void {
+    const path = configPath || findConfigFile(process.cwd());
+    const config = loadAndValidateConfig({
+      config: path ?? undefined,
+      projectRoot: path ? dirname(resolve(path)) : process.cwd(),
+      customRules,
+      inspecting: true,
+    });
+    const enabled = Object.values(config.rules ?? {}).filter(
+      (entry) => (typeof entry === 'string' ? entry : entry.severity) !== 'off'
+    );
+    logger.log('✓ Configuration is valid');
+    logger.newline();
+    logger.detail(`${enabled.length} rules enabled`);
+    logger.detail(`Format: ${config.output?.format || 'stylish'}`);
+    if (config.maxWarnings !== undefined) logger.detail(`Max warnings: ${config.maxWarnings}`);
   }
 }

@@ -129,12 +129,10 @@ describe('InitWizard', () => {
       expect(config.extends).toBe('claudelint:all');
     });
 
-    it('falls back to recommended for invalid --preset', async () => {
+    it('rejects unknown presets before writing', async () => {
       const wizard = new InitWizard(testDir);
-      await wizard.run({ yes: true, preset: 'invalid' });
-
-      const config = JSON.parse(readFileSync(join(testDir, '.claudelintrc.json'), 'utf-8'));
-      expect(config.extends).toBe('claudelint:recommended');
+      await expect(wizard.run({ yes: true, preset: 'invalid' })).rejects.toThrow(/preset/i);
+      expect(existsSync(join(testDir, '.claudelintrc.json'))).toBe(false);
     });
   });
 

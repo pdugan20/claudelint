@@ -4,9 +4,9 @@ import { getConfigDirectory, setConfigDirectory } from './overrides';
 import { RuleRegistry } from '../rules/registry';
 import { isRuleDeprecated, getReplacementRuleIds } from '../../types/rule';
 
-/**
- * Configuration for a single validation rule
- */
+/** Supported machine and terminal validation formats. */
+export const OUTPUT_FORMATS = ['stylish', 'json', 'compact', 'sarif', 'github'] as const;
+
 /** An agent whose files claudelint can check a project for. */
 export type TargetAgent = 'claude-code' | 'codex';
 
@@ -123,7 +123,7 @@ export function findConfigFile(startDir: string): string | null {
         if (configName === 'package.json') {
           try {
             const pkg = JSON.parse(readFileSync(configPath, 'utf-8')) as Record<string, unknown>;
-            if (pkg.claudelint) {
+            if (Object.hasOwn(pkg, 'claudelint')) {
               return configPath;
             }
           } catch {
@@ -146,28 +146,55 @@ export function findConfigFile(startDir: string): string | null {
   return null;
 }
 
-/**
- * Load configuration from file
- */
+function configObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Check containers before merging extends. Spreading an array or a string can
+// turn an invalid value into a valid-looking object and hide the original error.
+export function prepareConfig(value: unknown, directory: string): ClaudeLintConfig {
+  if (!configObject(value)) throw new Error('Configuration must be an object');
+  const config = value as ClaudeLintConfig;
+  if (config.rules !== undefined && !configObject(config.rules)) {
+    throw new Error('rules must be an object');
+  }
+  if (config.output !== undefined && !configObject(config.output)) {
+    throw new Error('output must be an object');
+  }
+  if (config.overrides !== undefined) {
+    if (!Array.isArray(config.overrides)) throw new Error('overrides must be an array');
+    config.overrides.forEach((override, index) => {
+      if (!configObject(override?.rules)) {
+        throw new Error(`Override at index ${index} must contain a rules object`);
+      }
+    });
+  }
+  if (config.ignorePatterns !== undefined && !Array.isArray(config.ignorePatterns)) {
+    throw new Error('ignorePatterns must be an array of strings');
+  }
+  return setConfigDirectory({ ...config }, directory);
+}
+
+/** Read a config from the same snapshot that a migration or validation will use. */
+export function parseConfig(content: string, configPath: string): ClaudeLintConfig {
+  const data: unknown = JSON.parse(content);
+  const value =
+    configPath.endsWith('package.json') && configObject(data)
+      ? Object.hasOwn(data, 'claudelint')
+        ? data.claudelint
+        : {}
+      : data;
+  return prepareConfig(value, dirname(resolve(configPath)));
+}
+
+/** Load configuration from file. */
 export function loadConfig(configPath: string): ClaudeLintConfig {
-  const ext = configPath.split('.').pop();
-
-  if (configPath.endsWith('package.json')) {
-    const pkg = JSON.parse(readFileSync(configPath, 'utf-8')) as Record<string, unknown>;
-    return setConfigDirectory(
-      (pkg.claudelint as ClaudeLintConfig) || {},
-      dirname(resolve(configPath))
+  if (!configPath.endsWith('.json')) {
+    throw new Error(
+      `Unsupported config file format: ${configPath}. Use .claudelintrc.json instead.`
     );
   }
-
-  if (ext === 'json') {
-    return setConfigDirectory(
-      JSON.parse(readFileSync(configPath, 'utf-8')) as ClaudeLintConfig,
-      dirname(resolve(configPath))
-    );
-  }
-
-  throw new Error(`Unsupported config file format: ${configPath}. Use .claudelintrc.json instead.`);
+  return parseConfig(readFileSync(configPath, 'utf-8'), configPath);
 }
 
 /**
@@ -291,6 +318,23 @@ export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[
     }
   }
 
+  if (config.output?.format !== undefined && !OUTPUT_FORMATS.includes(config.output.format)) {
+    errors.push({ message: `Invalid output format: ${config.output.format}`, severity: 'error' });
+  }
+  if (
+    config.maxWarnings !== undefined &&
+    (!Number.isSafeInteger(config.maxWarnings) || config.maxWarnings < -1)
+  ) {
+    errors.push({ message: 'maxWarnings must be an integer of -1 or greater', severity: 'error' });
+  }
+  if (
+    config.ignorePatterns !== undefined &&
+    (!Array.isArray(config.ignorePatterns) ||
+      !config.ignorePatterns.every((pattern) => typeof pattern === 'string'))
+  ) {
+    errors.push({ message: 'ignorePatterns must be an array of strings', severity: 'error' });
+  }
+
   // Validate rules
   if (config.rules) {
     for (const ruleId of Object.keys(config.rules)) {
@@ -304,7 +348,8 @@ export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[
         // Only warn about deprecated rules that are actually enabled.
         // Rules set to "off" (e.g., by a preset) don't need a deprecation warning.
         const ruleValue = config.rules[ruleId];
-        const isOff = ruleValue === 'off' || (Array.isArray(ruleValue) && ruleValue[0] === 'off');
+        const isOff =
+          ruleValue === 'off' || (typeof ruleValue === 'object' && ruleValue?.severity === 'off');
         const rule = RuleRegistry.getRule(ruleId);
         if (rule && isRuleDeprecated(rule) && !isOff) {
           const replacements = getReplacementRuleIds(rule);
@@ -321,16 +366,22 @@ export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[
   }
 
   // Validate overrides
-  if (config.overrides) {
+  if (config.overrides !== undefined && !Array.isArray(config.overrides)) {
+    errors.push({ message: 'overrides must be an array', severity: 'error' });
+  } else if (config.overrides) {
     for (let i = 0; i < config.overrides.length; i++) {
       const override = config.overrides[i];
-      if (!override.files || override.files.length === 0) {
+      if (
+        !Array.isArray(override?.files) ||
+        !override.files.length ||
+        !override.files.every((file) => typeof file === 'string' && file.length)
+      ) {
         errors.push({
           message: `Override at index ${i} has no file patterns`,
           severity: 'error',
         });
       }
-      if (override.rules) {
+      if (override?.rules) {
         for (const ruleId of Object.keys(override.rules)) {
           if (!RuleRegistry.exists(ruleId)) {
             errors.push({

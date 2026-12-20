@@ -2,7 +2,7 @@
  * list-rules command - List all available validation rules
  */
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import chalk from 'chalk';
 import { RuleRegistry, RuleMetadata } from '../../utils/rules/registry';
 import { logger } from '../utils/logger';
@@ -17,7 +17,9 @@ export function registerListRulesCommand(program: Command): void {
     .command('list-rules')
     .description('List all available validation rules')
     .option('--category <category>', 'Filter by category name (for example Skills or Approvals)')
-    .option('--format <format>', 'Output format: table, json (default: table)')
+    .addOption(
+      new Option('--format <format>', 'Output format').choices(['table', 'json']).default('table')
+    )
     .option('--fixable', 'Show only rules that support auto-fix')
     .action((options: { category?: string; format?: string; fixable?: boolean }) => {
       let rules = options.category

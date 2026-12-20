@@ -1,6 +1,5 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
 import { findOutputStyleFiles } from '../utils/filesystem/files';
-import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { OutputStyleFrontmatterSchema } from '../schemas/output-style-frontmatter.schema';
 import { extractFrontmatter } from '../utils/formats/markdown';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
@@ -69,9 +68,14 @@ export class OutputStylesValidator extends FileValidator {
 
     const matchingFiles: string[] = [];
     for (const file of scopedFiles) {
-      const { frontmatter } = extractFrontmatter(await this.readContent(file));
-      const name =
-        typeof frontmatter?.name === 'string' ? frontmatter.name : getOutputStyleName(file);
+      const content = await this.readContent(file);
+      let name = getOutputStyleName(file);
+      try {
+        const { frontmatter } = extractFrontmatter(content);
+        if (typeof frontmatter?.name === 'string') name = frontmatter.name;
+      } catch {
+        // Fall back to the filename. Validation reports a malformed selected document.
+      }
       if (name === this.specificOutputStyle) {
         matchingFiles.push(file);
       }
@@ -83,40 +87,13 @@ export class OutputStylesValidator extends FileValidator {
     // Read content
     const content = await this.readContent(outputStylePath);
 
-    // Parse disable comments
-    this.parseDisableComments(outputStylePath, content);
-
-    // Validate frontmatter
-    await this.validateFrontmatter(outputStylePath, content);
-
-    // Execute ALL Output-styles rules via category-based discovery
-    await this.executeRulesForCategory('OutputStyles', outputStylePath, content);
-
-    // Report unused disable directives if configured
-    if (this.options.config?.reportUnusedDisableDirectives) {
-      this.reportUnusedDisables(outputStylePath);
-    }
-  }
-
-  private async validateFrontmatter(filePath: string, content: string): Promise<void> {
-    // Ensure async for API consistency
-    await Promise.resolve();
-
-    // Use schema-based validation
-    const { data: frontmatter, result } = validateFrontmatterWithSchema(
+    await this.validateMarkdown(
+      'OutputStyles',
+      outputStylePath,
       content,
       OutputStyleFrontmatterSchema,
-      filePath,
       'output-style'
     );
-
-    // Merge schema validation results (not configurable)
-    this.mergeSchemaValidationResult(result);
-
-    // If no frontmatter parsed, schema validation already reported the error
-    if (!frontmatter) {
-      return;
-    }
   }
 }
 

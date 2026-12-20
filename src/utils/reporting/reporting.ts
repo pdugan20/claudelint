@@ -16,7 +16,8 @@ import { toGitHub } from './github';
 /**
  * Output format for validation results
  */
-export const OUTPUT_FORMATS = ['stylish', 'json', 'compact', 'sarif', 'github'] as const;
+import { OUTPUT_FORMATS } from '../config/types';
+export { OUTPUT_FORMATS };
 export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
 
 /**

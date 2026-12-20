@@ -1,6 +1,5 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
 import { findAgentFiles } from '../utils/filesystem/files';
-import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { AgentFrontmatterWithRefinements } from '../schemas/agent-frontmatter.schema';
 import { basename } from 'path';
 import { validateSettingsHooks } from '../utils/validators/helpers';
@@ -75,46 +74,19 @@ export class AgentsValidator extends FileValidator {
     // Read content
     const content = await this.readContent(filePath);
 
-    // Parse disable comments
-    this.parseDisableComments(filePath, content);
-
-    // Validate frontmatter
-    this.validateFrontmatter(filePath, content);
-
-    // Execute ALL Agents rules via category-based discovery
-    await this.executeRulesForCategory('Agents', filePath, content);
-
-    // Report unused disable directives if configured
-    if (this.options.config?.reportUnusedDisableDirectives) {
-      this.reportUnusedDisables(filePath);
-    }
-  }
-
-  private validateFrontmatter(filePath: string, content: string): void {
-    // Use schema-based validation
-    const { data: frontmatter, result } = validateFrontmatterWithSchema(
+    await this.validateMarkdown(
+      'Agents',
+      filePath,
       content,
       AgentFrontmatterWithRefinements,
-      filePath,
-      'agent'
-    );
-
-    // Merge schema validation results (not configurable)
-    this.mergeSchemaValidationResult(result);
-
-    // If no frontmatter parsed, schema validation already reported the error
-    if (!frontmatter) {
-      return;
-    }
-
-    // Custom validation: Validate hooks if present
-    // Agent hooks in frontmatter use the object-keyed format
-    if (frontmatter.hooks) {
-      const issues = validateSettingsHooks(frontmatter.hooks);
-      for (const issue of issues) {
-        this.report(issue.message, filePath, undefined, issue.ruleId);
+      'agent',
+      (data) => {
+        if (!data.hooks) return;
+        for (const issue of validateSettingsHooks(data.hooks)) {
+          this.report(issue.message, filePath, undefined, issue.ruleId);
+        }
       }
-    }
+    );
   }
 }
 

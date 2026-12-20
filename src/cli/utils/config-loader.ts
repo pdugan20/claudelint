@@ -7,7 +7,8 @@
 import { findConfigFile, validateConfig } from '../../utils/config/types';
 import { loadConfigWithExtends, getBuiltinPresetPath } from '../../utils/config/extends';
 import { ConfigError, validateAllRuleOptions } from '../../utils/config/resolver';
-import { ClaudeLintConfig } from '../../utils/config/types';
+import { ClaudeLintConfig, RuleConfig } from '../../utils/config/types';
+import { RuleRegistry } from '../../utils/rules/registry';
 import { CustomRuleLoader } from '../../utils/rules/loader';
 import { logger } from './logger';
 
@@ -16,7 +17,7 @@ import { logger } from './logger';
  * Uses the synchronous load path since jiti (the TypeScript loader) is synchronous.
  */
 let customRulesLoaded = false;
-export function ensureCustomRulesLoaded(): void {
+export function ensureCustomRulesLoaded(root = process.cwd()): void {
   if (customRulesLoaded) return;
   customRulesLoaded = true;
 
@@ -25,10 +26,12 @@ export function ensureCustomRulesLoaded(): void {
     enableCustomRules: true,
   });
 
-  loader.loadCustomRulesSync(process.cwd());
+  loader.loadCustomRulesSync(root);
 }
 
 interface ConfigLoaderOptions {
+  projectRoot?: string;
+  inspecting?: boolean;
   customRules?: boolean;
   rule?: string[];
   config?: string | false; // Commander sets config to false when --no-config is used
@@ -56,6 +59,7 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   }
 
   let config: ClaudeLintConfig = {};
+  const projectRoot = options.projectRoot ?? process.cwd();
 
   // Load from explicit path or auto-discover
   if (options.config) {
@@ -78,9 +82,9 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
     }
   } else {
     if (options.debugConfig) {
-      logger.info(`[Config Debug] Searching for config file from: ${process.cwd()}`);
+      logger.info(`[Config Debug] Searching for config file from: ${projectRoot}`);
     }
-    const configPath = findConfigFile(process.cwd());
+    const configPath = findConfigFile(projectRoot);
     if (configPath) {
       if (options.debugConfig) {
         logger.info(`[Config Debug] Found config file: ${configPath}`);
@@ -103,19 +107,10 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
       // No config file found — load a built-in preset as default
       const presetName = options.preset || 'recommended';
       const presetPath = getBuiltinPresetPath(presetName);
-      if (presetPath) {
-        try {
-          config = loadConfigWithExtends(presetPath);
-          if (options.verbose || options.debugConfig) {
-            logger.info(`No config file found, using claudelint:${presetName} preset`);
-          }
-        } catch {
-          if (options.debugConfig) {
-            logger.info(`[Config Debug] Failed to load ${presetName} preset, using defaults`);
-          }
-        }
-      } else if (options.debugConfig) {
-        logger.info(`[Config Debug] Unknown preset: ${presetName}, using defaults`);
+      if (!presetPath) throw new ConfigError(`Unknown preset: ${presetName}`);
+      config = loadConfigWithExtends(presetPath);
+      if (options.verbose || options.debugConfig) {
+        logger.info(`No config file found, using claudelint:${presetName} preset`);
       }
     }
   }
@@ -147,7 +142,11 @@ export function validateLoadedConfig(
     if (hasErrors) {
       logger.newline();
       if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
-        logger.error('With --no-custom-rules, use --config <path> with built-in rules only.');
+        logger.error(
+          options.inspecting
+            ? 'Pass --custom-rules to load project rules from a trusted project.'
+            : 'With --no-custom-rules, use --config <path> with built-in rules only.'
+        );
       }
       logger.error('Please fix configuration errors before continuing.');
       process.exit(2);
@@ -187,7 +186,19 @@ export function validateLoadedConfig(
         );
         process.exit(2);
       }
-      config.rules[ruleId] = severity as 'off' | 'warn' | 'error';
+      if (!RuleRegistry.exists(ruleId)) {
+        logger.error(`Unknown rule in --rule: ${ruleId}`);
+        process.exit(2);
+      }
+      const applySeverity = (rules: NonNullable<ClaudeLintConfig['rules']>) => {
+        const current = rules[ruleId];
+        const level = severity as RuleConfig['severity'];
+        rules[ruleId] = typeof current === 'object' ? { ...current, severity: level } : level;
+      };
+      applySeverity(config.rules);
+      for (const override of config.overrides ?? []) {
+        if (Object.hasOwn(override.rules, ruleId)) applySeverity(override.rules);
+      }
       if (options.verbose) {
         logger.info(`Rule override: ${ruleId} -> ${severity}`);
       }
@@ -207,7 +218,7 @@ export function validateLoadedConfig(
  */
 export function loadAndValidateConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   const config = loadConfig(options);
-  if (options.customRules !== false) ensureCustomRulesLoaded();
+  if (options.customRules !== false) ensureCustomRulesLoaded(options.projectRoot);
   validateLoadedConfig(config, options);
   return config;
 }

@@ -11,7 +11,7 @@
  *   addEnforcementOptions(cmd);
  */
 
-import { Command } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { OUTPUT_FORMATS } from '../../utils/reporting/reporting';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
@@ -40,10 +40,21 @@ export function addCommonOptions(cmd: Command): Command {
     .option('-v, --verbose', 'Verbose output')
     .option('-c, --config <path>', 'Path to config file')
     .option('--no-config', 'Disable configuration file loading')
-    .option('--preset <name>', 'Built-in preset when no config file (recommended, strict, all)')
+    .addOption(
+      new Option('--preset <name>', 'Built-in preset when no config file').choices([
+        'recommended',
+        'strict',
+        'all',
+      ])
+    )
     .option('--debug-config', 'Show configuration loading debug information')
     .option('--warnings-as-errors', 'Treat warnings as errors')
-    .option('--max-warnings <number>', 'Fail if warning count exceeds limit', parseInt)
+    .option('--max-warnings <number>', 'Fail if warning count exceeds limit', (value: string) => {
+      if (!/^(?:-1|\d+)$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new InvalidArgumentError('Expected a non-negative integer or -1.');
+      }
+      return Number(value);
+    })
     .option(
       '--rule <rule:severity>',
       'Override rule severity (repeatable, e.g., --rule claude-md-size:off)',
@@ -67,7 +78,9 @@ function collectValues(value: string, previous: string[]): string[] {
  */
 export function addOutputOptions(cmd: Command): Command {
   return cmd
-    .option('--format <format>', `Output format: ${OUTPUT_FORMATS.join(', ')} (default: stylish)`)
+    .addOption(
+      new Option('--format <format>', 'Output format (default: stylish)').choices(OUTPUT_FORMATS)
+    )
     .option('-o, --output-file <path>', 'Write results to file')
     .option('-q, --quiet', 'Suppress warnings, show only errors')
     .option('--color', 'Force color output')
@@ -103,10 +116,10 @@ export function addCacheOptions(cmd: Command): Command {
     .option('--cache', 'Enable caching (default: true)')
     .option('--no-cache', 'Disable caching')
     .option('--cache-location <path>', 'Cache directory', '.claudelint-cache')
-    .option(
-      '--cache-strategy <strategy>',
-      'Accept metadata or content (both use file modification times)',
-      'metadata'
+    .addOption(
+      new Option('--cache-strategy <strategy>', 'Cache strategy')
+        .choices(['metadata', 'content'])
+        .default('metadata')
     );
 }
 
@@ -119,7 +132,11 @@ export function addFixOptions(cmd: Command): Command {
   return cmd
     .option('--fix', 'Automatically fix problems')
     .option('--fix-dry-run', 'Preview fixes without applying them')
-    .option('--fix-type <type>', 'Fix errors, warnings, or all', 'all');
+    .addOption(
+      new Option('--fix-type <type>', 'Select the issues to fix')
+        .choices(['errors', 'warnings', 'all'])
+        .default('all')
+    );
 }
 
 /**

@@ -43,19 +43,18 @@ type ApplyFixesFn = (input: string, errors: LintViolation[]) => string;
  * Load markdownlint config from the project.
  */
 function loadConfig(): Record<string, unknown> {
-  let config: Record<string, unknown> = { default: true };
   const configPath = join(process.cwd(), '.markdownlint.json');
+  if (!existsSync(configPath)) return { default: true };
 
-  if (existsSync(configPath)) {
-    try {
-      const configContent = readFileSync(configPath, 'utf-8');
-      config = JSON.parse(configContent) as Record<string, unknown>;
-    } catch {
-      // If config file is invalid, fall back to defaults
+  try {
+    const config: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      throw new Error('Expected a configuration object');
     }
+    return config as Record<string, unknown>;
+  } catch (error) {
+    throw new Error(`Could not load ${configPath}: ${String(error)}`, { cause: error });
   }
-
-  return config;
 }
 
 /**

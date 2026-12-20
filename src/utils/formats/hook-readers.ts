@@ -50,11 +50,12 @@ function withJsonKeys(handler: unknown): unknown {
  * Source: https://learn.chatgpt.com/docs/hooks ("Config shape": "Equivalent inline TOML in
  * config.toml"), snapshotted in docs-baseline/codex-hooks.md.
  */
-export function codexInlineHooksFile(content: string): string | undefined {
+export function codexInlineHooksFile(content: string, strictSyntax = false): string | undefined {
   let config: unknown;
   try {
     config = parseToml(content);
-  } catch {
+  } catch (error) {
+    if (strictSyntax) throw error;
     return undefined;
   }
   const table = isPlainObject(config) ? config['hooks'] : undefined;

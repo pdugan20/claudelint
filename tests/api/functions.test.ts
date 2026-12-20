@@ -3,27 +3,19 @@
  */
 
 import { lint, lintText, resolveConfig, formatResults, getFileInfo } from '../../src/api/functions';
-import { writeFileSync, mkdirSync, rmSync } from 'fs';
+import { writeFileSync } from 'fs';
+import { setupTestDir } from '../helpers/test-utils';
 import { join } from 'path';
 
 describe('Functional API', () => {
+  const { getTestDir } = setupTestDir();
   let tempDir: string;
-
   beforeEach(() => {
-    // Create temp directory for tests
-    tempDir = join(__dirname, '../fixtures/func-api-temp');
-    mkdirSync(tempDir, { recursive: true });
+    tempDir = getTestDir();
+    jest.spyOn(process, 'cwd').mockReturnValue(tempDir);
   });
-
   afterEach(() => {
-    // Clean up temp directory
-    if (tempDir) {
-      try {
-        rmSync(tempDir, { recursive: true, force: true });
-      } catch (error) {
-        // Ignore cleanup errors
-      }
-    }
+    jest.restoreAllMocks();
   });
 
   describe('lint', () => {
@@ -98,6 +90,11 @@ describe('Functional API', () => {
   });
 
   describe('formatResults', () => {
+    it('formats existing results without evaluating an unrelated config', async () => {
+      writeFileSync(join(tempDir, '.claudelintrc.json'), '{"rules":{"missing-rule":"error"}}');
+      expect(JSON.parse(await formatResults([], 'json', { cwd: tempDir }))).toEqual([]);
+    });
+
     it('should format results using default formatter', async () => {
       const results = [
         {

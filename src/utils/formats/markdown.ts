@@ -20,7 +20,7 @@ export function extractFrontmatter<T = Record<string, unknown>>(
 ): FrontmatterResult<T> {
   // P1-4: Normalize Windows line endings to avoid \r in captured groups
   const normalized = content.replace(/\r\n/g, '\n');
-  const frontmatterRegex = /^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$/;
+  const frontmatterRegex = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)(?:[ \t]*\n)*([\s\S]*)$/;
   const match = normalized.match(frontmatterRegex);
 
   if (!match) {

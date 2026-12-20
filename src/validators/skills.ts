@@ -1,6 +1,5 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
 import { findSkillDirectories, readFileContent, fileExists } from '../utils/filesystem/files';
-import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { SkillFrontmatterWithRefinements } from '../schemas/skill-frontmatter.schema';
 import { SCRIPT_EXTENSIONS } from '../schemas/constants';
 import { basename, join, dirname } from 'path';
@@ -84,7 +83,7 @@ export class SkillsValidator extends FileValidator {
       explicitPath: this.explicitPath,
     });
 
-    if (this.specificSkill) {
+    if (this.specificSkill !== undefined) {
       // Filter to specific skill
       return allSkillDirs.filter((dir) => basename(dir) === this.specificSkill);
     }
@@ -109,44 +108,18 @@ export class SkillsValidator extends FileValidator {
     // Read content
     const content = await this.readContent(skillMdPath);
 
-    // Parse disable comments
-    this.parseDisableComments(skillMdPath, content);
-
-    // Validate frontmatter
-    this.validateFrontmatter(skillMdPath, content);
-
-    // Execute ALL Skills rules on SKILL.md via category-based discovery
-    // Rules filter themselves based on file type (SKILL.md vs script files)
-    // This includes: string substitutions, referenced files, and all other validations
-    await this.executeRulesForCategory('Skills', skillMdPath, content);
+    await this.validateMarkdown(
+      'Skills',
+      skillMdPath,
+      content,
+      SkillFrontmatterWithRefinements,
+      'skill'
+    );
 
     // A virtual result belongs to exactly one input. Sibling edits have their own offsets.
     if (!this.isStdinMode()) {
       await this.checkScriptFiles(skillDir);
       await this.checkCodexMetadata(skillDir);
-    }
-
-    // Report unused disable directives if configured
-    if (this.options.config?.reportUnusedDisableDirectives) {
-      this.reportUnusedDisables(skillMdPath);
-    }
-  }
-
-  private validateFrontmatter(filePath: string, content: string): void {
-    // Use schema-based validation
-    const { data: frontmatter, result } = validateFrontmatterWithSchema(
-      content,
-      SkillFrontmatterWithRefinements,
-      filePath,
-      'skill'
-    );
-
-    // Merge schema validation results (not configurable)
-    this.mergeSchemaValidationResult(result);
-
-    // If no frontmatter parsed, schema validation already reported the error
-    if (!frontmatter) {
-      return;
     }
   }
 

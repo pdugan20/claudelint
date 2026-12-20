@@ -10,7 +10,7 @@
 import { ClaudeLint } from './claudelint';
 import type { LintResult, LintOptions, LintTextOptions, FileInfo } from './types';
 import type { ClaudeLintConfig } from '../utils/config/types';
-import type { Formatter } from './types';
+import { loadFormatter } from './formatter';
 
 /**
  * Lint files using patterns
@@ -99,8 +99,7 @@ export async function formatResults(
   formatterName: string = 'stylish',
   options?: { cwd?: string }
 ): Promise<string> {
-  const linter = new ClaudeLint({ cwd: options?.cwd });
-  const formatter: Formatter = await linter.loadFormatter(formatterName);
+  const formatter = await loadFormatter(formatterName, options);
   return formatter.format(results);
 }
 

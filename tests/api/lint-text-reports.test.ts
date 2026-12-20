@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { lint, lintText } from '../../src/api/functions';
+import { setupTestDir } from '../helpers/test-utils';
 
 /**
  * The public API must actually report problems.
@@ -70,6 +71,14 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
 ];
 
 describe('lintText reports real problems', () => {
+  const { getTestDir } = setupTestDir();
+  beforeEach(() => {
+    jest.spyOn(process, 'cwd').mockReturnValue(getTestDir());
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it.each([
     {
       what: 'a portable Agent Plugins manifest at the root',
@@ -82,6 +91,7 @@ describe('lintText reports real problems', () => {
       code: '{"skills":"./skills"}',
     },
   ])('leaves $what alone', async ({ filePath, code }) => {
+    mkdirSync(join(getTestDir(), 'skills'));
     const results = await lintText(code, { filePath });
     expect(results.flatMap((r) => r.messages)).toEqual([]);
   });
@@ -161,6 +171,7 @@ describe('lintText and lint check the hooks files a Codex plugin names', () => {
 
   beforeEach(() => {
     plugin = mkdtempSync(join(tmpdir(), 'claudelint-api-codex-hooks-'));
+    jest.spyOn(process, 'cwd').mockReturnValue(plugin);
     mkdirSync(join(plugin, 'hooks'));
     writeFileSync(
       join(plugin, 'plugin.json'),
@@ -173,6 +184,7 @@ describe('lintText and lint check the hooks files a Codex plugin names', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     rmSync(plugin, { recursive: true, force: true });
   });
 

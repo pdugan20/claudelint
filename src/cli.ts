@@ -41,6 +41,8 @@ Examples:
 Documentation: https://claudelint.com`
   );
 
+// Reserve 1 for validation results. Commander uses a nonzero exit for usage errors.
+program.exitOverride((error) => process.exit(error.exitCode === 0 ? 0 : 2));
 registerCommands(program);
 
 // Parse command line arguments

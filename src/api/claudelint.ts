@@ -35,14 +35,20 @@ import { RuleMetadata as InternalRuleMetadata } from '../types/rule';
 // EMPTY -- no validator matched anything, and `lintFiles`/`lintText` reported every input
 // clean. The CLI worked; the public API silently did nothing.
 import '../validators';
-import { ClaudeLintConfig, findConfigFile } from '../utils/config/types';
-import { applyOverrides, setConfigDirectory } from '../utils/config/overrides';
+import {
+  ClaudeLintConfig,
+  findConfigFile,
+  prepareConfig,
+  validateConfig,
+} from '../utils/config/types';
+import { applyOverrides } from '../utils/config/overrides';
 import { loadConfigWithExtends as loadConfig } from '../utils/config/extends';
 import { getBuiltinPresetPath } from '../utils/config/extends';
 import { loadFormatter as loadFormatterUtil } from './formatter';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { minimatch } from 'minimatch';
+import { ConfigError, validateAllRuleOptions } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
 import { splitGlobPatterns } from '../utils/filesystem/patterns';
@@ -172,6 +178,9 @@ export class ClaudeLint {
 
     // Resolve configuration before validating files.
     this.config = this.loadConfiguration();
+    const errors = validateConfig(this.config).filter((issue) => issue.severity === 'error');
+    if (errors.length) throw new ConfigError(errors.map((issue) => issue.message).join('\n'));
+    validateAllRuleOptions(this.config);
 
     // Result caching is reserved for future use.
     this.initializeCache();
@@ -569,7 +578,7 @@ export class ClaudeLint {
   private loadConfiguration(): ClaudeLintConfig {
     // If explicit config provided, use it
     if (this.options.config) {
-      return setConfigDirectory({ ...this.options.config }, this.cwd);
+      return prepareConfig(this.options.config, this.cwd);
     }
 
     // If config file override specified, load it
@@ -589,14 +598,8 @@ export class ClaudeLint {
 
     // No config found — default to recommended preset
     const presetPath = getBuiltinPresetPath('recommended');
-    if (presetPath) {
-      try {
-        return loadConfig(presetPath);
-      } catch {
-        return {};
-      }
-    }
-    return {};
+    if (!presetPath) throw new Error('Missing recommended preset');
+    return loadConfig(presetPath);
   }
 
   /**
@@ -708,6 +711,7 @@ export class ClaudeLint {
           return await ValidatorRegistry.create(id, {
             config: this.config,
             verbose: false,
+            mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,
             stdinFilename: filePath,
           }).validate();

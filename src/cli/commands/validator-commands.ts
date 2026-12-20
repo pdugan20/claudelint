@@ -12,6 +12,7 @@ import { loadAndValidateConfig } from '../utils/config-loader';
 import { logger } from '../utils/logger';
 import { ValidatorOptions } from '../types';
 import { addCommonOptions } from '../utils/option-builders';
+import { resolveExitCode } from '../utils/exit-code';
 import { buildReporterOptions } from '../utils/reporter-options';
 
 /**
@@ -88,42 +89,34 @@ export function createValidatorCommand(
       // Run validation
       const result = await validator.validate();
 
-      // Report results
+      // Report an explicit selection that matched nothing as a validation error in every format.
+      const requested = options.skill ?? options.path;
+      if (requested !== undefined && result.scanMetadata?.skipped) {
+        const location = options.skill !== undefined ? 'for' : 'under';
+        const reason = result.scanMetadata.skipReason;
+        result.errors.push({
+          severity: 'error',
+          message:
+            `No ${metadata.displayName} files found ${location} ${requested}` +
+            (reason ? ` (${reason})` : ''),
+        });
+        result.valid = false;
+      }
       reporter.report(result, metadata.displayName);
       reporter.reportMachineResults();
 
-      // An explicit --path that matched nothing is almost always a wrong path. Reporting
-      // success there hid the problem: `validate-skills --path .agents/skills` used to
-      // check nothing and exit 0.
-      if (options.path && result.scanMetadata?.skipped) {
+      const maxWarnings = options.maxWarnings ?? config.maxWarnings;
+      if (maxWarnings !== undefined && maxWarnings >= 0 && result.warnings.length > maxWarnings) {
         logger.newline();
-        logger.error(
-          `No ${metadata.displayName} files found under ${options.path}` +
-            (result.scanMetadata.skipReason ? ` (${result.scanMetadata.skipReason})` : '')
-        );
-        process.exitCode = 1;
-        return;
+        logger.error(`Warning limit exceeded: ${result.warnings.length} > ${maxWarnings}`);
       }
-
-      // Check max warnings threshold
-      const maxWarnings = options.maxWarnings ?? -1;
-      if (maxWarnings >= 0) {
-        const warningCount = result.warnings.length;
-        if (warningCount > maxWarnings) {
-          logger.newline();
-          logger.error(`Warning limit exceeded: ${warningCount} > ${maxWarnings}`);
-          process.exitCode = 1;
-          return;
-        }
-        // Under threshold — warnings are acceptable, only fail on errors
-        if (result.errors.length === 0) {
-          process.exitCode = 0;
-          return;
-        }
-      }
-
-      // Set exit code (use process.exitCode instead of process.exit to allow stdout to drain)
-      process.exitCode = reporter.getExitCode(result);
+      process.exitCode = resolveExitCode({
+        totalErrors: result.errors.length,
+        totalWarnings: result.warnings.length,
+        maxWarnings,
+        // Standalone validators fail on warnings unless a budget was selected.
+        warningsAsErrors: options.warningsAsErrors || maxWarnings === undefined,
+      });
     } catch (error) {
       logger.newline();
       logger.error('Validation failed:');
