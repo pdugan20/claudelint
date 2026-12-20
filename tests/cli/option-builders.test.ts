@@ -64,7 +64,7 @@ describe('option-builders', () => {
       expect(flags).toContain('--no-collapse');
       expect(flags).toContain('--timing');
       expect(flags).toContain('--show-docs-url');
-      expect(flags).toContain('--stats');
+      expect(flags).not.toContain('--stats');
     });
 
     it('includes -q shorthand for quiet', () => {
@@ -166,8 +166,8 @@ describe('option-builders', () => {
       addFileSelectionOptions(cmd);
       addWorkspaceOptions(cmd);
 
-      // 9 common + 10 output + 4 enforcement + 4 cache + 3 fix + 6 file selection + 2 workspace = 38
-      expect(cmd.options.length).toBe(38);
+      // 9 common + 9 output + 4 enforcement + 4 cache + 3 fix + 6 file selection + 2 workspace = 37
+      expect(cmd.options.length).toBe(37);
     });
   });
 });

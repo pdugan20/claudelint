@@ -51,7 +51,7 @@ claudelint check-all [options]
 |--------|-------------|---------|
 | `--cwd <path>` | Run as if claudelint was started in this directory | Current directory |
 | `-v, --verbose` | Show detailed output including skipped validators and timing | `false` |
-| `-q, --quiet` | Suppress warnings, show only errors | `false` |
+| `-q, --quiet` | Hide warning details in all report formats and saved files. Warning limits still apply | `false` |
 | `--format <format>` | Output format: `stylish`, `json`, `compact`, `sarif`, or `github` | `stylish` |
 | `--config <path>` | Path to custom config file | Auto-detect |
 | `--no-config` | Disable configuration file loading | - |
@@ -71,7 +71,6 @@ claudelint check-all [options]
 | `--no-color` | Disable color output | - |
 | `--debug-config` | Show configuration loading debug info | `false` |
 | `--show-docs-url` | Show documentation URLs for rules | `false` |
-| `--fast` | Fast mode: skip expensive checks | `false` |
 | `--no-custom-rules` | Skip project rule modules and bypass the cache. Configured rule IDs must be built in. See [startup checks](/integrations/hooks#quick-setup) | `false` |
 | `--no-deprecated-warnings` | Suppress warnings about deprecated rules | `false` |
 | `--error-on-deprecated` | Treat usage of deprecated rules as errors | `false` |
@@ -84,11 +83,12 @@ claudelint check-all [options]
 | `--cache-strategy <strategy>` | Compare file metadata or [hash file contents](/development/internals#caching) with `content` | `metadata` |
 | `--changed` | Only check files with uncommitted git changes | `false` |
 | `--since <ref>` | Only check files changed since a git ref (branch, tag, or SHA) | - |
-| `--stats` | Include per-rule statistics in output | `false` |
 | `--stdin` | Read input from stdin instead of files | `false` |
 | `--stdin-filename <path>` | Provide filename context for stdin input (e.g., `CLAUDE.md`) | - |
 | `--workspace <name>` | Validate specific workspace package by name | - |
 | `--workspaces` | Validate all workspace packages | `false` |
+
+SARIF reports use encoded paths relative to the working directory. For a file outside that directory, the report uses an absolute file URI. The same rule applies to the location of a nested import.
 
 **Scoping to changed files:**
 

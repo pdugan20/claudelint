@@ -15,13 +15,10 @@ import { readFile, readdir, stat } from 'fs/promises';
 import { readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { log } from '../util/logger';
+import { SEMVER_RE, compareSemver } from '../../.claude-plugin/scripts/semver';
 
 const projectRoot = join(__dirname, '../..');
 const rulesDir = join(projectRoot, 'src/rules');
-
-/** Semver regex (same as src/utils/rules/helpers.ts) */
-const SEMVER_PATTERN =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
 /** Files to skip (auto-generated, not actual rules) */
 const SKIP_FILES = new Set(['index.ts', 'rule-ids.ts']);
@@ -45,17 +42,6 @@ function getStableTarget(): string {
 function getNextMinor(version: string): string {
   const parts = version.split('.').map(Number);
   return `${parts[0]}.${parts[1] + 1}.0`;
-}
-
-/** Compare two semver strings. Returns -1, 0, or 1. */
-function compareSemver(a: string, b: string): number {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] < pb[i]) return -1;
-    if (pa[i] > pb[i]) return 1;
-  }
-  return 0;
 }
 
 /** Extract `since` value from a rule file's source text */
@@ -84,7 +70,8 @@ async function checkRuleFile(filePath: string): Promise<void> {
   }
 
   // Check 2: Valid semver
-  if (!SEMVER_PATTERN.test(since)) {
+  const parsed = since.match(SEMVER_RE);
+  if (!parsed) {
     violations.push({
       file: relPath,
       issue: `Invalid semver in \`since\`: '${since}'`,
@@ -93,7 +80,7 @@ async function checkRuleFile(filePath: string): Promise<void> {
   }
 
   // Check 3: No pre-release suffix
-  if (since.includes('-')) {
+  if (parsed[4]) {
     violations.push({
       file: relPath,
       issue: `Pre-release suffix not allowed for built-in rules: '${since}'. Use stable version (e.g., '${since.replace(/-.*$/, '')}')`,

@@ -16,7 +16,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-Skills should contain evergreen content that remains accurate over time. Relative time words ("today", "yesterday", "this week") are always flagged. Specific dates ("January 15, 2025", "2025-01-15") are only flagged if they are older than `maxAgeDays` (default: 180 days). This allows recently-added dates to exist without noise while catching stale references.
+Skills should contain evergreen content that remains accurate over time. Relative time words ("today", "yesterday", "this week") are always flagged. Specific dates ("January 15, 2025", "2025-01-15") are only flagged if they are older than `maxAgeDays` (default: 180 days). The rule checks every valid date on the line and warns once if any date is older than the limit. It counts complete calendar days and ignores impossible dates such as February 30.
 
 ### Incorrect
 

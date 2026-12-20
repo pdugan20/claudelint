@@ -170,7 +170,6 @@ export function registerCheckAllCommand(program: Command): void {
   addFixOptions(cmd);
   addFileSelectionOptions(cmd);
   addWorkspaceOptions(cmd);
-  cmd.option('--fast', 'Fast mode: skip expensive checks');
   cmd.option('--no-custom-rules', 'Skip project rule modules and bypass the validation cache');
 
   cmd.action(async (options: CheckAllOptions) => {

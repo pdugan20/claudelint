@@ -7,21 +7,22 @@
  * @packageDocumentation
  */
 
-import { LintResult, LintMessage, Formatter } from '../types';
+import { BaseFormatter } from '../formatter';
+import { LintResult, LintMessage } from '../types';
 
 /**
  * GitHub Actions annotation formatter
  *
  * Produces one `::error` or `::warning` command per lint issue
  */
-export class GitHubFormatter implements Formatter {
+export class GitHubFormatter extends BaseFormatter {
   /** Format lint results as GitHub Actions annotation commands */
   format(results: LintResult[]): string {
     const lines: string[] = [];
 
     for (const result of results) {
       for (const message of result.messages) {
-        lines.push(formatAnnotation(result.filePath, message));
+        lines.push(formatAnnotation(this.getRelativePath(result.filePath), message));
       }
     }
 

@@ -9,6 +9,9 @@
  * @see https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
  */
 
+import { posix, win32 } from 'path';
+import { pathToFileURL } from 'url';
+import { reportPath, usesWindowsPaths } from '../filesystem/paths';
 import packageJson from '../../../package.json';
 import {
   ValidationError,
@@ -162,14 +165,15 @@ function issueToResult(issue: ValidationError | ValidationWarning, level: SarifL
   return result;
 }
 
-/**
- * Normalize file path to a relative URI for SARIF
- */
-export function normalizeUri(filePath: string): string {
-  // Convert absolute paths to relative (from cwd)
-  const cwd = process.cwd();
-  if (filePath.startsWith(cwd)) {
-    return filePath.slice(cwd.length + 1);
-  }
-  return filePath;
+/** Use file URIs outside the reporting directory. A relative reference
+ * encodes each filename once and leaves only path separators unescaped. */
+export function normalizeUri(filePath: string, cwd = process.cwd()): string {
+  const file = reportPath(filePath, cwd);
+  const windows = usesWindowsPaths(filePath);
+  const paths = windows ? win32 : posix;
+  if (paths.isAbsolute(file)) return pathToFileURL(file, { windows }).href;
+  return file
+    .split(windows ? /[\\/]/ : '/')
+    .map(encodeURIComponent)
+    .join('/');
 }

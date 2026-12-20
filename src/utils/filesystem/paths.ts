@@ -2,7 +2,23 @@
  * Path utility functions for validation rules
  */
 
-import { basename, dirname } from 'path';
+import { basename, dirname, posix, win32 } from 'path';
+
+/** Display paths relative to the report directory only for its descendants.
+ * In particular, a sibling whose name shares a prefix is outside the tree. */
+export function reportPath(file: string, cwd = process.cwd()): string {
+  const paths = usesWindowsPaths(file) ? win32 : posix;
+  if (!paths.isAbsolute(file)) return file;
+  const rel = paths.relative(cwd, file);
+  if (!rel || paths.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + paths.sep))
+    return file;
+  return rel;
+}
+
+/** Detect drive and UNC paths in reports created on a different platform. */
+export function usesWindowsPaths(file: string): boolean {
+  return process.platform === 'win32' || /^[a-z]:[\\/]/i.test(file) || file.startsWith('\\\\');
+}
 
 /**
  * Gets the parent directory name from a file path

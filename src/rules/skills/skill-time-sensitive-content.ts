@@ -43,40 +43,33 @@ const MONTH_NAMES: Record<string, number> = {
 };
 
 const NAMED_DATE_RE =
-  /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(20\d{2})\b/i;
-const ISO_DATE_RE = /\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/;
+  /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})\b/gi;
+const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+const DAY_MS = 86_400_000;
 
-/**
- * Parse a date from a line and return it, or null if no date found.
- */
-function parseDateFromLine(line: string): Date | null {
-  const namedMatch = NAMED_DATE_RE.exec(line);
-  if (namedMatch) {
-    const month = MONTH_NAMES[namedMatch[1].toLowerCase()];
-    const day = parseInt(namedMatch[2], 10);
-    const year = parseInt(namedMatch[3], 10);
-    return new Date(year, month, day);
-  }
-
-  const isoMatch = ISO_DATE_RE.exec(line);
-  if (isoMatch) {
-    const year = parseInt(isoMatch[1], 10);
-    const month = parseInt(isoMatch[2], 10) - 1;
-    const day = parseInt(isoMatch[3], 10);
-    return new Date(year, month, day);
-  }
-
-  return null;
+/** Date normalizes impossible dates into the following month. Check all
+ * three fields before comparing calendar days. setUTCFullYear also keeps
+ * years below 100 literal. */
+function beforeCutoff(year: number, month: number, day: number, cutoff: number): boolean {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month &&
+    date.getUTCDate() === day &&
+    date.getTime() < cutoff
+  );
 }
 
-/**
- * Check if a date is older than maxAgeDays from now.
- */
-function isStaleDate(date: Date, maxAgeDays: number): boolean {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-  return diffDays > maxAgeDays;
+function hasStaleDate(line: string, cutoff: number): boolean {
+  for (const [, name, day, year] of line.matchAll(NAMED_DATE_RE)) {
+    if (beforeCutoff(Number(year), MONTH_NAMES[name.toLowerCase()], Number(day), cutoff))
+      return true;
+  }
+  for (const [, year, month, day] of line.matchAll(ISO_DATE_RE)) {
+    if (beforeCutoff(Number(year), Number(month) - 1, Number(day), cutoff)) return true;
+  }
+  return false;
 }
 
 /**
@@ -109,7 +102,8 @@ export const rule: Rule = {
         'Skills should contain evergreen content that remains accurate over time. Relative time words ' +
         '("today", "yesterday", "this week") are always flagged. Specific dates ("January 15, 2025", ' +
         '"2025-01-15") are only flagged if they are older than `maxAgeDays` (default: 180 days). ' +
-        'This allows recently-added dates to exist without noise while catching stale references.',
+        'The rule checks every valid date on the line and warns once if any date is older than the limit. ' +
+        'It counts complete calendar days and ignores impossible dates such as February 30.',
       examples: {
         incorrect: [
           {
@@ -180,28 +174,14 @@ export const rule: Rule = {
     }
 
     const maxAgeDays = (options as SkillTimeSensitiveContentOptions).maxAgeDays ?? 180;
-    const lines = body.split('\n');
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-
-      // Check relative time words — always flagged
-      let flagged = false;
-      for (const pattern of RELATIVE_TIME_PATTERNS) {
-        if (pattern.test(line)) {
-          context.report({
-            message: `Time-sensitive content: "${line.trim()}"`,
-            line: offset + i + 1,
-          });
-          flagged = true;
-          break;
-        }
-      }
-      if (flagged) continue;
-
-      // Check date patterns — only flag if older than maxAgeDays
-      const date = parseDateFromLine(line);
-      if (date && isStaleDate(date, maxAgeDays)) {
+    // Compare local calendar dates on a uniform scale across daylight saving changes.
+    const now = new Date();
+    const cutoff = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - maxAgeDays * DAY_MS;
+    for (const [i, line] of body.split('\n').entries()) {
+      if (
+        RELATIVE_TIME_PATTERNS.some((pattern) => pattern.test(line)) ||
+        hasStaleDate(line, cutoff)
+      ) {
         context.report({
           message: `Time-sensitive content: "${line.trim()}"`,
           line: offset + i + 1,

@@ -2,11 +2,47 @@
  * Tests for SARIF formatter
  */
 
+import { join } from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
 import packageJson from '../../package.json';
 import { toSarif } from '../../src/utils/reporting/sarif';
 import { ValidationResult } from '../../src/validators/file-validator';
 
 describe('SARIF Formatter', () => {
+  it.each([
+    ['doc #1/50%? \u{1F4CA}.md', 'doc%20%231/50%25%3F%20%F0%9F%93%8A.md'],
+    ['dir/100%20.md', 'dir/100%2520.md'],
+    ['file:colon.md', 'file%3Acolon.md'],
+    ['C:\\Users\\dev\\doc #1.md', 'file:///C:/Users/dev/doc%20%231.md'],
+    ['\\\\server\\share\\doc #1.md', 'file://server/share/doc%20%231.md'],
+  ])('encodes the primary and related SARIF URIs for %s', (file, uri) => {
+    const error = {
+      message: 'missing',
+      file,
+      line: 1,
+      severity: 'error' as const,
+      importLocation: { file, line: 4 },
+    };
+    const out = JSON.parse(
+      toSarif([{ validator: 'Claude', result: { valid: false, errors: [error], warnings: [] } }])
+    );
+    const issue = out.runs[0].results[0];
+    expect(issue.locations[0].physicalLocation.artifactLocation.uri).toBe(uri);
+    expect(issue.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe(uri);
+  });
+
+  it('keeps similarly named siblings distinct from children', () => {
+    const file = join(process.cwd() + '2', 'dir #1', 'CLAUDE.md');
+    const issue = { message: 'missing', file, line: 2, severity: 'error' as const };
+    const results = [
+      { validator: 'Claude', result: { valid: false, errors: [issue], warnings: [] } },
+    ];
+    const out = JSON.parse(toSarif(results));
+    const uri = out.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri;
+    expect(uri).toBe(pathToFileURL(file).href);
+    expect(fileURLToPath(uri)).toBe(file);
+  });
+
   it('gives the nested import a related source location', () => {
     const error = {
       message: 'Missing file',

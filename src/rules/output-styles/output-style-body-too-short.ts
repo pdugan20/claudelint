@@ -116,9 +116,10 @@ export const rule: Rule = {
 
     const body = extractBodyContent(fileContent);
 
-    if (body.length < minLength) {
+    const length = Array.from(body).length;
+    if (length < minLength) {
       context.report({
-        message: `Body too short (${body.length}/${minLength} characters)`,
+        message: `Body too short (${length}/${minLength} characters)`,
       });
     }
   },

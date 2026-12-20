@@ -8,6 +8,20 @@ import { rule } from '../../../src/rules/lsp/lsp-server-name-too-short';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('lsp-server-name-too-short', () => {
+  it('counts one character for each Unicode code point at the boundary', async () => {
+    const glyph = '\u{1F4CA}';
+    const filePath = '.claude/lsp.json';
+    const sample = (n: number) => ({
+      filePath,
+      options: { minLength: 10 },
+      content: JSON.stringify({ [glyph.repeat(n)]: { command: 'demo' } }),
+    });
+    await ruleTester.run('lsp-server-name-too-short', rule, {
+      valid: [sample(10)],
+      invalid: [{ ...sample(9), errors: [{ message: '9/10 characters' }] }],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('lsp-server-name-too-short', rule, {
       valid: [

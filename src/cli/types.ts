@@ -41,7 +41,6 @@ export interface OutputOptions {
   collapse?: boolean;
   timing?: boolean;
   outputFile?: string;
-  stats?: boolean;
 }
 
 /**
@@ -109,7 +108,6 @@ export interface CheckAllOptions
     FixOptions,
     FileSelectionOptions,
     WorkspaceOptions {
-  fast?: boolean;
   customRules?: boolean;
 }
 

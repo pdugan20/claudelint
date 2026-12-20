@@ -1,7 +1,17 @@
+import { join } from 'path';
 import { toGitHub } from '../../src/utils/reporting/github';
 import { ValidationResult } from '../../src/validators/file-validator';
 
 describe('toGitHub', () => {
+  it('keeps a sibling with the same directory prefix distinct', () => {
+    const file = join(process.cwd() + '2', 'CLAUDE.md');
+    const error = { file, message: 'missing', severity: 'error' as const };
+    const output = toGitHub([
+      { validator: 'Claude', result: { errors: [error], warnings: [], valid: false } },
+    ]);
+    expect(output).toContain('file=' + file.replace(/:/g, '%3A') + ',');
+  });
+
   it('should return empty string for no issues', () => {
     const results = [
       {

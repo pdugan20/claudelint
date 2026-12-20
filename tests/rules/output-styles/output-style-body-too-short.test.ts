@@ -8,6 +8,20 @@ import { rule } from '../../../src/rules/output-styles/output-style-body-too-sho
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('output-style-body-too-short', () => {
+  it('counts one character for each Unicode code point at the boundary', async () => {
+    const glyph = '\u{1F4CA}';
+    const filePath = '.claude/output-styles/demo.md';
+    const sample = (n: number) => ({
+      filePath,
+      options: { minLength: 10 },
+      content: '---\nname: demo\n---\n' + glyph.repeat(n),
+    });
+    await ruleTester.run('output-style-body-too-short', rule, {
+      valid: [sample(10)],
+      invalid: [{ ...sample(9), errors: [{ message: '9/10 characters' }] }],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('output-style-body-too-short', rule, {
       valid: [

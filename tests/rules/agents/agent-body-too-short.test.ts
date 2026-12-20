@@ -8,6 +8,20 @@ import { rule } from '../../../src/rules/agents/agent-body-too-short';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('agent-body-too-short', () => {
+  it('counts one character for each Unicode code point at the boundary', async () => {
+    const glyph = '\u{1F4CA}';
+    const filePath = '.claude/agents/demo.md';
+    const sample = (n: number) => ({
+      filePath,
+      options: { minLength: 10 },
+      content: '---\nname: demo\n---\n' + glyph.repeat(n),
+    });
+    await ruleTester.run('agent-body-too-short', rule, {
+      valid: [sample(10)],
+      invalid: [{ ...sample(9), errors: [{ message: '9/10 characters' }] }],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('agent-body-too-short', rule, {
       valid: [

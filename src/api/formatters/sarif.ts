@@ -10,7 +10,8 @@
 
 import packageJson from '../../../package.json';
 import { normalizeUri } from '../../utils/reporting/sarif';
-import { LintResult, LintMessage, Formatter } from '../types';
+import { BaseFormatter } from '../formatter';
+import { LintResult, LintMessage } from '../types';
 
 interface SarifRule {
   id: string;
@@ -34,7 +35,7 @@ interface SarifResult {
 /**
  * SARIF v2.1.0 formatter for the programmatic API
  */
-export class SarifFormatter implements Formatter {
+export class SarifFormatter extends BaseFormatter {
   /** Format lint results as SARIF v2.1.0 JSON */
   format(results: LintResult[]): string {
     const ruleMap = new Map<string, SarifRule>();
@@ -51,7 +52,7 @@ export class SarifFormatter implements Formatter {
             },
           });
         }
-        sarifResults.push(messageToResult(result.filePath, message));
+        sarifResults.push(messageToResult(result.filePath, message, this.options.cwd));
       }
     }
 
@@ -78,14 +79,14 @@ export class SarifFormatter implements Formatter {
   }
 }
 
-function messageToResult(filePath: string, message: LintMessage): SarifResult {
+function messageToResult(filePath: string, message: LintMessage, cwd?: string): SarifResult {
   const result: SarifResult = {
     ruleId: message.ruleId || 'unknown',
     level: message.severity === 'error' ? 'error' : 'warning',
     message: { text: message.message },
   };
 
-  const uri = normalizeUri(filePath);
+  const uri = normalizeUri(filePath, cwd);
 
   const region: { startLine: number; startColumn?: number } | undefined = message.line
     ? { startLine: message.line, ...(message.column ? { startColumn: message.column } : {}) }
@@ -105,7 +106,7 @@ function messageToResult(filePath: string, message: LintMessage): SarifResult {
     result.relatedLocations = [
       {
         physicalLocation: {
-          artifactLocation: { uri: normalizeUri(file) },
+          artifactLocation: { uri: normalizeUri(file, cwd) },
           region: { startLine: line },
         },
       },

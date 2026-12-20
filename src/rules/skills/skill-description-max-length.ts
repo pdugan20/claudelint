@@ -87,9 +87,10 @@ export const rule: Rule = {
     const description = String(frontmatter.description);
     const maxLength = (options.maxLength as number) ?? 1024;
 
-    if (description.length > maxLength) {
+    const length = Array.from(description).length;
+    if (length > maxLength) {
       context.report({
-        message: `Description too long (${description.length}/${maxLength} characters)`,
+        message: `Description too long (${length}/${maxLength} characters)`,
       });
     }
   },

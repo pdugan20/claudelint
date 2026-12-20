@@ -11,6 +11,33 @@ const { compareSemver, checkVersions } = require('../../.claude-plugin/scripts/c
 
 describe('check-dependency', () => {
   describe('compareSemver', () => {
+    it.each([
+      ['1.0.0-rc.3', '1.0.0'],
+      ['1.0.0-beta.2', '1.0.0-beta.10'],
+      ['1.0.0-next-release.1', '1.0.0-next-release.2'],
+      ['1.0.0-5', '1.0.0-0a'],
+      ['1.0.0-2', '1.0.0-1e1'],
+      ['1.0.0-9007199254740992', '1.0.0-9007199254740993'],
+      ['1.0.0-rc.1+aaa', '1.0.0-rc.2+bbb'],
+      ['1.0.0', '1.0.1-rc.1'],
+      ['v1.8.9', 'v1.9.0'],
+    ])('ranks %s before %s', (earlier, later) => {
+      expect(compareSemver(earlier, later)).toBe(-1);
+      expect(compareSemver(later, earlier)).toBe(1);
+    });
+
+    it.each(['1.0.0', '1.0.0-beta.1'])('ignores build metadata for %s', (version) => {
+      expect(compareSemver(version + '+one', version + '+two')).toBe(0);
+      expect(
+        checkVersions({
+          latestNpm: version + '+z',
+          installedCli: version + '+a',
+          isGlobal: false,
+          pluginVersion: version,
+        }).messages
+      ).toEqual([]);
+    });
+
     it('should return 0 for equal versions', () => {
       expect(compareSemver('1.0.0', '1.0.0')).toBe(0);
       expect(compareSemver('0.2.2', '0.2.2')).toBe(0);
