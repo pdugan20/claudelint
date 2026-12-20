@@ -1,6 +1,8 @@
 // Base validator class that all validators extend
 
 import * as path from 'path';
+import { statSync } from 'fs';
+import { isWithin } from '../utils/filesystem/paths';
 import { trackInput } from '../utils/filesystem/inputs';
 import type { z } from 'zod';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
@@ -19,6 +21,25 @@ import {
 import { ConfigResolver } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { DiagnosticCollector } from '../utils/diagnostics';
+
+// Discovery globs are project-relative. When --path names a component folder
+// or a subdirectory in it, start at its owner and keep only files under --path.
+const componentDirs = new Set(['.claude', '.agents', '.codex', '.claude-plugin', '.codex-plugin']);
+
+function discoveryRoot(directory: string, root: string): string {
+  for (let current = directory; current !== root; current = path.dirname(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    if (componentDirs.has(path.basename(current))) return parent;
+  }
+  if (
+    directory !== root &&
+    ['agents', 'hooks', 'output-styles'].includes(path.basename(directory))
+  ) {
+    return path.dirname(directory);
+  }
+  return directory;
+}
 
 /**
  * Automatic fix that can be applied to resolve a validation issue.
@@ -180,6 +201,9 @@ export interface ValidationResult {
   scanMetadata?: ScanMetadata;
 }
 
+/** Disk readers by project root and physical instruction path, scoped to one lintFiles call. */
+export type InstructionReaderIndex = Map<string, ReadonlyMap<string, ReadonlySet<TargetAgent>>>;
+
 /**
  * Base configuration options shared by all validators
  */
@@ -188,6 +212,8 @@ export interface BaseValidatorOptions {
   projectRoot?: string;
   /** Exclusions relative to the workspace enclosing this package. */
   workspaceIgnore?: WorkspaceIgnore;
+  /** Only disk batches can share selection. Virtual overlays need their own discovery. */
+  diskReaders?: InstructionReaderIndex;
   /** Custom path to validate (overrides default discovery) */
   path?: string;
   /** Enable verbose output with additional details */
@@ -310,6 +336,9 @@ interface DisabledRule {
 export abstract class FileValidator {
   protected readonly projectRoot: string;
   protected readonly basePath: string;
+  protected readonly selectedFile?: string;
+  protected readonly missingPath: boolean = false;
+  protected readonly selectedDirectory?: string;
   protected options: BaseValidatorOptions;
   protected issues: ValidationIssue[] = [];
   protected disabledRules: Map<string, DisabledRule[]> = new Map(); // file path -> disabled rules
@@ -338,7 +367,20 @@ export abstract class FileValidator {
   constructor(options: BaseValidatorOptions = {}) {
     this.options = options;
     this.projectRoot = path.resolve(options.projectRoot ?? process.cwd());
-    this.basePath = options.path || this.projectRoot;
+    this.basePath = this.projectRoot;
+    if (options.path !== undefined && options.stdinContent === undefined) {
+      const target = path.resolve(this.projectRoot, options.path);
+      const info = statSync(target, { throwIfNoEntry: false });
+      if (info?.isFile()) {
+        this.selectedFile = target;
+        if (!isWithin(this.projectRoot, target)) this.basePath = path.dirname(target);
+      } else if (info?.isDirectory()) {
+        this.selectedDirectory = target;
+        this.basePath = discoveryRoot(target, this.projectRoot);
+      } else {
+        this.missingPath = true;
+      }
+    }
     if (options.workspaceIgnore) {
       this.trackDependency(path.join(options.workspaceIgnore.root, '.gitignore'));
       this.trackDependency(path.join(options.workspaceIgnore.root, '.claudelintignore'));
@@ -587,7 +629,12 @@ export abstract class FileValidator {
    * validate() reuses the same list.
    */
   discoverFiles(): Promise<string[]> {
-    this.discovered ??= withIgnoreOptions(this.options, () => this.findFilesToValidate());
+    this.discovered ??= withIgnoreOptions(this.options, async () => {
+      if (this.missingPath) return [];
+      const matches = await this.findFilesToValidate();
+      const selected = this.selectedDirectory;
+      return selected ? matches.filter((file) => isWithin(selected, file)) : matches;
+    });
     return this.discovered;
   }
 
@@ -622,7 +669,7 @@ export abstract class FileValidator {
       filesScanned: 0,
       filesFound: [],
       skipped: true,
-      skipReason: reason,
+      skipReason: this.missingPath ? 'path not found' : reason,
     };
   }
 

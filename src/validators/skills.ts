@@ -77,9 +77,13 @@ export class SkillsValidator extends FileValidator {
     // Ignore files can change script and metadata selection without changing the SKILL.md list.
     this.trackDependency(join(this.basePath, '.gitignore'));
     this.trackDependency(join(this.basePath, '.claudelintignore'));
-    const allSkillDirs = await findSkillDirectories(this.basePath, {
-      explicitPath: this.explicitPath,
-    });
+    if (this.selectedFile && basename(this.selectedFile) !== 'SKILL.md') return [];
+    // Discover from a selected alias before project-wide symlink deduplication.
+    const allSkillDirs = this.selectedFile
+      ? [dirname(this.selectedFile)]
+      : await findSkillDirectories(this.selectedDirectory ?? this.basePath, {
+          explicitPath: this.explicitPath,
+        });
 
     if (this.specificSkill !== undefined) {
       // Filter to specific skill

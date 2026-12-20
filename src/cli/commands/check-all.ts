@@ -19,7 +19,7 @@ import { buildReporterOptions } from '../utils/reporter-options';
 import { Fixer } from '../../utils/rules/fixer';
 import { logger } from '../utils/logger';
 import { resolveExitCode } from '../utils/exit-code';
-import { detectWorkspace } from '../../utils/workspace/detector';
+import { detectWorkspace, indexNestedPackages } from '../../utils/workspace/detector';
 import { basename, relative as pathRelative, resolve, sep } from 'path';
 import { CheckAllOptions } from '../types';
 import {
@@ -92,7 +92,7 @@ async function runChecks(
       ? await loadProjectRules(workspaceRoot, options)
       : false;
   const rootRules = await loadProjectRules(root, options);
-  const workspacePackages = packages ?? projects.workspacePackages;
+  const nestedPackages = indexNestedPackages(packages ?? projects.workspacePackages ?? []);
   const workspaceConfig =
     workspaceRoot && workspaceRoot !== root
       ? loadConfig({ ...options, projectRoot: workspaceRoot }, readConfig)
@@ -130,7 +130,7 @@ async function runChecks(
           ? {
               root: workspaceRoot,
               ignorePatterns: workspaceConfig.ignorePatterns,
-              nestedRoots: workspacePackages?.filter((pkg) => pkg.startsWith(projectRoot + sep)),
+              nestedRoots: nestedPackages.get(projectRoot),
             }
           : undefined,
         options,
@@ -204,6 +204,7 @@ export function registerCheckAllCommand(program: Command): void {
       // Keep the requested output format available if file selection or a package fails.
       const readConfig = createConfigLoader();
       config = loadConfig({ ...options, projectRoot: projects.root }, readConfig);
+      options.verbose ??= config.output?.verbose;
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
       if (options.changed || options.since) {

@@ -218,7 +218,7 @@ Configure output formatting:
 Options:
 
 - `format` selects `stylish`, `compact`, `json`, `sarif` or `github` for `check-all`. For machine-readable output with version 0.18.0, pass `--format` on the command line.
-- `verbose` - Enable verbose output
+- `verbose` - Include file discovery, skipped validators and timing in the human-readable `check-all` report
 - `color` - Enable/disable color output (auto-detected by default)
 
 ### Inline Disables

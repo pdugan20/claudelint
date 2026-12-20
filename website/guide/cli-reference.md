@@ -515,9 +515,14 @@ claudelint validate-claude-md --verbose --explain
 # Validate a specific skill
 claudelint validate-skills --skill my-skill
 
-# Validate a folder of skills, or one skill folder
+# Check all skills in a directory, one skill directory, or its entry file
 claudelint validate-skills --path .agents/skills
 claudelint validate-skills --path .agents/skills/my-skill
+claudelint validate-skills --path .agents/skills/my-skill/SKILL.md
+
+# Check a single agent or the settings in a project directory
+claudelint validate-agents --path .claude/agents/review.md
+claudelint validate-settings --path .
 
 # Validate hooks with custom path
 claudelint validate-hooks --path ./config/hooks.json

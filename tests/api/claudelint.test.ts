@@ -32,6 +32,49 @@ describe('ClaudeLint', () => {
     }
   });
 
+  it('preserves a failing fix predicate in disk and text validation', async () => {
+    const path = 'skills/demo/SKILL.md';
+    const source =
+      '---\nname: other\ndescription: Demonstrates how to run this skill.\n---\n\n# Demo\n';
+    mkdirSync(join(tempDir, 'skills/demo'), { recursive: true });
+    writeFileSync(join(tempDir, path), source);
+    const failure = new Error('selection failed');
+    const api = new ClaudeLint({
+      cwd: tempDir,
+      config: { rules: { 'skill-name-directory-mismatch': 'warn' } },
+      fix: () => {
+        throw failure;
+      },
+    });
+    await expect(api.lintText(source, { filePath: path })).rejects.toBe(failure);
+    await expect(api.lintFiles([path])).rejects.toBe(failure);
+  });
+
+  it('discovers Codex readers once per lintFiles call and refreshes on the next call', async () => {
+    for (const dir of ['a', 'b', 'c']) {
+      mkdirSync(join(tempDir, dir));
+      writeFileSync(join(tempDir, dir, 'AGENTS.md'), '# Guide\n' + 'x'.repeat(33000));
+    }
+    const api = new ClaudeLint({
+      cwd: tempDir,
+      config: { targets: ['codex'], rules: { 'claude-md-codex-size': 'warn' } },
+    });
+    const discover = jest.spyOn(files, 'findAgentsMdFiles');
+    try {
+      const check = async () =>
+        (await api.lintFiles(['**/AGENTS.md'])).map((r) =>
+          r.messages.some((m) => m.ruleId === 'claude-md-codex-size')
+        );
+      expect(await check()).toEqual([true, true, true]);
+      expect(discover).toHaveBeenCalledTimes(1);
+      writeFileSync(join(tempDir, 'b', 'AGENTS.override.md'), '# Override\n');
+      expect(await check()).toEqual([true, false, true]);
+      expect(discover).toHaveBeenCalledTimes(2);
+    } finally {
+      discover.mockRestore();
+    }
+  });
+
   it('shares import reads across lintFiles roots and starts over on each call', async () => {
     const api = new ClaudeLint({
       cwd: tempDir,

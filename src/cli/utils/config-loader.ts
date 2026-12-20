@@ -95,7 +95,9 @@ export function loadConfig(
       `Error loading config file: ${configPath}\n${error instanceof Error ? error.message : String(error)}`
     );
   }
-  if (options.verbose || options.debugConfig) logger.info(`Using config file: ${configPath}`);
+  if ((options.verbose ?? config.output?.verbose) || options.debugConfig) {
+    logger.info(`Using config file: ${configPath}`);
+  }
   if (options.debugConfig) {
     logger.info('[Config Debug] Loaded config (with extends resolved):');
     logger.log(JSON.stringify(config, null, 2));

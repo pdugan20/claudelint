@@ -25,6 +25,18 @@ export interface WorkspaceInfo {
   packageManager: 'pnpm' | 'npm' | 'yarn' | 'none';
 }
 
+/** Index descendants by their actual ancestor directories, including nested workspaces. */
+export function indexNestedPackages(packages: readonly string[]): Map<string, string[]> {
+  const nested = new Map<string, string[]>();
+  for (const pkg of packages) nested.set(pkg, []);
+  for (const pkg of packages) {
+    for (let child = pkg; child !== dirname(child); child = dirname(child)) {
+      nested.get(dirname(child))?.push(pkg);
+    }
+  }
+  return nested;
+}
+
 /**
  * Find workspace root by walking up directory tree
  *

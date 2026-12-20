@@ -69,13 +69,17 @@ export class ClaudeMdValidator extends FileValidator {
   }
 
   protected async findFilesToValidate(): Promise<string[]> {
-    const virtual = this.getVirtualFile() ?? undefined;
-    const selected = virtual?.path ?? (this.options.path && resolve(this.options.path));
+    const input = this.getVirtualFile();
+    const selected = input?.path ?? this.selectedFile;
+    const virtual = this.options.diskReaders ? undefined : (input ?? undefined);
 
     // Resolve readers before applying a single-file or Git selection. An unchanged
     // CLAUDE.md may still import the selected AGENTS.md.
-    const root =
-      selected && !isWithin(this.projectRoot, selected) ? dirname(selected) : this.projectRoot;
+    const requested = selected ?? this.selectedDirectory;
+    let root = this.projectRoot;
+    if (requested && !isWithin(root, requested)) {
+      root = selected ? dirname(selected) : this.basePath;
+    }
     const targets = resolveTargets(this.options.config);
     if (selected && !isAgentInstruction(selected)) {
       const agents: TargetAgent[] = [];
@@ -89,6 +93,9 @@ export class ClaudeMdValidator extends FileValidator {
       this.fileReaders.set(selected, agents);
       return agents.length ? [selected] : [];
     }
+    const cached = this.options.diskReaders?.get(root);
+    if (selected && cached) return this.selectInstruction(selected, cached);
+
     const readers = new Map<string, Set<TargetAgent>>();
     const addReader = (files: string[], agent: TargetAgent): void => {
       for (const file of files) {
@@ -144,9 +151,8 @@ export class ClaudeMdValidator extends FileValidator {
     }
 
     if (selected) {
-      const merged = readersByRealPath.get(await realpathOrSelf(selected));
-      this.fileReaders.set(selected, [...(merged ?? [])]);
-      return merged?.size ? [selected] : [];
+      this.options.diskReaders?.set(root, readersByRealPath);
+      return this.selectInstruction(selected, readersByRealPath);
     }
     const eligible = filterIgnored([...readers.keys()], root, this.options);
     const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles(eligible));
@@ -157,6 +163,15 @@ export class ClaudeMdValidator extends FileValidator {
     return kept;
   }
 
+  private async selectInstruction(
+    file: string,
+    readers: ReadonlyMap<string, ReadonlySet<TargetAgent>>
+  ): Promise<string[]> {
+    const agents = readers.get(await realpathOrSelf(file));
+    this.fileReaders.set(file, [...(agents ?? [])]);
+    return agents?.size ? [file] : [];
+  }
+
   /** Imports can introduce AGENTS.md even when fallback discovery is disabled. */
   private async importedInstructions(
     starts: string[],
@@ -165,7 +180,7 @@ export class ClaudeMdValidator extends FileValidator {
   ): Promise<string[]> {
     const visited = new Set<string>();
     const instructions = new Set<string>();
-    const virtual = this.getVirtualFile();
+    const virtual = this.options.diskReaders ? undefined : this.getVirtualFile();
     let frontier = starts;
     for (let hop = 0; hop < MAX_IMPORT_HOPS && frontier.length; hop++) {
       const next = new Set<string>();

@@ -42,8 +42,8 @@ export class ApprovalsValidator extends FileValidator {
   }
 
   protected async findFilesToValidate(): Promise<string[]> {
-    return this.options.path
-      ? [this.options.path]
+    return this.selectedFile
+      ? [this.selectedFile]
       : this.scopeToChangedFiles(await findApprovalsFiles(this.basePath));
   }
 
