@@ -2,7 +2,8 @@
  * Migration script to update configs with deprecated rules
  */
 
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
+import { writeChanges } from '../filesystem/write';
 import { RuleRegistry } from '../rules/registry';
 import { isRuleDeprecated, getDeprecationInfo, getReplacementRuleIds } from '../../types/rule';
 import type { ClaudeLintConfig } from '../config/types';
@@ -125,15 +126,12 @@ export function migrateConfig(configPath: string, dryRun = false): MigrationResu
     if (hasChanges && !dryRun) {
       const updatedConfig = { ...config, rules: newRules };
 
-      if (configPath.endsWith('package.json')) {
-        // Update package.json with claudelint field
-        const pkg = JSON.parse(configContent) as Record<string, unknown>;
-        pkg.claudelint = updatedConfig;
-        writeFileSync(configPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
-      } else {
-        // Update config file directly
-        writeFileSync(configPath, JSON.stringify(updatedConfig, null, 2) + '\n', 'utf-8');
-      }
+      const output = configPath.endsWith('package.json')
+        ? { ...(JSON.parse(configContent) as Record<string, unknown>), claudelint: updatedConfig }
+        : updatedConfig;
+      writeChanges([
+        { path: configPath, source: configContent, output: JSON.stringify(output, null, 2) + '\n' },
+      ]);
     }
 
     result.success = true;

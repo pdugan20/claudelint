@@ -2,7 +2,7 @@
  * check-deprecated command - Check for deprecated rules in config
  */
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import chalk from 'chalk';
 import { RuleRegistry } from '../../utils/rules/registry';
 import { findConfigFile, loadConfig } from '../../utils/config/types';
@@ -19,7 +19,9 @@ export function registerCheckDeprecatedCommand(program: Command): void {
     .command('check-deprecated')
     .description('Check configuration for deprecated rules')
     .option('--config <path>', 'Path to config file (default: auto-detect)')
-    .option('--format <format>', 'Output format: table, json (default: table)')
+    .addOption(
+      new Option('--format <format>', 'Output format').choices(['table', 'json']).default('table')
+    )
     .action((options: { config?: string; format?: string }) => {
       try {
         // Load configuration

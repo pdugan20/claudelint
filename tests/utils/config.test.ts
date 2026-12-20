@@ -63,6 +63,22 @@ describe('Configuration utilities', () => {
   });
 
   describe('loadConfig', () => {
+    it.each(
+      [
+        [],
+        { rules: [] },
+        { rules: null },
+        { output: 'json' },
+        { overrides: [{ files: ['CLAUDE.md'] }] },
+        { overrides: [{ files: ['CLAUDE.md'], rules: [] }] },
+        { extends: 'claudelint:recommended', ignorePatterns: 'docs' },
+      ].map((value) => ({ value }))
+    )('rejects malformed configuration before it can be merged: %j', async ({ value }) => {
+      const file = join(getTestDir(), '.claudelintrc.json');
+      await writeFile(file, JSON.stringify(value));
+      expect(() => loadConfig(file)).toThrow(/object|array/);
+    });
+
     it('should load JSON config', async () => {
       const testDir = getTestDir();
       const configPath = join(testDir, '.claudelintrc.json');

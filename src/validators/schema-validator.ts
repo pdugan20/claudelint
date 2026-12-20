@@ -208,7 +208,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
     // against getSchema() would emit misleading structure errors, so they are routed to
     // validateSchemaExemptFile() instead, which runs the rules that do describe them.
     if (this.isSchemaExempt(filePath, content)) {
-      await this.validateSchemaExemptFile(filePath, content);
+      await this.validateSchemaExemptFile(filePath, content, parsed);
       return;
     }
 
@@ -344,7 +344,11 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * @param filePath - Path to the config file being validated
    * @param content - Raw file content
    */
-  protected async validateSchemaExemptFile(_filePath: string, _content: string): Promise<void> {
+  protected async validateSchemaExemptFile(
+    _filePath: string,
+    _content: string,
+    _parsed: unknown
+  ): Promise<void> {
     // No-op by default; only reached when isSchemaExempt() is overridden to return true.
   }
 

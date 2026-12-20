@@ -3,8 +3,8 @@
  */
 import { z } from 'zod';
 import { ValidationResult, ValidationError } from '../../validators/file-validator';
-import { RuleId, isRuleId } from '../../rules/rule-ids';
-import { extractFrontmatter } from './markdown';
+import { isRuleId } from '../../rules/rule-ids';
+import { extractFrontmatter, getFrontmatterFieldLine } from './markdown';
 
 /**
  * Convert Zod validation error to ValidationResult
@@ -75,29 +75,18 @@ export function validateFrontmatterWithSchema<T extends z.ZodType>(
 ): { data: z.infer<T> | null; result: ValidationResult } {
   const { frontmatter, hasFrontmatter } = extractFrontmatter(content);
 
-  if (!hasFrontmatter) {
-    return {
-      data: null,
-      result: {
-        valid: false,
-        errors: [
-          {
-            message: 'Missing frontmatter',
-            file: filePath,
-            severity: 'error',
-            ruleId: `${ruleIdPrefix}-missing-frontmatter` as RuleId,
-          },
-        ],
-        warnings: [],
-      },
-    };
-  }
-
-  const validationResult = validateWithSchema(schema, frontmatter, {
+  // A missing header is an empty mapping. The schema owns which fields are required.
+  const validationResult = validateWithSchema(schema, hasFrontmatter ? frontmatter : {}, {
     filePath,
     ruleIdPrefix,
   });
 
+  for (const error of validationResult.errors) {
+    if (error.ruleId) {
+      const field = error.ruleId.slice(ruleIdPrefix.length + 1);
+      error.line = getFrontmatterFieldLine(content, field);
+    }
+  }
   return {
     data: validationResult.valid ? (frontmatter as z.infer<T>) : null,
     result: validationResult,

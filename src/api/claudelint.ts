@@ -43,6 +43,7 @@ import { loadFormatter as loadFormatterUtil } from './formatter';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { minimatch } from 'minimatch';
+import { validateAllRuleOptions } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
 import { splitGlobPatterns } from '../utils/filesystem/patterns';
@@ -172,6 +173,7 @@ export class ClaudeLint {
 
     // Resolve configuration before validating files.
     this.config = this.loadConfiguration();
+    validateAllRuleOptions(this.config);
 
     // Result caching is reserved for future use.
     this.initializeCache();
@@ -589,14 +591,8 @@ export class ClaudeLint {
 
     // No config found — default to recommended preset
     const presetPath = getBuiltinPresetPath('recommended');
-    if (presetPath) {
-      try {
-        return loadConfig(presetPath);
-      } catch {
-        return {};
-      }
-    }
-    return {};
+    if (!presetPath) throw new Error('Missing recommended preset');
+    return loadConfig(presetPath);
   }
 
   /**
@@ -708,6 +704,7 @@ export class ClaudeLint {
           return await ValidatorRegistry.create(id, {
             config: this.config,
             verbose: false,
+            mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,
             stdinFilename: filePath,
           }).validate();

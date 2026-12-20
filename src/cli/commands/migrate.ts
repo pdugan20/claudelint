@@ -2,7 +2,7 @@
  * migrate command - Migrate deprecated rules in config files
  */
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import chalk from 'chalk';
 import { findConfigFile } from '../../utils/config/types';
 import { logger } from '../utils/logger';
@@ -19,7 +19,9 @@ export function registerMigrateCommand(program: Command): void {
     .description('Migrate deprecated rules in config files')
     .option('--config <path>', 'Path to config file (default: auto-detect)')
     .option('--dry-run', 'Show changes without writing to file')
-    .option('--format <format>', 'Output format: table, json (default: table)')
+    .addOption(
+      new Option('--format <format>', 'Output format').choices(['table', 'json']).default('table')
+    )
     .action((options: { config?: string; dryRun?: boolean; format?: string }): void => {
       try {
         // Find config file
@@ -51,6 +53,12 @@ export function registerMigrateCommand(program: Command): void {
 
         // Table format (default)
         logger.newline();
+
+        if (!result.success) {
+          for (const warning of result.warnings) logger.error(warning);
+          process.exitCode = 2;
+          return;
+        }
 
         if (result.changes.length === 0) {
           logger.success('No deprecated rules found in your configuration!');
@@ -127,9 +135,7 @@ export function registerMigrateCommand(program: Command): void {
         logger.newline();
 
         // Exit code
-        if (!result.success) {
-          process.exit(2);
-        } else if (manual.length > 0) {
+        if (manual.length > 0) {
           process.exit(1); // Manual intervention needed
         } else {
           process.exit(0);

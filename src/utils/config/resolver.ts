@@ -68,6 +68,15 @@ export function validateAllRuleOptions(config: ClaudeLintConfig): void {
   }
 }
 
+function assertSeverity(ruleId: string, value: RuleConfig | RuleConfig['severity']): void {
+  const severity = typeof value === 'string' ? value : value?.severity;
+  if (!['off', 'warn', 'error'].includes(severity)) {
+    throw new ConfigError(
+      `Invalid severity '${String(severity)}' for rule '${ruleId}'. Expected off, warn or error.`
+    );
+  }
+}
+
 /**
  * Validates a single rule configuration
  * @param ruleId - The rule ID
@@ -78,6 +87,7 @@ function validateSingleRuleConfig(
   ruleId: RuleId,
   config: RuleConfig | 'off' | 'warn' | 'error'
 ): void {
+  assertSeverity(ruleId, config);
   // String format doesn't have options to validate
   if (typeof config === 'string') {
     return;
@@ -227,6 +237,7 @@ export class ConfigResolver {
     ruleId: RuleId,
     config: RuleConfig | 'off' | 'warn' | 'error'
   ): ResolvedRuleConfig | null {
+    assertSeverity(ruleId, config);
     // String format: "off" | "warn" | "error"
     if (typeof config === 'string') {
       return {

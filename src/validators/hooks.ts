@@ -23,7 +23,7 @@ export type HooksValidatorOptions = SchemaValidatorOptions;
  */
 export class HooksValidator extends SchemaValidator<typeof HooksConfigSchema> {
   protected findConfigFiles(basePath: string): Promise<string[]> {
-    return findHooksFiles(basePath);
+    return findHooksFiles(basePath, !this.options.mcpChecksToml);
   }
 
   protected getSchema(): typeof HooksConfigSchema {
@@ -34,20 +34,27 @@ export class HooksValidator extends SchemaValidator<typeof HooksConfigSchema> {
     return 'no hooks.json';
   }
 
-  /** The MCP validator reports TOML syntax errors in config.toml, so they aren't repeated here. */
   protected parseContent(filePath: string, content: string): unknown {
-    return isCodexConfigPath(filePath) ? null : JSON.parse(content);
+    if (!isCodexConfigPath(filePath)) return JSON.parse(content);
+    return codexInlineHooksFile(content, !this.options.mcpChecksToml);
+  }
+
+  protected syntaxName(filePath: string): string {
+    return isCodexConfigPath(filePath) ? 'TOML' : 'JSON';
   }
 
   protected isSchemaExempt(filePath: string): boolean {
     return !hookFileReaders(filePath).includes('claude-code');
   }
 
-  protected async validateSchemaExemptFile(filePath: string, content: string): Promise<void> {
+  protected async validateSchemaExemptFile(
+    filePath: string,
+    content: string,
+    parsed: unknown
+  ): Promise<void> {
     if (isCodexConfigPath(filePath)) {
-      const inlineHooks = codexInlineHooksFile(content);
-      if (inlineHooks !== undefined) {
-        await this.executeRulesForCategory('Hooks', filePath, inlineHooks);
+      if (typeof parsed === 'string') {
+        await this.executeRulesForCategory('Hooks', filePath, parsed);
       }
       return;
     }

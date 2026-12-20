@@ -81,6 +81,11 @@ describe('ClaudeLint', () => {
   });
 
   describe('configuration loading', () => {
+    it('rejects invalid severities before they can hide diagnostics', () => {
+      const configPath = join(tempDir, '.claudelintrc.json');
+      writeFileSync(configPath, '{"rules":{"claude-md-size":"erorr"}}');
+      expect(() => new ClaudeLint({ cwd: tempDir })).toThrow(/severity.*claude-md-size/i);
+    });
     it('should use provided config when specified', () => {
       const config = {
         rules: {
@@ -255,9 +260,7 @@ describe('ClaudeLint', () => {
       const results: LintResult[] = [
         {
           filePath: '/test/file.md',
-          messages: [
-            { ruleId: 'test-rule', severity: 'error', message: 'Test error', line: 1 },
-          ],
+          messages: [{ ruleId: 'test-rule', severity: 'error', message: 'Test error', line: 1 }],
           suppressedMessages: [],
           errorCount: 1,
           warningCount: 0,
@@ -869,7 +872,7 @@ describe('ClaudeLint', () => {
       // Since isPathIgnored returns false for now, this shouldn't produce a warning
       const results = await linter.lintText(code, {
         filePath: 'test.md',
-        warnIgnored: true
+        warnIgnored: true,
       });
 
       expect(results.length).toBe(1);

@@ -7,7 +7,8 @@
 import { findConfigFile, validateConfig } from '../../utils/config/types';
 import { loadConfigWithExtends, getBuiltinPresetPath } from '../../utils/config/extends';
 import { ConfigError, validateAllRuleOptions } from '../../utils/config/resolver';
-import { ClaudeLintConfig } from '../../utils/config/types';
+import { ClaudeLintConfig, RuleConfig } from '../../utils/config/types';
+import { RuleRegistry } from '../../utils/rules/registry';
 import { CustomRuleLoader } from '../../utils/rules/loader';
 import { logger } from './logger';
 
@@ -103,19 +104,10 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
       // No config file found — load a built-in preset as default
       const presetName = options.preset || 'recommended';
       const presetPath = getBuiltinPresetPath(presetName);
-      if (presetPath) {
-        try {
-          config = loadConfigWithExtends(presetPath);
-          if (options.verbose || options.debugConfig) {
-            logger.info(`No config file found, using claudelint:${presetName} preset`);
-          }
-        } catch {
-          if (options.debugConfig) {
-            logger.info(`[Config Debug] Failed to load ${presetName} preset, using defaults`);
-          }
-        }
-      } else if (options.debugConfig) {
-        logger.info(`[Config Debug] Unknown preset: ${presetName}, using defaults`);
+      if (!presetPath) throw new ConfigError(`Unknown preset: ${presetName}`);
+      config = loadConfigWithExtends(presetPath);
+      if (options.verbose || options.debugConfig) {
+        logger.info(`No config file found, using claudelint:${presetName} preset`);
       }
     }
   }
@@ -187,7 +179,19 @@ export function validateLoadedConfig(
         );
         process.exit(2);
       }
-      config.rules[ruleId] = severity as 'off' | 'warn' | 'error';
+      if (!RuleRegistry.exists(ruleId)) {
+        logger.error(`Unknown rule in --rule: ${ruleId}`);
+        process.exit(2);
+      }
+      const applySeverity = (rules: NonNullable<ClaudeLintConfig['rules']>) => {
+        const current = rules[ruleId];
+        const level = severity as RuleConfig['severity'];
+        rules[ruleId] = typeof current === 'object' ? { ...current, severity: level } : level;
+      };
+      applySeverity(config.rules);
+      for (const override of config.overrides ?? []) {
+        if (Object.hasOwn(override.rules, ruleId)) applySeverity(override.rules);
+      }
       if (options.verbose) {
         logger.info(`Rule override: ${ruleId} -> ${severity}`);
       }

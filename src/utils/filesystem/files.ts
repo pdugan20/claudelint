@@ -438,7 +438,10 @@ export async function findSettingsFiles(basePath: string = process.cwd()): Promi
  * Find hooks files: each plugin's hooks/hooks.json, .codex/hooks.json, and the hooks files
  * a plugin's Codex settings point to.
  */
-export async function findHooksFiles(basePath: string = process.cwd()): Promise<string[]> {
+export async function findHooksFiles(
+  basePath: string = process.cwd(),
+  includeInvalidToml = false
+): Promise<string[]> {
   const allFiles: string[] = [];
   for (const pattern of HOOKS_PATTERNS) {
     const files = await findFiles(pattern, basePath);
@@ -460,9 +463,12 @@ export async function findHooksFiles(basePath: string = process.cwd()): Promise<
   }
   // A Codex config.toml counts as a hooks file only when it declares hooks inline.
   for (const file of await findFiles('**/.codex/config.toml', basePath)) {
-    const content = await readFile(file, 'utf-8').catch(() => '');
-    if (codexInlineHooksFile(content) !== undefined) {
-      allFiles.push(file);
+    try {
+      if (codexInlineHooksFile(await readFile(file, 'utf8'), true) !== undefined)
+        allFiles.push(file);
+    } catch {
+      // A standalone hooks run must report unreadable and malformed files itself.
+      if (includeInvalidToml) allFiles.push(file);
     }
   }
   return allFiles;

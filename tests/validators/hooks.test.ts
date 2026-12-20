@@ -293,14 +293,19 @@ describe('HooksValidator with inline hooks in .codex/config.toml', () => {
     expect(result.warnings).toEqual([]);
   });
 
-  it('skips a config.toml without hooks, and leaves TOML syntax errors to the MCP validator', async () => {
+  it('skips valid TOML without hooks and reports malformed TOML when run alone', async () => {
     await mkdir(join(getTestDir(), 'a', '.codex'), { recursive: true });
     await mkdir(join(getTestDir(), 'b', '.codex'), { recursive: true });
     await writeFile(join(getTestDir(), 'a', '.codex', 'config.toml'), 'model = "gpt-5"\n');
     await writeFile(join(getTestDir(), 'b', '.codex', 'config.toml'), '[[hooks.Stop\n');
 
     const result = await validateIn(getTestDir());
-    expect(result.errors).toEqual([]);
+    expect(result.errors).toMatchObject([
+      {
+        file: expect.stringContaining(join('b', '.codex', 'config.toml')),
+        message: expect.stringMatching(/Invalid TOML syntax/),
+      },
+    ]);
     expect(result.warnings).toEqual([]);
   });
 });

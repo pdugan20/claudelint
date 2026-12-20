@@ -142,6 +142,7 @@ export function registerCheckAllCommand(program: Command): void {
         const reporter = new Reporter(buildReporterOptions(options, config));
         const validatorOptions = {
           ...options,
+          mcpChecksToml: true,
           config: config,
           stdinContent,
           stdinFilename,
@@ -255,6 +256,7 @@ export function registerCheckAllCommand(program: Command): void {
           // Prepare validator options with config
           const validatorOptions = {
             ...options,
+            mcpChecksToml: true,
             config: config,
           };
 
@@ -404,6 +406,7 @@ export function registerCheckAllCommand(program: Command): void {
       // list, and must not shadow the list below.
       const validatorOptions = {
         ...options,
+        mcpChecksToml: true,
         config: config,
         changedFiles,
       };

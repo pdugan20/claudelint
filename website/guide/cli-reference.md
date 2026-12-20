@@ -57,7 +57,7 @@ claudelint check-all [options]
 | `--no-config` | Disable configuration file loading | - |
 | `--preset <name>` | Built-in preset when no config file: `recommended`, `strict`, or `all` | `recommended` |
 | `--strict` | Fail on errors or warnings | `false` |
-| `--max-warnings <number>` | Fail above this count. Zero allows no warnings | Unlimited |
+| `--max-warnings <number>` | Fail above this integer count. Use `0` for no warnings or `-1` for unlimited warnings | Unlimited |
 | `--no-collapse` | Show all issues without collapsing repeated rules | `false` |
 | `--warnings-as-errors` | Treat all warnings as errors | `false` |
 | `--explain` | Explain findings and suggest fixes | `false` |
@@ -197,7 +197,7 @@ claudelint print-config --config custom.json
 
 ### resolve-config
 
-Show the effective configuration for a specific file. Takes into account config file cascading, overrides, and file-specific rules.
+Show the configuration that applies to a file after resolving inherited settings and overrides. When the file has no configuration, the command shows the `recommended` preset.
 
 **Usage:**
 
@@ -468,7 +468,7 @@ claudelint cache-clear --cache-location /tmp/my-cache
 
 ## Individual Validators
 
-Run `claudelint validate-<type> [options]` to check one kind of file. These commands have their own [warning behavior](#exit-codes). For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
+Run `claudelint validate-<type> [options]` to check one kind of file. These commands follow the same [warning limits](#exit-codes) as `check-all`. For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
 
 **Shared Options** (available on all validators):
 
@@ -486,7 +486,7 @@ Run `claudelint validate-<type> [options]` to check one kind of file. These comm
 | `--max-warnings <number>` | Accept up to this many warnings | See [exit codes](#exit-codes) |
 | `--no-collapse` | Show all issues without collapsing repeated rules | `false` |
 
-Version 0.18.0 accepts `--rule` on individual validators but ignores it. To override a rule on that version, use `check-all --rule`.
+`--rule` takes precedence over matching file overrides and keeps the configured options for that rule. Use `off`, `warn` or `error` for the severity.
 
 **Available validators:**
 
@@ -670,16 +670,11 @@ claudelint checks the npm registry for newer versions once every 24 hours and di
 
 ## Exit codes
 
-Check the command and flags before interpreting an exit code. With **one instruction warning and no errors**, the following commands return different results.
-
-| Command | Default | `--max-warnings 0` | `--max-warnings 1` |
-|---|---|---|---|
-| `check-all` | 0 | 1 | 0 |
-| `validate-claude-md` | 1 | 1 | 0 |
+`check-all` and individual validators allow warnings by default. With one warning and no errors, `--max-warnings 1` passes and `--max-warnings 0` fails. `--warnings-as-errors` fails on the first warning even if the limit allows more.
 
 - **0** means the command passed its threshold. `check-all` can succeed with warnings or zero files checked. Read the summary to confirm coverage. `--allow-empty-input` suppresses the empty-input message.
-- **1** can mean a lint error, a warning above the threshold or an unknown option. A validator also returns 1 when an explicit `--path` matches nothing.
-- **2** can mean an invalid configuration or a runtime failure in `check-all`.
+- **1** indicates a lint error or a warning that fails the run. A validator also returns 1 when an explicit `--path` or `--skill` matches nothing.
+- **2** indicates invalid options, invalid configuration or a runtime failure in `check-all`.
 - **130** indicates an interrupted `check-all`.
 
 For CI, use `check-all --max-warnings 0` to reject any warning. To allow warnings, omit the limit and leave `--strict` and `--warnings-as-errors` off.

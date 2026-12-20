@@ -6,7 +6,6 @@ import {
   resolvePath,
   withoutDuplicateAgentsMd,
 } from '../utils/filesystem/files';
-import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { resolveTargets, TargetAgent } from '../utils/config/types';
@@ -137,46 +136,8 @@ export class ClaudeMdValidator extends FileValidator {
   }
 
   private async validateFileContent(filePath: string, content: string): Promise<void> {
-    // Set current file for config resolution
-    this.setCurrentFile(filePath);
-
-    // Parse disable comments
-    this.parseDisableComments(filePath, content);
-
-    // Check for frontmatter (only in .claude/rules/*.md files)
-    if (filePath.includes('.claude/rules/')) {
-      await this.checkFrontmatter(filePath, content);
-    }
-
-    // Execute ALL CLAUDE.md rules via category-based discovery
-    // All validation logic is in rule files under src/rules/claude-md/
-    await this.executeRulesForCategory('CLAUDE.md', filePath, content);
-
-    // Report unused disable directives if configured
-    if (this.options.config?.reportUnusedDisableDirectives) {
-      this.reportUnusedDisables(filePath);
-    }
-  }
-
-  private async checkFrontmatter(filePath: string, content: string): Promise<void> {
-    // Ensure async for API consistency
-    await Promise.resolve();
-
-    // Use schema-based validation
-    const { data: frontmatter, result } = validateFrontmatterWithSchema(
-      content,
-      RulesFrontmatterSchema,
-      filePath,
-      'claude-md'
-    );
-
-    // Merge schema validation results (not configurable)
-    this.mergeSchemaValidationResult(result);
-
-    // If no frontmatter, that's okay - it's optional for rules files
-    if (!frontmatter) {
-      return;
-    }
+    const schema = filePath.includes('.claude/rules/') ? RulesFrontmatterSchema : undefined;
+    await this.validateMarkdown('CLAUDE.md', filePath, content, schema, 'claude-md');
   }
 }
 

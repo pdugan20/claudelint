@@ -1,6 +1,8 @@
 // Base validator class that all validators extend
 
 import * as path from 'path';
+import type { z } from 'zod';
+import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { withIgnoreOptions } from '../utils/config/ignore';
 import { bindFix } from '../utils/rules/edits';
 import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/types';
@@ -182,6 +184,8 @@ export interface BaseValidatorOptions {
   ignore?: boolean;
   /** Additional CLI ignore patterns. */
   ignorePattern?: string[];
+  /** The same run already includes the MCP validator for shared Codex TOML. */
+  mcpChecksToml?: boolean;
   /** Content provided via stdin (bypasses file reading) */
   stdinContent?: string;
   /** Filename for stdin content (used for validator matching and reporting) */
@@ -371,56 +375,46 @@ export abstract class FileValidator {
     return readFileContent(filePath);
   }
 
-  /**
-   * Merge schema validation results into this validator
-   *
-   * Converts pre-classified errors/warnings from schema validation into issues.
-   * Severity will be determined by config in getResult().
-   *
-   * @param result - Validation result from schema validation
-   *
-   * @example
-   * ```typescript
-   * const result = validateFrontmatterWithSchema(content, schema, filePath, 'claude-md');
-   * this.mergeSchemaValidationResult(result);
-   * ```
-   */
-  protected mergeSchemaValidationResult(result: ValidationResult): void {
-    // Convert errors to issues
-    for (const error of result.errors) {
-      // Skip errors that have a matching rule — the thin-wrapper rule will report
-      // the same violation through report() with proper line numbers and disable support
-      if (error.ruleId) continue;
-
-      this.issues.push({
-        message: error.message,
-        file: error.file,
-        line: error.line,
-        ruleId: error.ruleId,
-        defaultSeverity: 'error',
-        fix: error.fix,
-        explanation: error.explanation,
-        howToFix: error.howToFix,
-        autoFix: error.autoFix,
-      });
+  /** Validate a single document. A broken header must not discard sibling diagnostics. */
+  protected async validateMarkdown<T extends z.ZodType>(
+    category: RuleCategory,
+    file: string,
+    content: string,
+    schema: T | undefined,
+    prefix: string,
+    validate?: (data: z.infer<T>) => void
+  ): Promise<void> {
+    this.setCurrentFile(file);
+    this.parseDisableComments(file, content);
+    const firstIssue = this.issues.length;
+    let result: ValidationResult | undefined;
+    if (schema) {
+      let parsed;
+      try {
+        parsed = validateFrontmatterWithSchema(content, schema, file, prefix);
+      } catch (error) {
+        this.report(formatError(error), file);
+        return;
+      }
+      if (parsed.data) validate?.(parsed.data);
+      result = parsed.result;
     }
 
-    // Convert warnings to issues
-    for (const warning of result.warnings) {
-      // Skip warnings that have a matching rule — same reasoning as above
-      if (warning.ruleId) continue;
+    await this.executeRulesForCategory(category, file, content);
+    if (result) this.mergeSchemaValidationResult(result, firstIssue);
+    if (this.options.config?.reportUnusedDisableDirectives) this.reportUnusedDisables(file);
+  }
 
-      this.issues.push({
-        message: warning.message,
-        file: warning.file,
-        line: warning.line,
-        ruleId: warning.ruleId,
-        defaultSeverity: 'warning',
-        fix: warning.fix,
-        explanation: warning.explanation,
-        howToFix: warning.howToFix,
-        autoFix: warning.autoFix,
-      });
+  /** Prefer an actual field diagnostic from this document over the schema fallback. */
+  private mergeSchemaValidationResult(result: ValidationResult, firstIssue: number): void {
+    const reported = new Set(this.issues.slice(firstIssue).map((issue) => issue.ruleId));
+    for (const issue of [...result.errors, ...result.warnings]) {
+      if (issue.ruleId) {
+        if (reported.has(issue.ruleId)) continue;
+        this.report(issue.message, issue.file, issue.line, issue.ruleId, issue);
+      } else {
+        this.issues.push({ ...issue, defaultSeverity: issue.severity });
+      }
     }
   }
 

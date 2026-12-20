@@ -76,6 +76,10 @@ export class InitWizard {
     logger.section('Welcome to claudelint configuration wizard!');
 
     this.force = options.force ?? false;
+    const preset = options.preset ?? 'recommended';
+    if (preset !== 'recommended' && preset !== 'strict' && preset !== 'all') {
+      throw new Error(`Unknown preset: ${preset}`);
+    }
 
     // Detect project structure
     const projectInfo = this.detectProject();
@@ -91,8 +95,6 @@ export class InitWizard {
     if (!hooksOnly) {
       let answers: WizardAnswers;
       if (options.yes) {
-        const preset =
-          options.preset === 'all' || options.preset === 'strict' ? options.preset : 'recommended';
         logger.info(`Using ${preset} preset (--yes flag)...`);
         answers = { configStyle: preset, addNpmScripts: projectInfo.hasPackageJson };
       } else {

@@ -162,7 +162,11 @@ async function runAllValidators(options: WatchOptions): Promise<void> {
   const results = await Promise.all(
     enabledValidators.map((metadata) =>
       reporter.runValidator(metadata.name, () =>
-        ValidatorRegistry.create(metadata.id, { ...options, config }).validate()
+        ValidatorRegistry.create(metadata.id, {
+          ...options,
+          config,
+          mcpChecksToml: true,
+        }).validate()
       )
     )
   );
@@ -198,7 +202,11 @@ async function runSelectedValidators(options: WatchOptions, validatorIds: string
   const results = await Promise.all(
     selectedMetadata.map((metadata) =>
       reporter.runValidator(metadata.name, () =>
-        ValidatorRegistry.create(metadata.id, { ...options, config }).validate()
+        ValidatorRegistry.create(metadata.id, {
+          ...options,
+          config,
+          mcpChecksToml: validatorIds.includes('mcp'),
+        }).validate()
       )
     )
   );

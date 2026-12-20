@@ -7,7 +7,7 @@
  * - validate-config: Validate configuration file
  */
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { InitWizard } from '../init-wizard';
 import { ConfigDebugger } from '../config-debug';
 
@@ -27,9 +27,12 @@ export function registerConfigCommands(program: Command): void {
       '--hooks',
       'Run built-in rules at Claude Code startup (with --yes alone, only update settings)'
     )
-    .option(
-      '--preset <name>',
-      'Preset for full setup with --yes: recommended (default), strict, or all'
+    .addOption(
+      new Option('--preset <name>', 'Preset for full setup with --yes').choices([
+        'recommended',
+        'strict',
+        'all',
+      ])
     )
     .action(
       async (options: { yes?: boolean; force?: boolean; hooks?: boolean; preset?: string }) => {
@@ -42,7 +45,9 @@ export function registerConfigCommands(program: Command): void {
   program
     .command('print-config')
     .description('Print resolved configuration')
-    .option('--format <format>', 'Output format: json, table (default: json)', 'json')
+    .addOption(
+      new Option('--format <format>', 'Output format').choices(['json', 'table']).default('json')
+    )
     .option('--config <path>', 'Path to config file')
     .action((options: { format?: 'json' | 'table'; config?: string }) => {
       ConfigDebugger.printConfig({ format: options.format, configPath: options.config });
@@ -52,7 +57,9 @@ export function registerConfigCommands(program: Command): void {
   program
     .command('resolve-config <file>')
     .description('Show effective configuration for a specific file')
-    .option('--format <format>', 'Output format: json, table (default: json)', 'json')
+    .addOption(
+      new Option('--format <format>', 'Output format').choices(['json', 'table']).default('json')
+    )
     .option('--config <path>', 'Path to config file')
     .action((file: string, options: { format?: 'json' | 'table'; config?: string }) => {
       ConfigDebugger.resolveConfigForFile(file, {
