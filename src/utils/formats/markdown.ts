@@ -232,18 +232,11 @@ export function linkDestinationToPath(destination: string): string {
   }
 }
 
-function isEscaped(text: string, offset: number): boolean {
-  let slashes = 0;
-  while (text[offset - slashes - 1] === '\\') slashes++;
-  return slashes % 2 === 1;
-}
-
-/** Match runs of equal length within a paragraph. Keep offsets for callers that read the original text. */
-function withoutCodeSpans(text: string, keepWidth: boolean): string {
-  if (!text.includes('`')) return text;
-  const tokens: { index: number; size: number }[] = [];
+/** Index possible closers by offset. The inline reader decides which ticks open spans. */
+function codeSpanEnds(text: string): Map<number, number> {
   const next = new Map<number, number>();
   const pairs = new Map<number, number>();
+  if (!text.includes('`')) return pairs;
   let offset = 0;
   let quotes = 0;
   for (const line of text.split('\n')) {
@@ -267,26 +260,60 @@ function withoutCodeSpans(text: string, keepWidth: boolean): string {
     for (const token of line.matchAll(/`+/g)) {
       const size = token[0].length;
       const previous = next.get(size);
-      if (previous !== undefined) pairs.set(previous, tokens.length);
-      next.set(size, tokens.length);
-      tokens.push({ index: offset + token.index, size });
+      const index = offset + token.index;
+      if (previous !== undefined) pairs.set(previous, index + size);
+      next.set(size, index);
     }
     if (isolated) next.clear();
     offset += line.length + 1;
   }
+  return pairs;
+}
+
+type InlineToken =
+  | { kind: 'code'; start: number; end: number }
+  | { kind: 'link'; start: number; destination: string };
+
+/** Read in source order. A code span can contain a link example, and a link
+ * destination or title can contain literal backticks. Neither starts a new token. */
+function* inlineTokens(text: string): Generator<InlineToken> {
+  const spans = codeSpanEnds(text);
+  const labels: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\\') {
+      i++;
+    } else if (char === '`') {
+      const end = spans.get(i);
+      if (end === undefined) continue;
+      yield { kind: 'code', start: i, end };
+      i = end - 1;
+    } else if (char === '[') {
+      labels.push(i);
+    } else if (char === ']') {
+      const start = labels.pop();
+      if (start === undefined || text[i + 1] !== '(') continue;
+      const link = readLinkDestination(text, i + 2);
+      if (!link) continue;
+      yield { kind: 'link', start, destination: link.destination };
+      labels.length = 0;
+      i = link.next - 1;
+    } else if (char === '\n' && text[i + 1] === '\n') {
+      labels.length = 0;
+    }
+  }
+}
+
+function withoutCodeSpans(text: string, keepWidth: boolean): string {
+  if (!text.includes('`')) return text;
   let start = 0;
   let output = '';
-  for (let i = 0; i < tokens.length; i++) {
-    const end = pairs.get(i);
-    if (end === undefined) continue;
-    const open = tokens[i].index;
-    // Escaped backticks in prose do not open a span.
-    if (isEscaped(text, open)) continue;
-    const close = tokens[end].index + tokens[end].size;
+  for (const token of inlineTokens(text)) {
+    if (token.kind !== 'code') continue;
     output +=
-      text.slice(start, open) + text.slice(open, close).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
-    start = close;
-    i = end;
+      text.slice(start, token.start) +
+      text.slice(token.start, token.end).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
+    start = token.end;
   }
   return output + text.slice(start);
 }
@@ -362,20 +389,15 @@ function readLinkDestination(
 
 /** Read destinations from the source. A code span in the label does not hide the link. */
 export function* markdownFileLinks(content: string): Generator<{ path: string; line: number }> {
-  const masked = withoutCodeSpans(stripFencedCodeBlocks(content), true);
+  const text = stripFencedCodeBlocks(content);
   let start = 0;
   let line = 1;
-  let consumed = 0;
-  for (const match of masked.matchAll(/\[(?:\\.|[^\]\\\n])*\]\(/g)) {
-    if (match.index < consumed || isEscaped(content, match.index)) continue;
-    const link = readLinkDestination(content, match.index + match[0].length);
-    if (!link) continue;
-    // Text in a title can resemble a second link.
-    consumed = link.next;
-    const path = linkDestinationToPath(link.destination).replace(/^\.\//, '');
+  for (const token of inlineTokens(text)) {
+    if (token.kind !== 'link') continue;
+    const path = linkDestinationToPath(token.destination).replace(/^\.\//, '');
     if (!path || /^(?:[a-z][\w+.-]*:|\/)/i.test(path)) continue;
-    line += countLines(masked.slice(start, match.index)) - 1;
-    start = match.index;
+    line += countLines(text.slice(start, token.start)) - 1;
+    start = token.start;
     yield { path, line };
   }
 }

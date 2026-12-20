@@ -203,6 +203,21 @@ See [guide](references/guide.md) for details.`,
       });
     });
 
+    it('reports a missing file after a title containing a literal backtick', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [],
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill(
+              '[Guide](references/guide.md "The ` character") [Missing](missing.md) and `example`'
+            ),
+            errors: [{ message: 'Referenced file not found: missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
     it('still reports a missing file when the link has a heading fragment', async () => {
       await ruleTester.run('skill-referenced-file-not-found', rule, {
         valid: [],

@@ -53,6 +53,30 @@ describe('Markdown utilities', () => {
     expect([...markdownFileLinks(source)].map((item) => item.path)).toEqual(expected);
   });
 
+  it.each([
+    ['[Guide](guide.md "The ` character")', 'guide.md'],
+    ['[Guide](guide`.md)', 'guide`.md'],
+    ['[Guide](<file with `.md> "A title")', 'file with `.md'],
+    ['[Guide](guide.md "The `` pair")', 'guide.md'],
+    ['[Label [nested] here](guide.md)', 'guide.md'],
+    ['[Link with `[fake](not-a-link.md)` label](guide.md)', 'guide.md'],
+  ])('keeps later links and imports visible after %s', (first, path) => {
+    const marker = first.includes('``') ? '``' : '`';
+    const text =
+      first +
+      ' [Missing](missing.md) @real.md and ' +
+      marker +
+      '[Example](fake.md) @hidden.md' +
+      marker;
+    expect([...markdownFileLinks(text)].map((link) => link.path)).toEqual([path, 'missing.md']);
+    expect(extractImports(text)).toEqual(['real.md']);
+  });
+
+  it('lets a code span take precedence over link-like text inside it', () => {
+    const content = '``[Guide](guide.md "The ` character")`` [Real](real.md)';
+    expect([...markdownFileLinks(content)]).toEqual([{ path: 'real.md', line: 1 }]);
+  });
+
   it('preserves literal code characters and parentheses in real destinations', () => {
     const content = [
       '[Draft](draft`v2`.md)',
