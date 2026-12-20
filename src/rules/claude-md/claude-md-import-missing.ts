@@ -5,9 +5,8 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath } from '../../utils/filesystem/files';
-import { dirname, relative } from 'path';
+import { walkImports } from '../../utils/filesystem/imports';
+import { relative } from 'path';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 export const rule: Rule = {
@@ -65,27 +64,17 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent } = context;
-
-    // Extract imports from markdown content
-    const imports = extractImportsWithLineNumbers(fileContent);
-
-    for (const importInfo of imports) {
-      // Resolve import path relative to current file
-      const baseDir = dirname(filePath);
-      const resolvedPath = resolvePath(baseDir, importInfo.path);
-
-      // Check if imported file exists
-      context.dependsOn?.(resolvedPath);
-      const exists = await fileExists(resolvedPath);
-      if (!exists) {
-        const relPath = relative(context.projectRoot ?? process.cwd(), resolvedPath);
+    await walkImports(
+      context,
+      ({ path, target, error, issue }) => {
+        if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') return;
+        const relPath = relative(context.projectRoot ?? process.cwd(), target);
         context.report({
-          message: `Imported file not found: ${importInfo.path}`,
-          line: importInfo.line,
+          ...issue(`Imported file not found: ${path}`),
           fix: `Create the file at ${relPath} or fix the import path`,
         });
-      }
-    }
+      },
+      { checkReads: true }
+    );
   },
 };

@@ -1,10 +1,10 @@
 ---
-description: "Circular symlink detected in import path"
+description: "Import path contains a circular or excessive symlink chain"
 ---
 
 # claude-md-rules-circular-symlink
 
-<RuleHeader description="Circular symlink detected in import path" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
+<RuleHeader description="Import path contains a circular or excessive symlink chain" severity="error" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-Symbolic links can create cycles where a symlink points to a path that eventually resolves back to itself. When Claude Code attempts to resolve `@path` imports, a circular symlink would cause infinite recursion. This rule checks each imported file to determine if it is a symlink and, if so, follows the symlink chain up to the configured maximum depth (default: 100). If the chain revisits a path or exceeds the depth limit, a circular symlink is reported.
+The rule follows the links in an import path. A repeated path indicates a cycle. A chain longer than `maxSymlinkDepth` (100 by default) gets a separate depth diagnostic. An operating system limit can also prevent the path from resolving. Missing targets are reported by `claude-md-import-missing`.
 
 ### Incorrect
 
@@ -57,7 +57,7 @@ Default options:
 }
 ```
 
-Reduce the symlink depth limit to detect cycles faster:
+Allow up to 50 symlink hops:
 
 ```json
 {

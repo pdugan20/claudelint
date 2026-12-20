@@ -67,7 +67,8 @@ export const rule: Rule = {
     const { filePath, fileContent } = context;
 
     // Only validate agent .md files in .claude/agents/ directory
-    if (!filePath.includes('.claude/agents/') || !filePath.endsWith('.md')) {
+    const agentPath = filePath.replaceAll('\\', '/');
+    if (!/(?:^|\/)\.claude\/agents\//.test(agentPath) || !agentPath.endsWith('.md')) {
       return;
     }
 
@@ -78,7 +79,7 @@ export const rule: Rule = {
     }
 
     // Get project root: .claude/agents/name.md -> up 2 levels
-    const agentsDir = dirname(filePath); // .claude/agents
+    const agentsDir = dirname(agentPath); // .claude/agents
     const claudeDir = dirname(agentsDir); // .claude
     const projectRoot = dirname(claudeDir); // project root
     const skillsDir = join(projectRoot, '.claude', 'skills');

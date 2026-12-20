@@ -1,22 +1,18 @@
 /**
  * Rule: plugin-components-wrong-location
  *
- * Validates that plugin components are in .claude/ not .claude-plugin/
- *
- * Plugin components (skills, agents, hooks, commands) should be located in
- * the .claude/ directory, not .claude-plugin/. The .claude-plugin/ directory
- * is reserved for plugin metadata.
+ * Detects component directories accidentally placed beside the plugin metadata.
  */
 
 import { Rule, RuleContext } from '../../types/rule';
 import { fileExists } from '../../utils/filesystem/files';
-import { dirname, join } from 'path';
+import { basename, dirname, join } from 'path';
 
 export const rule: Rule = {
   meta: {
     id: 'plugin-components-wrong-location',
     name: 'Plugin Components Wrong Location',
-    description: 'Plugin components should be in .claude/ not .claude-plugin/',
+    description: 'Plugin components belong at the plugin root',
     category: 'Plugin',
     severity: 'warn',
     fixable: false,
@@ -25,14 +21,11 @@ export const rule: Rule = {
     docUrl: 'https://claudelint.com/rules/plugin/plugin-components-wrong-location',
     docs: {
       recommended: true,
-      summary: 'Warns when plugin components are placed in .claude-plugin/ instead of .claude/.',
-      rationale:
-        'Components in .claude-plugin/ may not be discovered by Claude Code; that directory is for metadata only.',
+      summary: 'Warns when component directories are inside `.claude-plugin/`.',
+      rationale: 'Claude Code looks for plugin components relative to the plugin root.',
       details:
-        'Plugin components such as skills, agents, hooks, commands, mcpServers, lspServers, and outputStyles should be located in the ' +
-        '.claude/ directory. The .claude-plugin/ directory is reserved for plugin metadata like ' +
-        'plugin.json and marketplace.json. Placing components in .claude-plugin/ may cause them ' +
-        'to not be discovered correctly by Claude Code.',
+        'Keep `plugin.json` and `marketplace.json` in `.claude-plugin/`. Put directories such as ' +
+        '`skills/`, `agents/`, `commands/` and `hooks/` alongside `.claude-plugin/` at the plugin root.',
       examples: {
         incorrect: [
           {
@@ -47,20 +40,18 @@ export const rule: Rule = {
         ],
         correct: [
           {
-            description: 'Skills placed in .claude/ directory',
+            description: 'Skills at the plugin root',
             code:
               'my-plugin/\n' +
               '  .claude-plugin/\n' +
               '    plugin.json\n' +
-              '  .claude/\n' +
-              '    skills/           <-- correct location\n' +
-              '      my-skill/',
+              '  skills/           <-- correct location\n' +
+              '    my-skill/',
           },
         ],
       },
       howToFix:
-        'Move the component directories (skills, agents, hooks, commands, mcpServers, lspServers, outputStyles) from .claude-plugin/ ' +
-        'to .claude/ and update any path references in plugin.json accordingly.',
+        'Move the component directory to the plugin root and update its path in `plugin.json`.',
       relatedRules: ['plugin-json-wrong-location', 'plugin-missing-file'],
     },
   },
@@ -72,8 +63,11 @@ export const rule: Rule = {
       return;
     }
 
-    // Get the plugin root directory (parent of plugin.json)
-    const pluginRoot = dirname(filePath);
+    const manifestDir = dirname(filePath);
+    const metadataDir =
+      basename(manifestDir) === '.claude-plugin'
+        ? manifestDir
+        : join(manifestDir, '.claude-plugin');
 
     // Check each component type
     const componentsToCheck = [
@@ -86,11 +80,11 @@ export const rule: Rule = {
       'outputStyles',
     ];
     for (const component of componentsToCheck) {
-      const wrongPath = join(pluginRoot, '.claude-plugin', component);
+      const wrongPath = join(metadataDir, component);
       context.dependsOn?.(wrongPath);
       if (await fileExists(wrongPath)) {
         context.report({
-          message: `${component} directory should be in .claude/${component}, not .claude-plugin/${component}`,
+          message: `${component} directory belongs at the plugin root`,
         });
       }
     }

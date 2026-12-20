@@ -64,6 +64,32 @@ This is the skill body content.
   }
 
   describe('Orchestration', () => {
+    it('suppresses only the selected body line after the skill header', async () => {
+      const skill = await createSkill('news', { name: 'news', description: 'Check product news' });
+      const lines = [
+        '---',
+        'name: news',
+        'description: Check product news',
+        '---',
+        '',
+        '',
+        '<!-- claudelint-disable-next-line skill-time-sensitive-content -->',
+        'Today',
+        'Today',
+      ];
+      await writeFile(skill, lines.join('\r\n'));
+      const result = await new SkillsValidator({
+        path: getTestDir(),
+        config: {
+          reportUnusedDisableDirectives: true,
+          rules: { 'skill-time-sensitive-content': 'error' },
+        },
+      }).validate();
+      expect(
+        result.errors.filter((e) => e.ruleId === 'skill-time-sensitive-content').map((e) => e.line)
+      ).toEqual([9]);
+      expect(result.warnings.some((w) => w.message.includes('Unused disable'))).toBe(false);
+    });
     it('should validate valid skill', async () => {
       await createSkill('test-skill', {
         name: 'test-skill',

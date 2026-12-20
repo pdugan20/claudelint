@@ -28,6 +28,7 @@ interface SarifResult {
   ruleId: string;
   level: SarifLevel;
   message: { text: string };
+  relatedLocations?: SarifResult['locations'];
   locations?: Array<{
     physicalLocation: {
       artifactLocation: { uri: string };
@@ -146,13 +147,25 @@ function issueToResult(issue: ValidationError | ValidationWarning, level: SarifL
     ];
   }
 
+  if (issue.importLocation) {
+    const { file, line } = issue.importLocation;
+    result.relatedLocations = [
+      {
+        physicalLocation: {
+          artifactLocation: { uri: normalizeUri(file) },
+          region: { startLine: line },
+        },
+      },
+    ];
+  }
+
   return result;
 }
 
 /**
  * Normalize file path to a relative URI for SARIF
  */
-function normalizeUri(filePath: string): string {
+export function normalizeUri(filePath: string): string {
   // Convert absolute paths to relative (from cwd)
   const cwd = process.cwd();
   if (filePath.startsWith(cwd)) {

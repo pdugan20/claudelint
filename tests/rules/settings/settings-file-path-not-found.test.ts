@@ -2,12 +2,32 @@
  * Tests for settings-file-path-not-found rule
  */
 
+import { writeFile } from 'fs/promises';
+import { join } from 'path';
+import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/settings/settings-file-path-not-found';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('settings-file-path-not-found', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('checks relative helper files under the project root', async () => {
+    const filePath = join(getTestDir(), '.claude', 'settings.json');
+    await writeFile(join(getTestDir(), 'helper.sh'), '');
+    await ruleTester.run('settings-file-path-not-found', rule, {
+      valid: [{ filePath, content: JSON.stringify({ apiKeyHelper: './helper.sh' }) }],
+      invalid: [
+        {
+          filePath,
+          content: JSON.stringify({ apiKeyHelper: './missing.sh' }),
+          errors: [{ message: 'apiKeyHelper file not found: ./missing.sh' }],
+        },
+      ],
+    });
+  });
+
   it('should pass when no file paths specified', async () => {
     await ruleTester.run('settings-file-path-not-found', rule, {
       valid: [
@@ -96,7 +116,4 @@ describe('settings-file-path-not-found', () => {
       invalid: [],
     });
   });
-
-  // Note: Testing actual file existence requires integration tests with real filesystem
-  // or complex mocking. The rule logic is tested here, filesystem interaction tested separately.
 });

@@ -45,6 +45,7 @@ export function buildLintMessage(
   };
 
   // Add line/column if available
+  if (issue.importLocation) message.importLocation = issue.importLocation;
   if (issue.line !== undefined) {
     message.line = issue.line;
   }

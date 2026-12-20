@@ -8,6 +8,23 @@ import { rule } from '../../../src/rules/skills/skill-name-directory-mismatch';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-name-directory-mismatch', () => {
+  it.each(['', '\n'])(
+    'reports a wrong name on a file ending in a delimiter plus %j',
+    async (ending) => {
+      const filePath = '/test/skills/current/SKILL.md';
+      await ruleTester.run('skill-name-directory-mismatch', rule, {
+        valid: [{ filePath, content: '---\nname: current\n---' + ending }],
+        invalid: [
+          {
+            filePath,
+            content: '---\nname: old-name\n---' + ending,
+            errors: [{ message: 'Skill name "old-name" does not match' }],
+          },
+        ],
+      });
+    }
+  );
+
   it('should pass validation tests', async () => {
     await ruleTester.run('skill-name-directory-mismatch', rule, {
       valid: [

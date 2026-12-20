@@ -8,6 +8,31 @@ import { rule } from '../../../src/rules/claude-md/claude-md-import-in-code-bloc
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-import-in-code-block', () => {
+  it.each(['````', '~~~~'])('recognizes imports inside but not after a %s block', async (fence) => {
+    const content = [
+      fence + 'md',
+      fence.slice(0, 3),
+      '@in.md',
+      fence + ' extra',
+      '@still-in.md',
+      fence + fence[0] + ' ',
+      '@out.md',
+    ].join('\r\n');
+    await ruleTester.run('claude-md-import-in-code-block', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath: 'CLAUDE.md',
+          content,
+          errors: [
+            { message: 'in.md', line: 3 },
+            { message: 'still-in.md', line: 5 },
+          ],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('claude-md-import-in-code-block', rule, {
       valid: [

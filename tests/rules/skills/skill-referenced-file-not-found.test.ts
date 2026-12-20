@@ -185,6 +185,56 @@ See [guide](references/guide.md) for details.`,
       });
     });
 
+    it('keeps link labels within a single paragraph', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [
+          '[Example\n \n](missing.md)',
+          '[Example\n# Heading](missing.md)',
+          '- [Example\n- Next](missing.md)',
+        ].map((body) => ({ filePath: skillPath, content: skill(body) })),
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill('[See the\n chapter](missing.md)'),
+            errors: [{ message: 'Referenced file not found: missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
+    it('checks the target when a title contains escaped quotes or a literal link', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [
+          {
+            filePath: skillPath,
+            content: skill('[Guide](references/guide.md "See [Example](missing.md)")'),
+          },
+        ],
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill('[Guide](references/missing.md "A \\"quoted\\" title")'),
+            errors: [{ message: 'Referenced file not found: references/missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
+    it('reports a missing file after a title containing a literal backtick', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [],
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill(
+              '[Guide](references/guide.md "The ` character") [Missing](missing.md) and `example`'
+            ),
+            errors: [{ message: 'Referenced file not found: missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
     it('still reports a missing file when the link has a heading fragment', async () => {
       await ruleTester.run('skill-referenced-file-not-found', rule, {
         valid: [],

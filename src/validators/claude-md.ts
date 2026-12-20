@@ -5,7 +5,6 @@ import {
   realpathOrSelf,
   findClaudeMdFiles,
   fileExists,
-  resolvePath,
   withoutDuplicateAgentsMd,
 } from '../utils/filesystem/files';
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
@@ -15,6 +14,7 @@ import { stat } from 'fs/promises';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'path';
 import { filterIgnored, withIgnoreOptions } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
+import { MAX_IMPORT_HOPS, resolveImportPath } from '../utils/filesystem/imports';
 import { extractImportsWithLineNumbers } from '../utils/formats/markdown';
 
 // Auto-register all rules
@@ -174,7 +174,7 @@ export class ClaudeMdValidator extends FileValidator {
           continue;
         }
         for (const entry of extractImportsWithLineNumbers(content)) {
-          const imported = resolvePath(dirname(file), entry.path);
+          const imported = resolveImportPath(file, entry.path);
           readers.get(await realpathOrSelf(imported))?.add('claude-code');
           if (
             isAgentInstruction(imported) &&
@@ -212,8 +212,6 @@ export class ClaudeMdValidator extends FileValidator {
     await this.validateMarkdown('CLAUDE.md', filePath, content, schema, 'claude-md');
   }
 }
-
-const MAX_IMPORT_HOPS = 5;
 
 function isAgentInstruction(file: string): boolean {
   return ['AGENTS.md', 'AGENTS.override.md'].includes(basename(file));

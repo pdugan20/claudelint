@@ -6,10 +6,9 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath } from '../../utils/filesystem/files';
-import { dirname } from 'path';
-import { lstat, readlink } from 'fs/promises';
+import { walkImports } from '../../utils/filesystem/imports';
+import { basename, dirname, isAbsolute, join, sep } from 'path';
+import { lstat, readlink, realpath, stat } from 'fs/promises';
 import { z } from 'zod';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
@@ -17,7 +16,7 @@ import { isReadByClaudeCode } from '../../utils/rules/helpers';
  * Options for claude-md-rules-circular-symlink rule
  */
 export interface ClaudeMdRulesCircularSymlinkOptions {
-  /** Maximum symlink chain depth before considering circular (default: 100) */
+  /** Maximum number of symlinks to follow (default: 100) */
   maxSymlinkDepth?: number;
 }
 
@@ -25,7 +24,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-rules-circular-symlink',
     name: 'Circular Symlink',
-    description: 'Circular symlink detected in import path',
+    description: 'Import path contains a circular or excessive symlink chain',
     category: 'CLAUDE.md',
     severity: 'error',
     fixable: false,
@@ -40,17 +39,14 @@ export const rule: Rule = {
     },
     docs: {
       recommended: true,
-      summary:
-        'Detects circular symlinks in import paths that would cause infinite resolution loops.',
+      summary: 'Detects circular symlinks and long symlink chains in import paths.',
       rationale:
-        'Circular symlinks cause infinite recursion during import resolution, hanging or crashing the tool.',
+        'A cycle prevents the imported file from loading. Long chains can exceed the file system limit.',
       details:
-        'Symbolic links can create cycles where a symlink points to a path that eventually ' +
-        'resolves back to itself. When Claude Code attempts to resolve `@path` imports, a ' +
-        'circular symlink would cause infinite recursion. This rule checks each imported file to ' +
-        'determine if it is a symlink and, if so, follows the symlink chain up to the configured ' +
-        'maximum depth (default: 100). If the chain revisits a path or exceeds the depth limit, ' +
-        'a circular symlink is reported.',
+        'The rule follows the links in an import path. A repeated path indicates a cycle. ' +
+        'A chain longer than `maxSymlinkDepth` (100 by default) gets a separate depth diagnostic. ' +
+        'An operating system limit can also prevent the path from resolving. ' +
+        'Missing targets are reported by `claude-md-import-missing`.',
       examples: {
         incorrect: [
           {
@@ -78,7 +74,7 @@ export const rule: Rule = {
         'terminates at a real file.',
       optionExamples: [
         {
-          description: 'Reduce the symlink depth limit to detect cycles faster',
+          description: 'Allow up to 50 symlink hops',
           config: { maxSymlinkDepth: 50 },
         },
       ],
@@ -94,80 +90,58 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent, options } = context;
+    const { options } = context;
     const maxDepth = (options as ClaudeMdRulesCircularSymlinkOptions).maxSymlinkDepth ?? 100;
 
-    // Extract imports
-    const imports = extractImportsWithLineNumbers(fileContent);
-
-    for (const importInfo of imports) {
-      // Resolve import path
-      const baseDir = dirname(filePath);
-      const resolvedPath = resolvePath(baseDir, importInfo.path);
-
-      // Check if file exists
-      context.dependsOn?.(resolvedPath);
-      const exists = await fileExists(resolvedPath);
-      if (!exists) {
-        continue; // Missing file handled by claude-md-import-missing
-      }
-
-      // Check for circular symlink
-      const hasSymlinkCycle = await checkSymlinkCycle(resolvedPath, maxDepth);
-      if (hasSymlinkCycle) {
-        context.report({
-          message: `Circular symlink detected: ${importInfo.path}`,
-          line: importInfo.line,
-        });
-      }
-    }
+    await walkImports(
+      context,
+      async ({ target, path, issue }) => {
+        const problem = await symlinkIssue(target, maxDepth, context.dependsOn);
+        if (problem) context.report(issue(`${problem}: ${path}`));
+      },
+      { checkReads: true }
+    );
   },
 };
 
-/**
- * Check if a path is involved in a circular symlink chain
- */
-async function checkSymlinkCycle(filePath: string, maxDepth: number): Promise<boolean> {
+/** Inspect each link before following it. stat alone cannot distinguish a cycle from a long chain. */
+async function symlinkIssue(
+  file: string,
+  maxDepth: number,
+  dependsOn?: (file: string) => void
+): Promise<string | undefined> {
+  const visited = new Set<string>();
+  let current = file;
   try {
-    const stats = await lstat(filePath);
-
-    if (!stats.isSymbolicLink()) {
-      return false;
-    }
-
-    const visited = new Set<string>();
-    let currentPath = filePath;
-    visited.add(currentPath);
-
-    // Follow symlink chain
-
     while (true) {
-      const linkStats = await lstat(currentPath);
-
-      if (!linkStats.isSymbolicLink()) {
-        break;
+      dependsOn?.(current);
+      // A relative link is relative to its physical directory. Let the file system
+      // resolve intermediate links before interpreting any subsequent '..' segment.
+      const parent = dirname(current);
+      let physical: string;
+      try {
+        physical = await realpath(parent);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ELOOP' || parent === current) throw error;
+        // An ancestor itself cannot resolve. Inspect that chain to tell why.
+        current = parent;
+        continue;
       }
-
-      const targetPath = await readlink(currentPath);
-      const resolvedTarget = resolvePath(dirname(currentPath), targetPath);
-
-      // Check if we've created a cycle
-      if (visited.has(resolvedTarget)) {
-        return true;
+      const path = join(physical, basename(current));
+      if (visited.has(path)) return 'Circular symlink detected';
+      const info = await lstat(path);
+      if (!info.isSymbolicLink()) {
+        // The host may follow fewer links than the configured budget.
+        if (visited.size) await stat(file);
+        return;
       }
-
-      visited.add(resolvedTarget);
-      currentPath = resolvedTarget;
-
-      // Safety limit to prevent infinite loops
-      if (visited.size > maxDepth) {
-        return true;
-      }
+      if (visited.size >= maxDepth) return `Symlink depth exceeds ${maxDepth}`;
+      visited.add(path);
+      const target = await readlink(path);
+      current = isAbsolute(target) ? target : physical + sep + target;
     }
-
-    return false;
-  } catch {
-    // If we can't read the symlink, it might be broken but not circular
-    return false;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ELOOP') return 'System symlink limit reached';
+    return;
   }
 }

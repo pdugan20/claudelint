@@ -2,12 +2,33 @@
  * Tests for skill-deep-nesting rule
  */
 
+import { mkdir } from 'fs/promises';
+import { join } from 'path';
+import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/skills/skill-deep-nesting';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-deep-nesting', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('reports only depths beyond the allowed maximum', async () => {
+    const filePath = join(getTestDir(), 'SKILL.md');
+    await mkdir(join(getTestDir(), 'one', 'two'), { recursive: true });
+    await ruleTester.run('skill-deep-nesting', rule, {
+      valid: [{ filePath, content: '', options: { maxDepth: 2 } }],
+      invalid: [
+        {
+          filePath,
+          content: '',
+          options: { maxDepth: 1 },
+          errors: [{ message: 'Nesting too deep (2/1 levels)' }],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('skill-deep-nesting', rule, {
       valid: [
@@ -24,12 +45,7 @@ describe('skill-deep-nesting', () => {
         },
       ],
 
-      invalid: [
-        // Note: This rule requires filesystem access to recursively check directory
-        // depth in the skill directory. Invalid cases would require creating a complex
-        // nested directory structure, which is beyond the scope of simple content-based
-        // testing. The rule checks if subdirectories exceed the maximum nesting depth.
-      ],
+      invalid: [],
     });
   });
 });

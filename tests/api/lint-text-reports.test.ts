@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { lint, lintText } from '../../src/api/functions';
+import { SarifFormatter } from '../../src/api/formatters/sarif';
 import { setupTestDir } from '../helpers/test-utils';
 
 /**
@@ -72,6 +73,27 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
 
 describe('lintText reports real problems', () => {
   const { getTestDir } = setupTestDir();
+  it('preserves the nested import location and the root line in lintText', async () => {
+    const filePath = join(getTestDir(), 'CLAUDE.md');
+    const file = join(getTestDir(), 'child.md');
+    writeFileSync(file, '# Child\n\n@missing.md');
+    const [result] = await lintText('Title\n@child.md', { filePath });
+    const sarif = JSON.parse(new SarifFormatter().format([result]));
+    const missing = sarif.runs[0].results.find(
+      (issue: { ruleId: string }) => issue.ruleId === 'claude-md-import-missing'
+    );
+    expect(missing.relatedLocations[0].physicalLocation).toEqual({
+      artifactLocation: { uri: 'child.md' },
+      region: { startLine: 3 },
+    });
+    expect(result.messages).toContainEqual(
+      expect.objectContaining({
+        ruleId: 'claude-md-import-missing',
+        line: 2,
+        importLocation: { file, line: 3 },
+      })
+    );
+  });
   beforeEach(() => {
     jest.spyOn(process, 'cwd').mockReturnValue(getTestDir());
   });

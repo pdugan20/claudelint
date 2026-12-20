@@ -1,6 +1,7 @@
+import os from 'os';
 import { ClaudeMdValidator } from '../../src/validators/claude-md';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
-import { writeFile, mkdir, symlink } from 'fs/promises';
+import { writeFile, mkdir, symlink, realpath } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 
@@ -88,6 +89,156 @@ Content here.`
 
     const agentsMdErrors = (result: Awaited<ReturnType<ClaudeMdValidator['validate']>>) =>
       result.errors.filter((error) => error.file?.endsWith('AGENTS.md'));
+
+    it.each([4, 5])('applies the four-hop reader limit to AGENTS.md at hop %i', async (hops) => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '@a.md');
+      await writeFile(join(root, 'a.md'), '@b.md');
+      await writeFile(join(root, 'b.md'), '@c.md');
+      await writeFile(join(root, 'c.md'), hops === 4 ? '@AGENTS.md' : '@d.md');
+      await writeFile(join(root, 'd.md'), '@AGENTS.md');
+      await writeFile(join(root, 'AGENTS.md'), '@missing.md');
+      const result = await validateProject({ targets: ['claude-code', 'codex'] });
+      expect(agentsMdErrors(result).map((e) => e.ruleId)).toEqual(
+        hops === 4 ? ['claude-md-import-missing'] : []
+      );
+      expect(
+        result.errors.filter((e) => e.ruleId === 'claude-md-import-depth-exceeded')
+      ).toHaveLength(hops === 5 ? 1 : 0);
+    });
+    it.each([
+      ['a', 'b', 2],
+      ['b', 'a', 1],
+    ] as const)('checks %s and %s with different ancestors', async (one, two, line) => {
+      const root = getTestDir();
+      const files = { a: '@d.md', b: '@c.md', c: '@a.md', d: '@c.md\n@e.md', e: '# End' };
+      for (const [name, body] of Object.entries(files))
+        await writeFile(join(root, name + '.md'), body);
+      await writeFile(join(root, 'CLAUDE.md'), '@' + one + '.md\n@' + two + '.md');
+      const result = await validateProject();
+      expect(
+        result.errors
+          .filter((e) => e.ruleId === 'claude-md-import-depth-exceeded')
+          .map((e) => e.line)
+      ).toContain(line);
+    });
+
+    it('retains the other entry into a shared cycle after a selective disable', async () => {
+      const root = getTestDir();
+      await writeFile(
+        join(root, 'CLAUDE.md'),
+        '<!-- claudelint-disable-next-line claude-md-import-circular -->\n@a.md\n@b.md'
+      );
+      for (const name of ['a.md', 'b.md']) await writeFile(join(root, name), '@common.md');
+      await writeFile(join(root, 'common.md'), '@CLAUDE.md');
+      const result = await validateProject({ rules: { 'claude-md-import-circular': 'error' } });
+      expect(result.errors.map((e) => e.line)).toEqual([3]);
+    });
+
+    it('follows imports in a rules folder when the target is not a standalone Markdown rule', async () => {
+      const root = getTestDir();
+      const folder = join(root, '.claude', 'rules');
+      await mkdir(folder, { recursive: true });
+      await writeFile(join(folder, 'guide.txt'), '@missing.md');
+      await writeFile(join(folder, 'note.md'), '@guide.txt');
+      const result = await new ClaudeMdValidator({ projectRoot: root }).validate();
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({
+          ruleId: 'claude-md-import-missing',
+          importLocation: { file: join(folder, 'guide.txt'), line: 1 },
+        })
+      );
+    });
+
+    it('reports a missing or unreadable file imported by a nested document', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '# Parent\n@child.md');
+      await writeFile(join(root, 'child.md'), '# Nested\n\n@missing.md\n@folder.md');
+      await mkdir(join(root, 'folder.md'));
+      const result = await validateProject({ rules: { 'claude-md-import-read-failed': 'error' } });
+      expect(result.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            line: 2,
+            ruleId: 'claude-md-import-missing',
+            importLocation: { file: expect.stringMatching(/child\.md$/), line: 3 },
+          }),
+          expect.objectContaining({
+            line: 2,
+            ruleId: 'claude-md-import-read-failed',
+            importLocation: { file: expect.stringMatching(/child\.md$/), line: 4 },
+          }),
+        ])
+      );
+    });
+
+    it('attaches a nested import cycle to the suppressible root line', async () => {
+      const file = join(getTestDir(), 'CLAUDE.md');
+      await writeFile(join(getTestDir(), 'child.md'), '# Nested\n\n\n@CLAUDE.md');
+      await writeFile(file, '# Main\n@child.md');
+      const config: ClaudeLintConfig = {
+        rules: { 'claude-md-import-circular': 'error' },
+        reportUnusedDisableDirectives: true,
+      };
+      const result = await validateProject(config);
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({
+          ruleId: 'claude-md-import-circular',
+          line: 2,
+          message: expect.stringContaining('child.md:4'),
+        })
+      );
+      await writeFile(
+        file,
+        '<!-- claudelint-disable-next-line claude-md-import-circular -->\n@child.md'
+      );
+      const suppressed = await validateProject(config);
+      expect(suppressed.errors).toEqual([]);
+      expect(suppressed.warnings.some((w) => w.message.includes('Unused disable'))).toBe(false);
+    });
+
+    it('reports a symlink cycle in an imported document', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '# Root\n@chapter.md');
+      await writeFile(join(root, 'chapter.md'), '# Chapter\n\n@loop.md');
+      await symlink('loop.md', join(root, 'loop.md'));
+      const result = await validateProject();
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({
+          ruleId: 'claude-md-rules-circular-symlink',
+          line: 2,
+          importLocation: { file: expect.stringMatching(/chapter\.md$/), line: 3 },
+        })
+      );
+    });
+
+    it('distinguishes a cycle from a missing symlink target', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '@loop.md\n@broken.md');
+      await symlink('loop.md', join(root, 'loop.md'));
+      await symlink('missing.md', join(root, 'broken.md'));
+      const { errors } = await validateProject({
+        rules: { 'claude-md-rules-circular-symlink': 'error' },
+      });
+      expect(errors.map((e) => [e.ruleId, e.line]).sort()).toEqual([
+        ['claude-md-import-missing', 2],
+        ['claude-md-rules-circular-symlink', 1],
+      ]);
+    });
+    it('resolves imports starting at the home directory for all readers', async () => {
+      const root = await realpath(getTestDir());
+      const home = jest.spyOn(os, 'homedir').mockReturnValue(root);
+      try {
+        await writeFile(join(root, 'CLAUDE.md'), '@~/AGENTS.md');
+        await writeFile(join(root, 'AGENTS.md'), '@missing.md');
+        const result = await validateProject();
+        expect(result.errors.map((e) => [e.ruleId, e.file])).toEqual([
+          ['claude-md-import-missing', join(root, 'AGENTS.md')],
+        ]);
+      } finally {
+        home.mockRestore();
+      }
+    });
 
     it('validates AGENTS.md when the project has no CLAUDE.md', async () => {
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents\n\nSee @docs/missing.md\n');

@@ -8,6 +8,32 @@ import { rule } from '../../../src/rules/skills/skill-body-long-code-block';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-body-long-code-block', () => {
+  it('counts shorter fences as code and reports the actual opening line', async () => {
+    const content = [
+      '---',
+      'name: doctor',
+      '---',
+      '',
+      '',
+      '````md',
+      '```js',
+      'x',
+      '```',
+      '`````',
+    ].join('\r\n');
+    await ruleTester.run('skill-body-long-code-block', rule, {
+      valid: [{ filePath: 'SKILL.md', content, options: { maxLines: 3 } }],
+      invalid: [
+        {
+          filePath: 'SKILL.md',
+          content,
+          options: { maxLines: 2 },
+          errors: [{ message: '3/2 lines', line: 6 }],
+        },
+      ],
+    });
+  });
+
   const filePath = '/test/.claude/skills/example/SKILL.md';
 
   it('should pass when code blocks are short', async () => {

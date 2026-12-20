@@ -6,7 +6,7 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractBodyContent } from '../../utils/formats/markdown';
+import { extractBodyWithOffset, markdownLines } from '../../utils/formats/markdown';
 import { z } from 'zod';
 
 /**
@@ -97,50 +97,19 @@ export const rule: Rule = {
 
     if (!filePath.endsWith('SKILL.md')) return;
 
-    const body = extractBodyContent(fileContent);
+    const { body, offset } = extractBodyWithOffset(fileContent);
     if (!body) return;
-
     const maxLines = (options as SkillBodyLongCodeBlockOptions).maxLines ?? 40;
-    const lines = body.split('\n');
-
-    let inCodeBlock = false;
-    let fenceChar = '';
-    let codeBlockStart = 0;
-    let codeBlockLineCount = 0;
-    // Track frontmatter line offset so we report correct line numbers
-    const frontmatterMatch = fileContent.match(/^---\s*\n[\s\S]*?\n---\s*\n/);
-    const frontmatterLines = frontmatterMatch ? frontmatterMatch[0].split('\n').length - 1 : 0;
-
-    for (let i = 0; i < lines.length; i++) {
-      const trimmed = lines[i].trim();
-
-      if (!inCodeBlock) {
-        if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
-          inCodeBlock = true;
-          fenceChar = trimmed[0];
-          codeBlockStart = i;
-          codeBlockLineCount = 0;
-          continue;
-        }
-      } else {
-        // Check for closing fence (must match opening fence character)
-        if (
-          (fenceChar === '`' && trimmed.startsWith('```') && !trimmed.startsWith('````')) ||
-          (fenceChar === '~' && trimmed.startsWith('~~~') && !trimmed.startsWith('~~~~'))
-        ) {
-          // End of code block — check length
-          if (codeBlockLineCount > maxLines) {
-            context.report({
-              message: `Code block too long (${codeBlockLineCount}/${maxLines} lines)`,
-              line: frontmatterLines + codeBlockStart + 1,
-            });
-          }
-          inCodeBlock = false;
-          fenceChar = '';
-          codeBlockLineCount = 0;
-          continue;
-        }
-        codeBlockLineCount++;
+    let start = 0;
+    for (const { kind, number } of markdownLines(body)) {
+      if (kind === 'open') start = number;
+      if (kind !== 'close') continue;
+      const length = number - start - 1;
+      if (length > maxLines) {
+        context.report({
+          message: `Code block too long (${length}/${maxLines} lines)`,
+          line: offset + start,
+        });
       }
     }
   },

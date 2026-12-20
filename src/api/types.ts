@@ -46,6 +46,9 @@ export interface LintMessage {
   /** Line number where the issue occurred (1-based) */
   line?: number;
 
+  /** Actual source of a nested import. The main line identifies the import in the linted file. */
+  importLocation?: { file: string; line: number };
+
   /** Column number where the issue occurred (1-based) */
   column?: number;
 

@@ -9,13 +9,8 @@
 
 import { Rule, RuleContext } from '../../types/rule';
 import { fileExists, resolvePath } from '../../utils/filesystem/files';
-import { linkDestinationToPath, stripFencedCodeBlocks } from '../../utils/formats/markdown';
+import { markdownFileLinks } from '../../utils/formats/markdown';
 import { dirname } from 'path';
-
-// Matches relative markdown links: [text](./file.md) or [text](file.md)
-// Excludes URLs, anchors, absolute paths, and mailto links
-const MARKDOWN_LINK_REGEX =
-  /\[((?:\\.|[^\]\\\n])+)\]\((?!https?:\/\/|#|\/|mailto:)(?:\.\/)?([^)]+)\)/g;
 
 export const rule: Rule = {
   meta: {
@@ -93,11 +88,7 @@ export const rule: Rule = {
 
     const skillDir = dirname(filePath);
 
-    for (const match of stripFencedCodeBlocks(fileContent).matchAll(MARKDOWN_LINK_REGEX)) {
-      const referencedPath = linkDestinationToPath(match[2]);
-      if (!referencedPath) {
-        continue;
-      }
+    for (const { path: referencedPath, line } of markdownFileLinks(fileContent)) {
       const fullPath = resolvePath(skillDir, referencedPath);
 
       context.dependsOn?.(fullPath);
@@ -105,6 +96,7 @@ export const rule: Rule = {
       if (!exists) {
         context.report({
           message: `Referenced file not found: ${referencedPath}`,
+          line,
         });
       }
     }

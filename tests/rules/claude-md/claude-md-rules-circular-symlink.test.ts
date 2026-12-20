@@ -1,75 +1,67 @@
-/**
- * Tests for claude-md-rules-circular-symlink rule
- */
-
-import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
-import { rule } from '../../../src/rules/claude-md/claude-md-rules-circular-symlink';
-import { writeFileSync, unlinkSync, mkdirSync, rmdirSync } from 'fs';
+import { mkdir, symlink, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { tmpdir } from 'os';
+import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
+import { setupTestDir } from '../../helpers/test-utils';
+import { rule } from '../../../src/rules/claude-md/claude-md-rules-circular-symlink';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-rules-circular-symlink', () => {
-  const testDir = join(tmpdir(), 'claude-lint-test-circular-symlink');
-  const rulesDir = join(testDir, '.claude', 'rules');
+  const { getTestDir } = setupTestDir();
 
-  beforeEach(() => {
-    try {
-      mkdirSync(rulesDir, { recursive: true });
-    } catch {
-      // Directory might already exist
-    }
-  });
-
-  afterEach(() => {
-    try {
-      ['regular.md', 'link.md'].forEach((file) => {
-        try {
-          unlinkSync(join(rulesDir, file));
-        } catch {
-          // File might not exist
-        }
-      });
-      rmdirSync(rulesDir);
-      rmdirSync(join(testDir, '.claude'));
-      rmdirSync(testDir);
-    } catch {
-      // Cleanup errors are not critical
-    }
-  });
-
-  it('should pass validation tests', async () => {
-    const mainFile = join(testDir, 'CLAUDE.md');
-    const regularFile = join(rulesDir, 'regular.md');
-
-    writeFileSync(regularFile, '# Regular File\n\nNo symlinks');
-
+  it('resolves directory symlinks before parent traversal and identifies directory cycles', async () => {
+    const root = getTestDir();
+    const filePath = join(root, 'CLAUDE.md');
+    await mkdir(join(root, 'elsewhere', 'sub'), { recursive: true });
+    await symlink('elsewhere/sub', join(root, 'alias'), 'dir');
+    await symlink('../target.md', join(root, 'elsewhere', 'sub', 'leaf.md'));
+    await writeFile(join(root, 'elsewhere', 'target.md'), '# Content');
+    await symlink('alias/leaf.md', join(root, 'target.md'));
+    await symlink('loop', join(root, 'loop'), 'dir');
+    await symlink('alias/../self.md', join(root, 'start.md'));
+    await symlink('self.md', join(root, 'elsewhere', 'self.md'));
     await ruleTester.run('claude-md-rules-circular-symlink', rule, {
-      valid: [
-        // Import to regular file (not a symlink)
+      valid: [{ filePath, content: '@alias/leaf.md' }],
+      invalid: [
         {
-          content: '@.claude/rules/regular.md',
-          filePath: mainFile,
-        },
-
-        // No imports
-        {
-          content: '# No Imports',
-          filePath: mainFile,
-        },
-
-        // Import to non-existent file (handled by other rule)
-        {
-          content: '@.claude/rules/missing.md',
-          filePath: mainFile,
+          filePath,
+          content: '@loop/leaf.md\n@start.md',
+          errors: [
+            { message: 'Circular symlink detected', line: 1 },
+            { message: 'Circular symlink detected', line: 2 },
+          ],
         },
       ],
+    });
+  });
 
+  it('distinguishes circular, missing and finite symlink chains', async () => {
+    const root = getTestDir();
+    const filePath = join(root, 'CLAUDE.md');
+    await writeFile(join(root, 'notes.md'), '# Notes');
+    await symlink('two.md', join(root, 'one.md'));
+    await symlink('one.md', join(root, 'two.md'));
+    await symlink('missing.md', join(root, 'broken.md'));
+    await symlink('notes.md', join(root, 'alias.md'));
+    await symlink(join(root, 'alias.md'), join(root, 'outer.md'));
+    await ruleTester.run('claude-md-rules-circular-symlink', rule, {
+      valid: [
+        { filePath, content: '# No imports' },
+        { filePath, content: '@broken.md\n@notes.md\n@missing.md' },
+        { filePath, content: '@outer.md', options: { maxSymlinkDepth: 2 } },
+      ],
       invalid: [
-        // Note: Creating actual circular symlinks in tests is complex and platform-dependent.
-        // This test documents the expected behavior.
-        // In real usage, this rule detects symlink cycles like: link1 -> link2 -> link1
+        {
+          filePath,
+          content: '# Links\n@one.md',
+          errors: [{ message: 'Circular symlink detected: one.md', line: 2 }],
+        },
+        {
+          filePath,
+          content: '@outer.md',
+          options: { maxSymlinkDepth: 1 },
+          errors: [{ message: 'Symlink depth exceeds 1', line: 1 }],
+        },
       ],
     });
   });

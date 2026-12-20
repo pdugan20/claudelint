@@ -6,6 +6,8 @@ description: Disable claudelint rules for specific lines, blocks, or entire file
 
 claudelint supports inline comments to disable specific validation rules for parts of your files. Valid rule IDs can be found in the [Rules Reference](/rules/overview) or by running `claudelint list-rules`.
 
+Directives inside inline code or fenced examples have no effect. For a problem in a nested import, place the directive on the import in the file being linted. The message includes the nested file and line.
+
 ## Syntax
 
 ### Disable Entire File
@@ -60,6 +62,8 @@ Disable all rules on the current line:
 ```
 
 ### Disable Range
+
+Repeating a disable for the same rule keeps the original start of the range. The next matching enable ends it.
 
 Disable a specific rule for a block of lines:
 
