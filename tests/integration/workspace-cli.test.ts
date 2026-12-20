@@ -266,6 +266,33 @@ describe('Workspace CLI Integration', () => {
       }
     );
 
+    it.each([
+      ['json', '', 'json'],
+      ['sarif', '', 'sarif'],
+      ['sarif', ' --format json', 'json'],
+    ])('keeps %s reports on package config errors%s', (format, flag, expected) => {
+      createPnpmWorkspace();
+      writeFileSync(join(tempDir, '.claudelintrc.json'), JSON.stringify({ output: { format } }));
+      const report = join(tempDir, 'report.txt');
+      for (const [config, reason] of [
+        ['{', 'Error loading config file'],
+        [JSON.stringify({ rules: { 'unknown-package-rule': 'error' } }), 'unknown-package-rule'],
+      ]) {
+        writeFileSync(pkg('app-2', '.claudelintrc.json'), config);
+        writeFileSync(report, 'OLD');
+        const run = runCLI('check-all --workspaces -o report.txt' + flag, true);
+        expect(run.code).toBe(2);
+        const saved = JSON.parse(readFileSync(report, 'utf8'));
+        if (expected === 'json') {
+          expect(saved).toMatchObject({ valid: false, errorCount: 1 });
+          expect(saved.validators[0].errors[0].message).toContain(reason);
+        } else {
+          expect(saved.version).toBe('2.1.0');
+          expect(saved.runs[0].results[0].message.text).toContain(reason);
+        }
+      }
+    });
+
     it('returns one JSON document, counts warnings across packages and honors each gate', () => {
       createPnpmWorkspace();
       for (const name of ['app-1', 'app-2']) {

@@ -10,6 +10,7 @@ import { readStdin } from '../utils/stdin-reader';
 import { loadProjectRules, validateProject } from '../utils/check-project';
 import { writeFileSync } from 'fs';
 import { Reporter } from '../../utils/reporting/reporting';
+import type { ClaudeLintConfig } from '../../utils/config/types';
 import { ConfigError } from '../../utils/config/resolver';
 import { loadConfig, validateLoadedConfig } from '../utils/config-loader';
 import { buildReporterOptions } from '../utils/reporter-options';
@@ -64,7 +65,12 @@ async function selectProjects(options: CheckAllOptions): Promise<Projects> {
 }
 
 /** Resolve each package before discovery. The workspace root supplies aggregate output defaults. */
-async function runChecks(options: CheckAllOptions, projects: Projects, changedFiles?: string[]) {
+async function runChecks(
+  options: CheckAllOptions,
+  projects: Projects,
+  config: ClaudeLintConfig,
+  changedFiles?: string[]
+) {
   const { root, packages, workspaceRoot } = projects;
   const inheritedRules =
     workspaceRoot && workspaceRoot !== root
@@ -72,7 +78,6 @@ async function runChecks(options: CheckAllOptions, projects: Projects, changedFi
       : false;
   const rootRules = await loadProjectRules(root, options);
   const workspacePackages = packages ?? projects.workspacePackages;
-  const config = loadConfig({ ...options, projectRoot: root });
   const workspaceConfig =
     workspaceRoot && workspaceRoot !== root
       ? loadConfig({ ...options, projectRoot: workspaceRoot })
@@ -141,7 +146,7 @@ async function runChecks(options: CheckAllOptions, projects: Projects, changedFi
       results.push(...group.checks.map((check) => ({ ...check, name: `${name}: ${check.name}` })));
     } else results.push(...group.checks);
   }
-  return { config, reporter, results, failedPackages };
+  return { reporter, results, failedPackages };
 }
 
 /**
@@ -178,8 +183,11 @@ export function registerCheckAllCommand(program: Command): void {
     process.on('SIGTERM', () => handleSignal('SIGTERM'));
 
     let writingReport = false;
+    let config: ClaudeLintConfig | undefined;
     try {
       const projects = await selectProjects(options);
+      // Keep the requested output format available if file selection or a package fails.
+      config = loadConfig({ ...options, projectRoot: projects.root });
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
       if (options.changed || options.since) {
@@ -197,9 +205,10 @@ export function registerCheckAllCommand(program: Command): void {
 
         if (!changedFiles.length) logger.success('No changed files to check.');
       }
-      const { config, reporter, results, failedPackages } = await runChecks(
+      const { reporter, results, failedPackages } = await runChecks(
         options,
         projects,
+        config,
         changedFiles
       );
       let totalErrors = 0;
@@ -478,7 +487,7 @@ export function registerCheckAllCommand(program: Command): void {
       logger.error(message);
       if (options.verbose && error instanceof Error && error.stack) logger.error(error.stack);
       if (options.outputFile && !writingReport) {
-        const failed = new Reporter(buildReporterOptions(options));
+        const failed = new Reporter(buildReporterOptions(options, config));
         let output = message;
         if (failed.isMachineFormat()) {
           failed.report(
