@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1](https://github.com/pdugan20/claudelint/compare/v1.0.0...v1.0.1) (2026-12-20)
+
+### Bug Fixes
+
+* count distinct files and report ShellCheck diagnostics by script ([#345](https://github.com/pdugan20/claudelint/issues/345)) ([97d2de1](https://github.com/pdugan20/claudelint/commit/97d2de14427b7b736bd012188e5cba70bdc96c66))
+* handle validator paths and reuse instruction discovery per batch ([#344](https://github.com/pdugan20/claudelint/issues/344)) ([8a25232](https://github.com/pdugan20/claudelint/commit/8a2523215670da6d2c7a8f947becb8e04d8da423))
+* reject conflicting fix previews and preserve frontmatter offsets ([#346](https://github.com/pdugan20/claudelint/issues/346)) ([3790452](https://github.com/pdugan20/claudelint/commit/3790452ade8ee8448d08b48103bca62152656a7b))
+* validate configuration and honor file selection across commands ([#343](https://github.com/pdugan20/claudelint/issues/343)) ([9a02b7d](https://github.com/pdugan20/claudelint/commit/9a02b7d6ce2dc5a6c53ff7dd4999a8c4a84de1c1))
+
 ## [1.0.0](https://github.com/pdugan20/claudelint/compare/v0.18.1...v1.0.0) (2026-12-20)
 
 ### BREAKING CHANGES
