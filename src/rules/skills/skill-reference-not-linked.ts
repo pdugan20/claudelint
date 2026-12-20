@@ -8,10 +8,11 @@
  */
 
 import { Rule } from '../../types/rule';
-import { stripFencedCodeBlocks } from '../../utils/formats/markdown';
+import { unlinkedCodeSpans } from '../../utils/formats/markdown';
 
 // Matches backtick-enclosed paths to skill supporting directories
-const BACKTICK_FILE_REF = /`((?:references|examples|scripts|templates)\/[^`]+\.[a-zA-Z]+)`/g;
+const BACKTICK_FILE_REF =
+  /^(`+)((?:references|examples|scripts|templates)\/[^`\r\n]+\.[a-zA-Z]+)\1$/;
 
 export const rule: Rule = {
   meta: {
@@ -79,27 +80,23 @@ export const rule: Rule = {
       return;
     }
 
-    // Mask complete links, including code-span labels, without moving autofix ranges.
-    const content = stripFencedCodeBlocks(fileContent).replace(/\[[^\]\n]*\]\([^)\n]*\)/g, (link) =>
-      ' '.repeat(link.length)
-    );
-    for (const match of content.matchAll(BACKTICK_FILE_REF)) {
-      const referencedPath = match[1];
+    for (const { raw, range, line } of unlinkedCodeSpans(fileContent)) {
+      const match = raw.match(BACKTICK_FILE_REF);
+      if (!match) continue;
+      const referencedPath = match[2];
       const label = referencedPath.replace(/[\\[\]]/g, (char) => '\\' + char);
       const destination = referencedPath
         .split('/')
         .map((segment) => encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29'))
         .join('/');
-      const matchIndex = match.index;
-
-      const fullMatch = match[0]; // includes backticks
       context.report({
+        line,
         message: `File reference \`${referencedPath}\` not linked`,
         autoFix: {
           ruleId: 'skill-reference-not-linked',
           description: `Convert \`${referencedPath}\` to markdown link`,
           filePath,
-          range: [matchIndex, matchIndex + fullMatch.length],
+          range,
           text: `[${label}](./${destination})`,
         },
       });

@@ -73,6 +73,43 @@ describe('Markdown utilities', () => {
     expect(extractImports(text)).toEqual(['real.md']);
   });
 
+  it.each([
+    '[Example\n \n](missing.md)',
+    '[Example\r\n\t\r\n](missing.md)',
+    '[Example\n# Heading](missing.md)',
+    '# [Heading\nNext](missing.md)',
+    '[Intro\n- First](missing.md)',
+    '[Intro\n1. First](missing.md)',
+    '- [First\n- Second](missing.md)',
+    '> [First\n>\n> Second](missing.md)',
+    '[First\n> Second](missing.md)',
+    '[First\n---\nSecond](missing.md)',
+    '[First\n```\n```\nSecond](missing.md)',
+    '[First](missing.md "A\n# Heading")',
+    '[First](<docs\nnext.md>)',
+    '<!-- [Example](missing.md) -->',
+    '    [Example](missing.md)',
+  ])('does not invent a link across Markdown boundaries in %j', (source) => {
+    expect([...markdownFileLinks(source + '\n\n[Real](existing.md)')]).toEqual([
+      { path: 'existing.md', line: source.split('\n').length + 2 },
+    ]);
+  });
+
+  it.each([
+    '[See the\n  guide](guide.md)',
+    '[See the\r\n  guide](guide.md)',
+    '> [See the\n> guide](guide.md)',
+    '- [See the\n  guide](guide.md)',
+    '[See the\n2. continuation](guide.md)',
+    '# [See the guide](guide.md)',
+    '[Image ![icon](icon.png)](guide.md)',
+    '[See the `code` \n  guide](guide.md)',
+  ])('keeps genuine inline links in %j', (source) => {
+    const paths = [...markdownFileLinks('Title\n\n' + source)];
+    expect(paths).toContainEqual({ path: 'guide.md', line: 3 });
+    if (source.includes('icon.png')) expect(paths).toContainEqual({ path: 'icon.png', line: 3 });
+  });
+
   it('lets a code span take precedence over link-like text inside it', () => {
     const content = '``[Guide](guide.md "The ` character")`` [Real](real.md)';
     expect([...markdownFileLinks(content)]).toEqual([{ path: 'real.md', line: 1 }]);
@@ -91,6 +128,18 @@ describe('Markdown utilities', () => {
       { path: 'docs/nested(a(b)).md', line: 3 },
     ]);
   });
+
+  it.each(['    ', '\t'])(
+    'keeps paths inside indented code examples with prefix %j literal',
+    (indent) => {
+      expect(extractImportsWithLineNumbers(indent + 'Example ` @example.md `\n\n@real.md')).toEqual(
+        [{ path: 'real.md', line: 3 }]
+      );
+      expect(extractImportsWithLineNumbers(indent + '@example.md\n\n@real.md')).toEqual([
+        { path: 'real.md', line: 3 },
+      ]);
+    }
+  );
 
   it('keeps shell redirection and quote examples inside the current code fence', () => {
     const source = ['```sh', '> file', '@ignored.md', '```', '@outside.md'].join('\n');

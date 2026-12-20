@@ -185,6 +185,23 @@ See [guide](references/guide.md) for details.`,
       });
     });
 
+    it('keeps link labels within a single paragraph', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [
+          '[Example\n \n](missing.md)',
+          '[Example\n# Heading](missing.md)',
+          '- [Example\n- Next](missing.md)',
+        ].map((body) => ({ filePath: skillPath, content: skill(body) })),
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill('[See the\n chapter](missing.md)'),
+            errors: [{ message: 'Referenced file not found: missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
     it('checks the target when a title contains escaped quotes or a literal link', async () => {
       await ruleTester.run('skill-referenced-file-not-found', rule, {
         valid: [

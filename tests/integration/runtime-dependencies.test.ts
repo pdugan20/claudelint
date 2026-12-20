@@ -15,6 +15,22 @@ function run(code: string, args: string[] = []): string {
 }
 
 describe('built runtime dependencies', () => {
+  it('ships the tested synchronous Markdown parser and source positions', () => {
+    const parsed = JSON.parse(
+      run(`
+      const { dependencies } = require('./package.json');
+      const { version } = require('prettier/package.json');
+      const { markdownFileLinks, extractImports } = require('./dist/utils/formats/markdown.js');
+      const source = ['- Guide', '  ~~~', '  @hidden.md', '  ~~~', '', '[Read', ' more](<guide 1.md>) @actual.md'].join('\\r\\n');
+      console.log(JSON.stringify({declared:dependencies.prettier,version,links:[...markdownFileLinks(source)],imports:extractImports(source)}));
+    `)
+    );
+    // Earlier releases allowed by the old range returned a Promise from parse().
+    expect(parsed.declared).toBe(parsed.version);
+    expect(parsed.links).toEqual([{ path: 'guide 1.md', line: 6 }]);
+    expect(parsed.imports).toEqual(['actual.md']);
+  });
+
   it('preserves unified fix previews without writing during a dry run', () => {
     const directory = mkdtempSync(join(tmpdir(), 'claudelint-diff-'));
     const file = join(directory, 'example.md');

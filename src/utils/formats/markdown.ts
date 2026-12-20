@@ -104,7 +104,7 @@ export function extractImports(content: string): string[] {
 /**
  * Extract import statements with line numbers from markdown content.
  *
- * Skips code blocks (backtick and tilde fences) and inline code.
+ * Skips fenced and indented code blocks and inline code.
  * Filters out non-import @ references (decorators, JSDoc tags, emails)
  * using `isImportPath()` from patterns.ts.
  */
@@ -226,7 +226,11 @@ export function linkDestinationToPath(destination: string): string {
     target = target.split(/\s+/)[0] ?? '';
   }
 
-  target = target.replace(/[#?].*$/, '');
+  return decodeLinkPath(target);
+}
+
+function decodeLinkPath(url: string): string {
+  const target = url.replace(/[#?].*$/, '');
 
   try {
     return decodeURIComponent(target);
@@ -235,190 +239,68 @@ export function linkDestinationToPath(destination: string): string {
   }
 }
 
-/** Index possible closers by offset. The inline reader decides which ticks open spans. */
-function codeSpanEnds(text: string): Map<number, number> {
-  const next = new Map<number, number>();
-  const pairs = new Map<number, number>();
-  if (!text.includes('`')) return pairs;
-  let offset = 0;
-  let quotes = 0;
-  for (const line of text.split('\n')) {
-    // A paragraph can continue on the next line. A new list item, block
-    // quote, heading or thematic break cannot close a span in its neighbor.
-    const prefix = line.match(/^(?:[ \t]*>[ \t]?)+/)?.[0] ?? '';
-    const depth = prefix.split('>').length - 1;
-    const inner = line.slice(prefix.length).trim();
-    const item = inner.match(/^(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/);
-    const body = item ? inner.slice(item[0].length) : inner;
-    const isolated =
-      !body ||
-      /^#{1,6}(?:[ \t]|$)/.test(body) ||
-      /^(?:=+|-+)$/.test(body) ||
-      /^(?:-{3,}|\*{3,}|_{3,})$/.test(inner.replace(/[ \t]/g, ''));
-    // Lazy continuation lines can omit one or more existing quote markers.
-    if (isolated || item || depth > quotes) {
-      next.clear();
-      quotes = isolated ? 0 : depth;
-    }
-    for (const token of line.matchAll(/`+/g)) {
-      const size = token[0].length;
-      const previous = next.get(size);
-      const index = offset + token.index;
-      if (previous !== undefined) pairs.set(previous, index + size);
-      next.set(size, index);
-    }
-    if (isolated) next.clear();
-    offset += line.length + 1;
-  }
-  return pairs;
-}
-
-type InlineToken =
-  | { kind: 'code'; start: number; end: number }
-  | { kind: 'link'; start: number; destination: string };
-
-/** Read in source order. A code span can contain a link example, and a link
- * destination or title can contain literal backticks. Neither starts a new token. */
-function* inlineTokens(text: string): Generator<InlineToken> {
-  const spans = codeSpanEnds(text);
-  const labels: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (char === '\\') {
-      i++;
-    } else if (char === '`') {
-      const end = spans.get(i);
-      if (end === undefined) continue;
-      yield { kind: 'code', start: i, end };
-      i = end - 1;
-    } else if (char === '[') {
-      labels.push(i);
-    } else if (char === ']') {
-      const start = labels.pop();
-      if (start === undefined || text[i + 1] !== '(') continue;
-      const link = readLinkDestination(text, i + 2);
-      if (!link) continue;
-      yield { kind: 'link', start, destination: link.destination };
-      labels.length = 0;
-      i = link.next - 1;
-    } else if (char === '\n' && text[i + 1] === '\n') {
-      labels.length = 0;
-    }
-  }
-}
-
-function withoutCodeSpans(text: string, keepWidth: boolean): string {
-  if (!text.includes('`')) return text;
+/** Keep the parser's offsets relative to the original source. A directive
+ * on a line of its own inside a multiline example should remain literal
+ * even when its HTML comment would otherwise end the paragraph. */
+function withoutCode(content: string, keepWidth: boolean): string {
+  const text = content.replace(/\r(?!\n)/g, '\n');
+  if (!/`|~{3}|\t| {4}/.test(text)) return text;
+  const bom = text.startsWith('\uFEFF') ? 1 : 0;
+  const source = text.slice(bom).replace(/<!--(?=[ \t]*claudelint-)/g, '....');
   let start = 0;
   let output = '';
-  for (const token of inlineTokens(text)) {
-    if (token.kind !== 'code') continue;
+  for (const node of markdownNodes(source)) {
+    if ((node.type !== 'inlineCode' && node.type !== 'code') || !node.position) continue;
+    const begin = bom + node.position.start.offset;
+    const end = bom + node.position.end.offset;
     output +=
-      text.slice(start, token.start) +
-      text.slice(token.start, token.end).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
-    start = token.end;
+      text.slice(start, begin) + text.slice(begin, end).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
+    start = end;
   }
   return output + text.slice(start);
 }
 
-/** Inline links can wrap to the next line, but cannot cross a blank line. */
-function skipLinkSpace(text: string, offset: number): number {
-  let newline = false;
-  for (; offset < text.length; offset++) {
-    const ch = text[offset];
-    if (ch === '\n') {
-      if (newline) break;
-      newline = true;
-    } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') break;
+/** Source ranges for inline code outside link labels. Use original offsets
+ * for edits so delimiters, BOMs, CRLF pairs and Unicode are preserved. */
+export function* unlinkedCodeSpans(
+  content: string
+): Generator<{ raw: string; range: [number, number]; line: number }> {
+  if (!content.includes('`')) return;
+  const bom = content.startsWith('\uFEFF') ? 1 : 0;
+  for (const node of markdownNodes(content.slice(bom), true)) {
+    if (node.type !== 'inlineCode' || !node.position) continue;
+    const { start, end } = node.position;
+    const range: [number, number] = [bom + start.offset, bom + end.offset];
+    yield { raw: content.slice(...range), range, line: start.line };
   }
-  return offset;
 }
 
-/** A quoted or parenthesized title must finish before the closing link delimiter. */
-function linkEnd(text: string, end: number): number | undefined {
-  let i = skipLinkSpace(text, end);
-  if (text[i] === ')') return i + 1;
-  const opening = text[i];
-  if (i === end || !['"', "'", '('].includes(opening)) return;
-  const closing = opening === '(' ? ')' : opening;
-  for (i++; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '\\') {
-      i++;
-    } else if (ch === closing) {
-      const close = skipLinkSpace(text, i + 1);
-      return text[close] === ')' ? close + 1 : undefined;
-    } else if (ch === '(' && opening === '(') {
-      return;
-    } else if (ch === '\n' && text[skipLinkSpace(text, i)] === '\n') {
-      return;
-    }
-  }
-  return undefined;
-}
-
-/** Find the end of an angle-delimited or balanced Markdown destination before an optional title. */
-function readLinkDestination(
-  content: string,
-  offset: number
-): { destination: string; next: number } | undefined {
-  const start = skipLinkSpace(content, offset);
-  let end = start;
-  if (content[start] === '<') {
-    end = content.indexOf('>', start + 1);
-    if (end === -1) return;
-    end++;
-  } else {
-    let depth = 0;
-    for (; end < content.length; end++) {
-      const char = content[end];
-      if (char === '\\') {
-        end++;
-        continue;
-      }
-      if (/\s/.test(char)) break;
-      if (char === '(') depth++;
-      if (char === ')') {
-        if (depth === 0) break;
-        depth--;
-      }
-    }
-    if (depth !== 0) return;
-  }
-  const next = linkEnd(content, end);
-  if (next === undefined) return;
-  return { destination: content.slice(start, end).replace(/\\([()])/g, '$1'), next };
-}
-
-/** Read destinations from the source. A code span in the label does not hide the link. */
+/** Only parsed links and images have destinations. An unmatched bracket in
+ * an earlier Markdown block cannot supply the label for a later one. */
 export function* markdownFileLinks(content: string): Generator<{ path: string; line: number }> {
-  const text = stripFencedCodeBlocks(content);
-  let start = 0;
-  let line = 1;
-  for (const token of inlineTokens(text)) {
-    if (token.kind !== 'link') continue;
-    const path = linkDestinationToPath(token.destination).replace(/^\.\//, '');
+  if (!content.includes('](')) return;
+  for (const node of markdownNodes(content)) {
+    if ((node.type !== 'link' && node.type !== 'image') || !node.url || !node.position) continue;
+    const path = decodeLinkPath(node.url).replace(/^\.\//, '');
     if (!path || /^(?:[a-z][\w+.-]*:|\/)/i.test(path)) continue;
-    line += countLines(text.slice(start, token.start)) - 1;
-    start = token.start;
-    yield { path, line };
+    yield { path, line: node.position.start.line };
   }
 }
 
 /** Mask code examples without shifting surrounding source offsets. */
 export function maskCodeBlocks(content: string): string {
-  return withoutCodeSpans(stripFencedCodeBlocks(content), true);
+  return withoutCode(content, true);
 }
 
 /**
- * Strips fenced code blocks and inline code from markdown content.
+ * Strips fenced and indented code blocks and inline code from Markdown content.
  *
  * Uses Markdown block positions and inline tokens to handle
  * unclosed fences, tilde fences (~~~), and nested backtick syntax. Code lines
  * are replaced with empty strings to preserve line numbers for downstream rules.
  */
 export function stripCodeBlocks(content: string): string {
-  return withoutCodeSpans(stripFencedCodeBlocks(content), false)
+  return withoutCode(content, false)
     .split('\n')
     .map((line) => (/^\s*$/.test(line) ? '' : line))
     .join('\n');
@@ -431,13 +313,41 @@ type MarkdownLine = { text: string; number: number } & (
 
 interface MarkdownNode {
   type: string;
+  url?: string;
   children?: MarkdownNode[];
   lang?: string;
   value?: string;
   position?: {
     start: { line: number; offset: number };
-    end: { line: number; column: number };
+    end: { line: number; column: number; offset: number };
   };
+}
+
+function isMarkdownRoot(value: unknown): value is { children: MarkdownNode[] } {
+  return (
+    isObject(value) &&
+    value.type === 'root' &&
+    Array.isArray(value.children) &&
+    value.children.every((node: unknown) => isObject(node) && typeof node.type === 'string')
+  );
+}
+
+/** Traverse nodes in source order, including links and code inside containers. */
+function* markdownNodes(content: string, skipLinks = false): Generator<MarkdownNode> {
+  const root: unknown = parsers.markdown.parse(content, { parser: 'markdown' } as ParserOptions);
+  if (!isMarkdownRoot(root)) {
+    throw new Error('Expected a synchronous Markdown syntax tree from Prettier');
+  }
+  const stack = root.children.slice().reverse();
+  while (stack.length) {
+    const node = stack.pop();
+    if (!node) break;
+    if (skipLinks && (node.type === 'link' || node.type === 'linkReference')) continue;
+    yield node;
+    if (node.children) {
+      for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]);
+    }
+  }
 }
 
 /** Use Prettier's Markdown parser for container boundaries and the original
@@ -446,21 +356,11 @@ interface MarkdownNode {
 function parseFences(content: string, lines: string[]): Map<number, MarkdownLine> {
   const blocks = new Map<number, MarkdownLine>();
   if (!/`{3}|~{3}/.test(content)) return blocks;
-  const root: unknown = parsers.markdown.parse(content, {
-    parser: 'markdown',
-  } as ParserOptions);
-  if (!isObject(root) || root.type !== 'root' || !Array.isArray(root.children)) {
-    throw new Error('Expected a synchronous Markdown syntax tree from Prettier');
-  }
-
-  function visit(node: MarkdownNode): void {
-    if (node.type !== 'code' || !node.position) {
-      node.children?.forEach(visit);
-      return;
-    }
+  for (const node of markdownNodes(content)) {
+    if (node.type !== 'code' || !node.position) continue;
     const { start, end } = node.position;
     // An indented code block has no fence at its starting offset.
-    if (!/^(`{3}|~{3})/.test(content.slice(start.offset, start.offset + 3))) return;
+    if (!/^(`{3}|~{3})/.test(content.slice(start.offset, start.offset + 3))) continue;
 
     const first = start.line;
     const last = end.line - (end.column === 1 ? 1 : 0);
@@ -485,7 +385,6 @@ function parseFences(content: string, lines: string[]): Map<number, MarkdownLine
     }
   }
 
-  root.children.forEach(visit);
   return blocks;
 }
 

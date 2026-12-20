@@ -130,6 +130,28 @@ describe('reported issue regressions', () => {
     }
   );
 
+  it.each([
+    '[Read\r\n`references/a.md`](references/a.md)',
+    '[nested [label] `references/a.md`](references/a.md)',
+    '[`references/a.md`][more]\r\n\r\n[more]: references/a.md',
+    '[Read](references/a.md "See (text) `references/a.md`")',
+    '``see `references/a.md` in prose``',
+    '    `references/a.md`',
+    '<!-- `references/a.md` -->',
+    '---\r\ndescription: "See `references/a.md`"\r\n---',
+  ])('preserves %j and fixes the complete standalone span', async (example) => {
+    const original = '\uFEFF' + example + '\r\n\r\n\u{1F4DA} Read ';
+    const span = '``references/b.md``';
+    const content = original + span + '.';
+    const issues = await run(unlinked, 'skills/probe/SKILL.md', content);
+    expect(issues).toHaveLength(1);
+    const fix = issues[0].autoFix!;
+    expect(content.slice(...fix.range)).toBe(span);
+    const fixed = content.slice(0, fix.range[0]) + fix.text + content.slice(fix.range[1]);
+    expect(fixed).toBe(original + '[references/b.md](./references/b.md).');
+    expect(await run(unlinked, 'skills/probe/SKILL.md', fixed)).toEqual([]);
+  });
+
   it('preserves code-span link labels and fixes only the unlinked occurrence', async () => {
     write('skills/probe/references/a.md');
     const content =
