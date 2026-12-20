@@ -31,6 +31,27 @@ describe('SARIF Formatter', () => {
     expect(issue.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe(uri);
   });
 
+  it.each(['a\uD800.md', 'd\uDFFF.md', '\\\\bad host\\share\\doc #1.md', '\\\\server'])(
+    'omits only unencodable primary or related locations for %s',
+    (invalid) => {
+      const error = (file: string, related: string) => ({
+        message: 'missing',
+        file,
+        severity: 'error' as const,
+        importLocation: { file: related, line: 2 },
+      });
+      const errors = [error(invalid, 'b.md'), error('c.md', invalid)];
+      const report = toSarif([
+        { validator: 'Claude', result: { valid: false, errors, warnings: [] } },
+      ]);
+      const [first, second] = JSON.parse(report).runs[0].results;
+      expect(first.locations).toBeUndefined();
+      expect(first.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe('b.md');
+      expect(second.locations[0].physicalLocation.artifactLocation.uri).toBe('c.md');
+      expect(second.relatedLocations).toBeUndefined();
+    }
+  );
+
   it('keeps similarly named siblings distinct from children', () => {
     const file = join(process.cwd() + '2', 'dir #1', 'CLAUDE.md');
     const issue = { message: 'missing', file, line: 2, severity: 'error' as const };

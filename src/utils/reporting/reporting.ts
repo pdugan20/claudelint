@@ -227,7 +227,7 @@ export class Reporter {
   ): void {
     // Report each validator's results
     for (const { name, id, result, duration } of results) {
-      this.recordResult(result, name);
+      this.allResults.push({ result, validator: name });
 
       if (!this.isMachineFormat()) {
         // In quiet mode, only errors count as issues (warnings are suppressed)
@@ -266,17 +266,17 @@ export class Reporter {
    * Report a validation result to the console
    */
   report(result: ValidationResult, validatorName: string): void {
-    this.recordResult(result, validatorName);
+    this.allResults.push({ result, validator: validatorName });
     this.reportResult(result, validatorName);
   }
 
-  /** Suppress warnings in reports while retaining the originals for fixes
-   * and for the caller's warning limit and exit code. */
-  private recordResult(result: ValidationResult, validator: string): void {
-    this.allResults.push({
+  /** Hide the details without changing totals, exit codes, or the original results. */
+  private get visibleResults() {
+    if (!this.options.quiet) return this.allResults;
+    return this.allResults.map(({ validator, result }) => ({
       validator,
-      result: this.options.quiet ? { ...result, warnings: [] } : result,
-    });
+      result: { ...result, warnings: [] },
+    }));
   }
 
   /** Write the requested aggregate report. Human formats are printed as results arrive. */
@@ -308,7 +308,7 @@ export class Reporter {
       valid: this.allResults.every((r) => r.result.valid),
       errorCount: this.allResults.reduce((sum, r) => sum + r.result.errors.length, 0),
       warningCount: this.allResults.reduce((sum, r) => sum + r.result.warnings.length, 0),
-      validators: this.allResults.map((r) => ({
+      validators: this.visibleResults.map((r) => ({
         name: r.validator,
         valid: r.result.valid,
         errors: r.result.errors,
@@ -322,14 +322,14 @@ export class Reporter {
    * Report all results in SARIF format (call this at the end)
    */
   reportAllSARIF(version?: string): void {
-    console.log(toSarif(this.allResults, version));
+    console.log(toSarif(this.visibleResults, version));
   }
 
   /**
    * Report all results in GitHub Actions annotation format (call this at the end)
    */
   reportAllGitHub(): void {
-    const output = toGitHub(this.allResults);
+    const output = toGitHub(this.visibleResults);
     if (output) {
       console.log(output);
     }
@@ -344,10 +344,10 @@ export class Reporter {
     const format = this.options.format || 'stylish';
     if (format === 'json') return this.formatJSON();
     if (format === 'sarif') {
-      return toSarif(this.allResults);
+      return toSarif(this.visibleResults);
     }
     if (format === 'github') {
-      return toGitHub(this.allResults) || '';
+      return toGitHub(this.visibleResults) || '';
     }
     return this.options.captureOutput ? this.textLines.join('\n') : null;
   }

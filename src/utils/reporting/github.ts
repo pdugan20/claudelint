@@ -9,7 +9,7 @@
  * @see https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/workflow-commands-for-github-actions#setting-a-warning-message
  */
 
-import { reportPath } from '../filesystem/paths';
+import { artifactPath } from '../filesystem/paths';
 import {
   ValidationError,
   ValidationWarning,
@@ -48,7 +48,7 @@ function formatAnnotation(
   const params: string[] = [];
 
   if (issue.file) {
-    params.push(`file=${escapeProperty(reportPath(issue.file))}`);
+    params.push(`file=${escapeProperty(artifactPath(issue.file))}`);
   }
 
   if (issue.line) {

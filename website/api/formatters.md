@@ -58,6 +58,8 @@ Write one line per finding for log files.
 
 Produce a report for code scanning or a SARIF viewer. See the [report structure](/integrations/sarif#output-structure) for a sample result.
 
+If the linter uses a different working directory from the calling process, SARIF and GitHub reports use absolute paths. Inside `GITHUB_WORKSPACE`, both use paths relative to the workspace root so a finding in `packages/docs/CLAUDE.md` points to that package.
+
 ### github
 
 Emit GitHub Actions annotations without a separate upload step. See [the workflow example](/integrations/ci#basic-setup).

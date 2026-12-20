@@ -77,7 +77,7 @@ describe('Reporter', () => {
         if (format === 'json') {
           expect(JSON.parse(output)).toMatchObject({
             errorCount: 1,
-            warningCount: 0,
+            warningCount: 2,
             valid: false,
             validators: [
               { name: 'direct', warnings: [] },

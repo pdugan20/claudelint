@@ -362,17 +362,19 @@ describe('ClaudeLint', () => {
         if (name === 'sarif') {
           const [child, other] = JSON.parse(output).runs[0].results;
           expect(child.locations[0].physicalLocation.artifactLocation.uri).toBe(
-            'docs%20%231/CLAUDE.md'
+            pathToFileURL(paths[0]).href
           );
           expect(child.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe(
-            'notes%20%25.md'
+            pathToFileURL(join(tempDir, 'notes %.md')).href
           );
           expect(other.locations[0].physicalLocation.artifactLocation.uri).toBe(
             pathToFileURL(sibling).href
           );
         } else {
           expect(output).toContain(
-            (name === 'github' ? 'file=' : '\n') + join('docs #1', 'CLAUDE.md')
+            name === 'github'
+              ? 'file=' + paths[0].replace(/:/g, '%3A')
+              : '\n' + join('docs #1', 'CLAUDE.md')
           );
           expect(output).toContain(name === 'github' ? sibling.replace(/:/g, '%3A') : sibling);
         }

@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 
+import { artifactPath } from '../../utils/filesystem/paths';
 import { BaseFormatter } from '../formatter';
 import { LintResult, LintMessage } from '../types';
 
@@ -22,7 +23,7 @@ export class GitHubFormatter extends BaseFormatter {
 
     for (const result of results) {
       for (const message of result.messages) {
-        lines.push(formatAnnotation(this.getRelativePath(result.filePath), message));
+        lines.push(formatAnnotation(artifactPath(result.filePath, this.options.cwd), message));
       }
     }
 

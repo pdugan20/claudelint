@@ -88,7 +88,7 @@ claudelint check-all [options]
 | `--workspace <name>` | Validate specific workspace package by name | - |
 | `--workspaces` | Validate all workspace packages | `false` |
 
-SARIF reports use encoded paths relative to the working directory. For a file outside that directory, the report uses an absolute file URI. The same rule applies to the location of a nested import.
+SARIF reports use encoded paths relative to the working directory. For a file outside that directory, the report uses an absolute file URI. The same rule applies to the location of a nested import. When you lint a subdirectory inside `GITHUB_WORKSPACE`, SARIF reports and GitHub annotations keep the path from the workspace root.
 
 **Scoping to changed files:**
 
@@ -631,7 +631,7 @@ claudelint install-plugin --json
 
 ## Output streams
 
-`check-all --format json` writes one object to stdout. Read `errorCount` and `warningCount` for totals, or `validators[].errors` and `validators[].warnings` for findings. Status messages go to stderr. This shape differs from [API results](/api/formatters).
+`check-all --format json` writes one object to stdout. Read `errorCount` and `warningCount` for totals, or `validators[].errors` and `validators[].warnings` for findings. With `--quiet`, the warning arrays are empty and `warningCount` still includes all warnings. Status messages go to stderr. This shape differs from [API results](/api/formatters).
 
 Use Bash's `pipefail` to keep a failing exit status when piping through `jq`.
 

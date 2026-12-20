@@ -7,17 +7,37 @@ import { basename, dirname, posix, win32 } from 'path';
 /** Display paths relative to the report directory only for its descendants.
  * In particular, a sibling whose name shares a prefix is outside the tree. */
 export function reportPath(file: string, cwd = process.cwd()): string {
-  const paths = usesWindowsPaths(file) ? win32 : posix;
+  const paths = usesWindowsPaths(file, cwd) ? win32 : posix;
   if (!paths.isAbsolute(file)) return file;
   const rel = paths.relative(cwd, file);
-  if (!rel || paths.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + paths.sep))
-    return file;
-  return rel;
+  return rel && withinRoot(rel, paths) ? rel : file;
 }
 
-/** Detect drive and UNC paths in reports created on a different platform. */
-export function usesWindowsPaths(file: string): boolean {
-  return process.platform === 'win32' || /^[a-z]:[\\/]/i.test(file) || file.startsWith('\\\\');
+function withinRoot(relative: string, paths: typeof posix): boolean {
+  return !paths.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + paths.sep);
+}
+
+/** Machine reports are read from the repository, even when a package is linted on its own.
+ * A separate API cwd has no implicit meaning to readers outside the process. */
+export function artifactPath(file: string, cwd = process.cwd()): string {
+  const paths = usesWindowsPaths(file, cwd) ? win32 : posix;
+  const absolute = paths.isAbsolute(file) ? file : paths.resolve(cwd, file);
+  const workspace = process.env.GITHUB_WORKSPACE;
+  if (
+    workspace &&
+    paths.isAbsolute(workspace) &&
+    withinRoot(paths.relative(workspace, cwd), paths)
+  ) {
+    return reportPath(absolute, workspace);
+  }
+  if (paths.relative(process.cwd(), cwd)) return absolute;
+  return reportPath(file, cwd);
+}
+
+/** Use the explicit cwd to interpret relative Windows paths on a different platform. */
+export function usesWindowsPaths(file: string, cwd = process.cwd()): boolean {
+  const windowsRoot = /^(?:[a-z]:[\\/]|\\\\|\/\/[^/]+\/[^/])/i;
+  return process.platform === 'win32' || windowsRoot.test(file) || windowsRoot.test(cwd);
 }
 
 /**
