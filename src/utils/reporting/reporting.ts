@@ -1,4 +1,5 @@
 import chalk from 'chalk';
+import { stripVTControlCharacters } from 'util';
 import { relative } from 'path';
 import table from 'text-table';
 import {
@@ -24,6 +25,8 @@ export type OutputFormat = (typeof OUTPUT_FORMATS)[number];
  * Configuration options for Reporter
  */
 export interface ReportingOptions {
+  /** Retain the rendered terminal report when writing an output file. */
+  captureOutput?: boolean;
   /** Enable verbose output with additional details */
   verbose?: boolean;
   /** Suppress warnings, show only errors */
@@ -75,6 +78,7 @@ export interface ReportingOptions {
  */
 export class Reporter {
   private options: ReportingOptions;
+  private readonly textLines: string[] = [];
   private allResults: Array<{ validator: string; result: ValidationResult }> = [];
   private progressIndicator: ProgressIndicator;
   private currentSection: { name: string; startTime: number } | null = null;
@@ -329,8 +333,7 @@ export class Reporter {
   /**
    * Get formatted output as a string (for --output-file)
    *
-   * Supports JSON, SARIF, and GitHub formats. Returns null for
-   * stylish/compact formats which output incrementally.
+   * Machine formats serialize all results. Incremental text formats keep a plain copy on request.
    */
   getFormattedOutputString(): string | null {
     const format = this.options.format || 'stylish';
@@ -354,8 +357,7 @@ export class Reporter {
     if (format === 'github') {
       return toGitHub(this.allResults) || '';
     }
-    // stylish/compact formats write incrementally — not supported for file output
-    return null;
+    return this.options.captureOutput ? this.textLines.join('\n') : null;
   }
 
   /**
@@ -562,7 +564,7 @@ export class Reporter {
       const location = relPath(error.file);
       const line = error.line || 0;
       const ruleId = error.ruleId || 'unknown';
-      console.log(`${location}:${line}:0: error: ${error.message} [${ruleId}]`);
+      this.log(`${location}:${line}:0: error: ${error.message} [${ruleId}]`);
     });
 
     // Suppress warnings in quiet mode
@@ -571,7 +573,7 @@ export class Reporter {
         const location = relPath(warning.file);
         const line = warning.line || 0;
         const ruleId = warning.ruleId || 'unknown';
-        console.log(`${location}:${line}:0: warning: ${warning.message} [${ruleId}]`);
+        this.log(`${location}:${line}:0: warning: ${warning.message} [${ruleId}]`);
       });
     }
   }
@@ -595,6 +597,7 @@ export class Reporter {
    * Output helper - plain message to stdout
    */
   private log(msg: string): void {
+    if (this.options.captureOutput) this.textLines.push(stripVTControlCharacters(msg));
     console.log(msg);
   }
 
@@ -602,20 +605,21 @@ export class Reporter {
    * Output helper - indented detail (2 spaces)
    */
   private detail(msg: string): void {
-    console.log(`  ${msg}`);
+    this.log(`  ${msg}`);
   }
 
   /**
    * Output helper - nested detail (4 spaces)
    */
   private subDetail(msg: string): void {
-    console.log(`    ${msg}`);
+    this.log(`    ${msg}`);
   }
 
   /**
    * Output helper - blank line
    */
   private newline(): void {
+    if (this.options.captureOutput) this.textLines.push('');
     console.log();
   }
 

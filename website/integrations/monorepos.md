@@ -222,7 +222,13 @@ This finds the workspace package with directory name `my-package` and runs valid
 claudelint check-all --workspaces
 ```
 
-This runs validation for every package in the workspace and aggregates results.
+Each package uses its own configuration and project directory. When one package contains another, the nested package owns its files. Selecting the parent skips the nested package. Stdin filenames resolve from the selected package directory. If the package has no config, claudelint searches parent directories. Use `extends` to inherit settings explicitly. File references in nested instructions can point to files relative to the package root.
+
+Each package can load its own rules from `.claudelint/rules/` alongside the workspace root’s rules. A package rule ID that conflicts with a root rule fails the check. Packages that load custom rules skip the result cache so edits to those rules take effect on the next run.
+
+The workspace root sets the default output format for the combined report. Pass `--format json` to get one document with totals and package names. A warning limit on the command line applies to the combined count. Without it, both package limits and the workspace limit apply.
+
+Exclusions at the workspace root and in the package both apply to validation and fixes. Use `--changed` or `--since` to narrow the files checked in each package. Run `--fix-dry-run` to preview edits across packages before using `--fix`.
 
 ## Troubleshooting
 

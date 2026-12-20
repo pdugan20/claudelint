@@ -3,7 +3,7 @@
 import * as path from 'path';
 import type { z } from 'zod';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
-import { withIgnoreOptions } from '../utils/config/ignore';
+import { filterIgnored, withIgnoreOptions, WorkspaceIgnore } from '../utils/config/ignore';
 import { bindFix } from '../utils/rules/edits';
 import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/types';
 import { formatError } from '../utils/validators/helpers';
@@ -172,6 +172,10 @@ export interface ValidationResult {
  * Base configuration options shared by all validators
  */
 export interface BaseValidatorOptions {
+  /** Discovery root for this invocation, independent of an explicit --path. */
+  projectRoot?: string;
+  /** Exclusions relative to the workspace enclosing this package. */
+  workspaceIgnore?: WorkspaceIgnore;
   /** Custom path to validate (overrides default discovery) */
   path?: string;
   /** Enable verbose output with additional details */
@@ -292,6 +296,8 @@ interface DisabledRule {
  * @see SchemaValidator for JSON config file validation
  */
 export abstract class FileValidator {
+  protected readonly projectRoot: string;
+  protected readonly basePath: string;
   protected options: BaseValidatorOptions;
   protected issues: ValidationIssue[] = [];
   protected disabledRules: Map<string, DisabledRule[]> = new Map(); // file path -> disabled rules
@@ -319,6 +325,12 @@ export abstract class FileValidator {
    */
   constructor(options: BaseValidatorOptions = {}) {
     this.options = options;
+    this.projectRoot = path.resolve(options.projectRoot ?? process.cwd());
+    this.basePath = options.path || this.projectRoot;
+    if (options.workspaceIgnore) {
+      this.trackDependency(path.join(options.workspaceIgnore.root, '.gitignore'));
+      this.trackDependency(path.join(options.workspaceIgnore.root, '.claudelintignore'));
+    }
 
     // Initialize config resolver if config is provided
     if (options.config) {
@@ -648,7 +660,11 @@ export abstract class FileValidator {
       return dirs;
     }
 
-    const changedPaths = changed.map((f) => path.resolve(f));
+    const changedPaths = filterIgnored(
+      changed.map((f) => path.resolve(f)),
+      this.basePath,
+      this.options
+    );
     return dirs.filter((dir) => {
       const prefix = path.resolve(dir) + path.sep;
       return changedPaths.some((file) => file.startsWith(prefix));
@@ -1023,6 +1039,8 @@ export abstract class FileValidator {
       filePath,
       fileContent,
       options,
+      projectRoot: this.projectRoot,
+      isVirtual: this.isStdinMode(),
       targets: resolveTargets(this.options.config),
       dependsOn: (dependencyPath: string) => this.trackDependency(dependencyPath),
       readers: this.fileReaders.get(path.resolve(filePath)),

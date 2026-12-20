@@ -23,12 +23,10 @@ export interface AgentsValidatorOptions extends BaseValidatorOptions {
  * See https://code.claude.com/docs/en/sub-agents#write-subagent-files
  */
 export class AgentsValidator extends FileValidator {
-  private basePath: string;
   private specificAgent?: string;
 
   constructor(options: AgentsValidatorOptions = {}) {
     super(options);
-    this.basePath = options.path || process.cwd();
     this.specificAgent = options.agent;
   }
 

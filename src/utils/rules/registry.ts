@@ -6,6 +6,7 @@
  * Provides category-based discovery for validator auto-execution.
  */
 
+import { AsyncLocalStorage } from 'async_hooks';
 import { RuleId } from '../../rules/rule-ids';
 import { Rule, RuleMetadata, RuleCategory } from '../../types/rule';
 
@@ -13,8 +14,23 @@ import { Rule, RuleMetadata, RuleCategory } from '../../types/rule';
 export type { RuleMetadata };
 
 export class RuleRegistry {
-  private static rules = new Map<RuleId, Rule>();
-  private static categoryCache = new Map<RuleCategory, Rule[]>();
+  private static readonly defaults = {
+    rules: new Map<RuleId, Rule>(),
+    categoryCache: new Map<RuleCategory, Rule[]>(),
+  };
+  private static readonly scope = new AsyncLocalStorage<typeof RuleRegistry.defaults>();
+
+  private static get rules() {
+    return (this.scope.getStore() ?? this.defaults).rules;
+  }
+  private static get categoryCache() {
+    return (this.scope.getStore() ?? this.defaults).categoryCache;
+  }
+
+  /** Package rules belong to a single validation. Sibling projects may reuse the same IDs. */
+  static withLocalRules<T>(run: () => T): T {
+    return this.scope.run({ rules: new Map(this.rules), categoryCache: new Map() }, run);
+  }
 
   /**
    * Register a new rule in the registry

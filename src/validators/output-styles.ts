@@ -21,12 +21,10 @@ export interface OutputStylesValidatorOptions extends BaseValidatorOptions {
  * Validates Claude Code output styles for structure and frontmatter
  */
 export class OutputStylesValidator extends FileValidator {
-  private basePath: string;
   private specificOutputStyle?: string;
 
   constructor(options: OutputStylesValidatorOptions = {}) {
     super(options);
-    this.basePath = options.path || process.cwd();
     this.specificOutputStyle = options.outputStyle;
   }
 

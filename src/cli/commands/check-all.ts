@@ -5,18 +5,20 @@
  */
 
 import { Command } from 'commander';
-import { ValidatorRegistry } from '../../utils/validators/factory';
+import { RuleRegistry } from '../../utils/rules/registry';
+import { readStdin } from '../utils/stdin-reader';
+import { loadProjectRules, validateProject } from '../utils/check-project';
+import { writeFileSync } from 'fs';
 import { Reporter } from '../../utils/reporting/reporting';
+import type { ClaudeLintConfig } from '../../utils/config/types';
 import { ConfigError } from '../../utils/config/resolver';
 import { loadConfig, validateLoadedConfig } from '../utils/config-loader';
 import { buildReporterOptions } from '../utils/reporter-options';
-import { CustomRuleLoader } from '../../utils/rules/loader';
-import { ValidationCache } from '../../utils/cache';
 import { Fixer } from '../../utils/rules/fixer';
 import { logger } from '../utils/logger';
 import { resolveExitCode } from '../utils/exit-code';
 import { detectWorkspace } from '../../utils/workspace/detector';
-import { basename, relative as pathRelative } from 'path';
+import { basename, relative as pathRelative, sep } from 'path';
 import { CheckAllOptions } from '../types';
 import {
   addCommonOptions,
@@ -27,6 +29,125 @@ import {
   addFileSelectionOptions,
   addWorkspaceOptions,
 } from '../utils/option-builders';
+
+interface Projects {
+  root: string;
+  packages?: string[];
+  workspaceRoot?: string;
+  workspacePackages?: string[];
+}
+
+async function selectProjects(options: CheckAllOptions): Promise<Projects> {
+  const cwd = process.cwd();
+  if (!options.workspace && !options.workspaces) return { root: cwd };
+  if (options.workspace && options.workspaces)
+    throw new Error('Choose --workspace or --workspaces.');
+  if (options.stdin && options.workspaces)
+    throw new Error('Select one --workspace when using --stdin.');
+  const workspace = await detectWorkspace(cwd, true);
+  if (!workspace)
+    throw new Error(
+      'No workspace detected in current directory or parent directories. Use pnpm-workspace.yaml or package.json workspaces.'
+    );
+  if (options.workspace) {
+    const root = workspace.packages.find((pkg) => basename(pkg) === options.workspace);
+    if (!root) {
+      throw new Error(
+        `Workspace package not found: ${options.workspace}\nAvailable packages:\n` +
+          workspace.packages.map((pkg) => `- ${basename(pkg)}`).join('\n')
+      );
+    }
+    logger.info(`Validating workspace package: ${options.workspace}`);
+    return { root, workspaceRoot: workspace.root, workspacePackages: workspace.packages };
+  }
+  logger.info(`Validating ${workspace.packages.length} workspace packages`);
+  return { root: workspace.root, packages: workspace.packages, workspaceRoot: workspace.root };
+}
+
+/** Resolve each package before discovery. The workspace root supplies aggregate output defaults. */
+async function runChecks(
+  options: CheckAllOptions,
+  projects: Projects,
+  config: ClaudeLintConfig,
+  changedFiles?: string[]
+) {
+  const { root, packages, workspaceRoot } = projects;
+  const inheritedRules =
+    workspaceRoot && workspaceRoot !== root
+      ? await loadProjectRules(workspaceRoot, options)
+      : false;
+  const rootRules = await loadProjectRules(root, options);
+  const workspacePackages = packages ?? projects.workspacePackages;
+  const workspaceConfig =
+    workspaceRoot && workspaceRoot !== root
+      ? loadConfig({ ...options, projectRoot: workspaceRoot })
+      : config;
+  // An explicit config can refer to rules declared by the package itself.
+  if (!packages?.length || !options.config) {
+    validateLoadedConfig(config, packages?.length ? { ...options, rule: undefined } : options);
+  }
+  const reporter = new Reporter({
+    ...buildReporterOptions(options, config),
+    captureOutput: !!options.outputFile,
+  });
+  const stdin = options.stdin
+    ? {
+        stdinFilename: options.stdinFilename || 'stdin',
+        stdinContent: await readStdin(),
+      }
+    : undefined;
+  const results: Awaited<ReturnType<typeof validateProject>> = [];
+  const failedPackages: string[] = [];
+  for (const projectRoot of packages ?? [root]) {
+    const group = await RuleRegistry.withLocalRules(async () => {
+      let projectConfig = config;
+      let packageRules = false;
+      if (packages && projectRoot !== root) {
+        packageRules = await loadProjectRules(projectRoot, options);
+        projectConfig = loadConfig({ ...options, projectRoot });
+      }
+      if (packages) validateLoadedConfig(projectConfig, options);
+      const checks = await validateProject({
+        projectRoot,
+        config: projectConfig,
+        hasCustomRules: inheritedRules || rootRules || packageRules,
+        workspaceIgnore: workspaceRoot
+          ? {
+              root: workspaceRoot,
+              ignorePatterns: workspaceConfig.ignorePatterns,
+              nestedRoots: workspacePackages?.filter((pkg) => pkg.startsWith(projectRoot + sep)),
+            }
+          : undefined,
+        options,
+        changedFiles,
+        stdin,
+        reporter,
+      });
+      return { checks, projectConfig };
+    });
+    if (packages) {
+      const name = pathRelative(root, projectRoot) || '.';
+      if (!reporter.isMachineFormat()) logger.section(`Package: ${name}`);
+      const totalErrors = group.checks.reduce((n, r) => n + r.result.errors.length, 0);
+      const totalWarnings = group.checks.reduce((n, r) => n + r.result.warnings.length, 0);
+      if (
+        resolveExitCode({
+          totalErrors,
+          totalWarnings,
+          maxWarnings: options.maxWarnings ?? group.projectConfig.maxWarnings,
+          warningsAsErrors: options.warningsAsErrors,
+          strict: options.strict,
+          hasDeprecatedRules:
+            options.errorOnDeprecated &&
+            group.checks.some((r) => r.result.deprecatedRulesUsed?.length),
+        })
+      )
+        failedPackages.push(name);
+      results.push(...group.checks.map((check) => ({ ...check, name: `${name}: ${check.name}` })));
+    } else results.push(...group.checks);
+  }
+  return { reporter, results, failedPackages };
+}
 
 /**
  * Register the check-all command
@@ -61,34 +182,12 @@ export function registerCheckAllCommand(program: Command): void {
     process.on('SIGINT', () => handleSignal('SIGINT'));
     process.on('SIGTERM', () => handleSignal('SIGTERM'));
 
+    let writingReport = false;
+    let config: ClaudeLintConfig | undefined;
     try {
-      // Load configuration (without validation — custom rules must register first)
-      const config = loadConfig(options);
-
-      // Load custom rules before config validation so their IDs are in the registry
-      const customRuleLoader = new CustomRuleLoader({
-        customRulesPath: '.claudelint/rules',
-        enableCustomRules: options.customRules !== false,
-      });
-
-      const customRuleResults = await customRuleLoader.loadCustomRules(process.cwd());
-      const failedCustomRules = customRuleResults.filter((r) => !r.success);
-
-      if (options.verbose && customRuleResults.length > 0) {
-        const successful = customRuleResults.filter((r) => r.success);
-        logger.success(`Loaded ${successful.length} custom rule(s)`);
-
-        if (failedCustomRules.length > 0) {
-          logger.warn(`Failed to load ${failedCustomRules.length} custom rule(s):`);
-          for (const failure of failedCustomRules) {
-            logger.detail(`- ${failure.filePath}: ${failure.error}`);
-          }
-        }
-      }
-
-      // Keep unknown IDs as errors when the project requires a rule we skipped.
-      validateLoadedConfig(config, options);
-
+      const projects = await selectProjects(options);
+      // Keep the requested output format available if file selection or a package fails.
+      config = loadConfig({ ...options, projectRoot: projects.root });
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
       if (options.changed || options.since) {
@@ -96,8 +195,7 @@ export function registerCheckAllCommand(program: Command): void {
         const files = options.since ? getFilesSince(options.since) : getChangedFiles();
 
         if (files === null) {
-          logger.error('Not in a git repository. --changed and --since require git.');
-          process.exit(2);
+          throw new Error('Not in a git repository. --changed and --since require git.');
         }
 
         changedFiles = files;
@@ -105,352 +203,33 @@ export function registerCheckAllCommand(program: Command): void {
           logger.info(`VCS filter: ${changedFiles.length} changed file(s)`);
         }
 
-        if (changedFiles.length === 0) {
-          logger.success('No changed files to check.');
-          process.exitCode = 0;
-          return;
-        }
+        if (!changedFiles.length) logger.success('No changed files to check.');
       }
-
-      // Handle stdin mode (--stdin)
-      if (options.stdin) {
-        const stdinFilename = options.stdinFilename || 'stdin';
-        const { readStdin } = await import('../utils/stdin-reader.js');
-        const stdinContent = await readStdin();
-
-        // Find matching validator(s) based on filename.
-        //
-        // `{ dot: true }` is load-bearing: minimatch's `**` will not cross a dot-directory
-        // without it, so the plugin validator's `**\/plugin.json` never matched
-        // `.claude-plugin/plugin.json` and stdin mode simply could not lint a plugin
-        // manifest. Marketplace worked only because its pattern spells the dot-directory
-        // out literally.
-        const { minimatch } = await import('minimatch');
-        const allValidators = ValidatorRegistry.getAllMetadata().filter((m) => m.enabled);
-        const matchingValidators = allValidators.filter((meta) =>
-          meta.filePatterns.some((pattern) => minimatch(stdinFilename, pattern, { dot: true }))
-        );
-
-        if (matchingValidators.length === 0) {
-          logger.error(
-            `No validator matches filename "${stdinFilename}". ` +
-              'Use --stdin-filename to specify the file type (e.g., CLAUDE.md, .claude/settings.json).'
-          );
-          process.exit(2);
-        }
-
-        const reporter = new Reporter(buildReporterOptions(options, config));
-        const validatorOptions = {
-          ...options,
-          mcpChecksToml: true,
-          config: config,
-          stdinContent,
-          stdinFilename,
-        };
-
-        const results = await Promise.all(
-          matchingValidators.map((metadata) =>
-            reporter.runValidator(
-              metadata.name,
-              () => ValidatorRegistry.create(metadata.id, validatorOptions).validate(),
-              null,
-              config
-            )
-          )
-        );
-
-        let totalErrors = 0;
-        let totalWarnings = 0;
-        for (const { result } of results) {
-          totalErrors += result.errors.length;
-          totalWarnings += result.warnings.length;
-        }
-
-        reporter.reportParallelResults(results);
-
-        if (!reporter.reportMachineResults()) {
-          logger.newline();
-          if (totalErrors === 0 && totalWarnings === 0) {
-            logger.success(`stdin (${stdinFilename}): No problems found.`);
-          } else {
-            const totalProblems = totalErrors + totalWarnings;
-            logger.error(
-              `${totalProblems} problem${totalProblems === 1 ? '' : 's'} (${totalErrors} error${totalErrors === 1 ? '' : 's'}, ${totalWarnings} warning${totalWarnings === 1 ? '' : 's'})`
-            );
-          }
-        }
-
-        let hasDeprecatedRules = false;
-        if (options.errorOnDeprecated) {
-          hasDeprecatedRules = results.some(
-            ({ result }) => (result.deprecatedRulesUsed?.length ?? 0) > 0
-          );
-        }
-
-        const maxWarnings = options.maxWarnings ?? config.maxWarnings ?? -1;
-        if (maxWarnings >= 0 && totalWarnings > maxWarnings) {
-          logger.newline();
-          logger.error(`Warning limit exceeded: ${totalWarnings} > ${maxWarnings}`);
-        }
-
-        if (hasDeprecatedRules) {
-          logger.newline();
-          logger.error('Deprecated rules detected (--error-on-deprecated)');
-        }
-
-        process.exitCode = resolveExitCode({
-          totalErrors,
-          totalWarnings,
-          hasDeprecatedRules,
-          maxWarnings,
-          strict: options.strict,
-          warningsAsErrors: options.warningsAsErrors,
-        });
-        return;
-      }
-
-      // Build reporter with CLI options taking precedence over config
-      const reporter = new Reporter(buildReporterOptions(options, config));
-
-      // Handle workspace-scoped validation
-      if (options.workspace || options.workspaces) {
-        // Auto-detect workspace root from current directory
-        const workspace = await detectWorkspace(process.cwd(), true);
-
-        if (!workspace) {
-          logger.newline();
-          logger.error('No workspace detected in current directory or parent directories.');
-          logger.error(
-            'Workspace detection supports pnpm-workspace.yaml and package.json workspaces.'
-          );
-          logger.newline();
-          logger.error('Please run this command from a monorepo root directory.');
-          process.exit(2);
-        }
-
-        if (options.workspace) {
-          // Validate specific package
-          const packagePath = workspace.packages.find((pkg) => basename(pkg) === options.workspace);
-
-          if (!packagePath) {
-            logger.newline();
-            logger.error(`Workspace package not found: ${options.workspace}`);
-            logger.newline();
-            logger.log('Available packages:');
-            workspace.packages.forEach((pkg) => {
-              logger.detail(`- ${basename(pkg)}`);
-            });
-            process.exit(2);
-          }
-
-          logger.info(`Validating workspace package: ${options.workspace}`);
-          logger.newline();
-
-          // Change to package directory for validation
-          process.chdir(packagePath);
-        } else if (options.workspaces) {
-          // Validate all packages
-          logger.info(`Validating ${workspace.packages.length} workspace packages`);
-          logger.newline();
-
-          // Prepare validator options with config
-          const validatorOptions = {
-            ...options,
-            mcpChecksToml: true,
-            config: config,
-          };
-
-          // Save original cwd before parallel validation
-          const originalCwd = process.cwd();
-
-          // Validate all packages in parallel
-          const packageResults = await Promise.all(
-            workspace.packages.map(async (packagePath) => {
-              const packageName = basename(packagePath);
-
-              try {
-                // Change to package directory (each async task gets its own context)
-                process.chdir(packagePath);
-
-                // Run validators for this package
-                const enabledValidators = ValidatorRegistry.getAllMetadata().filter(
-                  (m) => m.enabled
-                );
-
-                const results = await Promise.all(
-                  enabledValidators.map((metadata) =>
-                    reporter.runValidator(
-                      metadata.name,
-                      () => ValidatorRegistry.create(metadata.id, validatorOptions).validate(),
-                      null, // No cache for workspace validation
-                      config
-                    )
-                  )
-                );
-
-                // Aggregate results for this package
-                let packageErrors = 0;
-                let packageWarnings = 0;
-                for (const { result } of results) {
-                  packageErrors += result.errors.length;
-                  packageWarnings += result.warnings.length;
-                }
-
-                return {
-                  packageName,
-                  packagePath,
-                  results,
-                  errors: packageErrors,
-                  warnings: packageWarnings,
-                  success: true,
-                };
-              } catch (error) {
-                return {
-                  packageName,
-                  packagePath,
-                  results: [],
-                  errors: 0,
-                  warnings: 0,
-                  success: false,
-                  error: error instanceof Error ? error.message : String(error),
-                };
-              } finally {
-                // Restore cwd after validation
-                process.chdir(originalCwd);
-              }
-            })
-          );
-
-          // Display results for each package in original order
-          let totalWorkspaceErrors = 0;
-          let totalWorkspaceWarnings = 0;
-          const failedPackages: string[] = [];
-
-          for (const pkgResult of packageResults) {
-            logger.section(`Package: ${pkgResult.packageName}`);
-
-            if (!pkgResult.success) {
-              logger.error(`Failed to validate package: ${pkgResult.error}`);
-              failedPackages.push(pkgResult.packageName);
-            } else {
-              // Display validator results
-              reporter.reportParallelResults(pkgResult.results);
-
-              totalWorkspaceErrors += pkgResult.errors;
-              totalWorkspaceWarnings += pkgResult.warnings;
-
-              if (pkgResult.errors > 0 || (pkgResult.warnings > 0 && options.warningsAsErrors)) {
-                failedPackages.push(pkgResult.packageName);
-              }
-            }
-
-            logger.newline();
-          }
-
-          // Overall workspace summary
-          logger.section('Workspace Summary');
-          logger.log(`Total packages: ${workspace.packages.length}`);
-          logger.log(`Failed packages: ${failedPackages.length}`);
-          logger.log(`Total errors: ${totalWorkspaceErrors}`);
-          logger.log(`Total warnings: ${totalWorkspaceWarnings}`);
-
-          if (failedPackages.length > 0) {
-            logger.newline();
-            logger.error('Failed packages:');
-            failedPackages.forEach((pkg) => {
-              logger.detail(`- ${pkg}`);
-            });
-            process.exitCode = 1;
-            return;
-          } else {
-            process.exitCode = 0;
-            return;
-          }
-        }
-      }
-
+      const { reporter, results, failedPackages } = await runChecks(
+        options,
+        projects,
+        config,
+        changedFiles
+      );
       let totalErrors = 0;
       let totalWarnings = 0;
-      const timings: Record<string, number> = {};
-
-      // Initialize cache (disable when using --fix to preserve autoFix functions).
-      //
-      // `scope` keeps a --changed/--since run's results out of the entry a full run reads.
-      // A scoped run only validated a SUBSET, so caching it as though it were a full result
-      // makes the next `claudelint check-all` report "No problems found" while real errors
-      // sit in files the scoped run never opened.
-      // A built-in-only run must not reuse or populate a full run's cache.
-      const cache =
-        options.cache !== false &&
-        options.ignore !== false &&
-        !options.ignorePattern?.length &&
-        options.customRules !== false &&
-        !options.fix &&
-        !options.fixDryRun
-          ? new ValidationCache({
-              enabled: true,
-              location: options.cacheLocation || '.claudelint-cache',
-              strategy: options.cacheStrategy === 'content' ? 'content' : 'mtime',
-              scope: changedFiles ? `changed:${[...changedFiles].sort().join('\0')}` : undefined,
-            })
-          : null;
-
-      // Prepare validator options with config.
-      //
-      // `changedFiles` is what makes --changed / --since actually scope anything. It used to
-      // be computed above and then dropped on the floor: the only reads were the verbose log
-      // and the emptiness gate, so every validator went on to glob the whole tree and a
-      // one-file PR was flagged for findings in every Claude config file in the repo (#115).
-      //
-      // Spread `options` first: it carries the raw `changed`/`since` FLAGS, not the resolved
-      // list, and must not shadow the list below.
-      const validatorOptions = {
-        ...options,
-        mcpChecksToml: true,
-        config: config,
-        changedFiles,
-      };
-
-      // Get all enabled validator metadata from registry
-      const enabledValidators = ValidatorRegistry.getAllMetadata().filter((m) => m.enabled);
-
-      // Run all validators in parallel
-      const results = await Promise.all(
-        enabledValidators.map((metadata) => {
-          // One instance for discovery and validation, created where runValidator handles
-          // its errors.
-          let validator: ReturnType<typeof ValidatorRegistry.create> | undefined;
-          const getValidator = () =>
-            (validator ??= ValidatorRegistry.create(metadata.id, validatorOptions));
-          return reporter.runValidator(
-            metadata.name,
-            () => getValidator().validate(),
-            cache,
-            config,
-            () => getValidator().discoverFiles()
-          );
-        })
-      );
-
-      // Aggregate results, timings, and scanMetadata
       let totalFilesScanned = 0;
       const activeCategories: string[] = [];
       const activeTimings: Record<string, number> = {};
       let fixableCount = 0;
 
       for (let i = 0; i < results.length; i++) {
-        const { name, result, duration } = results[i];
-        const validatorId = enabledValidators[i].id;
+        const { result, duration } = results[i];
+        const validatorId = results[i].id;
 
-        timings[name] = duration;
         totalErrors += result.errors.length;
         totalWarnings += result.warnings.length;
 
         // Track scan metadata for summary line
         if (result.scanMetadata && !result.scanMetadata.skipped) {
           totalFilesScanned += result.scanMetadata.filesScanned;
-          activeCategories.push(validatorId);
-          activeTimings[validatorId] = duration;
+          if (!Object.hasOwn(activeTimings, validatorId)) activeCategories.push(validatorId);
+          activeTimings[validatorId] = (activeTimings[validatorId] ?? 0) + duration;
         }
 
         // Count fixable issues
@@ -467,7 +246,7 @@ export function registerCheckAllCommand(program: Command): void {
         // Active validators with file listings
         for (let i = 0; i < results.length; i++) {
           const { result } = results[i];
-          const validatorId = enabledValidators[i].id;
+          const validatorId = results[i].id;
           const meta = result.scanMetadata;
 
           if (meta && !meta.skipped) {
@@ -501,7 +280,7 @@ export function registerCheckAllCommand(program: Command): void {
         const skipped: Array<{ id: string; reason: string }> = [];
         for (let i = 0; i < results.length; i++) {
           const { result } = results[i];
-          const validatorId = enabledValidators[i].id;
+          const validatorId = results[i].id;
           const meta = result.scanMetadata;
           if (meta && meta.skipped) {
             skipped.push({ id: validatorId, reason: meta.skipReason || 'no files' });
@@ -524,15 +303,9 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Report all results with timing — enrich with validator IDs
-      const enrichedResults = results.map((r, i) => ({
-        ...r,
-        id: enabledValidators[i].id,
-      }));
-      reporter.reportParallelResults(enrichedResults);
-
-      // Apply fixes if requested
+      reporter.reportParallelResults(results);
       let fixesFailed = false;
-      if (options.fix || options.fixDryRun) {
+      if (!options.stdin && (options.fix || options.fixDryRun)) {
         const fixer = new Fixer({
           dryRun: options.fixDryRun || false,
           fixType: options.fixType || 'all',
@@ -640,6 +413,21 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Check for deprecated rules (if errorOnDeprecated is enabled)
+      if (projects.packages && !isMachine) {
+        logger.section('Workspace Summary');
+        logger.log(`Total packages: ${projects.packages.length}`);
+        logger.log(`Failed packages: ${failedPackages.length}`);
+        logger.log(`Total errors: ${totalErrors}`);
+        logger.log(`Total warnings: ${totalWarnings}`);
+        for (const name of failedPackages) logger.detail(`- ${name}`);
+      }
+      if (options.outputFile) {
+        writingReport = true;
+        const output = reporter.getFormattedOutputString();
+        writeFileSync(options.outputFile, output ? output + '\n' : '', 'utf8');
+        if (options.verbose) logger.info(`Results written to ${options.outputFile}`);
+      }
+
       let hasDeprecatedRules = false;
       if (options.errorOnDeprecated) {
         for (const { result } of results) {
@@ -672,67 +460,44 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Write output to file if --output-file is specified
-      if (options.outputFile) {
-        const outputStr = reporter.getFormattedOutputString();
-        if (outputStr !== null) {
-          const { writeFileSync } = await import('fs');
-          writeFileSync(options.outputFile, outputStr + '\n', 'utf-8');
-          if (options.verbose) {
-            logger.info(`Results written to ${options.outputFile}`);
-          }
-        } else if (options.verbose) {
-          logger.warn(`--output-file is most useful with --format json, sarif, or github`);
-        }
-      }
-
       if (hasDeprecatedRules) {
         logger.newline();
         logger.error('Deprecated rules detected (--error-on-deprecated)');
       }
 
       // Set exit code (use process.exitCode instead of process.exit to allow stdout to drain)
-      process.exitCode = fixesFailed
-        ? 1
-        : resolveExitCode({
-            totalErrors,
-            totalWarnings,
-            hasDeprecatedRules,
-            maxWarnings,
-            strict: options.strict,
-            warningsAsErrors: options.warningsAsErrors,
-          });
+      process.exitCode =
+        fixesFailed || failedPackages.length > 0
+          ? 1
+          : resolveExitCode({
+              totalErrors,
+              totalWarnings,
+              hasDeprecatedRules,
+              maxWarnings,
+              strict: options.strict,
+              warningsAsErrors: options.warningsAsErrors,
+            });
     } catch (error: unknown) {
-      // Handle configuration errors (invalid rule options)
-      if (error instanceof ConfigError) {
-        logger.newline();
-        logger.error('Configuration error:');
-        logger.error(error.message);
-        logger.newline();
-        logger.error('Please fix your .claudelintrc.json file and try again.');
-        process.exit(2);
-      }
-
+      process.exitCode = 2;
+      const message = error instanceof Error ? error.message : String(error);
       logger.newline();
-      logger.error('Fatal error during validation:');
-      const errorMessage = error instanceof Error ? error.message : String(error);
-
-      // Provide helpful message for common errors
-      if (errorMessage.includes('not found') || errorMessage.includes('ENOENT')) {
-        logger.error(errorMessage);
-        logger.newline();
-        logger.error(
-          'This file is required but does not exist. Please check the file path or create the file.'
-        );
-      } else {
-        logger.error(errorMessage);
+      logger.error(
+        error instanceof ConfigError ? 'Configuration error:' : 'Fatal error during validation:'
+      );
+      logger.error(message);
+      if (options.verbose && error instanceof Error && error.stack) logger.error(error.stack);
+      if (options.outputFile && !writingReport) {
+        const failed = new Reporter(buildReporterOptions(options, config));
+        let output = message;
+        if (failed.isMachineFormat()) {
+          failed.report(
+            { valid: false, errors: [{ severity: 'error', message }], warnings: [] },
+            'check-all'
+          );
+          output = failed.getFormattedOutputString() ?? message;
+        }
+        writeFileSync(options.outputFile, output + '\n', 'utf8');
       }
-
-      if (options.verbose && error instanceof Error && error.stack) {
-        logger.newline();
-        logger.log('Stack trace:');
-        logger.log(error.stack);
-      }
-      process.exit(2);
     }
   });
 }

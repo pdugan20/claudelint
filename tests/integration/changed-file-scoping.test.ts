@@ -14,7 +14,15 @@
 
 import { execSync, spawnSync } from 'child_process';
 import { join } from 'path';
-import { mkdirSync, writeFileSync, rmSync, existsSync, realpathSync, symlinkSync } from 'fs';
+import {
+  readFileSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+  realpathSync,
+  symlinkSync,
+} from 'fs';
 import { tmpdir } from 'os';
 
 function withoutGitEnvironment(): NodeJS.ProcessEnv {
@@ -25,12 +33,16 @@ function withoutGitEnvironment(): NodeJS.ProcessEnv {
   return env;
 }
 
-function runCLI(args: string[], cwd: string): { output: string; exitCode: number } {
+function runCLI(
+  args: string[],
+  cwd: string,
+  env = withoutGitEnvironment()
+): { output: string; exitCode: number } {
   const bin = join(__dirname, '../../bin/claudelint');
   const result = spawnSync(bin, args, {
     cwd,
     encoding: 'utf-8',
-    env: withoutGitEnvironment(),
+    env,
   });
   return {
     output: (result.stdout || '') + (result.stderr || ''),
@@ -72,6 +84,147 @@ describe('--since / --changed file scoping', () => {
 
   afterEach(() => {
     if (existsSync(repo)) rmSync(repo, { recursive: true, force: true });
+  });
+
+  it('preserves quoted and non-ASCII tracked paths in both Git modes', () => {
+    const folder = join(repo, 'café demo');
+    mkdirSync(folder);
+    const file = join(folder, 'CLAUDE.md');
+    writeFileSync(file, CLEAN);
+    git('config core.quotePath true', repo);
+    git('add -A', repo);
+    git('commit -qm "add file"', repo);
+    writeFileSync(file, DIRTY);
+    expect(runCLI(['check-all', '--changed'], repo)).toMatchObject({
+      exitCode: 1,
+      output: expect.stringContaining('claude-md-import-missing'),
+    });
+    git('commit -qam "change file"', repo);
+    expect(runCLI(['check-all', '--since', 'HEAD~1'], repo)).toMatchObject({
+      exitCode: 1,
+      output: expect.stringContaining('claude-md-import-missing'),
+    });
+  });
+
+  it('resolves untracked paths from a nested working directory', () => {
+    mkdirSync(join(repo, 'packages/foo/docs'));
+    writeFileSync(join(repo, 'packages/foo/docs/CLAUDE.md'), DIRTY);
+    const result = runCLI(['check-all', '--changed', '--cwd', 'packages/foo'], repo);
+    expect(result.exitCode).toBe(1);
+    expect(result.output).toContain('claude-md-import-missing');
+  });
+
+  it('excludes untouched legacy commands and includes an edited command', () => {
+    const commands = join(repo, '.claude/commands');
+    mkdirSync(commands, { recursive: true });
+    const cmd = join(commands, 'task.md');
+    writeFileSync(cmd, '# Task\n');
+    git('add -A', repo);
+    git('commit -qm "add command"', repo);
+    writeFileSync(join(repo, 'README.md'), 'Hello');
+    const check = () => runCLI(['check-all', '--changed', '--strict'], repo);
+    expect(check()).toMatchObject({
+      exitCode: 0,
+      output: expect.not.stringContaining('commands-deprecated-directory'),
+    });
+    writeFileSync(cmd, '# Other task\n');
+    const ignored = runCLI(
+      ['check-all', '--changed', '--strict', '--ignore-pattern', '.claude/commands/task.md'],
+      repo
+    );
+    expect(ignored.exitCode).toBe(0);
+    expect(ignored.output).not.toContain('commands-deprecated-directory');
+    expect(check()).toMatchObject({
+      exitCode: 1,
+      output: expect.stringContaining('commands-deprecated-directory'),
+    });
+  });
+
+  it('keeps changed-file scope in workspace runs', () => {
+    writeFileSync(join(repo, 'package.json'), JSON.stringify({ workspaces: ['packages/*'] }));
+    writeFileSync(join(repo, 'packages/foo/CLAUDE.md'), DIRTY);
+    git('add -A', repo);
+    git('commit -qm "add workspace"', repo);
+    writeFileSync(join(repo, 'README.md'), 'Hello');
+    const check = () => runCLI(['check-all', '--changed', '--workspaces'], repo);
+    expect(check()).toMatchObject({
+      exitCode: 0,
+      output: expect.not.stringContaining('claude-md-import-missing'),
+    });
+    writeFileSync(join(repo, 'packages/foo/CLAUDE.md'), DIRTY + 'Edited\n');
+    expect(check()).toMatchObject({
+      exitCode: 1,
+      output: expect.stringContaining('claude-md-import-missing'),
+    });
+  });
+
+  it('distinguishes invalid refs and repositories without an initial commit', () => {
+    const invalid = runCLI(['check-all', '--since', 'unknown-base'], repo);
+    expect(invalid.exitCode).toBe(2);
+    expect(invalid.output).toContain('unknown-base');
+    expect(invalid.output).not.toMatch(/not in a git repository/i);
+    const empty = join(repo, 'new-repo');
+    mkdirSync(empty);
+    git('init -q', empty);
+    writeFileSync(join(empty, 'CLAUDE.md'), DIRTY);
+    const uncommitted = runCLI(['check-all', '--changed'], empty);
+    expect(uncommitted.exitCode).toBe(1);
+    expect(uncommitted.output).toContain('claude-md-import-missing');
+    const since = runCLI(['check-all', '--since', 'main'], empty);
+    expect(since.exitCode).toBe(2);
+    expect(since.output).toMatch(/HEAD|initial commit/);
+  });
+
+  it('reports a non-repository separately from a revision error', () => {
+    const result = runCLI(['check-all', '--changed'], tmpdir(), {
+      ...withoutGitEnvironment(),
+      LC_ALL: 'fr_FR.UTF-8',
+      LANGUAGE: 'fr',
+    });
+    expect(result.exitCode).toBe(2);
+    expect(result.output).toMatch(/not in a git repository/i);
+  });
+
+  it.each(['revision', 'configuration'])(
+    'replaces an obsolete report on a fatal %s error',
+    (kind) => {
+      const report = join(repo, 'report.json');
+      writeFileSync(report, 'OLD');
+      if (kind === 'configuration') writeFileSync(join(repo, '.claudelintrc.json'), '{');
+      const result = runCLI(
+        [
+          'check-all',
+          '--format',
+          'json',
+          '-o',
+          report,
+          ...(kind === 'revision' ? ['--since', 'no-such-branch'] : []),
+        ],
+        repo
+      );
+      expect(result.exitCode).toBe(2);
+      const saved = readFileSync(report, 'utf8');
+      expect(saved).not.toContain('OLD');
+      expect(JSON.parse(saved)).toMatchObject({ valid: false, errorCount: 1 });
+      expect(saved).toContain(kind === 'configuration' ? 'config' : 'no-such-branch');
+    }
+  );
+
+  it('writes a current empty report when Git has no changes', () => {
+    const report = join(repo, 'report.json');
+    writeFileSync(report, 'OLD');
+    git('add -A', repo);
+    git('commit -qm "add report"', repo);
+    const result = runCLI(
+      ['check-all', '--changed', '--format', 'json', '--output-file', report],
+      repo
+    );
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(readFileSync(report, 'utf8'))).toMatchObject({
+      valid: true,
+      errorCount: 0,
+      warningCount: 0,
+    });
   });
 
   it('--since reports only the changed file, not pre-existing findings elsewhere', () => {
@@ -226,7 +379,6 @@ describe('--since / --changed file scoping', () => {
     expect(output).not.toContain('claude-md-import-missing');
     expect(exitCode).toBe(0);
   });
-
 
   it('validates a changed AGENTS.md that an unchanged CLAUDE.md symlinks to', () => {
     // With instructionFiles reading both files, AGENTS.md is deduplicated against a CLAUDE.md

@@ -1,4 +1,4 @@
-import { createIgnoreFilter } from '../utils/config/ignore';
+import { filterIgnored } from '../utils/config/ignore';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
@@ -21,19 +21,16 @@ export type CommandsValidatorOptions = BaseValidatorOptions;
  * - Suggests migration path to skills
  */
 export class CommandsValidator extends FileValidator {
-  private basePath: string;
-
-  constructor(options: CommandsValidatorOptions = {}) {
-    super(options);
-    this.basePath = options.path || process.cwd();
-  }
-
   async validate(): Promise<ValidationResult> {
     // Check if commands directory exists for scan metadata
     const commandsDir = join(this.basePath, '.claude', 'commands');
     this.trackDependency(join(this.basePath, '.gitignore'));
     this.trackDependency(join(this.basePath, '.claudelintignore'));
-    if (createIgnoreFilter(this.basePath, this.options).ignores('.claude/commands/')) {
+    if (!this.scopeDirsToChangedFiles([commandsDir]).length) {
+      this.markSkipped('no changed commands');
+      return this.getResult();
+    }
+    if (!filterIgnored([commandsDir], this.basePath, this.options, true).length) {
       this.markSkipped('ignored .claude/commands/');
       return this.getResult();
     }

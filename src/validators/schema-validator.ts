@@ -115,13 +115,6 @@ export type SchemaValidatorOptions = BaseValidatorOptions;
  * - `validateSemantics()` - Perform additional validation beyond schema
  */
 export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator {
-  protected basePath: string;
-
-  constructor(options: SchemaValidatorOptions = {}) {
-    super(options);
-    this.basePath = options.path || process.cwd();
-  }
-
   async validate(): Promise<ValidationResult> {
     // Handle stdin mode
     const virtualFile = this.getVirtualFile();

@@ -77,7 +77,7 @@ claudelint check-all [options]
 | `--error-on-deprecated` | Treat usage of deprecated rules as errors | `false` |
 | `--timing` | Show per-validator timing breakdown | `false` |
 | `--allow-empty-input` | Suppress the message when no files are found | `false` |
-| `-o, --output-file <path>` | Write results to file (in addition to stdout) | - |
+| `-o, --output-file <path>` | Save this run’s report as well as printing it, including on a lint failure or an empty selection. A fatal configuration or file selection error replaces the saved report with the error | - |
 | `--ignore-pattern <pattern>` | Additional pattern to ignore (repeatable) | - |
 | `--no-ignore` | Disable ignore file and pattern processing | `false` |
 | `--rule <rule:severity>` | Override rule severity from CLI (repeatable) | - |
@@ -92,9 +92,7 @@ claudelint check-all [options]
 
 **Scoping to changed files:**
 
-`--changed` and `--since <ref>` narrow validation to the files git reports as changed, which is what makes claudelint usable as a PR check: a pull request is not failed for pre-existing findings in files it never touched.
-
-Two details are worth knowing:
+Use `--changed` for working tree changes, including untracked files. Before the first commit, this covers staged and untracked files. Use `--since <ref>` for committed changes from the merge base to `HEAD`. It needs an initial commit and a valid revision. Both flags work from subdirectories and with workspace selection.
 
 - **Deleted files are excluded.** A deletion is a change, so git lists it, but validating a path that no longer exists would report on a file you intentionally removed.
 - **Cross-file findings can be missed.** Some rules report on file A because of file B — `claude-md-import-missing` fires on the importer when the imported file is gone. If a change deletes B without touching A, a scoped run does not see it. Run an unscoped `claudelint check-all` (in CI, on the merged result) to catch that class.

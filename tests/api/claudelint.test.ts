@@ -30,6 +30,27 @@ describe('ClaudeLint', () => {
     }
   });
 
+  it('checks nested references from the API project root on independent concurrent runs', async () => {
+    const present = join(tempDir, 'present');
+    const missing = join(tempDir, 'missing');
+    mkdirSync(join(present, 'src'), { recursive: true });
+    mkdirSync(missing);
+    writeFileSync(join(present, 'src/app.ts'), '');
+    const check = async (cwd: string) => {
+      const api = new ClaudeLint({
+        cwd,
+        config: { rules: { 'claude-md-file-reference-invalid': 'error' } },
+      });
+      const [result] = await api.lintText('See `src/app.ts`.\n', { filePath: 'docs/CLAUDE.md' });
+      return result.messages.filter((m) => m.ruleId === 'claude-md-file-reference-invalid');
+    };
+    const before = process.cwd();
+    const [found, absent] = await Promise.all([check(present), check(missing)]);
+    expect(found).toEqual([]);
+    expect(absent).toHaveLength(1);
+    expect(process.cwd()).toBe(before);
+  });
+
   describe('constructor', () => {
     it('should create instance with default options', () => {
       const cwd = jest.spyOn(process, 'cwd').mockReturnValue(tempDir);

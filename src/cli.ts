@@ -12,6 +12,7 @@ import { Command } from 'commander';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
+import { logger } from './cli/utils/logger';
 import { registerCommands } from './cli/commands';
 
 // Read version from package.json
@@ -46,7 +47,10 @@ program.exitOverride((error) => process.exit(error.exitCode === 0 ? 0 : 2));
 registerCommands(program);
 
 // Parse command line arguments
-program.parse();
+program.parseAsync().catch((error: unknown) => {
+  logger.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 2;
+});
 
 // Check for updates (non-blocking, respects NO_UPDATE_NOTIFIER and CI)
 import { checkForUpdate } from './cli/utils/update-check';

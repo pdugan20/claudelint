@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { readFileSync, existsSync, realpathSync } from 'fs';
-import { join, relative } from 'path';
+import { join, relative, sep } from 'path';
 import ignore, { Ignore } from 'ignore';
 
 /**
@@ -10,7 +10,15 @@ import ignore, { Ignore } from 'ignore';
  */
 export const DEFAULT_IGNORES = ['node_modules', '.git', 'dist', 'build', 'coverage'];
 
+export interface WorkspaceIgnore {
+  root: string;
+  /** Child packages own their files even when --no-ignore is selected. */
+  nestedRoots?: string[];
+  ignorePatterns?: string[];
+}
+
 interface IgnoreOptions {
+  workspaceIgnore?: WorkspaceIgnore;
   ignore?: boolean;
   ignorePattern?: string[];
   config?: { ignorePatterns?: string[] };
@@ -87,13 +95,40 @@ export function isIgnored(filePath: string, baseDir: string): boolean {
 export function filterIgnored(
   absolutePaths: string[],
   baseDir: string,
-  options?: IgnoreOptions
+  options: IgnoreOptions | undefined = discovery.getStore(),
+  directory = false
 ): string[] {
   if (!absolutePaths.length) return [];
+  // Root patterns and package patterns use separate relative paths. Both must admit the file.
+  const nested = options?.workspaceIgnore?.nestedRoots;
+  if (nested?.length) {
+    const roots = nested.map((root) => canonical(root));
+    const ownedByChild = (path: string, candidates: string[]) =>
+      candidates.some((root) => path === root || path.startsWith(root + sep));
+    absolutePaths = absolutePaths.filter(
+      (file) => !ownedByChild(file, nested) && !ownedByChild(canonical(file), roots)
+    );
+    if (!absolutePaths.length) return [];
+  }
+  if (options?.workspaceIgnore && options.workspaceIgnore.root !== baseDir) {
+    const { workspaceIgnore, ...local } = options;
+    absolutePaths = filterIgnored(
+      absolutePaths,
+      workspaceIgnore.root,
+      { ...local, config: workspaceIgnore },
+      directory
+    );
+    if (!absolutePaths.length) return [];
+  }
   const ig = createIgnoreFilter(baseDir, options);
   const excluded = (base: string, file: string) => {
     const path = relative(base, file);
-    return !!path && path !== '..' && !/^\.\.[/\\]/.test(path) && ig.ignores(path);
+    return (
+      !!path &&
+      path !== '..' &&
+      !/^\.\.[/\\]/.test(path) &&
+      ig.ignores(directory ? path + '/' : path)
+    );
   };
   const root = canonical(baseDir);
   return absolutePaths.filter(

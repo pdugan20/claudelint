@@ -27,13 +27,6 @@ export type ClaudeMdValidatorOptions = BaseValidatorOptions;
  * for size, format, and structure
  */
 export class ClaudeMdValidator extends FileValidator {
-  private basePath: string;
-
-  constructor(options: ClaudeMdValidatorOptions = {}) {
-    super(options);
-    this.basePath = options.path || process.cwd();
-  }
-
   async validate(): Promise<ValidationResult> {
     // Handle stdin mode
     const virtualFile = this.getVirtualFile();
