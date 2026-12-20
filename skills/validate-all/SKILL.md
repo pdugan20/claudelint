@@ -88,10 +88,10 @@ Verbose output with explanations:
 node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all --verbose --explain
 ```
 
-JSON output for CI/CD:
+For JSON output in CI, run the installed package from the repository root after installing dev dependencies.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all --format json
+node ./node_modules/claude-code-lint/bin/claudelint check-all --format json
 ```
 
 Use custom config:

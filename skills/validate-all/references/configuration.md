@@ -43,9 +43,9 @@ Add to package.json scripts:
 }
 ```
 
-Add to pre-commit hooks:
+For a standalone Git pre-commit hook, install `claude-code-lint` in the repository root.
 
 ```bash
 #!/bin/sh
-node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all --warnings-as-errors
+node ./node_modules/claude-code-lint/bin/claudelint check-all --warnings-as-errors
 ```

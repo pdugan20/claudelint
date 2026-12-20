@@ -162,12 +162,13 @@ Add to package.json scripts:
 }
 ```
 
-Add to pre-commit hooks:
+For a standalone Git pre-commit hook, install `claude-code-lint` in the repository root. Stop the hook if either check fails.
 
 ```bash
 #!/bin/sh
-node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --check
-node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all
+set -e
+node ./node_modules/claude-code-lint/bin/claudelint format --check
+node ./node_modules/claude-code-lint/bin/claudelint check-all
 ```
 
 ## Exit Codes

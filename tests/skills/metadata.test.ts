@@ -9,6 +9,7 @@
 
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
+import { examples } from '../../scripts/check/markdown-examples';
 
 const SKILLS_DIR = join(__dirname, '../../skills');
 const README_PATH = join(__dirname, '../../README.md');
@@ -123,6 +124,16 @@ describe('Skill Metadata Consistency', () => {
 
     it('links to the complete plugin guide from the quick start', () => {
       expect(readmeContent).toContain('https://claudelint.com/integrations/claude-code-plugin)');
+    });
+
+    it.each([
+      ['format-agent-files/SKILL.md', '#!/bin/sh'],
+      ['validate-all/references/configuration.md', '#!/bin/sh'],
+      ['validate-all/SKILL.md', 'check-all --format json'],
+    ])('keeps the standalone example in %s usable outside the plugin', (file, marker) => {
+      const sample = examples(join(SKILLS_DIR, file)).find(({ code }) => code.includes(marker));
+      expect(sample?.code).toContain('node ./node_modules/claude-code-lint/bin/claudelint ');
+      expect(sample?.code).not.toMatch(/CLAUDE_(?:PLUGIN_ROOT|SKILL_DIR)/);
     });
 
     it('lists each shipped skill exactly once with its source and a description', () => {
