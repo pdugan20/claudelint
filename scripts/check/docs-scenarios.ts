@@ -57,7 +57,7 @@ export function checkScenarios(): void {
     assert.match(result.stderr, /Checked 0 files/);
     assert.equal(existsSync(file(config)), false);
     assert.equal(existsSync(file('.claudelint-cache')), false);
-    run(1, 'check-all', '--unknown-option');
+    run(2, 'check-all', '--unknown-option');
   });
 
   project('nested', ({ write, file, run }) => {
