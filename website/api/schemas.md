@@ -100,6 +100,8 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `Workflow` | Run a workflow |
 | `Write` | Create or replace a file |
 
+Claude Code 2.1.353 also reports `McpTaskCheck` and `SavePlugin` in its startup tool list. claudelint accepts these exact names in `permissions.allow`, `permissions.ask` and `permissions.deny`.
+
 claudelint also recognizes four older names in existing configurations. Use `Agent` for `Task`, `Skill` for `SlashCommand`, and `Read` for `TaskOutput`. Claude Code removed `SendFeedback` along with feedback drafts.
 
 ### Model Names
