@@ -111,13 +111,13 @@ export function reusesYamlNode(value: unknown, seen: Set<object> = new Set()): b
   return Object.values(value).some((child) => reusesYamlNode(child, seen));
 }
 
-/** The source span of a simple, top-level mapping value, excluding any quote delimiters. */
-export function yamlScalarEdit(source: string, field: string, replacement: string) {
+/** Locate a key and its value together so diagnostics and fixes use the same mapping. */
+function yamlField(source: string, field: string) {
   const events = yaml.parseEvents(source, {});
   if (events[1]?.type !== yaml.EVENT_MAPPING) return;
   let depth = 0;
   let key = true;
-  let match = false;
+  let offset: number | undefined;
   for (const event of events) {
     if (event.type === yaml.EVENT_POP) {
       depth--;
@@ -126,25 +126,45 @@ export function yamlScalarEdit(source: string, field: string, replacement: strin
     // The document and root mapping are the only two enclosing nodes of a field.
     if (depth === 2) {
       if (key) {
-        match = event.type === yaml.EVENT_SCALAR && yaml.getScalarValue(source, event) === field;
-      } else if (match && event.type === yaml.EVENT_SCALAR && event.anchorStart < 0) {
-        const { valueStart: start, valueEnd: end, style } = event;
-        if (style === yaml.SCALAR_STYLE_DOUBLE_QUOTED) {
-          return { start, end, text: JSON.stringify(replacement).slice(1, -1) };
-        }
-        if (style === yaml.SCALAR_STYLE_SINGLE_QUOTED) {
-          return { start, end, text: replacement.replace(/'/g, "''") };
-        }
-        if (style === yaml.SCALAR_STYLE_PLAIN) {
-          const plain =
-            /^[a-zA-Z0-9_-]+$/.test(replacement) && loadYamlDocument(replacement) === replacement;
-          return { start, end, text: plain ? replacement : JSON.stringify(replacement) };
-        }
-        return;
+        offset =
+          event.type === yaml.EVENT_SCALAR && yaml.getScalarValue(source, event) === field
+            ? event.valueStart
+            : undefined;
+      } else if (offset !== undefined) {
+        return { offset, value: event };
       }
       key = !key;
     }
     if (event.type !== yaml.EVENT_SCALAR && event.type !== yaml.EVENT_ALIAS) depth++;
+  }
+  return;
+}
+
+/** Source offset of a top-level key, including keys written as quoted scalars. */
+export function yamlKeyOffset(source: string, field: string): number | undefined {
+  try {
+    return yamlField(source, field)?.offset;
+  } catch {
+    // Malformed YAML has its own diagnostic. Locations are best effort.
+    return undefined;
+  }
+}
+
+/** Replace the contents of a simple, unanchored scalar without changing its quoting. */
+export function yamlScalarEdit(source: string, field: string, replacement: string) {
+  const event = yamlField(source, field)?.value;
+  if (event?.type !== yaml.EVENT_SCALAR || event.anchorStart >= 0) return;
+  const { valueStart: start, valueEnd: end, style } = event;
+  if (style === yaml.SCALAR_STYLE_DOUBLE_QUOTED) {
+    return { start, end, text: JSON.stringify(replacement).slice(1, -1) };
+  }
+  if (style === yaml.SCALAR_STYLE_SINGLE_QUOTED) {
+    return { start, end, text: replacement.replace(/'/g, "''") };
+  }
+  if (style === yaml.SCALAR_STYLE_PLAIN) {
+    const plain =
+      /^[a-zA-Z0-9_-]+$/.test(replacement) && loadYamlDocument(replacement) === replacement;
+    return { start, end, text: plain ? replacement : JSON.stringify(replacement) };
   }
   return;
 }

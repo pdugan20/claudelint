@@ -2,7 +2,7 @@
  * Tests for skill-deep-nesting rule
  */
 
-import { mkdir } from 'fs/promises';
+import { mkdir, symlink } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
@@ -24,6 +24,25 @@ describe('skill-deep-nesting', () => {
           content: '',
           options: { maxDepth: 1 },
           errors: [{ message: 'Nesting too deep (2/1 levels)' }],
+        },
+      ],
+    });
+  });
+
+  it('measures actual depth above 20 and skips dependency folders and symlinks', async () => {
+    const root = getTestDir();
+    const filePath = join(root, 'SKILL.md');
+    const deepest = join(root, ...Array<string>(21).fill('d'));
+    await mkdir(join(deepest, 'node_modules', 'pkg'), { recursive: true });
+    await symlink(root, join(deepest, 'back'), 'dir');
+    await ruleTester.run('skill-deep-nesting', rule, {
+      valid: [{ filePath, content: '', options: { maxDepth: 21 } }],
+      invalid: [
+        {
+          filePath,
+          content: '',
+          options: { maxDepth: 20 },
+          errors: [{ message: 'Nesting too deep (21/20 levels)' }],
         },
       ],
     });

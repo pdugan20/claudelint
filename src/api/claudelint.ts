@@ -35,6 +35,7 @@ import { RuleMetadata as InternalRuleMetadata } from '../types/rule';
 // EMPTY -- no validator matched anything, and `lintFiles`/`lintText` reported every input
 // clean. The CLI worked; the public API silently did nothing.
 import '../validators';
+import type { InstructionReaderIndex } from '../validators/file-validator';
 import {
   ClaudeLintConfig,
   findConfigFile,
@@ -224,6 +225,7 @@ export class ClaudeLint {
 
     // Task 1.4.2 & 1.4.3: Validation orchestration
     const results: LintResult[] = [];
+    const diskReaders: InstructionReaderIndex = new Map();
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
 
@@ -233,7 +235,7 @@ export class ClaudeLint {
       }
 
       // Validate the file
-      const result = await this.validateFile(file);
+      const result = await this.validateFile(file, diskReaders);
       results.push(result);
     }
 
@@ -656,16 +658,17 @@ export class ClaudeLint {
   /**
    * Validate a single file
    */
-  private async validateFile(filePath: string): Promise<LintResult> {
+  private async validateFile(
+    filePath: string,
+    diskReaders: InstructionReaderIndex
+  ): Promise<LintResult> {
     const { readFileSync } = await import('fs');
     const fileStartTime = Date.now();
 
+    let source: string;
     try {
-      const source = readFileSync(filePath, 'utf-8');
-
-      return await this.validateSource(filePath, source, fileStartTime);
+      source = readFileSync(filePath, 'utf-8');
     } catch (error) {
-      // File read error or other unexpected error
       const { createFileReadError } = await import('./message-builder.js');
       const errorMessage = createFileReadError(filePath, error as Error);
 
@@ -682,6 +685,7 @@ export class ClaudeLint {
         },
       };
     }
+    return this.validateSource(filePath, source, fileStartTime, diskReaders);
   }
 
   /**
@@ -700,7 +704,8 @@ export class ClaudeLint {
   private async validateSource(
     filePath: string,
     source: string,
-    startTime: number
+    startTime: number,
+    diskReaders?: InstructionReaderIndex
   ): Promise<LintResult> {
     const { ValidatorRegistry } = await import('../utils/validators/factory.js');
     const { buildLintResult, buildCleanResult } = await import('./result-builder.js');
@@ -718,6 +723,7 @@ export class ClaudeLint {
             config: this.config,
             verbose: false,
             projectRoot: this.cwd,
+            diskReaders,
             ignore: this.options.ignore,
             mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,

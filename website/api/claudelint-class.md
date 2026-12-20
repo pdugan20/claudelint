@@ -35,7 +35,9 @@ const linter = new ClaudeLint({
 
 ### lintFiles()
 
-Lints files matching the provided glob patterns.
+Lints files matching the provided glob patterns. Each call discovers which instruction files the configured agents read and shares that selection across the batch. Call `lintFiles` again to pick up new instruction files.
+
+If a file cannot be read, its result contains a read error. If your `fix` callback throws, both `lintFiles` and `lintText` reject with the original error.
 
 - **Parameters:** `patterns` (`string[]`) - Glob patterns to match files
 - **Returns:** [`LintResult[]`](./types.md#lintresult) - One result per matched file

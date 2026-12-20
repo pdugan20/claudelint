@@ -43,6 +43,19 @@ describe('CLI flags', () => {
     expect(saved.validators[0].errors[0].message).toContain(target);
   });
 
+  it('uses configured verbosity for discovery and timing while keeping JSON parseable', () => {
+    write('CLAUDE.md', '# Guide\n');
+    write('.claudelintrc.json', JSON.stringify({ output: { verbose: true } }));
+    const configured = run('--no-cache');
+    expect(configured.status).toBe(0);
+    for (const text of ['Using config file:', 'CLAUDE.md', 'Skipped (', 'Timing:']) {
+      expect(configured.stderr).toContain(text);
+    }
+    const machine = run('--format', 'json');
+    expect(JSON.parse(machine.stdout).valid).toBe(true);
+    expect(machine.stdout).not.toContain('Timing:');
+  });
+
   it.each(['--fast', '--stats'])('rejects the unsupported %s option', (flag) => {
     write('CLAUDE.md', '# Project');
     const result = run(flag);

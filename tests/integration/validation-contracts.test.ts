@@ -83,6 +83,29 @@ describe('CLI validation contracts', () => {
     expect(JSON.parse(included.stdout).errorCount).toBeGreaterThan(0);
   });
 
+  it.each(['validate-claude-md', 'validate-settings', 'validate-skills', 'validate-approvals'])(
+    'returns a selection error on a missing %s path',
+    (cmd) => {
+      const result = run(cmd, '--path', 'missing');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('files found under missing');
+    }
+  );
+
+  it('keeps custom filenames and restricts the direct skill to the requested name', () => {
+    write('custom/hooks.json', '{"hooks":{}}');
+    expect(run('validate-hooks', '--path', 'custom/hooks.json').status).toBe(0);
+    const skill = 'skills/demo/SKILL.md';
+    write(
+      skill,
+      '---\nname: demo\ndescription: Demonstrates how to organize folders for a project.\n---\n\n# Demo\n'
+    );
+    expect(run('validate-skills', '--path', skill, '--skill', 'demo').status).toBe(0);
+    expect(run('validate-skills', '--path', skill, '--skill', 'wrong').output).toContain(
+      'files found for wrong'
+    );
+  });
+
   it('does not count an object with severity off as enabled', () => {
     config({ rules: { 'claude-md-size': { severity: 'off' } } });
     expect(run('validate-config').output).toContain('0 rules enabled');

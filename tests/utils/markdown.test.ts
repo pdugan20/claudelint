@@ -739,6 +739,14 @@ See @docs/contact for more.`;
   });
 
   describe('getFrontmatterFieldLine', () => {
+    it.each([
+      ['name: demo\n"description": Bad', 3],
+      ["name: demo\r\n'description': Bad", 3],
+      ['name: demo\nmetadata:\n  description: nested\ndescription: Bad', 5],
+      ['name: demo\ntext: |\n  description: example\n"descrip\\u0074ion": Bad', 5],
+    ] as const)('finds the top-level key in %s', (yaml, line) => {
+      expect(getFrontmatterFieldLine('---\n' + yaml + '\n---\n', 'description')).toBe(line);
+    });
     it('should find a field line number', () => {
       const content = `---
 name: test

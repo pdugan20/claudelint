@@ -57,7 +57,9 @@ export class OutputStylesValidator extends FileValidator {
   }
 
   protected async findFilesToValidate(): Promise<string[]> {
-    const allOutputStyleFiles = await findOutputStyleFiles(this.basePath);
+    const allOutputStyleFiles = this.selectedFile
+      ? [this.selectedFile]
+      : await findOutputStyleFiles(this.basePath);
 
     const scopedFiles = this.scopeToChangedFiles(allOutputStyleFiles);
     if (!this.specificOutputStyle) {

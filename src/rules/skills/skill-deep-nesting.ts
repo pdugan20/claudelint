@@ -20,45 +20,28 @@ export interface SkillDeepNestingOptions {
   maxDepth?: number;
 }
 
-/**
- * Get maximum directory depth recursively
- */
-// P4-1: Hard safety cap to prevent stack overflow from unexpected deep structures
-const MAX_RECURSION_DEPTH = 20;
-
+/** A stack keeps the measured depth independent of the configured limit. */
 async function getMaxDirectoryDepth(
-  dir: string,
-  dependsOn: ((path: string) => void) | undefined,
-  currentDepth = 0
+  root: string,
+  dependsOn: ((path: string) => void) | undefined
 ): Promise<number> {
-  // P4-1: Hard recursion cap independent of configurable maxDepth
-  if (currentDepth >= MAX_RECURSION_DEPTH) {
-    return currentDepth;
-  }
-
-  try {
-    // A folder's entries changing changes its modification time.
+  const pending = [{ dir: root, depth: 0 }];
+  let max = 0;
+  while (pending.length) {
+    const next = pending.pop();
+    if (!next) break;
+    const { dir, depth } = next;
+    max = Math.max(max, depth);
     dependsOn?.(dir);
-    const entries = await readdir(dir, { withFileTypes: true });
-    // P4-1: Skip symlinks to prevent infinite loops from symlink cycles
-    const subdirs = entries.filter(
-      (entry) => entry.isDirectory() && !entry.isSymbolicLink() && entry.name !== 'node_modules'
-    );
-
-    if (subdirs.length === 0) {
-      return currentDepth;
+    // An unreadable directory still counts, even if its children cannot be read.
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.isSymbolicLink() && entry.name !== 'node_modules') {
+        pending.push({ dir: join(dir, entry.name), depth: depth + 1 });
+      }
     }
-
-    const depths = await Promise.all(
-      subdirs.map((subdir) =>
-        getMaxDirectoryDepth(join(dir, subdir.name), dependsOn, currentDepth + 1)
-      )
-    );
-
-    return Math.max(...depths);
-  } catch {
-    return currentDepth;
   }
+  return max;
 }
 
 /**
@@ -90,7 +73,7 @@ export const rule: Rule = {
         'This rule measures the maximum directory nesting depth within a skill directory starting from ' +
         'where the SKILL.md file resides. Deeply nested directories are harder to navigate, slower to scan, ' +
         'and often indicate an overly complex structure that should be flattened. ' +
-        'The `node_modules` directory is excluded from the depth calculation.',
+        'The count excludes `node_modules` and symbolic links. The directory containing `SKILL.md` is level zero.',
       examples: {
         incorrect: [
           {

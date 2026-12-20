@@ -6,8 +6,8 @@ import { parsers } from 'prettier/plugins/markdown';
 import type { ParserOptions } from 'prettier';
 import { isDeepStrictEqual } from 'util';
 import { isObject } from '../type-guards';
-import { loadYamlDocument, yamlScalarEdit } from './yaml';
-import { escapeRegExp, isImportPath } from '../patterns';
+import { loadYamlDocument, yamlKeyOffset, yamlScalarEdit } from './yaml';
+import { isImportPath } from '../patterns';
 
 const FRONTMATTER_HEADER = /^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
@@ -134,7 +134,7 @@ export function countLines(content: string): number {
 
 /**
  * Get the line number of a frontmatter field
- * Returns the line number (1-indexed) where the field is defined, or 1 if not found
+ * Fall back to the start of the YAML, or line 1 if the document has no header.
  */
 export function getFrontmatterFieldLine(content: string, fieldName: string): number {
   const match = content.match(FRONTMATTER_HEADER);
@@ -143,19 +143,8 @@ export function getFrontmatterFieldLine(content: string, fieldName: string): num
     return 1; // No frontmatter, default to line 1
   }
 
-  const frontmatterYaml = match[2];
-  const lines = frontmatterYaml.split('\n');
-
-  for (let i = 0; i < lines.length; i++) {
-    // Match field at start of line (accounting for whitespace)
-    const escaped = escapeRegExp(fieldName);
-    const fieldRegex = new RegExp(`^\\s*${escaped}\\s*:`);
-    if (fieldRegex.test(lines[i])) {
-      return i + 2; // +1 for 0-indexed, +1 for opening ---
-    }
-  }
-
-  return 2; // Field not found, default to first line after opening ---
+  const offset = yamlKeyOffset(match[2], fieldName);
+  return offset === undefined ? 2 : 1 + countLines(match[2].slice(0, offset));
 }
 
 /**

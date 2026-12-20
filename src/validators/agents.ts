@@ -59,7 +59,9 @@ export class AgentsValidator extends FileValidator {
   }
 
   protected async findFilesToValidate(): Promise<string[]> {
-    const allAgentFiles = await findAgentFiles(this.basePath);
+    const allAgentFiles = this.selectedFile
+      ? [this.selectedFile]
+      : await findAgentFiles(this.basePath);
 
     if (this.specificAgent) {
       return allAgentFiles.filter((file) => basename(file, '.md') === this.specificAgent);

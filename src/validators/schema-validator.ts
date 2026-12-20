@@ -96,7 +96,6 @@
  */
 
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
-import { fileExists } from '../utils/filesystem/files';
 import { z } from 'zod';
 import { promises as fs } from 'fs';
 
@@ -148,14 +147,7 @@ export abstract class SchemaValidator<T extends z.ZodType> extends FileValidator
    * Otherwise finds all relevant config files in basePath
    */
   protected async findFilesToValidate(): Promise<string[]> {
-    if (this.options.path) {
-      const exists = await fileExists(this.options.path);
-      if (!exists) {
-        throw new Error(`File not found: ${this.options.path}`);
-      }
-      return [this.options.path];
-    }
-
+    if (this.selectedFile) return [this.selectedFile];
     return this.scopeToChangedFiles(await this.findConfigFiles(this.basePath));
   }
 
