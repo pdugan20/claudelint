@@ -9,6 +9,8 @@ Use the user's requested scope. For a check-only request, skip installation and 
 3. If the CLI is missing and installation is out of scope, report the missing dependency and stop. Use a trusted executable.
 4. Check for project code in `.claudelint/rules/`. Ordinary lint runs load these modules even if their rules are disabled. Unless the user trusts that code, use `check-all --no-custom-rules` and report that custom checks were skipped. If the installed CLI lacks this flag or the config requires custom rules, report the limitation and stop.
 
+For an upgrade from 0.18.1, follow the [v1 upgrade guide](https://claudelint.com/guide/upgrading-to-v1). Compare coverage and exit codes before and after the upgrade. Keep the existing configuration and hooks.
+
 ## Install only when requested
 
 Use Node.js 22.13.0 or later and the project's package manager. For a local npm installation run `npm install --save-dev claude-code-lint`.

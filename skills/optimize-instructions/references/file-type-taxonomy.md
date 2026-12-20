@@ -166,7 +166,7 @@ Rules with `paths` load only when Claude is working with matching files. Rules w
 ```json
 {
   "rules": {
-    "skill-body-too-long": ["warn", { "maxLines": 600 }],
+    "skill-body-too-long": { "severity": "warn", "options": { "maxLines": 600 } },
     "skill-missing-changelog": "off"
   }
 }

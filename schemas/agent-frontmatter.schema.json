@@ -193,7 +193,28 @@
           },
           "required": ["hooks"]
         }
-      }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "Interrupt": {
+              "items": {
+                "properties": {
+                  "hooks": {
+                    "items": {
+                      "properties": {
+                        "type": {
+                          "enum": ["command", "http", "mcp_tool"]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "experimental": {
       "type": "object",

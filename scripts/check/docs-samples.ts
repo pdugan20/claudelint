@@ -167,19 +167,33 @@ function checkReference(): void {
   }
 }
 
-checkReference();
-const files = globSync(
-  [
-    'website/{guide,api,development,validators,integrations,rules}/**/*.md',
-    'website/{index,public/setup-guide,data/file-types}.md',
-    'skills/*/SKILL.md',
-    'README.md',
-    'CONTRIBUTING.md',
-    '.claude-plugin/{README,DEVELOPMENT}.md',
-  ],
-  { posix: true, nocase: false }
-);
+// Check the same examples for the site and the plugin. A successful --help
+// exit alone can mean Commander displayed root help for an unknown command.
+const skillsOnly = process.argv.includes('--skills-only');
+const skills = globSync('skills/*/SKILL.md', { posix: true, nocase: false });
+if (!skills.length) throw new Error('No bundled skills found');
+const files = [
+  ...skills,
+  ...globSync('skills/*/references/**/*.md', { posix: true, nocase: false }),
+];
+if (!skillsOnly) {
+  checkReference();
+  files.push(
+    ...globSync(
+      [
+        'website/{guide,api,development,validators,integrations,rules}/**/*.md',
+        'website/{index,public/setup-guide,data/file-types}.md',
+        'README.md',
+        'CONTRIBUTING.md',
+        '.claude-plugin/{README,DEVELOPMENT}.md',
+      ],
+      { posix: true, nocase: false }
+    )
+  );
+}
+
 for (const file of files) {
+  const before = commands;
   for (const { language, code, line } of examples(file)) {
     if (language === 'json') checkJson(`${file}:${line}`, code);
     if (['sh', 'shell', 'bash', 'yaml', 'yml', 'json', 'console'].includes(language)) {
@@ -195,20 +209,27 @@ for (const file of files) {
         checkCommand(`${file}:${(token.map?.[0] ?? 0) + 1}`, child.content);
     }
   }
-}
-for (const file of ['.claudelintrc.json', '.claudelintrc.example.json']) {
-  checkJson(file, readFileSync(file, 'utf8'));
-}
-for (const rule of RuleRegistry.getAll()) {
-  for (const example of rule.docs?.optionExamples ?? []) {
-    checkOptions(`src/rules/${rule.id}`, rule.id, example.config);
+  if (skills.includes(file) && commands === before) {
+    problems.add(`${file}: no recognized CLI examples in bundled skill`);
   }
 }
-if (!commands || !configs) throw new Error('No CLI or JSON examples found');
+if (!skillsOnly) {
+  for (const file of ['.claudelintrc.json', '.claudelintrc.example.json']) {
+    checkJson(file, readFileSync(file, 'utf8'));
+  }
+  for (const rule of RuleRegistry.getAll()) {
+    for (const example of rule.docs?.optionExamples ?? []) {
+      checkOptions(`src/rules/${rule.id}`, rule.id, example.config);
+    }
+  }
+  if (!commands || !configs) throw new Error('No CLI or JSON examples found');
+}
 if (problems.size) {
   for (const message of problems) log.error(message);
   process.exitCode = 1;
 } else {
-  checkScenarios();
-  log.info(`Checked ${commands} CLI examples and ${configs} JSON samples.`);
+  if (!skillsOnly) checkScenarios();
+  log.info(
+    `Checked ${commands} CLI examples and ${configs} JSON samples, including ${skills.length} bundled skills.`
+  );
 }

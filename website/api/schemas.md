@@ -41,34 +41,66 @@ These lists describe the Claude Code values used by several checks. Consult the 
 
 ### Tool Names
 
-Valid values for `allowed-tools`, `tools`, and `disallowedTools` fields.
+claudelint recognizes these names in tool lists and permission rules. The [Claude Code tools reference](https://code.claude.com/docs/en/tools-reference) describes which tools are available in each session.
 
-| Tool | Description |
-|------|-------------|
-| `Agent` | Subagent delegation (renamed from `Task` in v2.1.63) |
-| `SubagentHandback` | Return control from a forked subagent to its parent |
-| `Bash` | Shell command execution |
-| `Read` | File reading |
-| `Write` | File creation |
-| `Edit` | File editing |
-| `Glob` | File pattern matching |
-| `Grep` | Content search |
-| `Task` | Subagent task delegation (legacy name, use `Agent`) |
-| `WebFetch` | URL content fetching |
-| `WebSearch` | Web search |
-| `LSP` | Language Server Protocol |
-| `AskUserQuestion` | Interactive user prompts |
-| `EnterPlanMode` | Plan mode entry |
-| `ExitPlanMode` | Plan mode exit |
-| `Skill` | Skill invocation |
-| `TaskCreate` | Task list creation |
-| `TaskUpdate` | Task list updates |
-| `TaskGet` | Task retrieval |
-| `TaskList` | Task listing |
-| `SubagentHandback` | Return control from a forked subagent to its parent |
-| `TaskOutput` | Task output retrieval |
-| `TaskStop` | Task cancellation |
-| `NotebookEdit` | Jupyter notebook editing |
+| Tool | Purpose |
+|------|---------|
+| `Agent` | Delegate work to a subagent |
+| `Artifact` | Create an HTML artifact |
+| `AskUserQuestion` | Ask the user a question |
+| `Bash` | Run a shell command |
+| `CodeHost` | Update a review thread or retry a check during a supported watch |
+| `CronCreate` | Schedule a prompt |
+| `CronDelete` | Cancel a scheduled prompt |
+| `CronList` | List scheduled prompts |
+| `Edit` | Edit part of a file |
+| `EndConversation` | End a conversation |
+| `EnterPlanMode` | Start planning an implementation |
+| `EnterWorktree` | Move into a Git worktree |
+| `ExitPlanMode` | Present a plan for approval |
+| `ExitWorktree` | Return from a Git worktree |
+| `Glob` | Find files by name or path |
+| `Grep` | Search file contents |
+| `ListAgents` | List agents and sessions available for messaging |
+| `ListMcpResourcesTool` | List resources from MCP servers |
+| `ListPlugins` | List plugins |
+| `ListSkills` | List skills |
+| `LSP` | Query a language server |
+| `McpEvents` | List or subscribe to MCP events |
+| `Monitor` | Run a command and follow its output |
+| `NotebookEdit` | Edit a Jupyter notebook |
+| `PowerShell` | Run a PowerShell command |
+| `propose_skills` | Suggest skills in a supported session |
+| `PushNotification` | Send a notification |
+| `Read` | Read a file |
+| `ReadMcpResourceTool` | Read an MCP resource |
+| `RemoteTrigger` | Manage remote triggers |
+| `REPL` | Run JavaScript in Code Mode |
+| `ReportFindings` | Report code review findings |
+| `ScheduleWakeup` | Schedule the next session wake-up |
+| `SearchPlugins` | Search for plugins |
+| `SearchSkills` | Search for skills |
+| `SendMessage` | Message another agent or session |
+| `SendUserFile` | Deliver a file to the Claude app |
+| `ShareOnboardingGuide` | Share a setup guide |
+| `Skill` | Run a skill |
+| `SubagentHandback` | Return control from a subagent |
+| `SuggestPluginInstall` | Recommend a plugin |
+| `SuggestSkills` | Recommend skills |
+| `TaskCreate` | Create a task |
+| `TaskGet` | Read a task |
+| `TaskList` | List tasks |
+| `TaskStop` | Stop a task |
+| `TaskUpdate` | Update a task |
+| `TodoWrite` | Manage a to-do list |
+| `ToolSearch` | Find and load a tool |
+| `WaitForMcpServers` | Wait for servers to connect |
+| `WebFetch` | Fetch a web page |
+| `WebSearch` | Search the web |
+| `Workflow` | Run a workflow |
+| `Write` | Create or replace a file |
+
+claudelint also recognizes four older names in existing configurations. Use `Agent` for `Task`, `Skill` for `SlashCommand`, and `Read` for `TaskOutput`. Claude Code removed `SendFeedback` along with feedback drafts.
 
 ### Model Names
 
@@ -79,6 +111,7 @@ Common aliases for `model` fields in skill and agent frontmatter.
 | `sonnet` | Claude Sonnet |
 | `opus` | Claude Opus |
 | `haiku` | Claude Haiku |
+| `fable` | Claude Fable |
 | `inherit` | Inherit from parent context |
 
 ::: info
@@ -107,6 +140,7 @@ Valid event keys for hooks configuration. All names are PascalCase.
 | `MessageDisplay` | While assistant message text is displayed |
 | `Stop` | When Claude finishes responding |
 | `StopFailure` | When the turn ends due to an API error |
+| `Interrupt` | When an interruption ends the main turn. Match the source with `user`, `session`, or `system` |
 | `Setup` | When Claude Code starts with `--init-only`, `--init`, or `--maintenance` (one-time CI/script preparation) |
 | `SubagentStart` | When a subagent is spawned |
 | `SubagentStop` | When a subagent finishes |
@@ -150,7 +184,7 @@ Valid values for the `permissionMode` field in agent frontmatter.
 | `auto` | Auto mode classifier decides per tool call |
 | `dontAsk` | Treat permission prompts as denied |
 | `bypassPermissions` | Skip permission checks (use with care) |
-| `plan` | Read-only plan mode |
+| `plan` | Plan mode |
 
 ### Effort Levels
 
@@ -193,7 +227,8 @@ Valid values for the `type` field in MCP server configuration.
 | `stdio` | Local subprocess (default when `command` is present) |
 | `sse` | Server-Sent Events (deprecated) |
 | `http` | HTTP endpoint |
-| `websocket` | WebSocket connection |
+| `streamable-http` | Alias for `http` |
+| `ws` | WebSocket connection |
 
 ## JSON Schema Files
 
@@ -203,6 +238,7 @@ claudelint maintains JSON Schema files for IDE integration and external tooling.
 |--------|------|-------------|
 | Skill frontmatter | [`skill-frontmatter.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/skill-frontmatter.schema.json) | SKILL.md YAML frontmatter |
 | Agent frontmatter | [`agent-frontmatter.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/agent-frontmatter.schema.json) | Agent file YAML frontmatter |
+| Settings | [`settings.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/settings.schema.json) | Claude Code settings |
 | Hooks config | [`hooks-config.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/hooks-config.schema.json) | hooks.json structure |
 | MCP config | [`mcp-config.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/mcp-config.schema.json) | .mcp.json structure |
 | Plugin manifest | [`plugin-manifest.schema.json`](https://github.com/pdugan20/claudelint/blob/main/schemas/plugin-manifest.schema.json) | plugin.json structure |

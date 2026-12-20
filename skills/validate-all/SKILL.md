@@ -1,7 +1,7 @@
 ---
 name: validate-all
 description: Runs every claudelint check on a Claude Code or Codex project. Use when user asks to "check everything", "run all validators", "full audit", "validate my entire project", or "what's wrong with my config". Validates CLAUDE.md and AGENTS.md files, skills, settings, hooks, MCP servers, and plugin manifests.
-version: 1.1.0
+version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)

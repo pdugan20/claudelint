@@ -96,7 +96,7 @@ describe('upstream schema key conformance', () => {
     });
   });
 
-  it('models indexed settings paths and the credential mask sub-key tables', () => {
+  it('models indexed settings paths and nested settings tables', () => {
     const markdown = doc('settings-reference');
     // These index entries describe MEMBERS of an array, not object properties. The
     // parent section explicitly documents true | string[]. Check that shape separately.
@@ -106,6 +106,7 @@ describe('upstream schema key conformance', () => {
     const documented = [
       ...documentedSettingsPaths(markdown).filter((key) => !conceptual.has(key)),
       ...tableKeys(markdown, [
+        { heading: '`inferenceIdpOidc`', prefix: 'inferenceIdpOidc.', min: 10 },
         { heading: 'Fields for `modelPicker`', prefix: 'modelPicker.', min: 2 },
         { heading: 'Fields for `modelPricing`', prefix: 'modelPricing.', min: 2 },
         { heading: 'Mask fields for files', prefix: 'sandbox.credentials.files.*.', min: 6 },

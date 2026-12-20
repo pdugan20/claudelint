@@ -55,17 +55,36 @@ describe('CLI validation contracts', () => {
     write('CLAUDE.md', '# Documentation\n');
     write(
       '.claudelint/rules/fixture.js',
-      "console.error('loaded project rule'); exports.rule = { meta: { id: 'fixture', name: 'Fixture', description: 'Test rule', category: 'Skills', severity: 'warning', fixable: false }, validate() {} };"
+      "console.error('loaded project rule'); exports.rule = { meta: { id: 'fixture', name: 'Fixture', description: 'Test rule', category: 'Skills', severity: 'warn', fixable: false }, validate() {} };"
     );
-    config({ rules: { 'claude-md-size': 'warn' } });
     for (const args of [['validate-config'], ['resolve-config', 'CLAUDE.md']]) {
+      config({ rules: { 'claude-md-size': 'warn' } });
       const inspection = run(...args);
       expect(inspection.status).toBe(0);
       expect(inspection.output).not.toContain('loaded project rule');
+      config({ rules: { fixture: 'warn' } });
       const requested = run(...args, '--custom-rules');
       expect(requested.status).toBe(0);
       expect(requested.output).toContain('loaded project rule');
     }
+  });
+
+  it.each([
+    ['validate-config', '--custom-rules'],
+    ['resolve-config', 'CLAUDE.md', '--custom-rules'],
+    ['validate-claude-md'],
+    ['check-all', '--no-cache'],
+  ])('reports a broken local rule for %s even without a matching config entry', (...args) => {
+    write('CLAUDE.md', '# Documentation\n');
+    config({ rules: { 'claude-md-size': 'warn' } });
+    write(
+      '.claudelint/rules/broken.js',
+      "exports.rule = { meta: { id: 'broken', name: 'Broken', description: 'Invalid severity', category: 'Skills', severity: 'warning', fixable: false }, validate() {} };"
+    );
+    const result = run(...args);
+    expect(result.status).toBe(2);
+    expect(result.output).toContain('broken.js');
+    expect(result.output).toContain("Invalid severity 'warning'");
   });
 
   it('resolves a file outside the configured project against its own defaults', () => {

@@ -20,6 +20,7 @@ npm run build
 node bin/claudelint validate-plugin
 node bin/claudelint validate-skills --path skills/your-skill
 npm run sync:versions:check
+npm run test:skills:automated
 npm test -- --runInBand tests/skills/metadata.test.ts
 ```
 

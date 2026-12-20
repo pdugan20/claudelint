@@ -9,8 +9,19 @@ import { loadConfigWithExtends, getBuiltinPresetPath } from '../../utils/config/
 import { ConfigError, validateAllRuleOptions } from '../../utils/config/resolver';
 import { ClaudeLintConfig, RuleConfig } from '../../utils/config/types';
 import { RuleRegistry } from '../../utils/rules/registry';
-import { CustomRuleLoader } from '../../utils/rules/loader';
+import { CustomRuleLoader, CustomRuleLoadResult } from '../../utils/rules/loader';
 import { logger } from './logger';
+
+/** A project rule can run without an entry in the configuration. Report every load failure. */
+export function assertCustomRulesLoaded(results: CustomRuleLoadResult[]): void {
+  const failed = results.filter((rule) => !rule.success);
+  if (failed.length) {
+    throw new ConfigError(
+      'Failed to load custom rules:\n' +
+        failed.map((rule) => rule.filePath + ': ' + rule.error).join('\n')
+    );
+  }
+}
 
 /**
  * Load custom rules so their IDs are in the registry before config validation.
@@ -19,14 +30,9 @@ import { logger } from './logger';
 let customRulesLoaded = false;
 export function ensureCustomRulesLoaded(root = process.cwd()): void {
   if (customRulesLoaded) return;
+  const loader = new CustomRuleLoader();
+  assertCustomRulesLoaded(loader.loadCustomRulesSync(root));
   customRulesLoaded = true;
-
-  const loader = new CustomRuleLoader({
-    customRulesPath: '.claudelint/rules',
-    enableCustomRules: true,
-  });
-
-  loader.loadCustomRulesSync(root);
 }
 
 interface ConfigLoaderOptions {

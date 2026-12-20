@@ -52,6 +52,22 @@
         "StopFailure": {
           "$ref": "#/$defs/matcherGroupArray"
         },
+        "Interrupt": {
+          "$ref": "#/$defs/matcherGroupArray",
+          "items": {
+            "properties": {
+              "hooks": {
+                "items": {
+                  "properties": {
+                    "type": {
+                      "enum": ["command", "http", "mcp_tool"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "Setup": {
           "$ref": "#/$defs/matcherGroupArray"
         },

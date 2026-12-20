@@ -212,6 +212,13 @@ requireContent(
   'AGENTS.md'
 );
 requireContent(
+  '/guide/upgrading-to-v1',
+  '--fast',
+  '--stats',
+  'validate-config',
+  'ClaudeLint.outputFixes'
+);
+requireContent(
   '/integrations/hooks',
   'npx --no claudelint check-all --no-custom-rules --format compact',
   '.claude/settings.json'

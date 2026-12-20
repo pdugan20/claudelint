@@ -15,7 +15,7 @@ Create a `.claudelintrc.json` file to customize validation:
 }
 ```
 
-See [configuration docs](../../../docs/configuration.md) for full options.
+See the [configuration guide](https://claudelint.com/guide/configuration) for all options.
 
 ## Ignoring Files
 

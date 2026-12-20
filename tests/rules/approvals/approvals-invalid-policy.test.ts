@@ -67,6 +67,12 @@ describe('approvals-invalid-policy', () => {
     await ruleTester.run('approvals-invalid-policy', rule, {
       valid: [
         { content: STARTER_POLICY, filePath },
+        {
+          content: STARTER_POLICY.replace('mode: observe', 'nested: bypass')
+            .replace('nested: inherit', 'nested: bypass')
+            .replace('["**"]', '["org:**", "!org:sandbox/**"]'),
+          filePath,
+        },
         { content: LOCALS_POLICY, filePath },
         { content: FULL_RULE_POLICY, filePath },
         // A rule that copies a verdict with use and replaces only seats
@@ -112,6 +118,11 @@ describe('approvals-invalid-policy', () => {
       ],
 
       invalid: [
+        {
+          content: STARTER_POLICY.replace('nested: inherit', 'nested: unknown'),
+          filePath,
+          errors: [{ message: 'rules.1.nested' }],
+        },
         // Unknown key, which Approvals refuses
         {
           content: STARTER_POLICY.replace(

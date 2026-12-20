@@ -1,7 +1,7 @@
 ---
 name: optimize-instructions
 description: Interactively helps users shorten and reorganize their CLAUDE.md files. Use when user asks to "optimize my CLAUDE.md", "my CLAUDE.md is too long", "improve organization", or "split my CLAUDE.md". Runs validation, explains issues conversationally, and moves area-specific instructions into path-scoped rules files so less loads in every session.
-version: 3.0.0
+version: 3.0.1
 argument-hint: "[path]"
 allowed-tools:
   - Bash(claudelint:*)

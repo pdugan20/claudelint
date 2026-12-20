@@ -18,7 +18,7 @@ import { isObject } from '../utils/type-guards';
 const LocalReference = z.string().regex(/^@\S+$/, 'Must be a "@name" reference to a local');
 
 const Mode = z.enum(['enforce', 'observe']);
-const Nested = z.enum(['overwrite', 'inherit']);
+const Nested = z.enum(['overwrite', 'inherit', 'bypass']);
 const Run = z.enum(['sequential', 'parallel']);
 
 /** true, false, or one condition string, up to 4,096 characters */
