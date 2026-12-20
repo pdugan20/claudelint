@@ -31,6 +31,8 @@ export class CommandsValidator extends FileValidator {
   async validate(): Promise<ValidationResult> {
     // Check if commands directory exists for scan metadata
     const commandsDir = join(this.basePath, '.claude', 'commands');
+    this.trackDependency(join(this.basePath, '.gitignore'));
+    this.trackDependency(join(this.basePath, '.claudelintignore'));
     if (createIgnoreFilter(this.basePath, this.options).ignores('.claude/commands/')) {
       this.markSkipped('ignored .claude/commands/');
       return this.getResult();

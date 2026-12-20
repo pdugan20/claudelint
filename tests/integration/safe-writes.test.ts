@@ -84,6 +84,25 @@ describe('CLI file writes', () => {
     expect(run('check-all', '--format', 'json').stdout).toContain('skill-missing-shebang');
   });
 
+  it.each(['.gitignore', '.claudelintignore'])(
+    'refreshes the commands warning when %s is edited in place',
+    (name) => {
+      mkdirSync(join(getTestDir(), '.claude/commands'), { recursive: true });
+      const ignore = join(getTestDir(), name);
+      writeFileSync(ignore, '# include commands\n');
+      const check = () => {
+        const result = run('check-all', '--format', 'json');
+        expect(result.status).toBe(0);
+        return result.stdout;
+      };
+      expect(check()).toContain('commands-deprecated-directory');
+      writeFileSync(ignore, '.claude/commands/\n');
+      expect(check()).not.toContain('commands-deprecated-directory');
+      writeFileSync(ignore, '# include commands again\n');
+      expect(check()).toContain('commands-deprecated-directory');
+    }
+  );
+
   it('rejects invalid JSON in format check mode', () => {
     mkdirSync(join(getTestDir(), '.claude'));
     writeFileSync(join(getTestDir(), '.claude/settings.json'), '{');
