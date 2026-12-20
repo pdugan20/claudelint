@@ -1,4 +1,5 @@
 import { SchemaValidator, SchemaValidatorOptions } from './schema-validator';
+import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 import { findLspFiles } from '../utils/filesystem/files';
 import { z } from 'zod';
 import { LSPConfigSchema } from '../schemas/lsp-config.schema';
@@ -47,7 +48,7 @@ ValidatorRegistry.register(
     id: 'lsp',
     name: 'LSP Validator',
     description: 'Validates LSP (Language Server Protocol) configuration files',
-    filePatterns: ['**/.claude/lsp.json'],
+    filePatterns: VALIDATOR_FILE_PATTERNS.lsp,
     enabled: true,
   },
   (options) => new LSPValidator(options)

@@ -180,7 +180,10 @@ export const rule: Rule = {
     if (root && isInsideDotFolder(root, directory)) {
       return;
     }
-    const readHere = await codexInstructionFileIn(directory);
+    const readHere = await codexInstructionFileIn(
+      directory,
+      context.isVirtual ? { path: codexFile, content: fileContent } : undefined
+    );
     if (readHere && readHere !== codexFile) {
       return;
     }

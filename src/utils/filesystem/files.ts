@@ -4,6 +4,7 @@ import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
 import { filterIgnored } from '../config/ignore';
 import { codexInlineHooksFile, codexPluginHookFiles } from '../formats/hook-readers';
+import type { VirtualFile } from '../../validators/file-validator';
 import type { ClaudeLintConfig, TargetAgent } from '../config/types';
 import {
   CLAUDE_MD_PATTERNS,
@@ -155,16 +156,17 @@ async function hasAgentsMdBlockingFileAtOrAbove(directory: string): Promise<bool
 export async function findAgentsMdFiles(
   basePath: string = process.cwd(),
   instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md',
-  targets: readonly TargetAgent[] = ['claude-code']
+  targets: readonly TargetAgent[] = ['claude-code'],
+  virtual?: VirtualFile
 ): Promise<string[]> {
   const files = new Set<string>();
   if (targets.includes('claude-code')) {
-    for (const file of await findClaudeCodeAgentsMdFiles(basePath, instructionFiles)) {
+    for (const file of await findClaudeCodeAgentsMdFiles(basePath, instructionFiles, virtual)) {
       files.add(file);
     }
   }
   if (targets.includes('codex')) {
-    for (const file of await findCodexInstructionFiles(basePath)) {
+    for (const file of await findCodexInstructionFiles(basePath, virtual)) {
       files.add(file);
     }
   }
@@ -184,10 +186,13 @@ export const CODEX_INSTRUCTION_FILE_NAMES = ['AGENTS.override.md', 'AGENTS.md'] 
  * Custom names from Codex's project_doc_fallback_filenames setting aren't found.
  */
 export async function findCodexInstructionFiles(
-  basePath: string = process.cwd()
+  basePath: string = process.cwd(),
+  virtual?: VirtualFile
 ): Promise<string[]> {
   const root = resolve(basePath);
   const directories = new Set<string>();
+  if (virtual && !isInsideDotFolder(root, dirname(virtual.path)))
+    directories.add(dirname(virtual.path));
   for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
     for (const file of await findFiles(`**/${name}`, root)) {
       if (!isInsideDotFolder(root, dirname(file))) {
@@ -198,7 +203,7 @@ export async function findCodexInstructionFiles(
 
   const result: string[] = [];
   for (const directory of directories) {
-    const file = await codexInstructionFileIn(directory);
+    const file = await codexInstructionFileIn(directory, virtual);
     if (file) {
       result.push(file);
     }
@@ -212,14 +217,21 @@ export async function findCodexInstructionFiles(
  * The instruction file Codex reads in a folder: the first of AGENTS.override.md and AGENTS.md
  * that exists with this exact name and isn't empty. Undefined when there's none.
  */
-export async function codexInstructionFileIn(directory: string): Promise<string | undefined> {
+export async function codexInstructionFileIn(
+  directory: string,
+  virtual?: VirtualFile
+): Promise<string | undefined> {
   let entries: string[];
   try {
     entries = await readdir(directory);
   } catch {
-    return undefined;
+    entries = [];
   }
   for (const name of CODEX_INSTRUCTION_FILE_NAMES) {
+    if (virtual?.path === join(directory, name)) {
+      if (virtual.content.length) return virtual.path;
+      continue;
+    }
     if (!entries.includes(name)) {
       continue;
     }
@@ -261,7 +273,8 @@ export async function findCodexProjectRoot(directory: string): Promise<string | 
 /** The AGENTS.md files Claude Code reads; see findAgentsMdFiles(). */
 async function findClaudeCodeAgentsMdFiles(
   basePath: string,
-  instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md'
+  instructionFiles: ClaudeLintConfig['instructionFiles'] = 'claude-md-or-agents-md',
+  virtual?: VirtualFile
 ): Promise<string[]> {
   const root = resolve(basePath);
   const readsBothFiles = instructionFiles === 'claude-md-and-agents-md';
@@ -270,7 +283,9 @@ async function findClaudeCodeAgentsMdFiles(
   }
 
   const agentsMdFiles: string[] = [];
-  for (const file of await findFiles('**/AGENTS.md', root)) {
+  const candidates = new Set(await findFiles('**/AGENTS.md', root));
+  if (virtual && basename(virtual.path) === 'AGENTS.md') candidates.add(virtual.path);
+  for (const file of candidates) {
     // glob matches case-insensitively on macOS and Windows; keep results identical everywhere.
     if (basename(file) !== 'AGENTS.md') {
       continue;
@@ -297,7 +312,7 @@ async function findClaudeCodeAgentsMdFiles(
 }
 
 /** The file's real path, or the path itself when it can't be resolved (a dangling symlink). */
-async function realpathOrSelf(file: string): Promise<string> {
+export async function realpathOrSelf(file: string): Promise<string> {
   try {
     return await realpath(file);
   } catch {

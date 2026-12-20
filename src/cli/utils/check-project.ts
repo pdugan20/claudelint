@@ -1,5 +1,4 @@
 import { resolve } from 'path';
-import { minimatch } from 'minimatch';
 import { ValidatorRegistry } from '../../utils/validators/factory';
 import { Reporter } from '../../utils/reporting/reporting';
 import { WorkspaceIgnore } from '../../utils/config/ignore';
@@ -75,12 +74,9 @@ function projectCache({
 export async function validateProject(check: ProjectCheck) {
   const { options, projectRoot, config, reporter, changedFiles, stdin } = check;
   if (!stdin && changedFiles?.length === 0) return [];
-  const validators = ValidatorRegistry.getAllMetadata().filter(
-    (meta) =>
-      meta.enabled &&
-      (!stdin ||
-        meta.filePatterns.some((pattern) => minimatch(stdin.stdinFilename, pattern, { dot: true })))
-  );
+  const validators = stdin
+    ? ValidatorRegistry.forFile(stdin.stdinFilename, projectRoot)
+    : ValidatorRegistry.getAllMetadata().filter((meta) => meta.enabled);
   if (stdin && !validators.length) {
     throw new ConfigError(
       `No validator matches filename "${stdin.stdinFilename}". Use --stdin-filename to specify the file type (e.g., CLAUDE.md, .claude/settings.json).`

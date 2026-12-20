@@ -125,22 +125,9 @@ export async function getFileInfo(filePath: string, options?: { cwd?: string }):
   // Check if file is ignored
   const ignored = linter.isPathIgnored(filePath);
 
-  // Report the registered validators. File discovery happens during linting.
   const { ValidatorRegistry } = await import('../utils/validators/factory.js');
-  const allValidators = ValidatorRegistry.getAll({
-    path: filePath,
-    verbose: false,
-  });
-
-  // Get validator names (we'll need to extract this from metadata)
-  const validatorNames: string[] = [];
-  for (const validator of allValidators) {
-    // Validators don't expose their names directly, so we'll use their constructor names
-    validatorNames.push(validator.constructor.name);
-  }
-
-  return {
-    ignored,
-    validators: validatorNames,
-  };
+  const validators = ValidatorRegistry.forFile(filePath, options?.cwd).map(
+    ({ id }) => ValidatorRegistry.create(id).constructor.name
+  );
+  return { ignored, validators };
 }

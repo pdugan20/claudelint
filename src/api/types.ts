@@ -137,7 +137,7 @@ export interface ClaudeLintOptions {
   /** Current working directory (default: process.cwd()) */
   cwd?: string;
 
-  /** Apply ignorePatterns during lintFiles glob expansion (default: true). */
+  /** Apply config exclusions and lintFiles glob exclusions (default: true). */
   ignore?: boolean;
 
   /** Glob patterns to exclude when discovering files in lintFiles. */
@@ -183,7 +183,7 @@ export interface LintTextOptions {
   /** Use a recognized path to select validators. A generated path may match none. */
   filePath?: string;
 
-  /** Warn if the file path would be ignored by config */
+  /** Return a warning for an ignored file. By default lintText returns an empty array. */
   warnIgnored?: boolean;
 }
 
@@ -194,7 +194,7 @@ export interface FileInfo {
   /** Whether this file would be ignored by configuration */
   ignored: boolean;
 
-  /** Names of all registered validators, independent of file discovery */
+  /** Names of enabled validators that match this path, before applying ignores */
   validators: string[];
 }
 

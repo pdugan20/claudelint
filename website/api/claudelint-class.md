@@ -61,7 +61,7 @@ for (const result of results) {
 
 ### lintText()
 
-Pass a [virtual file path](/api/types#linttextoptions) to select a validator. A generated filename can match no validator and return no findings. The source stays in memory. Rules can still read referenced files.
+Pass a [virtual file path](/api/types#linttextoptions) to select a validator. A generated filename can match no validator and return no findings. The source stays in memory. Rules can still read referenced files. For an ignored path, `lintText` returns `[]`. Pass `warnIgnored: true` to get one result with a warning instead.
 
 - **Parameters:** `code` (`string`) - The text content to lint; `options` ([LintTextOptions](./types.md#linttextoptions), optional) - The `filePath` option determines which validators run
 - **Returns:** [`LintResult[]`](./types.md#lintresult)
@@ -132,7 +132,7 @@ console.log('Active rules:', config.rules);
 
 ### isPathIgnored()
 
-Checks the path against `config.ignorePatterns`. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`.
+Checks the path against `config.ignorePatterns`. Relative filenames start at `cwd`. Relative patterns start at the config file’s directory, or at `cwd` for an inline config. A later `!` pattern can include an excluded file. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`. Set `ignore: false` to disable both filters.
 
 - **Parameters:** `filePath` (`string`) - Path to check
 - **Returns:** `boolean`

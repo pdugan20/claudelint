@@ -112,10 +112,10 @@ const sarif = await formatResults(results, 'sarif');   // SARIF
 
 ### getFileInfo()
 
-Checks the ignore status of a path without linting it. `validators` lists the full registry, including validators for other file types. To check coverage, use [file discovery](/guide/file-discovery) and run a check.
+Checks the ignore status of a path without linting it. `validators` lists the validators that match the filename, even when the path is ignored. An unrecognized path returns an empty list. See [file discovery](/guide/file-discovery).
 
 - **Parameters:** `filePath` (`string`) - Path to check; `options` ([FileInfoOptions](./types.md#configoptions-fileinfooptions-loadformatteroptions), optional)
-- **Returns:** [FileInfo](./types.md#fileinfo) - Whether the file is ignored and which validators are registered
+- **Returns:** [FileInfo](./types.md#fileinfo) - Whether the file is ignored and which validators match the path
 
 ::: code-group
 
@@ -128,7 +128,7 @@ import { getFileInfo } from 'claude-code-lint';
 
 const info = await getFileInfo('CLAUDE.md');
 if (!info.ignored) {
-  console.log('Registered validators:', info.validators);
+  console.log('Matching validators:', info.validators);
 }
 ```
 
