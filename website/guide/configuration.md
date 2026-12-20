@@ -126,7 +126,7 @@ When extending configs, claudelint merges configurations in this order:
 2. Additional extended configs (in order)
 3. Current config (overrides everything)
 
-Rules are deep merged (child can override specific rules). Overrides and ignore patterns are concatenated. Circular dependencies are detected and prevented.
+Later configs can replace individual rules. Overrides apply in declaration order. When several parents inherit the same override, the resolved config keeps it once at its last position. Separately declared overrides stay distinct. Ignore patterns keep their first occurrence. A circular dependency stops the check and reports the chain.
 
 See [Monorepo documentation](/integrations/monorepos) for detailed examples.
 

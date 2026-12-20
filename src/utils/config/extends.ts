@@ -5,8 +5,9 @@
  * allowing configs to inherit from other configs (similar to ESLint).
  */
 
-import { existsSync } from 'fs';
-import { resolve, dirname, join } from 'path';
+import { existsSync, realpathSync } from 'fs';
+import { resolve, dirname, join, basename } from 'path';
+import { setConfigDirectory, getConfigDirectory } from './overrides';
 import { ClaudeLintConfig, loadConfig, mergeConfig } from './types';
 import { ConfigError } from './resolver';
 import { trackInput } from '../filesystem/inputs';
@@ -113,56 +114,53 @@ export function loadConfigWithExtends(
   configPath: string,
   visited: Set<string> = new Set()
 ): ClaudeLintConfig {
-  // Normalize path for comparison
-  const normalizedPath = resolve(configPath);
-  trackInput(normalizedPath);
+  return createConfigLoader()(configPath, visited);
+}
 
-  // Detect circular dependencies
-  if (visited.has(normalizedPath)) {
-    const chain = Array.from(visited).concat(normalizedPath);
-    throw new ConfigError(
-      `Circular dependency detected in config extends:\n` +
-        chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
-    );
-  }
+/** A check of multiple packages can share immutable parents. Each caller
+ * receives its own copy because CLI rule overrides modify the result. */
+export function createConfigLoader() {
+  const resolved = new Map<string, ClaudeLintConfig>();
+  return (configPath: string, visited: Set<string> = new Set()): ClaudeLintConfig => {
+    const active = new Set(visited);
 
-  visited.add(normalizedPath);
+    function visit(path: string): ClaudeLintConfig {
+      // Resolving ".." lexically can skip a directory symlink and select
+      // an unrelated config. Preserve the original path for the file read.
+      const directory = dirname(path);
+      const normalized = directory.split(/[\\/]/).includes('..')
+        ? join(realpathSync.native(directory), basename(path))
+        : resolve(path);
+      const prior = resolved.get(normalized);
+      if (prior) return prior;
+      if (active.has(normalized)) {
+        const chain = [...active, normalized];
+        throw new ConfigError(
+          `Circular dependency detected in config extends:\n` +
+            chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
+        );
+      }
 
-  // Load base config
-  const config = loadConfig(configPath);
+      active.add(normalized);
+      trackInput(normalized);
+      const config = setConfigDirectory(loadConfig(path), dirname(normalized));
+      let result = config;
+      if (config.extends) {
+        const entries = Array.isArray(config.extends) ? config.extends : [config.extends];
+        let base: ClaudeLintConfig | undefined;
+        for (const entry of entries) {
+          const parent = visit(resolveConfigPath(entry, dirname(normalized)));
+          // Later parents win. mergeConfig gives priority to its first argument.
+          base = base ? mergeConfig(parent, base) : parent;
+        }
+        result = mergeConfig(config, base ?? {});
+      }
+      active.delete(normalized);
+      resolved.set(normalized, result);
+      return result;
+    }
 
-  // No extends - return as-is
-  if (!config.extends) {
-    return config;
-  }
-
-  // Normalize extends to array
-  const extendsArray = Array.isArray(config.extends) ? config.extends : [config.extends];
-
-  // Resolve and load all extended configs
-  const fromDir = dirname(normalizedPath);
-  const extendedConfigs = extendsArray.map((ext) => {
-    const extPath = resolveConfigPath(ext, fromDir);
-    // Pass a copy of visited set to allow siblings
-    return loadConfigWithExtends(extPath, new Set(visited));
-  });
-
-  // Merge configs: ext[0] → ext[1] → ... → current
-  // Extended configs are merged first (they are the base)
-  // Current config is applied last (it overrides)
-
-  // Start with first extended config
-  let merged: ClaudeLintConfig = extendedConfigs[0] || {};
-
-  // Apply remaining extended configs in order
-  // mergeConfig(A, B) makes A win, so ext[i] should override previous merged
-  for (let i = 1; i < extendedConfigs.length; i++) {
-    merged = mergeConfig(extendedConfigs[i], merged);
-  }
-
-  // Apply current config (overrides extended configs)
-  // Remove extends field from current config before merging
-  merged = mergeConfig(config, merged);
-
-  return merged;
+    const loaded = visit(configPath);
+    return setConfigDirectory(structuredClone(loaded), getConfigDirectory(loaded));
+  };
 }

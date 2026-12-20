@@ -4,9 +4,10 @@
  * Tests for the programmatic API
  */
 
+import * as files from '../../src/utils/filesystem/files';
 import { ClaudeLint } from '../../src/api/claudelint';
 import { LintResult } from '../../src/api/types';
-import { writeFileSync, mkdirSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 
@@ -28,6 +29,55 @@ describe('ClaudeLint', () => {
         // Ignore cleanup errors
       }
     }
+  });
+
+  it('shares import reads across lintFiles roots and starts over on each call', async () => {
+    const api = new ClaudeLint({
+      cwd: tempDir,
+      config: { rules: { 'claude-md-import-missing': 'error' } },
+    });
+    const shared = join(tempDir, 'shared.md');
+    writeFileSync(shared, '@missing.md');
+    writeFileSync(
+      join(tempDir, 'CLAUDE.md'),
+      '<!-- claudelint-disable-next-line claude-md-import-missing -->\n@shared.md'
+    );
+    writeFileSync(join(tempDir, 'CLAUDE.local.md'), '@shared.md');
+    const read = jest.spyOn(files, 'readFileContent');
+    try {
+      const check = async () =>
+        (await api.lintFiles(['CLAUDE*.md'])).flatMap((r) =>
+          r.messages
+            .filter((m) => m.ruleId === 'claude-md-import-missing')
+            .map((m) => [r.filePath, m.line])
+        );
+      expect(await check()).toEqual([[join(tempDir, 'CLAUDE.local.md'), 1]]);
+      expect(read.mock.calls.filter(([path]) => path === shared)).toHaveLength(1);
+      writeFileSync(shared, '# Updated');
+      expect(await check()).toEqual([]);
+      expect(read.mock.calls.filter(([path]) => path === shared)).toHaveLength(2);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('checks a shared input again when it changes between instruction roots', async () => {
+    const shared = join(tempDir, 'shared.md');
+    writeFileSync(shared, '# Original');
+    writeFileSync(join(tempDir, 'CLAUDE.md'), '@shared.md');
+    writeFileSync(join(tempDir, 'CLAUDE.local.md'), '@shared.md');
+    const api = new ClaudeLint({
+      cwd: tempDir,
+      config: { rules: { 'claude-md-import-missing': 'error' } },
+      onProgress(_file, index) {
+        if (index === 2) writeFileSync(shared, '@removed.md');
+      },
+    });
+    const results = await api.lintFiles(['CLAUDE*.md']);
+    const missing = results.map((r) =>
+      r.messages.some((m) => m.ruleId === 'claude-md-import-missing')
+    );
+    expect(missing).toEqual([false, true]);
   });
 
   it('checks nested references from the API project root on independent concurrent runs', async () => {
@@ -697,6 +747,29 @@ describe('ClaudeLint', () => {
 
   describe('auto-fix support', () => {
     describe('outputFixes', () => {
+      it('previews and writes a fix that removes the entire file contents', async () => {
+        const filePath = join(tempDir, 'empty.md');
+        const source = 'delete everything';
+        writeFileSync(filePath, source);
+        const results: LintResult[] = [
+          {
+            filePath,
+            source,
+            output: '',
+            messages: [],
+            suppressedMessages: [],
+            errorCount: 0,
+            warningCount: 0,
+            fixableErrorCount: 0,
+            fixableWarningCount: 0,
+          },
+        ];
+        expect(ClaudeLint.getFixedContent(results)).toEqual(new Map([[filePath, '']]));
+        expect(readFileSync(filePath, 'utf8')).toBe(source);
+        await ClaudeLint.outputFixes(results);
+        expect(readFileSync(filePath, 'utf8')).toBe('');
+      });
+
       it('should write fixed content to disk', async () => {
         const { readFileSync } = require('fs');
         const testFile = join(tempDir, 'test-fix.md');

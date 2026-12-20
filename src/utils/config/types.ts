@@ -209,11 +209,14 @@ export function mergeConfig(
   userConfig: ClaudeLintConfig,
   defaults: Partial<ClaudeLintConfig>
 ): ClaudeLintConfig {
+  // The same override object can reach us through multiple parents. Only
+  // its last occurrence affects rule precedence. Leave distinct overrides intact.
+  const overrides = [...(defaults.overrides ?? []), ...(userConfig.overrides ?? [])];
   return setConfigDirectory(
     {
       // extends is NOT merged - it's resolved before merging
       rules: { ...defaults.rules, ...userConfig.rules },
-      overrides: [...(defaults.overrides || []), ...(userConfig.overrides || [])],
+      overrides: [...new Set(overrides.reverse())].reverse(),
       ignorePatterns: [
         ...new Set([...(defaults.ignorePatterns || []), ...(userConfig.ignorePatterns || [])]),
       ],

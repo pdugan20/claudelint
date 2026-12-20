@@ -13,6 +13,7 @@
  * re-exported from existing modules for convenience.
  */
 
+import { isObject } from '../type-guards';
 import { loadYamlDocument } from '../formats/yaml';
 import { escapeRegExp, SEMVER_RE } from '../patterns';
 
@@ -97,7 +98,7 @@ export function extractHeadings(content: string): Heading[] {
  * }
  */
 export function matchesPattern(content: string, pattern: RegExp): boolean {
-  return pattern.test(content);
+  return new RegExp(pattern).test(content);
 }
 
 /**
@@ -154,6 +155,13 @@ export function validateSemver(version: string): boolean {
 
 // fileExists and readFileContent re-exported from '../filesystem/files' above
 
+// YAML can also produce objects that represent scalar values, including dates and binary data.
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return isObject(value) && Object.prototype.toString.call(value) === '[object Object]'
+    ? value
+    : null;
+}
+
 /**
  * Safely parse JSON content
  *
@@ -168,7 +176,7 @@ export function validateSemver(version: string): boolean {
  */
 export function parseJSON(content: string): Record<string, unknown> | null {
   try {
-    return JSON.parse(content) as Record<string, unknown>;
+    return asRecord(JSON.parse(content));
   } catch {
     return null;
   }
@@ -188,8 +196,7 @@ export function parseJSON(content: string): Record<string, unknown> | null {
  */
 export function parseYAML(content: string): Record<string, unknown> | null {
   try {
-    const parsed = loadYamlDocument(content);
-    return parsed as Record<string, unknown>;
+    return asRecord(loadYamlDocument(content));
   } catch {
     return null;
   }
@@ -220,9 +227,10 @@ export interface LineMatch {
 export function findLinesMatching(content: string, pattern: RegExp): LineMatch[] {
   const lines = content.split('\n');
   const matches: LineMatch[] = [];
+  const regex = new RegExp(pattern.source, pattern.global ? pattern.flags : pattern.flags + 'g');
 
   for (let i = 0; i < lines.length; i++) {
-    const match = lines[i].match(pattern);
+    const [match] = lines[i].matchAll(regex);
     if (match) {
       matches.push({
         line: i + 1,
