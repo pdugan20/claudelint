@@ -22,6 +22,8 @@ import { resolve } from 'path';
 function git(args: string[], cwd = process.cwd()): string {
   return execFileSync('git', args, {
     cwd,
+    // gitRoot distinguishes an ordinary non-repository from other Git failures.
+    env: { ...process.env, LC_ALL: 'C', LANGUAGE: 'C' },
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 32 * 1024 * 1024,

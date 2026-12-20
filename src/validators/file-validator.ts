@@ -3,7 +3,7 @@
 import * as path from 'path';
 import type { z } from 'zod';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
-import { withIgnoreOptions, WorkspaceIgnore } from '../utils/config/ignore';
+import { filterIgnored, withIgnoreOptions, WorkspaceIgnore } from '../utils/config/ignore';
 import { bindFix } from '../utils/rules/edits';
 import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/types';
 import { formatError } from '../utils/validators/helpers';
@@ -660,7 +660,11 @@ export abstract class FileValidator {
       return dirs;
     }
 
-    const changedPaths = changed.map((f) => path.resolve(f));
+    const changedPaths = filterIgnored(
+      changed.map((f) => path.resolve(f)),
+      this.basePath,
+      this.options
+    );
     return dirs.filter((dir) => {
       const prefix = path.resolve(dir) + path.sep;
       return changedPaths.some((file) => file.startsWith(prefix));

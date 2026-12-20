@@ -17,7 +17,7 @@ import { Fixer } from '../../utils/rules/fixer';
 import { logger } from '../utils/logger';
 import { resolveExitCode } from '../utils/exit-code';
 import { detectWorkspace } from '../../utils/workspace/detector';
-import { basename, relative as pathRelative } from 'path';
+import { basename, relative as pathRelative, sep } from 'path';
 import { CheckAllOptions } from '../types';
 import {
   addCommonOptions,
@@ -33,6 +33,7 @@ interface Projects {
   root: string;
   packages?: string[];
   workspaceRoot?: string;
+  workspacePackages?: string[];
 }
 
 async function selectProjects(options: CheckAllOptions): Promise<Projects> {
@@ -50,13 +51,13 @@ async function selectProjects(options: CheckAllOptions): Promise<Projects> {
   if (options.workspace) {
     const root = workspace.packages.find((pkg) => basename(pkg) === options.workspace);
     if (!root) {
-      logger.error(`Workspace package not found: ${options.workspace}`);
-      logger.log('Available packages:');
-      workspace.packages.forEach((pkg) => logger.detail(`- ${basename(pkg)}`));
-      process.exit(2);
+      throw new Error(
+        `Workspace package not found: ${options.workspace}\nAvailable packages:\n` +
+          workspace.packages.map((pkg) => `- ${basename(pkg)}`).join('\n')
+      );
     }
     logger.info(`Validating workspace package: ${options.workspace}`);
-    return { root, workspaceRoot: workspace.root };
+    return { root, workspaceRoot: workspace.root, workspacePackages: workspace.packages };
   }
   logger.info(`Validating ${workspace.packages.length} workspace packages`);
   return { root: workspace.root, packages: workspace.packages, workspaceRoot: workspace.root };
@@ -65,14 +66,21 @@ async function selectProjects(options: CheckAllOptions): Promise<Projects> {
 /** Resolve each package before discovery. The workspace root supplies aggregate output defaults. */
 async function runChecks(options: CheckAllOptions, projects: Projects, changedFiles?: string[]) {
   const { root, packages, workspaceRoot } = projects;
-  if (workspaceRoot && workspaceRoot !== root) await loadProjectRules(workspaceRoot, options);
-  await loadProjectRules(root, options);
+  const inheritedRules =
+    workspaceRoot && workspaceRoot !== root
+      ? await loadProjectRules(workspaceRoot, options)
+      : false;
+  const rootRules = await loadProjectRules(root, options);
+  const workspacePackages = packages ?? projects.workspacePackages;
   const config = loadConfig({ ...options, projectRoot: root });
   const workspaceConfig =
     workspaceRoot && workspaceRoot !== root
       ? loadConfig({ ...options, projectRoot: workspaceRoot })
       : config;
-  validateLoadedConfig(config, packages ? { ...options, rule: undefined } : options);
+  // An explicit config can refer to rules declared by the package itself.
+  if (!packages?.length || !options.config) {
+    validateLoadedConfig(config, packages?.length ? { ...options, rule: undefined } : options);
+  }
   const reporter = new Reporter({
     ...buildReporterOptions(options, config),
     captureOutput: !!options.outputFile,
@@ -88,21 +96,23 @@ async function runChecks(options: CheckAllOptions, projects: Projects, changedFi
   for (const projectRoot of packages ?? [root]) {
     const group = await RuleRegistry.withLocalRules(async () => {
       let projectConfig = config;
+      let packageRules = false;
       if (packages && projectRoot !== root) {
-        await loadProjectRules(projectRoot, options);
+        packageRules = await loadProjectRules(projectRoot, options);
         projectConfig = loadConfig({ ...options, projectRoot });
       }
       if (packages) validateLoadedConfig(projectConfig, options);
       const checks = await validateProject({
         projectRoot,
         config: projectConfig,
-        workspaceIgnore:
-          workspaceRoot && workspaceRoot !== projectRoot
-            ? {
-                root: workspaceRoot,
-                ignorePatterns: workspaceConfig.ignorePatterns,
-              }
-            : undefined,
+        hasCustomRules: inheritedRules || rootRules || packageRules,
+        workspaceIgnore: workspaceRoot
+          ? {
+              root: workspaceRoot,
+              ignorePatterns: workspaceConfig.ignorePatterns,
+              nestedRoots: workspacePackages?.filter((pkg) => pkg.startsWith(projectRoot + sep)),
+            }
+          : undefined,
         options,
         changedFiles,
         stdin,
@@ -167,6 +177,7 @@ export function registerCheckAllCommand(program: Command): void {
     process.on('SIGINT', () => handleSignal('SIGINT'));
     process.on('SIGTERM', () => handleSignal('SIGTERM'));
 
+    let writingReport = false;
     try {
       const projects = await selectProjects(options);
       // Resolve VCS-aware file selection (--changed, --since)
@@ -176,8 +187,7 @@ export function registerCheckAllCommand(program: Command): void {
         const files = options.since ? getFilesSince(options.since) : getChangedFiles();
 
         if (files === null) {
-          logger.error('Not in a git repository. --changed and --since require git.');
-          process.exit(2);
+          throw new Error('Not in a git repository. --changed and --since require git.');
         }
 
         changedFiles = files;
@@ -209,8 +219,8 @@ export function registerCheckAllCommand(program: Command): void {
         // Track scan metadata for summary line
         if (result.scanMetadata && !result.scanMetadata.skipped) {
           totalFilesScanned += result.scanMetadata.filesScanned;
-          activeCategories.push(validatorId);
-          activeTimings[validatorId] = duration;
+          if (!Object.hasOwn(activeTimings, validatorId)) activeCategories.push(validatorId);
+          activeTimings[validatorId] = (activeTimings[validatorId] ?? 0) + duration;
         }
 
         // Count fixable issues
@@ -403,6 +413,7 @@ export function registerCheckAllCommand(program: Command): void {
         for (const name of failedPackages) logger.detail(`- ${name}`);
       }
       if (options.outputFile) {
+        writingReport = true;
         const output = reporter.getFormattedOutputString();
         writeFileSync(options.outputFile, output ? output + '\n' : '', 'utf8');
         if (options.verbose) logger.info(`Results written to ${options.outputFile}`);
@@ -458,37 +469,26 @@ export function registerCheckAllCommand(program: Command): void {
               warningsAsErrors: options.warningsAsErrors,
             });
     } catch (error: unknown) {
-      // Handle configuration errors (invalid rule options)
-      if (error instanceof ConfigError) {
-        logger.newline();
-        logger.error('Configuration error:');
-        logger.error(error.message);
-        logger.newline();
-        logger.error('Please fix your .claudelintrc.json file and try again.');
-        process.exit(2);
-      }
-
+      process.exitCode = 2;
+      const message = error instanceof Error ? error.message : String(error);
       logger.newline();
-      logger.error('Fatal error during validation:');
-      const errorMessage = error instanceof Error ? error.message : String(error);
-
-      // Provide helpful message for common errors
-      if (errorMessage.includes('not found') || errorMessage.includes('ENOENT')) {
-        logger.error(errorMessage);
-        logger.newline();
-        logger.error(
-          'This file is required but does not exist. Please check the file path or create the file.'
-        );
-      } else {
-        logger.error(errorMessage);
+      logger.error(
+        error instanceof ConfigError ? 'Configuration error:' : 'Fatal error during validation:'
+      );
+      logger.error(message);
+      if (options.verbose && error instanceof Error && error.stack) logger.error(error.stack);
+      if (options.outputFile && !writingReport) {
+        const failed = new Reporter(buildReporterOptions(options));
+        let output = message;
+        if (failed.isMachineFormat()) {
+          failed.report(
+            { valid: false, errors: [{ severity: 'error', message }], warnings: [] },
+            'check-all'
+          );
+          output = failed.getFormattedOutputString() ?? message;
+        }
+        writeFileSync(options.outputFile, output + '\n', 'utf8');
       }
-
-      if (options.verbose && error instanceof Error && error.stack) {
-        logger.newline();
-        logger.log('Stack trace:');
-        logger.log(error.stack);
-      }
-      process.exit(2);
     }
   });
 }

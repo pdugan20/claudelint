@@ -33,12 +33,16 @@ function withoutGitEnvironment(): NodeJS.ProcessEnv {
   return env;
 }
 
-function runCLI(args: string[], cwd: string): { output: string; exitCode: number } {
+function runCLI(
+  args: string[],
+  cwd: string,
+  env = withoutGitEnvironment()
+): { output: string; exitCode: number } {
   const bin = join(__dirname, '../../bin/claudelint');
   const result = spawnSync(bin, args, {
     cwd,
     encoding: 'utf-8',
-    env: withoutGitEnvironment(),
+    env,
   });
   return {
     output: (result.stdout || '') + (result.stderr || ''),
@@ -124,6 +128,12 @@ describe('--since / --changed file scoping', () => {
       output: expect.not.stringContaining('commands-deprecated-directory'),
     });
     writeFileSync(cmd, '# Other task\n');
+    const ignored = runCLI(
+      ['check-all', '--changed', '--strict', '--ignore-pattern', '.claude/commands/task.md'],
+      repo
+    );
+    expect(ignored.exitCode).toBe(0);
+    expect(ignored.output).not.toContain('commands-deprecated-directory');
     expect(check()).toMatchObject({
       exitCode: 1,
       output: expect.stringContaining('commands-deprecated-directory'),
@@ -166,10 +176,39 @@ describe('--since / --changed file scoping', () => {
   });
 
   it('reports a non-repository separately from a revision error', () => {
-    const result = runCLI(['check-all', '--changed'], tmpdir());
+    const result = runCLI(['check-all', '--changed'], tmpdir(), {
+      ...withoutGitEnvironment(),
+      LC_ALL: 'fr_FR.UTF-8',
+      LANGUAGE: 'fr',
+    });
     expect(result.exitCode).toBe(2);
     expect(result.output).toMatch(/not in a git repository/i);
   });
+
+  it.each(['revision', 'configuration'])(
+    'replaces an obsolete report on a fatal %s error',
+    (kind) => {
+      const report = join(repo, 'report.json');
+      writeFileSync(report, 'OLD');
+      if (kind === 'configuration') writeFileSync(join(repo, '.claudelintrc.json'), '{');
+      const result = runCLI(
+        [
+          'check-all',
+          '--format',
+          'json',
+          '-o',
+          report,
+          ...(kind === 'revision' ? ['--since', 'no-such-branch'] : []),
+        ],
+        repo
+      );
+      expect(result.exitCode).toBe(2);
+      const saved = readFileSync(report, 'utf8');
+      expect(saved).not.toContain('OLD');
+      expect(JSON.parse(saved)).toMatchObject({ valid: false, errorCount: 1 });
+      expect(saved).toContain(kind === 'configuration' ? 'config' : 'no-such-branch');
+    }
+  );
 
   it('writes a current empty report when Git has no changes', () => {
     const report = join(repo, 'report.json');

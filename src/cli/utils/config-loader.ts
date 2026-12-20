@@ -58,63 +58,39 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
     return {};
   }
 
-  let config: ClaudeLintConfig = {};
   const projectRoot = options.projectRoot ?? process.cwd();
-
-  // Load from explicit path or auto-discover
-  if (options.config) {
-    if (options.debugConfig) {
-      logger.info(`[Config Debug] Loading config from: ${options.config}`);
+  if (options.debugConfig && !options.config) {
+    logger.info(`[Config Debug] Searching for config file from: ${projectRoot}`);
+  }
+  const configPath = options.config || findConfigFile(projectRoot);
+  if (!configPath) {
+    const presetName = options.preset || 'recommended';
+    const presetPath = getBuiltinPresetPath(presetName);
+    if (!presetPath) throw new ConfigError(`Unknown preset: ${presetName}`);
+    if (options.verbose || options.debugConfig) {
+      logger.info(`No config file found, using claudelint:${presetName} preset`);
     }
-    try {
-      config = loadConfigWithExtends(options.config);
-      if (options.verbose || options.debugConfig) {
-        logger.info(`Using config file: ${options.config}`);
-      }
-      if (options.debugConfig) {
-        logger.info('[Config Debug] Loaded config (with extends resolved):');
-        logger.log(JSON.stringify(config, null, 2));
-      }
-    } catch (error: unknown) {
-      logger.error(`Error loading config file: ${options.config}`);
-      logger.error(error instanceof Error ? error.message : String(error));
-      process.exit(2);
-    }
-  } else {
-    if (options.debugConfig) {
-      logger.info(`[Config Debug] Searching for config file from: ${projectRoot}`);
-    }
-    const configPath = findConfigFile(projectRoot);
-    if (configPath) {
-      if (options.debugConfig) {
-        logger.info(`[Config Debug] Found config file: ${configPath}`);
-      }
-      try {
-        config = loadConfigWithExtends(configPath);
-        if (options.verbose || options.debugConfig) {
-          logger.info(`Using config file: ${configPath}`);
-        }
-        if (options.debugConfig) {
-          logger.info('[Config Debug] Loaded config (with extends resolved):');
-          logger.log(JSON.stringify(config, null, 2));
-        }
-      } catch (error: unknown) {
-        logger.error(`Error loading config file: ${configPath}`);
-        logger.error(error instanceof Error ? error.message : String(error));
-        process.exit(2);
-      }
-    } else {
-      // No config file found — load a built-in preset as default
-      const presetName = options.preset || 'recommended';
-      const presetPath = getBuiltinPresetPath(presetName);
-      if (!presetPath) throw new ConfigError(`Unknown preset: ${presetName}`);
-      config = loadConfigWithExtends(presetPath);
-      if (options.verbose || options.debugConfig) {
-        logger.info(`No config file found, using claudelint:${presetName} preset`);
-      }
-    }
+    return loadConfigWithExtends(presetPath);
   }
 
+  if (options.debugConfig) {
+    logger.info(
+      `[Config Debug] ${options.config ? 'Loading config from' : 'Found config file'}: ${configPath}`
+    );
+  }
+  let config: ClaudeLintConfig;
+  try {
+    config = loadConfigWithExtends(configPath);
+  } catch (error: unknown) {
+    throw new ConfigError(
+      `Error loading config file: ${configPath}\n${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+  if (options.verbose || options.debugConfig) logger.info(`Using config file: ${configPath}`);
+  if (options.debugConfig) {
+    logger.info('[Config Debug] Loaded config (with extends resolved):');
+    logger.log(JSON.stringify(config, null, 2));
+  }
   return config;
 }
 
@@ -131,43 +107,22 @@ export function validateLoadedConfig(
 ): void {
   // Validate config against rule registry (rule IDs exist)
   const configErrors = validateConfig(config);
-  if (configErrors.length > 0) {
-    logger.newline();
-    logger.error('Configuration validation errors:');
-    for (const error of configErrors) {
-      const prefix = error.severity === 'error' ? '✗ Error:' : '! Warning:';
-      logger.error(`${prefix} ${error.message}`);
+  const problems = configErrors.map((error) => {
+    const prefix = error.severity === 'error' ? '✗ Error:' : '! Warning:';
+    return `${prefix} ${error.message}`;
+  });
+  if (configErrors.some((error) => error.severity === 'error')) {
+    if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
+      problems.push(
+        options.inspecting
+          ? 'Pass --custom-rules to load project rules from a trusted project.'
+          : 'With --no-custom-rules, use --config <path> with built-in rules only.'
+      );
     }
-    const hasErrors = configErrors.some((e) => e.severity === 'error');
-    if (hasErrors) {
-      logger.newline();
-      if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
-        logger.error(
-          options.inspecting
-            ? 'Pass --custom-rules to load project rules from a trusted project.'
-            : 'With --no-custom-rules, use --config <path> with built-in rules only.'
-        );
-      }
-      logger.error('Please fix configuration errors before continuing.');
-      process.exit(2);
-    }
-    logger.newline();
+    throw new ConfigError('Configuration validation errors:\n' + problems.join('\n'));
   }
-
-  // Validate all rule options early (ESLint pattern: fail fast before running validators)
-  try {
-    validateAllRuleOptions(config);
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      logger.newline();
-      logger.error('Configuration error:');
-      logger.error(error.message);
-      logger.newline();
-      logger.error('Please fix your .claudelintrc.json file and try again.');
-      process.exit(2);
-    }
-    throw error; // Re-throw unexpected errors
-  }
+  for (const warning of problems) logger.warn(warning);
+  validateAllRuleOptions(config);
 
   // Apply --rule CLI overrides (highest precedence)
   if (options.rule && options.rule.length > 0) {
@@ -175,20 +130,19 @@ export function validateLoadedConfig(
     for (const ruleOverride of options.rule) {
       const colonIdx = ruleOverride.lastIndexOf(':');
       if (colonIdx === -1) {
-        logger.error(`Invalid --rule format: "${ruleOverride}". Expected "rule-id:severity"`);
-        process.exit(2);
+        throw new ConfigError(
+          `Invalid --rule format: "${ruleOverride}". Expected "rule-id:severity"`
+        );
       }
       const ruleId = ruleOverride.slice(0, colonIdx);
       const severity = ruleOverride.slice(colonIdx + 1);
       if (!['off', 'warn', 'error'].includes(severity)) {
-        logger.error(
+        throw new ConfigError(
           `Invalid severity "${severity}" in --rule "${ruleOverride}". Use off, warn, or error.`
         );
-        process.exit(2);
       }
       if (!RuleRegistry.exists(ruleId)) {
-        logger.error(`Unknown rule in --rule: ${ruleId}`);
-        process.exit(2);
+        throw new ConfigError(`Unknown rule in --rule: ${ruleId}`);
       }
       const applySeverity = (rules: NonNullable<ClaudeLintConfig['rules']>) => {
         const current = rules[ruleId];

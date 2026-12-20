@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { readFileSync, existsSync, realpathSync } from 'fs';
-import { join, relative } from 'path';
+import { join, relative, sep } from 'path';
 import ignore, { Ignore } from 'ignore';
 
 /**
@@ -12,6 +12,8 @@ export const DEFAULT_IGNORES = ['node_modules', '.git', 'dist', 'build', 'covera
 
 export interface WorkspaceIgnore {
   root: string;
+  /** Child packages own their files even when --no-ignore is selected. */
+  nestedRoots?: string[];
   ignorePatterns?: string[];
 }
 
@@ -98,6 +100,16 @@ export function filterIgnored(
 ): string[] {
   if (!absolutePaths.length) return [];
   // Root patterns and package patterns use separate relative paths. Both must admit the file.
+  const nested = options?.workspaceIgnore?.nestedRoots;
+  if (nested?.length) {
+    const roots = nested.map((root) => canonical(root));
+    const ownedByChild = (path: string, candidates: string[]) =>
+      candidates.some((root) => path === root || path.startsWith(root + sep));
+    absolutePaths = absolutePaths.filter(
+      (file) => !ownedByChild(file, nested) && !ownedByChild(canonical(file), roots)
+    );
+    if (!absolutePaths.length) return [];
+  }
   if (options?.workspaceIgnore && options.workspaceIgnore.root !== baseDir) {
     const { workspaceIgnore, ...local } = options;
     absolutePaths = filterIgnored(

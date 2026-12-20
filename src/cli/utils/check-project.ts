@@ -13,22 +13,25 @@ import { logger } from './logger';
 export async function loadProjectRules(
   projectRoot: string,
   options: CheckAllOptions
-): Promise<void> {
-  if (options.customRules === false) return;
+): Promise<boolean> {
+  if (options.customRules === false) return false;
   const loaded = await new CustomRuleLoader().loadCustomRules(projectRoot);
-  if (!options.verbose || !loaded.length) return;
   const failed = loaded.filter((rule) => !rule.success);
-  logger.success(`Loaded ${loaded.length - failed.length} custom rule(s)`);
   if (failed.length) {
-    logger.warn(`Failed to load ${failed.length} custom rule(s):`);
-    for (const failure of failed) logger.detail(`- ${failure.filePath}: ${failure.error}`);
+    throw new ConfigError(
+      'Failed to load custom rules:\n' +
+        failed.map((rule) => rule.filePath + ': ' + rule.error).join('\n')
+    );
   }
+  if (options.verbose && loaded.length) logger.success(`Loaded ${loaded.length} custom rule(s)`);
+  return loaded.length > 0;
 }
 
 interface ProjectCheck {
   options: CheckAllOptions;
   projectRoot: string;
   workspaceIgnore?: WorkspaceIgnore;
+  hasCustomRules: boolean;
   config: ClaudeLintConfig;
   reporter: Reporter;
   changedFiles?: string[];
@@ -41,6 +44,7 @@ function projectCache({
   changedFiles,
   stdin,
   workspaceIgnore,
+  hasCustomRules,
 }: ProjectCheck) {
   // Scope cache entries to a project even when several packages share an absolute cache directory.
   if (
@@ -48,6 +52,8 @@ function projectCache({
     options.cache === false ||
     options.ignore === false ||
     options.ignorePattern?.length ||
+    // A project rule can import arbitrary local helpers that aren't in the file list.
+    hasCustomRules ||
     options.customRules === false ||
     options.fix ||
     options.fixDryRun
@@ -84,6 +90,7 @@ export async function validateProject(check: ProjectCheck) {
   const validatorOptions = {
     ...options,
     ...stdin,
+    stdinFilename: stdin && resolve(projectRoot, stdin.stdinFilename),
     workspaceIgnore: check.workspaceIgnore,
     projectRoot,
     config,

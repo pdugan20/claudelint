@@ -357,6 +357,117 @@ describe('Workspace CLI Integration', () => {
       }
     });
 
+    function createSinglePackageWithRule() {
+      createPnpmWorkspace();
+      writeFileSync(join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/app-1"\n');
+      setConfig('app-1', { rules: { 'package-rule': 'error' } });
+      writeFileSync(pkg('app-1', 'CLAUDE.md'), '# App\n');
+      const putRule = (root: string, body: string) => {
+        mkdirSync(join(root, '.claudelint/rules'), { recursive: true });
+        writeFileSync(
+          join(root, '.claudelint/rules/status.js'),
+          `exports.rule = {
+          meta: {id:'package-rule',name:'Check',description:'Check a package',category:'CLAUDE.md',severity:'error',fixable:false,deprecated:false},
+          validate(ctx){${body}}
+        };`
+        );
+      };
+      putRule(pkg('app-1', ''), "ctx.report({message:'Package finding'})");
+      return putRule;
+    }
+
+    it('validates an explicit config after loading the package rules', () => {
+      createSinglePackageWithRule();
+      const result = runCLI(
+        'check-all --workspaces --config packages/app-1/.claudelintrc.json',
+        true
+      );
+      expect(result.code).toBe(1);
+      expect(result.stdout).toContain('Package finding');
+    });
+
+    it.each(['--workspaces', '--workspace app-1'])(
+      'rejects conflicting custom rule ids in %s',
+      (selection) => {
+        const putRule = createSinglePackageWithRule();
+        putRule(tempDir, '');
+        const result = runCLI('check-all ' + selection, true);
+        expect(result.code).toBe(2);
+        expect(result.stdout).toMatch(/package-rule.*conflicts/);
+      }
+    );
+
+    it('does not reuse reports after an edit to a package rule', () => {
+      createPnpmWorkspace();
+      setConfig('app-1', { rules: { 'custom-status': 'error' } });
+      mkdirSync(pkg('app-1', '.claudelint/rules'), { recursive: true });
+      writeFileSync(pkg('app-1', 'CLAUDE.md'), '# Instructions\n');
+      const rule = (body: string) =>
+        writeFileSync(
+          pkg('app-1', '.claudelint/rules/status.js'),
+          `exports.rule = {
+        meta: {id:'custom-status', name:'Status',description:'Check package status',category:'CLAUDE.md',severity:'error',fixable:false,deprecated:false},
+        validate(ctx) { ${body} }
+      };`
+        );
+      rule('');
+      expect(runCLI('check-all --workspaces').code).toBe(0);
+      rule("ctx.report({message:'New finding'})");
+      const changed = runCLI('check-all --workspaces', true);
+      expect(changed.code).toBe(1);
+      expect(changed.stdout).toContain('New finding');
+    });
+
+    it.each(['--workspace app-1', '--workspaces'])(
+      'gives nested packages exclusive ownership with %s',
+      (selection) => {
+        createPnpmWorkspace();
+        writeFileSync(
+          join(tempDir, 'pnpm-workspace.yaml'),
+          'packages:\n  - "packages/*"\n  - "packages/app-1/tools"\n'
+        );
+        mkdirSync(pkg('app-1', 'tools'));
+        setConfig('app-1/tools', { rules: { 'claude-md-size': 'off' } });
+        writeFileSync(pkg('app-1', 'tools/CLAUDE.md'), 'x'.repeat(100000));
+        writeFileSync(pkg('app-1', 'CLAUDE.md'), '# App\n');
+        const result = runCLI('check-all ' + selection + ' --no-ignore', true);
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain(
+          selection === '--workspaces'
+            ? 'Checked 2 files across 1 category'
+            : 'Checked 1 file across 1 category'
+        );
+        setConfig('app-1/tools', { rules: { 'claude-md-size': 'error' } });
+        const own = runCLI('check-all ' + selection + ' --format json', true);
+        expect(JSON.parse(own.raw).errorCount).toBe(selection === '--workspaces' ? 1 : 0);
+      }
+    );
+
+    it('uses the package root for imports from stdin', () => {
+      createPnpmWorkspace();
+      writeFileSync(join(tempDir, 'CHANGELOG.md'), '# Changes\n');
+      const check = () =>
+        spawnSync(
+          claudelintBin,
+          [
+            'check-all',
+            '--workspace',
+            'app-1',
+            '--stdin',
+            '--stdin-filename',
+            'CLAUDE.md',
+            '--format',
+            'json',
+          ],
+          { cwd: tempDir, input: '@./CHANGELOG.md\n', encoding: 'utf8' }
+        );
+      const missing = check();
+      expect(missing.status).toBe(1);
+      expect(missing.stdout).toContain('claude-md-import-missing');
+      writeFileSync(pkg('app-1', 'CHANGELOG.md'), '# Local changes\n');
+      expect(check().status).toBe(0);
+    });
+
     it('checks references relative to each package, independent of the order of validation', () => {
       createPnpmWorkspace();
       for (const name of ['app-1', 'app-2']) {
@@ -412,6 +523,8 @@ describe('Workspace CLI Integration', () => {
       'checks all packages from %s',
       (relative) => {
         createPnpmWorkspace();
+        for (const name of ['app-1', 'app-2', 'shared'])
+          writeFileSync(join(tempDir, 'packages', name, 'CLAUDE.md'), '# Clean\n');
         const cwd = join(tempDir, relative);
         mkdirSync(cwd, { recursive: true });
         const result = runCLI('check-all --workspaces', false, cwd);
@@ -419,6 +532,7 @@ describe('Workspace CLI Integration', () => {
         expect(result.stdout).toContain('Validating 3 workspace packages');
         for (const name of ['app-1', 'app-2', 'shared']) expect(result.stdout).toContain(name);
         expect(result.stdout).toContain('Failed packages: 0');
+        expect(result.stdout).toContain('Checked 3 files across 1 category (claude-md)');
       }
     );
 

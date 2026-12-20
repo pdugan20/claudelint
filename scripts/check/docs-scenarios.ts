@@ -107,7 +107,13 @@ export function checkScenarios(): void {
     const marker = file('rule-loaded.txt');
     write(
       '.claudelint/rules/example.ts',
-      "import { writeFileSync } from 'node:fs'; writeFileSync('rule-loaded.txt', 'loaded');"
+      `import { writeFileSync } from 'node:fs';
+      writeFileSync('rule-loaded.txt', 'loaded');
+      export const rule = {
+        meta: { id:'example-rule', name:'Example', description:'Check a project file',
+          category:'CLAUDE.md', severity:'warn', fixable:false, deprecated:false },
+        validate() {}
+      };`
     );
     write('CLAUDE.md', instruction + '@missing.md\n');
     run(1, 'check-all', '--no-cache');
