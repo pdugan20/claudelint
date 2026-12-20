@@ -1,19 +1,21 @@
 import { spawnSync } from 'child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 
 describe('CLI validation contracts', () => {
   const { getTestDir } = setupTestDir();
-  const run = (...args: string[]) => {
+  const run = (...args: string[]) => runWithInput('', ...args);
+  function runWithInput(input: string, ...args: string[]) {
     const result = spawnSync(process.execPath, [join(__dirname, '../../bin/claudelint'), ...args], {
       cwd: getTestDir(),
+      input,
       encoding: 'utf8',
       timeout: 10000,
     });
     if (result.error) throw result.error;
     return { status: result.status, output: result.stdout + result.stderr, stdout: result.stdout };
-  };
+  }
   function write(file: string, content: string) {
     const path = join(getTestDir(), file);
     mkdirSync(dirname(path), { recursive: true });
@@ -33,6 +35,52 @@ describe('CLI validation contracts', () => {
   ])('rejects %j in both config validation and runtime', (value) => {
     config(value);
     for (const cmd of ['validate-config', 'check-all']) expect(run(cmd).status).toBe(2);
+  });
+
+  it.each([{ targets: ['codexx'] }, { instructionFiles: 'both' }])(
+    'rejects invalid format selection before reading or changing files: %j',
+    (invalid) => {
+      config(invalid);
+      const original = '# Example\n\n*   item   \n';
+      write('CLAUDE.md', original);
+      const check = run('format', '--check');
+      const fix = run('format', '--fix');
+      expect([check.status, fix.status]).toEqual([2, 2]);
+      expect(check.output).toContain(Object.keys(invalid)[0]);
+      expect(readFileSync(join(getTestDir(), 'CLAUDE.md'), 'utf8')).toBe(original);
+    }
+  );
+
+  it('formats only selected instructions, including imports behind a fallback blocker', () => {
+    write('CLAUDE.md', '# Hello\n\n@AGENTS.md\n@bridge.md\n@ignored/AGENTS.md\n');
+    write('bridge.md', '@docs/AGENTS.override.md\n');
+    const selected = ['AGENTS.md', 'docs/AGENTS.override.md'];
+    const excluded = ['ignored/AGENTS.md', 'other/AGENTS.md'];
+    const raw = '# Hello\n\n*   item   \n';
+    for (const path of [...selected, ...excluded]) write(path, raw);
+    config({ ignorePatterns: ['ignored/'], rules: { 'project-only': 'warn' } });
+    expect(run('format', '--check').status).toBe(1);
+    expect(run('format', '--fix').status).toBe(0);
+    for (const path of selected)
+      expect(readFileSync(join(getTestDir(), path), 'utf8')).toBe('# Hello\n\n- item\n');
+    for (const path of excluded) expect(readFileSync(join(getTestDir(), path), 'utf8')).toBe(raw);
+  });
+
+  it.each([
+    ['config', 'CLAUDE.md', '@missing.md\n'],
+    ['cli', '.claude/settings.json', '{'],
+    ['file', '.claude/agents/demo.md', '# No metadata\n'],
+  ])('applies %s exclusions before validating stdin', (kind, file, source) => {
+    if (kind === 'file') write('.claudelintignore', file);
+    if (kind === 'config') config({ ignorePatterns: [file] });
+    const args = ['check-all', '--stdin', '--stdin-filename', file, '--format', 'json'];
+    if (kind === 'cli') args.push('--ignore-pattern', file);
+    const ignored = runWithInput(source, ...args);
+    const included = runWithInput(source, ...args, '--no-ignore');
+    expect(ignored.status).toBe(0);
+    expect(JSON.parse(ignored.stdout).validators).toEqual([]);
+    expect(included.status).toBe(1);
+    expect(JSON.parse(included.stdout).errorCount).toBeGreaterThan(0);
   });
 
   it('does not count an object with severity off as enabled', () => {

@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from 'fs';
-import { join, dirname, resolve } from 'path';
+import { basename, join, dirname, resolve } from 'path';
 import { trackInput } from '../filesystem/inputs';
 import { getConfigDirectory, setConfigDirectory } from './overrides';
 import { RuleRegistry } from '../rules/registry';
@@ -171,9 +171,10 @@ export function prepareConfig(value: unknown, directory: string): ClaudeLintConf
       }
     });
   }
-  if (config.ignorePatterns !== undefined && !Array.isArray(config.ignorePatterns)) {
-    throw new Error('ignorePatterns must be an array of strings');
-  }
+  // Inheritance can discard fields or let a child replace them. Validate each
+  // input before merging, independently of the project's rule registry.
+  const errors = validateConfigFields(config);
+  if (errors.length) throw new Error(errors.map(({ message }) => message).join('\n'));
   return setConfigDirectory({ ...config }, directory);
 }
 
@@ -181,7 +182,7 @@ export function prepareConfig(value: unknown, directory: string): ClaudeLintConf
 export function parseConfig(content: string, configPath: string): ClaudeLintConfig {
   const data: unknown = JSON.parse(content);
   const value =
-    configPath.endsWith('package.json') && configObject(data)
+    basename(configPath) === 'package.json' && configObject(data)
       ? Object.hasOwn(data, 'claudelint')
         ? data.claudelint
         : {}
@@ -250,10 +251,7 @@ export interface ConfigValidationError {
   severity: 'error' | 'warning';
 }
 
-/**
- * Validate config against rule registry
- */
-export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[] {
+function validateConfigFields(config: ClaudeLintConfig): ConfigValidationError[] {
   const errors: ConfigValidationError[] = [];
 
   if (
@@ -340,7 +338,23 @@ export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[
     errors.push({ message: 'ignorePatterns must be an array of strings', severity: 'error' });
   }
 
-  // Validate rules
+  const flags = {
+    reportUnusedDisableDirectives: config.reportUnusedDisableDirectives,
+    'output.verbose': config.output?.verbose,
+    'output.color': config.output?.color,
+    'output.collapseRepetitive': config.output?.collapseRepetitive,
+  };
+  for (const [key, value] of Object.entries(flags)) {
+    if (value !== undefined && typeof value !== 'boolean') {
+      errors.push({ message: key + ' must be a boolean', severity: 'error' });
+    }
+  }
+  return errors;
+}
+
+/** Validate config against the active rule registry. */
+export function validateConfig(config: ClaudeLintConfig): ConfigValidationError[] {
+  const errors = validateConfigFields(config);
   if (config.rules) {
     for (const ruleId of Object.keys(config.rules)) {
       if (!RuleRegistry.exists(ruleId)) {

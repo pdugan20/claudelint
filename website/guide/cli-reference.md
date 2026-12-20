@@ -84,9 +84,11 @@ claudelint check-all [options]
 | `--changed` | Only check files with uncommitted git changes | `false` |
 | `--since <ref>` | Only check files changed since a git ref (branch, tag, or SHA) | - |
 | `--stdin` | Read input from stdin instead of files | `false` |
-| `--stdin-filename <path>` | Provide filename context for stdin input (e.g., `CLAUDE.md`) | - |
-| `--workspace <name>` | Validate specific workspace package by name | - |
+| `--stdin-filename <path>` | Use this path to select validators and apply ignore patterns to stdin | - |
+| `--workspace <name>` | Select one package by directory name or path relative to the workspace root | - |
 | `--workspaces` | Validate all workspace packages | `false` |
+
+If `--cwd` fails, claudelint writes the error to `--output-file`. A relative output path then starts in the directory where you ran the command.
 
 SARIF reports use encoded paths relative to the working directory. For a file outside that directory, the report uses an absolute file URI. The same rule applies to the location of a nested import. When you lint a subdirectory inside `GITHUB_WORKSPACE`, SARIF reports and GitHub annotations keep the path from the workspace root.
 
@@ -557,7 +559,7 @@ claudelint format [options]
 - `--check`: Report pass/fail without modifying files
 - `--fix-dry-run`: Report which files would change, without writing
 
-The command formats the same `AGENTS.md` files the CLAUDE.md validator checks, so the configuration's [`instructionFiles`](/guide/configuration#instruction-files) and [`targets`](/guide/configuration#targets) options apply here too.
+`format` uses the same [`instructionFiles`](/guide/configuration#instruction-files) and [`targets`](/guide/configuration#targets) settings as the CLAUDE.md validator. This includes `AGENTS.md` and `AGENTS.override.md` files reached through imports, up to four hops. It skips ignored files and Markdown symlinks that point outside the project.
 
 **Examples:**
 

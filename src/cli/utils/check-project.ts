@@ -1,7 +1,7 @@
 import { resolve } from 'path';
 import { ValidatorRegistry } from '../../utils/validators/factory';
 import { Reporter } from '../../utils/reporting/reporting';
-import { WorkspaceIgnore } from '../../utils/config/ignore';
+import { filterIgnored, WorkspaceIgnore } from '../../utils/config/ignore';
 import { ClaudeLintConfig } from '../../utils/config/types';
 import { ConfigError } from '../../utils/config/resolver';
 import { ValidationCache } from '../../utils/cache';
@@ -89,6 +89,12 @@ export async function validateProject(check: ProjectCheck) {
     changedFiles,
     mcpChecksToml: validators.some((meta) => meta.id === 'mcp'),
   };
+  if (
+    validatorOptions.stdinFilename &&
+    !filterIgnored([validatorOptions.stdinFilename], projectRoot, validatorOptions).length
+  )
+    return [];
+
   return Promise.all(
     validators.map(async ({ id, name }) => {
       const validator = ValidatorRegistry.create(id, validatorOptions);

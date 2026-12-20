@@ -150,10 +150,11 @@ describe('Centralized Pattern Constants', () => {
   });
 
   describe('FORMATTABLE_MARKDOWN', () => {
-    it('should cover all markdown file types', () => {
+    it('leaves instruction selection to the validator', () => {
       const patterns = [...FORMATTABLE_MARKDOWN];
-      // CLAUDE.md variants
-      expect(patterns.some((p) => p.includes('CLAUDE.md'))).toBe(true);
+      expect(patterns).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/CLAUDE|AGENTS|\.claude\/rules/)])
+      );
       // Skills
       expect(patterns.some((p) => p.includes('SKILL.md'))).toBe(true);
       // Agents

@@ -214,7 +214,7 @@ packages:
 claudelint check-all --workspace my-package
 ```
 
-This finds the workspace package with directory name `my-package` and runs validation only for that package.
+This checks the package whose directory is named `my-package`. If two packages share a directory name, claudelint lists the matching paths and exits with code 2. Select one with a path relative to the workspace root, such as `claudelint check-all --workspace apps/docs`. You can run that command from any package.
 
 **Validate all packages:**
 
@@ -246,7 +246,7 @@ Workspace detection looks for `pnpm-workspace.yaml` or a `workspaces` field in `
 
 The error output lists available packages for reference.
 
-**Solution:** Use the exact directory name of the package (shown in the "Available packages" list in the error output).
+Pass a path from the list under `Available packages` to `--workspace`.
 
 ### Extended config not found
 

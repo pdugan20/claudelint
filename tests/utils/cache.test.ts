@@ -73,6 +73,27 @@ describe('ValidationCache', () => {
       expect(cached).toEqual(expectedStored);
     });
 
+    it.each(['entries', 'fileFingerprints', 'resultFile', 'dependencyFingerprints'])(
+      'rebuilds a parseable index with missing %s',
+      (field) => {
+        const file = createTrackedFile('CLAUDE.md');
+        const result = createResult({ validatedFiles: [file], dependencies: [join(tempDir, 'x')] });
+        const cache = createCache();
+        cache.set('doc', result);
+        cache.set('other', result);
+        const index = join(cacheDir, 'index.json');
+        const data = JSON.parse(readFileSync(index, 'utf8'));
+        if (field === 'entries') delete data.entries;
+        else delete data.entries.doc[field];
+        writeFileSync(index, JSON.stringify(data));
+        const fresh = createCache();
+        expect(fresh.get('doc')).toBeNull();
+        if (field !== 'entries') expect(fresh.get('other')).toEqual(createResult());
+        fresh.set('doc', result);
+        expect(createCache().get('doc')).toEqual(createResult());
+      }
+    );
+
     it('returns null when cache is disabled', () => {
       const cache = createCache({ enabled: false });
       const result = createResult();
@@ -158,15 +179,13 @@ describe('ValidationCache', () => {
       expect(cache.get('validator', undefined, { discoveredFiles: [] })).toBeNull();
     });
 
-    it('skips the discovery comparison when either side has no file list', () => {
+    it('requires a cached discovery list when the caller requests comparison', () => {
       const first = createTrackedFile('a.md');
       const cache = createCache();
 
       cache.set('validator', createResult({ validatedFiles: [first] }));
 
-      expect(
-        cache.get('validator', undefined, { discoveredFiles: [first, 'b.md'] })
-      ).not.toBeNull();
+      expect(cache.get('validator', undefined, { discoveredFiles: [first, 'b.md'] })).toBeNull();
       expect(cache.get('validator')).not.toBeNull();
     });
 

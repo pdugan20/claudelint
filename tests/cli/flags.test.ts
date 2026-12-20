@@ -23,6 +23,26 @@ describe('CLI flags', () => {
     return path;
   }
 
+  it.each([
+    ['missing', false],
+    ['CLAUDE.md', true],
+  ] as const)('replaces a stale report when --cwd %s fails', (target, absolute) => {
+    write('CLAUDE.md', '# Project\n');
+    const report = write('result.json', '{"valid":true}');
+    const result = run(
+      '--cwd',
+      target,
+      '--output-file',
+      absolute ? report : 'result.json',
+      '--format',
+      'json'
+    );
+    expect(result.status).toBe(2);
+    const saved = JSON.parse(readFileSync(report, 'utf8'));
+    expect(saved.valid).toBe(false);
+    expect(saved.validators[0].errors[0].message).toContain(target);
+  });
+
   it.each(['--fast', '--stats'])('rejects the unsupported %s option', (flag) => {
     write('CLAUDE.md', '# Project');
     const result = run(flag);

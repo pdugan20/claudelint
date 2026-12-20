@@ -11,7 +11,8 @@ import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { resolveTargets, TargetAgent } from '../utils/config/types';
 import { stat } from 'fs/promises';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'path';
+import { basename, dirname, relative, resolve, sep } from 'path';
+import { isWithin } from '../utils/filesystem/paths';
 import { filterIgnored, withIgnoreOptions } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 import { ImportDocuments, MAX_IMPORT_HOPS, resolveImportPath } from '../utils/filesystem/imports';
@@ -219,11 +220,6 @@ export class ClaudeMdValidator extends FileValidator {
 
 function isAgentInstruction(file: string): boolean {
   return ['AGENTS.md', 'AGENTS.override.md'].includes(basename(file));
-}
-
-function isWithin(root: string, file: string): boolean {
-  const path = relative(root, file);
-  return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep);
 }
 
 // Register validator with factory

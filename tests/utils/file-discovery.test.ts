@@ -7,6 +7,7 @@
 
 import { writeFile, mkdir, symlink } from 'fs/promises';
 import os from 'os';
+import { findAllFormattableFiles } from '../../src/cli/utils/format-files';
 import { basename, join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 import {
@@ -21,7 +22,6 @@ import {
   findMcpFiles,
   findLspFiles,
   findPluginManifests,
-  findAllFormattableFiles,
   findApprovalsFiles,
 } from '../../src/utils/filesystem/files';
 
@@ -232,7 +232,7 @@ describe('Recursive File Discovery', () => {
       it('formats only Codex instruction files when Codex is the only target', async () => {
         await writeTree(['CLAUDE.md', 'AGENTS.md', '.claude/rules/api.md']);
 
-        const { markdown } = await findAllFormattableFiles(getTestDir(), undefined, ['codex']);
+        const { markdown } = await findAllFormattableFiles(getTestDir(), { targets: ['codex'] });
         expect(relativeNames(markdown)).toEqual(['AGENTS.md']);
       });
 
@@ -653,12 +653,30 @@ describe('Recursive File Discovery', () => {
       await writeFile(join(getTestDir(), 'CLAUDE.md'), '# Claude');
       await writeFile(join(getTestDir(), 'AGENTS.md'), '# Agents');
 
-      const result = await findAllFormattableFiles(getTestDir(), 'claude-md-and-agents-md');
+      const result = await findAllFormattableFiles(getTestDir(), {
+        instructionFiles: 'claude-md-and-agents-md',
+      });
 
       expect(result.markdown.map((file) => basename(file)).sort()).toEqual([
         'AGENTS.md',
         'CLAUDE.md',
       ]);
+    });
+
+    it('keeps imported instructions inside the project and within the reader limit', async () => {
+      const root = join(getTestDir(), 'project');
+      await mkdir(root);
+      await writeFile(join(root, 'CLAUDE.md'), '@a.md\n@AGENTS.override.md');
+      await writeFile(join(root, 'a.md'), '@b.md');
+      await writeFile(join(root, 'b.md'), '@c.md');
+      await writeFile(join(root, 'c.md'), '@d.md');
+      await writeFile(join(root, 'd.md'), '@AGENTS.md');
+      await writeFile(join(root, 'AGENTS.md'), '# Beyond four hops');
+      const outside = join(getTestDir(), 'shared.md');
+      await writeFile(outside, '# Shared');
+      await symlink(outside, join(root, 'AGENTS.override.md'));
+      const files = await findAllFormattableFiles(root);
+      expect(files.markdown).toEqual([join(root, 'CLAUDE.md')]);
     });
 
     it('should find nested CLAUDE.md files', async () => {

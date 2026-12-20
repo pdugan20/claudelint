@@ -3,6 +3,7 @@
  */
 
 import { readFileSync } from 'fs';
+import { basename } from 'path';
 import { writeChanges } from '../filesystem/write';
 import { RuleRegistry } from '../rules/registry';
 import { isRuleDeprecated, getDeprecationInfo, getReplacementRuleIds } from '../../types/rule';
@@ -118,9 +119,10 @@ export function migrateConfig(configPath: string, dryRun = false): MigrationResu
     if (hasChanges && !dryRun) {
       const updatedConfig = { ...config, rules: newRules };
 
-      const output = configPath.endsWith('package.json')
-        ? { ...(JSON.parse(configContent) as Record<string, unknown>), claudelint: updatedConfig }
-        : updatedConfig;
+      const output =
+        basename(configPath) === 'package.json'
+          ? { ...(JSON.parse(configContent) as Record<string, unknown>), claudelint: updatedConfig }
+          : updatedConfig;
       writeChanges([
         { path: configPath, source: configContent, output: JSON.stringify(output, null, 2) + '\n' },
       ]);
