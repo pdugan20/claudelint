@@ -2,7 +2,10 @@
  * Utilities for parsing and validating markdown files
  */
 
+import { parsers } from 'prettier/plugins/markdown';
+import type { ParserOptions } from 'prettier';
 import { isDeepStrictEqual } from 'util';
+import { isObject } from '../type-guards';
 import { loadYamlDocument, yamlScalarEdit } from './yaml';
 import { escapeRegExp, isImportPath } from '../patterns';
 
@@ -421,88 +424,77 @@ type MarkdownLine = { text: string; number: number } & (
   | { kind: 'code'; language: string; code: string }
 );
 
-// Markdown uses four-column tab stops. Measure a separate copy so masking
-// still preserves the exact source characters and offsets.
-function expandTabs(text: string): string {
-  if (!text.includes('\t')) return text;
-  const parts = text.split('\t');
-  let result = parts[0];
-  for (let i = 1; i < parts.length; i++) {
-    result += ' '.repeat(4 - (result.length % 4)) + parts[i];
-  }
-  return result;
+interface MarkdownNode {
+  type: string;
+  children?: MarkdownNode[];
+  lang?: string;
+  value?: string;
+  position?: {
+    start: { line: number; offset: number };
+    end: { line: number; column: number };
+  };
 }
 
-// Track indentation relative to each enclosing item. A quote has to
-// repeat its marker on every line of a fenced block.
-type Container = number | '>';
-const QUOTE_PREFIX = /^ {0,3}> ?/;
+/** Use Prettier's Markdown parser for container boundaries and the original
+ * lines for masking. Column counts can differ from offsets when a list or
+ * blockquote contains tabs, and continuations can omit the marker entirely. */
+function parseFences(content: string, lines: string[]): Map<number, MarkdownLine> {
+  const blocks = new Map<number, MarkdownLine>();
+  if (!/`{3}|~{3}/.test(content)) return blocks;
+  const root: unknown = parsers.markdown.parse(content, {
+    parser: 'markdown',
+  } as ParserOptions);
+  if (!isObject(root) || root.type !== 'root' || !Array.isArray(root.children)) {
+    throw new Error('Expected a synchronous Markdown syntax tree from Prettier');
+  }
 
-function continueContainers(line: string, parents: Container[]): string {
-  for (const [depth, parent] of parents.entries()) {
-    if (parent === '>') {
-      const quote = line.match(QUOTE_PREFIX);
-      if (quote) {
-        line = line.slice(quote[0].length);
-        continue;
+  function visit(node: MarkdownNode): void {
+    if (node.type !== 'code' || !node.position) {
+      node.children?.forEach(visit);
+      return;
+    }
+    const { start, end } = node.position;
+    // An indented code block has no fence at its starting offset.
+    if (!/^(`{3}|~{3})/.test(content.slice(start.offset, start.offset + 3))) return;
+
+    const first = start.line;
+    const last = end.line - (end.column === 1 ? 1 : 0);
+    const body = node.value ? node.value.split(/\r?\n/) : [];
+    const language = node.lang?.toLowerCase() ?? '';
+    blocks.set(first, { kind: 'open', number: first, text: lines[first - 1] });
+    for (let number = first + 1; number <= last; number++) {
+      const text = lines[number - 1];
+      // An unfinished fence can end at EOF or when its list or quote ends.
+      // Its final content line may itself look like a closing fence.
+      if (number === last && last > first + body.length && /(?:`{3}|~{3})[ \t]*\r?$/.test(text)) {
+        blocks.set(number, { kind: 'close', number, text });
+      } else {
+        blocks.set(number, {
+          kind: 'code',
+          number,
+          text,
+          language,
+          code: body[number - first - 1] ?? '',
+        });
       }
-    } else if (!/[^ \r]/.test(line.slice(0, parent))) {
-      // A blank line can stay in a list without the full indentation.
-      line = line.slice(parent);
-      continue;
     }
-    // End only the containers that no longer match this line.
-    parents.length = depth;
-    break;
   }
-  return line;
+
+  root.children.forEach(visit);
+  return blocks;
 }
 
-function openContainers(line: string, parents: Container[]): string {
-  while (line) {
-    const quote = line.match(QUOTE_PREFIX);
-    if (quote) {
-      parents.push('>');
-      line = line.slice(quote[0].length);
-      continue;
-    }
-    const marker = line.match(/^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}(?! )| |(?=\r?$))/);
-    if (!marker) break;
-    const width = marker[0].length + (/ $/.test(marker[0]) ? 0 : 1);
-    parents.push(width);
-    line = line.slice(width);
-  }
-  return line;
-}
-
-/** The closing fence must match the opening character and be at least as long. */
+/** Keep original text and line numbers alongside the decoded code in each fence. */
 export function* markdownLines(content: string): Generator<MarkdownLine> {
-  let opening = '';
-  const parents: Container[] = [];
-  let language = '';
-  const lines = content.split('\n');
+  // Prettier excludes an initial byte-order mark from its offsets and
+  // treats a lone carriage return as a newline. Mirror that line structure
+  // while retaining the original widths (including CRLF) for source edits.
+  const source = content.replace(/\r(?!\n)/g, '\n');
+  const lines = source.split('\n');
+  const blocks = parseFences(source.replace(/^\uFEFF/, ''), lines);
   for (const [index, text] of lines.entries()) {
     const number = index + 1;
-    const depth = parents.length;
-    let inner = continueContainers(expandTabs(text), parents);
-    if (parents.length < depth) opening = '';
-    // New list or quote markers within a fence belong to the code.
-    if (!opening) inner = openContainers(inner, parents);
-    const fence = inner.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
-    if (opening) {
-      if (fence && fence[1].startsWith(opening) && !fence[2].trim()) {
-        opening = '';
-        yield { text, number, kind: 'close' };
-      } else {
-        yield { text, number, kind: 'code', language, code: inner };
-      }
-    } else if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
-      opening = fence[1];
-      language = fence[2].trim().split(/\s+/, 1)[0].toLowerCase();
-      yield { text, number, kind: 'open' };
-    } else {
-      yield { text, number, kind: 'text' };
-    }
+    yield blocks.get(number) ?? { kind: 'text', number, text };
   }
 }
 

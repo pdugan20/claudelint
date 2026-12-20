@@ -197,6 +197,64 @@ describe('Markdown utilities', () => {
     expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 4 }]);
   });
 
+  it.each([
+    ['10. Parent', 'lazy continuation', '    '],
+    ['10. Parent', '  partial indent', '    '],
+    ['10. Parent', 'lazy continuation\nmore paragraph text', '    '],
+    ['10. Parent\n    - Child', 'lazy continuation', '      '],
+    ['> 10. Parent', '> lazy continuation', '>     '],
+    ['- Parent\n  - Child', 'a continuation', '    '],
+  ])(
+    'uses the list paragraph around %s and %s to locate its fence',
+    (parent, continuation, pad) => {
+      const blank = pad.trimEnd();
+      const source = [
+        parent,
+        continuation,
+        blank,
+        pad + '~~~md',
+        blank,
+        pad + '@example.md',
+        blank,
+        pad + '~~~',
+        '',
+        '@real.md',
+      ].join('\n');
+      const line = source.split('\n').length;
+      expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line }]);
+      expect(extractImportsWithLineNumbers(source, 'code')).toEqual([
+        { path: 'example.md', line: line - 4 },
+      ]);
+    }
+  );
+
+  it.each([
+    ['- ~~~', '  @example.md', '- @real.md'],
+    ['> ~~~', '> @example.md', '@real.md'],
+    ['- ~~~', '  @example.md', '@real.md'],
+    ['> - ~~~', '>   @example.md', '> @real.md'],
+  ])('ends an unfinished fence at the end of its container in %s', (...lines: string[]) => {
+    const source = lines.join('\r\n');
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line: 3 }]);
+    expect(extractImportsWithLineNumbers(source, 'code')).toEqual([
+      { path: 'example.md', line: 2 },
+    ]);
+  });
+
+  it.each([
+    ['\ufeff', '\n'],
+    ['\ufeff# Intro\r\n', '\r\n'],
+    ['# Intro\rSecond line\r', '\r'],
+    ['# Intro\rSecond line\n', '\n'],
+  ])('matches the source positions after %j using %j', (start, eol) => {
+    const source = start + ['~~~md', '@hidden.md', '~~~', '@visible.md'].join(eol);
+    const line = source.split(/\r\n?|\n/).length;
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'visible.md', line }]);
+    expect(stripFencedCodeBlocks(source).indexOf('@visible.md')).toBe(
+      source.indexOf('@visible.md')
+    );
+  });
+
   it('skips fenced imports in nested list items and imports in multiline spans', () => {
     const content = [
       '- Parent',
