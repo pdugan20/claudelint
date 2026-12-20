@@ -7,8 +7,8 @@
 # each GitHub Release by .github/workflows/publish.yml so users can trial
 # the plugin for a session without registering the marketplace.
 #
-# Note: the archived plugin's skills shell out to the `claudelint` CLI,
-# so a --plugin-url trial still requires `npm install -g claude-code-lint`.
+# The archived skills use the project's claude-code-lint package when installed.
+# A global npm installation also works for a --plugin-url trial.
 
 set -euo pipefail
 

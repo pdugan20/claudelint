@@ -14,10 +14,12 @@ Run these commands from the project root. Skip the first one if you already inst
 
 ```bash
 npm install --save-dev claude-code-lint
-npm exec --no -- claudelint --version
+npm ls claude-code-lint
 ```
 
-Look for `claudelint` followed by a version number. Install the plugin in each agent you use.
+Look for `claude-code-lint` and its version. The plugin finds the project install, including a copy at the workspace root. If the project has no copy, it checks for a global npm installation. You can inspect that with `npm ls -g claude-code-lint`. You can leave `PATH` unchanged.
+
+The skill can look up the CLI path and version automatically. Before approving execution, confirm that the path points to the package you installed from a trusted source. A project's own files can claim any package name and version. If you cannot verify the install, decline the command. The skill will report that validation did not run.
 
 ### In Claude Code
 
@@ -44,7 +46,7 @@ Look for claudelint in the list. In Codex, run `$validate-all`.
 
 ## Verify coverage {#configuration}
 
-Check the file count in the result. If the project has a configuration, run `npx claudelint print-config --format table`. For Codex instructions, look for `codex` under **Targets**. Without a configuration, the instruction reader defaults to Claude Code. [Choose your agents](/guide/configuration#targets) to change this.
+Check the file count in the result. If the project has a configuration, use the installed CLI to run `claudelint print-config --format table`. For Codex instructions, look for `codex` under **Targets**. Without a configuration, the instruction reader defaults to Claude Code. [Choose your agents](/guide/configuration#targets) to change this.
 
 A successful check of `.codex/config.toml` alone does not tell you whether `AGENTS.md` was checked.
 
@@ -103,7 +105,7 @@ The plugin's dependency check looks for an installed or outdated CLI. To run a p
 ## Troubleshooting
 
 - **No skills appear.** Check `/plugin` or `codex plugin list`. Start a fresh session in the project after installing the plugin.
-- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works, ask the agent to run `npm exec --no -- claudelint check-all` there. To use `claudelint` across projects, install it with `npm install -g claude-code-lint`.
+- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works but the skill tries to run bare `claudelint`, [update the plugin](#keeping-up-to-date) and start a fresh session.
 - **Results differ from CI.** Compare the working directory, CLI version, [configuration](/guide/configuration) and targets. See [Troubleshooting](/guide/troubleshooting).
 
 ## Keeping up to date

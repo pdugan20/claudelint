@@ -34,6 +34,10 @@ const TOOL_TABLE_HEADER = 'Tool';
  * exists to catch. Do not add an entry merely to make the build green.
  */
 export const KNOWN_TOOL_EXTENSIONS: Record<string, string> = {
+  McpTaskCheck:
+    'Claude Code 2.1.353 lists McpTaskCheck in system.init.tools and removes it when permissions.deny includes McpTaskCheck.',
+  SavePlugin:
+    'Claude Code 2.1.353 lists SavePlugin in system.init.tools and removes it when permissions.deny includes SavePlugin.',
   Task: 'Renamed to `Agent` in v2.1.63 and dropped from the tools table. Retained so that settings written against an older Claude Code keep linting; the live CLI still exposes `Task`.',
   SlashCommand:
     'Retired upstream: folded into the `Skill` tool, and tools-reference.md now says reusable prompt workflows "run through the existing `Skill` tool rather than adding a new tool entry". Retained as a back-compat alias (as with `Task`) so that permission entries written when it was current do not error. Reported in #122.',

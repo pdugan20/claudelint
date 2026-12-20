@@ -9,6 +9,7 @@
 
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
+import { examples } from '../../scripts/check/markdown-examples';
 
 const SKILLS_DIR = join(__dirname, '../../skills');
 const README_PATH = join(__dirname, '../../README.md');
@@ -32,7 +33,7 @@ function parseFrontmatter(content: string): Record<string, any> {
 
   lines.forEach((line) => {
     // Check if this is a key-value line
-    const keyValueMatch = line.match(/^(\w+):\s*(.*)$/);
+    const keyValueMatch = line.match(/^([\w-]+):\s*(.*)$/);
 
     if (keyValueMatch) {
       // If we were building an array, save it
@@ -125,6 +126,16 @@ describe('Skill Metadata Consistency', () => {
       expect(readmeContent).toContain('https://claudelint.com/integrations/claude-code-plugin)');
     });
 
+    it.each([
+      ['format-agent-files/SKILL.md', '#!/bin/sh'],
+      ['validate-all/references/configuration.md', '#!/bin/sh'],
+      ['validate-all/SKILL.md', 'check-all --format json'],
+    ])('keeps the standalone example in %s usable outside the plugin', (file, marker) => {
+      const sample = examples(join(SKILLS_DIR, file)).find(({ code }) => code.includes(marker));
+      expect(sample?.code).toContain('node ./node_modules/claude-code-lint/bin/claudelint ');
+      expect(sample?.code).not.toMatch(/CLAUDE_(?:PLUGIN_ROOT|SKILL_DIR)/);
+    });
+
     it('lists each shipped skill exactly once with its source and a description', () => {
       const rows = [...guide.matchAll(/^\| \[`([^`]+)`\]\(([^)]+)\) \| (.+?) \|$/gm)];
       expect(rows.map(([, name]) => name).sort()).toEqual([...skillDirs].sort());
@@ -208,6 +219,20 @@ describe('Skill Metadata Consistency', () => {
   });
 
   describe('Standard Fields', () => {
+    it.each(getSkillDirs())('allows only package discovery before approval in %s', (name) => {
+      const dir = join(SKILLS_DIR, name);
+      const skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+      const script = readFileSync(join(dir, name + '.sh'), 'utf8');
+      const lookup = 'node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/resolve-cli.js" --json';
+      const grants: string[] = parseFrontmatter(skill)['allowed-tools'];
+      expect(grants.filter((tool) => tool.startsWith('Bash'))).toEqual([`Bash(${lookup})`]);
+      expect(skill).toContain('\n' + lookup + '\n');
+      expect(skill).toContain('\nnode "<verified-cli>" ');
+      expect(skill).not.toMatch(/^(?:claudelint |npx |npm exec )/m);
+      expect(script).toContain('/.claude-plugin/scripts/resolve-cli.js');
+      expect(script).not.toMatch(/\bnpx\b|npm exec/);
+    });
+
     it.each(getSkillDirs())(
       'skill %s should not have disable-model-invocation: true (allows Claude auto-discovery)',
       (skillName) => {

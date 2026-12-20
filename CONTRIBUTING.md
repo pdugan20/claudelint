@@ -175,12 +175,7 @@ npm run check:logger-usage
 
 ### Verifying Constants (Maintainers Only)
 
-Constants like `ToolNames` and `ModelNames` must stay synchronized with Claude Code. We verify these by querying the Claude Code CLI.
-
-**Requirements:**
-
-- Claude Code CLI installed (`brew install claude-code` or from <https://code.claude.com/>)
-- `ANTHROPIC_API_KEY` configured
+Install [Claude Code](https://code.claude.com/) and check your sign-in with `claude auth status`. The combined check makes one live request using the CLI's configured authentication. Regular tests use fixtures and do not require a Claude account.
 
 **When to verify:**
 
@@ -200,17 +195,11 @@ npm run check:tool-names
 npm run check:model-names
 ```
 
-**If drift detected:**
+The check starts Claude Code in safe mode with `--strict-mcp-config` and reads the built-in tools from the session's initialization event. Available tools vary by platform and session. The check also compares the full [tools reference](https://code.claude.com/docs/en/tools-reference) in `docs-baseline/` with `ToolNames` and the exceptions in `scripts/upstream/tool-names.ts`. For [models](https://code.claude.com/docs/en/sub-agents#choose-a-model), Claude reports the aliases its Agent tool accepts. The check adds `inherit` for frontmatter.
 
-1. Review the output to see missing/extra values
-2. Cross-check with official docs:
-   - Tools: <https://code.claude.com/docs/en/settings#tools-available-to-claude>
-   - Models: <https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields>
-3. Update `src/schemas/constants.ts` if needed
-4. Run tests: `npm test`
-5. Re-verify: `npm run check:constants`
+If the check reports drift, compare the names with the official references. For a tool missing from the reference, verify the name in the CLI's initialization event and confirm Claude honors a permission rule for it. Record that evidence in `KNOWN_TOOL_EXTENSIONS` when adding the name. Run `npm test` and repeat `npm run check:constants`.
 
-**Note:** Regular contributors don't need Claude CLI installed. This is only for maintainers doing releases.
+If the live query fails, check the installed CLI version and sign-in before retrying. A manual comparison with the references can help diagnose the failure. Record it separately from a successful live check.
 
 ### Commit Message Guidelines
 

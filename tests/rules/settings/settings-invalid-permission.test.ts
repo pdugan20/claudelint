@@ -8,6 +8,22 @@ import { rule } from '../../../src/rules/settings/settings-invalid-permission';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('settings-invalid-permission', () => {
+  it.each(['allow', 'ask', 'deny'])('recognizes runtime tools in permissions.%s', async (list) => {
+    const settings = (...tools: string[]) => ({
+      content: JSON.stringify({ permissions: { [list]: tools } }),
+      filePath: '/test/.claude/settings.json',
+    });
+    await ruleTester.run('settings-invalid-permission', rule, {
+      valid: [settings('McpTaskCheck', 'SavePlugin')],
+      invalid: [
+        {
+          ...settings('MCPTaskCheck', 'SavePlugins'),
+          errors: [{ message: 'MCPTaskCheck' }, { message: 'SavePlugins' }],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('settings-invalid-permission', rule, {
       valid: [

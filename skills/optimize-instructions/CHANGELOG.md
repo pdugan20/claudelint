@@ -5,6 +5,12 @@ All notable changes to the optimize-instructions skill will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-20
+
+### Fixed
+
+- The skill finds the project’s installed CLI even when it is missing from `PATH`. It asks you to verify and approve the installation before running it.
+
 ## [3.0.1] - 2026-12-19
 
 ### Fixed
