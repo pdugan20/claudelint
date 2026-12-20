@@ -9,7 +9,12 @@ import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/t
 import { formatError } from '../utils/validators/helpers';
 import { RuleId } from '../rules/rule-ids';
 import { RuleCategory, Rule, isRuleDeprecated, getDeprecationInfo } from '../types/rule';
-import { extractFrontmatter, extractBodyContent, stripCodeBlocks } from '../utils/formats/markdown';
+import {
+  extractFrontmatter,
+  extractBodyContent,
+  maskCodeBlocks,
+  stripCodeBlocks,
+} from '../utils/formats/markdown';
 import { ConfigResolver } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { DiagnosticCollector } from '../utils/diagnostics';
@@ -741,64 +746,39 @@ export abstract class FileValidator {
   }
 
   protected parseDisableComments(filePath: string, content: string): void {
-    const lines = stripCodeBlocks(content).split('\n');
+    this.disabledRules.delete(filePath);
+    if (!content.includes('claudelint-')) return;
+    const lines = content.split(/\r\n?|\n/);
+    const visible = maskCodeBlocks(content).split(/\r\n?|\n/);
     const rules: DisabledRule[] = [];
     const activeDisables: Map<string, { startLine: number; commentLine: number }> = new Map();
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const lineNumber = i + 1;
-
-      // claudelint-disable-file (with or without rule ID)
-      const fileDisableMatch = line.match(/<!--\s*claudelint-disable-file(?:\s+([a-z-]+))?\s*-->/);
-      if (fileDisableMatch) {
-        const ruleId = fileDisableMatch[1] || 'all';
-        rules.push({ ruleId, commentLine: lineNumber, used: false });
-        continue;
-      }
-
-      // claudelint-disable-next-line (with or without rule ID)
-      const nextLineMatch = line.match(
-        /<!--\s*claudelint-disable-next-line(?:\s+([a-z-]+))?\s*-->/
-      );
-      if (nextLineMatch) {
-        const ruleId = nextLineMatch[1] || 'all';
-        rules.push({ ruleId, startLine: lineNumber + 1, commentLine: lineNumber, used: false });
-        continue;
-      }
-
-      // claudelint-disable-line (on current line, with or without rule ID)
-      const disableLineMatch = line.match(/<!--\s*claudelint-disable-line(?:\s+([a-z-]+))?\s*-->/);
-      if (disableLineMatch) {
-        const ruleId = disableLineMatch[1] || 'all';
-        rules.push({ ruleId, startLine: lineNumber, commentLine: lineNumber, used: false });
-        continue;
-      }
-
-      // claudelint-disable (start range, with or without rule ID)
-      const disableMatch = line.match(/<!--\s*claudelint-disable(?:\s+([a-z-]+))?\s*-->/);
-      if (disableMatch) {
-        const ruleId = disableMatch[1] || 'all';
-        if (!activeDisables.has(ruleId)) {
-          activeDisables.set(ruleId, { startLine: lineNumber, commentLine: lineNumber });
-        }
-        continue;
-      }
-
-      // claudelint-enable (end range, with or without rule ID)
-      const enableMatch = line.match(/<!--\s*claudelint-enable(?:\s+([a-z-]+))?\s*-->/);
-      if (enableMatch) {
-        const ruleId = enableMatch[1] || 'all';
-        const disable = activeDisables.get(ruleId);
-        if (disable) {
-          rules.push({
-            ruleId,
-            startLine: disable.startLine,
-            endLine: lineNumber,
-            commentLine: disable.commentLine,
-            used: false,
-          });
-          activeDisables.delete(ruleId);
+    const directive =
+      /<!--\s*claudelint-(disable-file|disable-next-line|disable-line|disable|enable)(?:\s+([a-z][a-z0-9-]*))?\s*-->/g;
+    for (const [index, line] of lines.entries()) {
+      const commentLine = index + 1;
+      // Read the exact source. Removing an inline example from a malformed
+      // comment can turn it into an all-rules disable. Use the mask only to
+      // check whether this comment opener is inside a code example.
+      for (const match of line.matchAll(directive)) {
+        if (!visible[index].startsWith('<!--', match.index)) continue;
+        let start = match.index;
+        while (start > 0 && line[start - 1] === '\\') start--;
+        if ((match.index - start) % 2 !== 0) continue;
+        const [, action, ruleId = 'all'] = match;
+        if (action === 'disable-file') {
+          rules.push({ ruleId, commentLine, used: false });
+        } else if (action === 'disable') {
+          if (!activeDisables.has(ruleId))
+            activeDisables.set(ruleId, { startLine: commentLine, commentLine });
+        } else if (action === 'enable') {
+          const active = activeDisables.get(ruleId);
+          if (active) {
+            rules.push({ ruleId, ...active, endLine: commentLine, used: false });
+            activeDisables.delete(ruleId);
+          }
+        } else {
+          const startLine = action === 'disable-next-line' ? commentLine + 1 : commentLine;
+          rules.push({ ruleId, startLine, commentLine, used: false });
         }
       }
     }

@@ -50,6 +50,60 @@ describe('Inline rule disabling', () => {
     expect(result.errors.map((e) => e.ruleId)).toContain('claude-md-import-missing');
   });
 
+  it.each([
+    ['<!-- claudelint-disable-file `claude-md-import-missing` -->\n@a.md', 2],
+    ['<!-- claudelint-disable-next-line `typo` -->\n@a.md', 2],
+    ['<!-- claudelint-disable `typo` -->\n@a.md', 2],
+    ['@a.md <!-- claudelint-disable-line `typo` -->', 1],
+    ['<!-- claudelint-dis`example`able-file -->\n@a.md', 2],
+    ['<!-- claudelint-disable-file claude-md-`x`import-missing -->\n@a.md', 2],
+    ['<!-- claudelint-disable-file ``rule ` name`` -->\n@a.md', 2],
+  ] as [string, number][])(
+    'does not construct a directive by removing code from %j',
+    async (content, line) => {
+      const result = await check(content);
+      expect(
+        result.errors.filter((e) => e.ruleId === 'claude-md-import-missing').map((e) => e.line)
+      ).toEqual([line]);
+      expect(result.warnings.some((w) => w.message.includes('Unused disable'))).toBe(false);
+    }
+  );
+
+  it.each([1, 2, 3, 4])('handles a directive preceded by %i backslashes', async (count) => {
+    const result = await check('\\'.repeat(count) + '<!-- claudelint-disable-file -->\n@a.md');
+    expect(
+      result.errors.filter((e) => e.ruleId === 'claude-md-import-missing').map((e) => e.line)
+    ).toEqual(count % 2 ? [2] : []);
+  });
+
+  it('uses original positions for adjacent commented examples and directives', async () => {
+    const result = await check(
+      [
+        '`<!-- claudelint-disable-file -->` <!-- claudelint-disable-next-line claude-md-import-missing -->',
+        '@hidden.md',
+        '@visible.md',
+      ].join('\r\n')
+    );
+    expect(
+      result.errors.filter((e) => e.ruleId === 'claude-md-import-missing').map((e) => e.line)
+    ).toEqual([3]);
+  });
+
+  it('does not create an enable directive from an example inside a comment', async () => {
+    const result = await check(
+      [
+        '<!-- claudelint-disable -->',
+        '<!-- claudelint-enable `typo` -->',
+        '@hidden.md',
+        '<!-- claudelint-enable -->',
+        '@visible.md',
+      ].join('\n')
+    );
+    expect(
+      result.errors.filter((e) => e.ruleId === 'claude-md-import-missing').map((e) => e.line)
+    ).toEqual([5]);
+  });
+
   it('respects a real directive between unmatched backticks in separate blocks', async () => {
     const result = await check(
       [

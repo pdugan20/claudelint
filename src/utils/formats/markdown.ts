@@ -115,7 +115,7 @@ export function extractImportsWithLineNumbers(
   const imports: Import[] = [];
   const lines =
     scope === 'text'
-      ? withoutCodeSpans(stripFencedCodeBlocks(content), true).split('\n')
+      ? maskCodeBlocks(content).split('\n')
       : Array.from(markdownLines(content), ({ code }) => code ?? '');
   for (const [index, line] of lines.entries()) {
     for (const match of line.matchAll(/(?:^|\s)@(\S+)/g)) {
@@ -405,10 +405,15 @@ export function* markdownFileLinks(content: string): Generator<{ path: string; l
   }
 }
 
+/** Mask code examples without shifting surrounding source offsets. */
+export function maskCodeBlocks(content: string): string {
+  return withoutCodeSpans(stripFencedCodeBlocks(content), true);
+}
+
 /**
  * Strips fenced code blocks and inline code from markdown content.
  *
- * Uses line-by-line state tracking (not regex replacement) to correctly handle
+ * Uses Markdown block positions and inline tokens to handle
  * unclosed fences, tilde fences (~~~), and nested backtick syntax. Code lines
  * are replaced with empty strings to preserve line numbers for downstream rules.
  */
