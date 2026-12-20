@@ -47,7 +47,7 @@ import { getBuiltinPresetPath } from '../utils/config/extends';
 import { loadFormatter as loadFormatterUtil } from './formatter';
 import { existsSync } from 'fs';
 import { isAbsolute, relative, resolve, sep } from 'path';
-import { minimatch } from 'minimatch';
+import { configIgnoreFilter } from '../utils/config/ignore';
 import { ConfigError, validateAllRuleOptions } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
@@ -79,6 +79,7 @@ export class ClaudeLint {
    * Configuration object for this linter instance
    */
   private config: ClaudeLintConfig;
+  private readonly ignoredPaths: ReturnType<typeof configIgnoreFilter>;
 
   /**
    * Working directory for this linter instance
@@ -181,6 +182,10 @@ export class ClaudeLint {
     const errors = validateConfig(this.config).filter((issue) => issue.severity === 'error');
     if (errors.length) throw new ConfigError(errors.map((issue) => issue.message).join('\n'));
     validateAllRuleOptions(this.config);
+    this.ignoredPaths = configIgnoreFilter(
+      getConfigDirectory(this.config),
+      this.config.ignorePatterns
+    );
 
     // Result caching is reserved for future use.
     this.initializeCache();
@@ -322,24 +327,10 @@ export class ClaudeLint {
    * ```
    */
   isPathIgnored(filePath: string): boolean {
-    if (!this.options.ignore || !this.config.ignorePatterns?.length) return false;
-    const absolute = resolve(this.cwd, filePath);
-    const local = relative(getConfigDirectory(this.config), absolute);
-    let ignored = false;
-    for (const entry of this.config.ignorePatterns) {
-      const negate = entry.startsWith('!');
-      const pattern = (negate ? entry.slice(1) : entry).replace(/^\.\//, '');
-      const name = (isAbsolute(pattern) ? absolute : local).split(sep).join('/');
-      if (
-        minimatch(name, pattern.endsWith('/') ? pattern + '**' : pattern, {
-          dot: true,
-          nonegate: true,
-        })
-      ) {
-        ignored = !negate;
-      }
-    }
-    return ignored;
+    if (!this.options.ignore) return false;
+    const path = relative(getConfigDirectory(this.config), resolve(this.cwd, filePath));
+    if (!path || isAbsolute(path) || path === '..' || path.startsWith('..' + sep)) return false;
+    return this.ignoredPaths.ignores(path.split(sep).join('/'));
   }
 
   /**
@@ -722,6 +713,7 @@ export class ClaudeLint {
             config: this.config,
             verbose: false,
             projectRoot: this.cwd,
+            ignore: this.options.ignore,
             mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,
             stdinFilename: filePath,

@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { ClaudeLint, getFileInfo } from '../../src';
@@ -118,6 +118,56 @@ describe('single-file validation', () => {
     expect(await fromText()).toContain('claude-md-import-missing');
     expect(cli('AGENTS.md', content).errorCount).toBe(1);
     expect(cli().errorCount).toBe(1);
+  });
+
+  it.each<[string[], string]>([
+    [['claude-code'], 'AGENTS.md'],
+    [['codex'], 'CLAUDE.md'],
+    [['claude-code', 'codex'], 'AGENTS.md'],
+  ])('skips general rules when %j cannot read %s', async (targets, filename) => {
+    write(
+      '.claudelintrc.json',
+      JSON.stringify({ targets, rules: { 'claude-md-file-reference-invalid': 'error' } })
+    );
+    write('CLAUDE.md', '# Root\n');
+    write('AGENTS.override.md', '# Override\n');
+    const content = 'See `src/does-not-exist.ts`.\n';
+    const api = new ClaudeLint({ cwd: root });
+    expect((await api.lintText(content, { filePath: filename }))[0].messages).toEqual([]);
+    expect(cli(filename, content).errorCount).toBe(0);
+    write(filename, content);
+    expect(cli().errorCount).toBe(0);
+  });
+
+  it('applies Codex checks to virtual CLAUDE.md when AGENTS.md links to it', async () => {
+    write('.claudelintrc.json', JSON.stringify({ targets: ['claude-code', 'codex'] }));
+    write('CLAUDE.md', '# Original\n');
+    symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'));
+    const draft = 'x'.repeat(34000);
+    const [report] = await new ClaudeLint({ cwd: root }).lintText(draft, { filePath: 'CLAUDE.md' });
+    expect(report.messages.map((m) => m.ruleId)).toContain('claude-md-codex-size');
+    expect(cli('CLAUDE.md', draft).warningCount).toBe(1);
+  });
+
+  it('recognizes an explicit Claude Code import of an unsaved AGENTS.override.md', async () => {
+    write('CLAUDE.md', '@./AGENTS.override.md\n');
+    const filename = 'AGENTS.override.md';
+    const content = '@./missing.md\n';
+    const api = new ClaudeLint({ cwd: root });
+    const [result] = await api.lintText(content, { filePath: filename });
+    expect(result.messages.map((m) => m.ruleId)).toContain('claude-md-import-missing');
+    expect(cli(filename, content).errorCount).toBe(1);
+    write(filename, content);
+    expect(cli().errorCount).toBe(1);
+  });
+
+  it('limits LSP discovery to the selected project root', async () => {
+    const file = write('fixture/.lsp.json', '{');
+    const info = await getFileInfo(file, { cwd: root });
+    expect(info.validators).toEqual([]);
+    expect((await new ClaudeLint({ cwd: root }).lintFiles([file]))[0].errorCount).toBe(0);
+    expect(cli().errorCount).toBe(0);
+    expect((await getFileInfo(file, { cwd: dirname(file) })).validators).toEqual(['LSPValidator']);
   });
 
   it('uses the unsaved override in preference to the AGENTS.md on disk', async () => {

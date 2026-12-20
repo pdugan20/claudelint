@@ -900,6 +900,13 @@ describe('ClaudeLint', () => {
       expect(results[0].source).toBe('');
     });
 
+    it('reports bad config entries before creating the path matcher', () => {
+      const config = { ignorePatterns: [null as unknown as string] };
+      expect(() => new ClaudeLint({ cwd: tempDir, config })).toThrow(
+        'ignorePatterns must be an array of strings'
+      );
+    });
+
     it('uses the same path for ignored files, queries and warning messages', async () => {
       const config = { ignorePatterns: ['CLAUDE.md'] };
       const linter = new ClaudeLint({ cwd: tempDir, config });
@@ -926,12 +933,39 @@ describe('ClaudeLint', () => {
         expect(await linter.lintText(source, { filePath })).toEqual([]);
       }
       expect(await linter.lintFiles(['CLAUDE.md'])).toEqual([]);
-      expect(linter.isPathIgnored('nested/CLAUDE.md')).toBe(false);
+      expect(linter.isPathIgnored('nested/CLAUDE.md')).toBe(true);
       const unfiltered = new ClaudeLint({ cwd: tempDir, config, ignore: false });
       expect(
         (await unfiltered.lintText(source, { filePath: file, warnIgnored: true }))[0].errorCount
       ).toBe(1);
       expect((await unfiltered.lintFiles([file]))[0].errorCount).toBe(1);
+    });
+
+    it('shares nested directory, anchored, absolute and negated ignore semantics with discovery', async () => {
+      const config = {
+        ignorePatterns: [
+          'cache/',
+          '/CLAUDE.md',
+          join(tempDir, 'specific.md'),
+          '**/*.log',
+          '!keep.log',
+        ],
+      };
+      const api = new ClaudeLint({ cwd: tempDir, config });
+      for (const path of ['fixtures/cache/CLAUDE.md', 'CLAUDE.md', 'specific.md', 'temp.log']) {
+        expect(api.isPathIgnored(path)).toBe(true);
+        expect(api.isPathIgnored(join(tempDir, path))).toBe(true);
+      }
+      for (const path of ['keep.log', 'sub/CLAUDE.md', 'sub/specific.md'])
+        expect(api.isPathIgnored(path)).toBe(false);
+    });
+
+    it('forwards ignore false to the import reader lookup', async () => {
+      writeFileSync(join(tempDir, 'CLAUDE.md'), '@AGENTS.md\n');
+      const config = { ignorePatterns: ['AGENTS.md'] };
+      const linter = new ClaudeLint({ cwd: tempDir, config, ignore: false });
+      const [result] = await linter.lintText('@missing.md\n', { filePath: 'AGENTS.md' });
+      expect(result.messages.map((m) => m.ruleId)).toContain('claude-md-import-missing');
     });
 
     it('matches relative ignore globs from the containing configuration directory', async () => {

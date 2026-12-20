@@ -87,7 +87,7 @@ export async function directoryExists(dirPath: string): Promise<boolean> {
  * Resolve path relative to base directory
  */
 export function resolvePath(basePath: string, relativePath: string): string {
-  return resolve(join(basePath, relativePath));
+  return resolve(basePath, relativePath);
 }
 
 /**
@@ -237,7 +237,8 @@ export async function codexInstructionFileIn(
     }
     const file = join(directory, name);
     try {
-      if ((await stat(file)).size > 0) {
+      const info = await stat(file);
+      if (info.isFile() && info.size > 0) {
         return file;
       }
     } catch {

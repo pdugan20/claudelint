@@ -1,5 +1,6 @@
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
 import {
+  codexInstructionFileIn,
   findAgentsMdFiles,
   realpathOrSelf,
   findClaudeMdFiles,
@@ -10,8 +11,9 @@ import {
 import { RulesFrontmatterSchema } from '../schemas/rules-frontmatter.schema';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { resolveTargets, TargetAgent } from '../utils/config/types';
-import { basename, dirname, relative, resolve, sep } from 'path';
-import { filterIgnored } from '../utils/config/ignore';
+import { stat } from 'fs/promises';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'path';
+import { filterIgnored, withIgnoreOptions } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 import { extractImportsWithLineNumbers } from '../utils/formats/markdown';
 
@@ -33,7 +35,10 @@ export class ClaudeMdValidator extends FileValidator {
     // Handle stdin mode
     const virtualFile = this.getVirtualFile();
     if (virtualFile) {
-      if (isAgentInstruction(virtualFile.path)) await this.discoverFiles();
+      if (!(await this.discoverFiles()).length) {
+        this.markSkipped('no configured agent reads this file');
+        return this.getResult();
+      }
       this.trackValidatedFiles([virtualFile.path]);
       this.markScanned([virtualFile.path]);
       await this.validateFileContent(virtualFile.path, virtualFile.content);
@@ -60,12 +65,24 @@ export class ClaudeMdValidator extends FileValidator {
   protected async findFilesToValidate(): Promise<string[]> {
     const virtual = this.getVirtualFile() ?? undefined;
     const selected = virtual?.path ?? (this.options.path && resolve(this.options.path));
-    if (selected && !isAgentInstruction(selected)) return [selected];
+
     // Resolve readers before applying a single-file or Git selection. An unchanged
     // CLAUDE.md may still import the selected AGENTS.md.
     const root =
       selected && !isWithin(this.projectRoot, selected) ? dirname(selected) : this.projectRoot;
     const targets = resolveTargets(this.options.config);
+    if (selected && !isAgentInstruction(selected)) {
+      const agents: TargetAgent[] = [];
+      if (targets.includes('claude-code')) agents.push('claude-code');
+      if (targets.includes('codex')) {
+        const beside = await codexInstructionFileIn(dirname(selected));
+        const real = await realpathOrSelf(selected);
+        if ((beside && (await realpathOrSelf(beside)) === real) || isAgentInstruction(real))
+          agents.push('codex');
+      }
+      this.fileReaders.set(selected, agents);
+      return agents.length ? [selected] : [];
+    }
     const readers = new Map<string, Set<TargetAgent>>();
     const addReader = (files: string[], agent: TargetAgent): void => {
       for (const file of files) {
@@ -75,19 +92,23 @@ export class ClaudeMdValidator extends FileValidator {
       }
     };
     const instructionFilesSetting = this.options.config?.instructionFiles;
-    if (targets.includes('claude-code')) {
-      addReader(await findClaudeMdFiles(root), 'claude-code');
-      addReader(
-        await findAgentsMdFiles(root, instructionFilesSetting, ['claude-code'], virtual),
-        'claude-code'
-      );
-    }
-    if (targets.includes('codex')) {
-      addReader(
-        await findAgentsMdFiles(root, instructionFilesSetting, ['codex'], virtual),
-        'codex'
-      );
-    }
+    // A lint exclusion cannot change which instructions an agent actually reads.
+    // Keep child packages separate, then filter the results before running any rules.
+    await withIgnoreOptions({ ...this.options, ignore: false }, async () => {
+      if (targets.includes('claude-code')) {
+        addReader(await findClaudeMdFiles(root), 'claude-code');
+        addReader(
+          await findAgentsMdFiles(root, instructionFilesSetting, ['claude-code'], virtual),
+          'claude-code'
+        );
+      }
+      if (targets.includes('codex')) {
+        addReader(
+          await findAgentsMdFiles(root, instructionFilesSetting, ['codex'], virtual),
+          'codex'
+        );
+      }
+    });
 
     // Paths to the same content, such as a CLAUDE.md and the AGENTS.md it symlinks to or
     // from, are read by every agent that reads any of them. Merge before scoping, so a
@@ -119,9 +140,10 @@ export class ClaudeMdValidator extends FileValidator {
     if (selected) {
       const merged = readersByRealPath.get(await realpathOrSelf(selected));
       this.fileReaders.set(selected, [...(merged ?? [])]);
-      return [selected];
+      return merged?.size ? [selected] : [];
     }
-    const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles([...readers.keys()]));
+    const eligible = filterIgnored([...readers.keys()], root, this.options);
+    const kept = await withoutDuplicateAgentsMd(this.scopeToChangedFiles(eligible));
     for (const file of kept) {
       const merged = readersByRealPath.get(realPaths.get(file) ?? file) ?? readers.get(file);
       this.fileReaders.set(resolve(file), [...(merged ?? [])]);
@@ -155,10 +177,14 @@ export class ClaudeMdValidator extends FileValidator {
           const imported = resolvePath(dirname(file), entry.path);
           readers.get(await realpathOrSelf(imported))?.add('claude-code');
           if (
-            basename(imported) === 'AGENTS.md' &&
+            isAgentInstruction(imported) &&
             isWithin(root, imported) &&
             !relative(root, imported).split(sep).includes('.agents') &&
-            (virtual?.path === imported || (await fileExists(imported)))
+            (virtual?.path === imported ||
+              (await stat(imported).then(
+                (info) => info.isFile(),
+                () => false
+              )))
           )
             instructions.add(imported);
           next.add(imported);
@@ -166,7 +192,7 @@ export class ClaudeMdValidator extends FileValidator {
       }
       frontier = [...next];
     }
-    return filterIgnored([...instructions], root, this.options);
+    return [...instructions];
   }
 
   private async validateFile(filePath: string): Promise<void> {
@@ -195,7 +221,7 @@ function isAgentInstruction(file: string): boolean {
 
 function isWithin(root: string, file: string): boolean {
   const path = relative(root, file);
-  return path !== '..' && !path.startsWith('..' + sep);
+  return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep);
 }
 
 // Register validator with factory

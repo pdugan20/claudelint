@@ -132,7 +132,7 @@ console.log('Active rules:', config.rules);
 
 ### isPathIgnored()
 
-Checks the path against `config.ignorePatterns`. Relative filenames start at `cwd`. Relative patterns start at the config file’s directory, or at `cwd` for an inline config. A later `!` pattern can include an excluded file. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`. Set `ignore: false` to disable both filters.
+Checks the path against `config.ignorePatterns`. Relative filenames start at `cwd`. Relative patterns start at the config file’s directory, or at `cwd` for an inline config. Patterns use Git ignore syntax. `cache/` matches directories at any depth and `/CLAUDE.md` selects the file at the root. A later `!` pattern can include an excluded file. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`. Set `ignore: false` to disable both filters.
 
 - **Parameters:** `filePath` (`string`) - Path to check
 - **Returns:** `boolean`

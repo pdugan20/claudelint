@@ -153,6 +153,33 @@ Content here.`
       );
     });
 
+    it('follows absolute instruction imports and excludes directories from validation', async () => {
+      const root = getTestDir();
+      await mkdir(join(root, 'example/AGENTS.md'), { recursive: true });
+      await writeFile(join(root, 'AGENTS.md'), '@missing.md\n');
+      await writeFile(
+        join(root, 'CLAUDE.md'),
+        '@./example/AGENTS.md\n@' + join(root, 'AGENTS.md') + '\n'
+      );
+      const result = await new ClaudeMdValidator({
+        projectRoot: root,
+        config: { rules: { 'claude-md-import-read-failed': 'error' } },
+      }).validate();
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({ ruleId: 'claude-md-import-read-failed', line: 1 })
+      );
+      expect(agentsMdErrors(result).map((e) => e.ruleId)).toEqual(['claude-md-import-missing']);
+    });
+
+    it('keeps an ignored importer in the reader graph without reporting its diagnostics', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '@./AGENTS.md\n@./missing-also.md\n');
+      await writeFile(join(root, 'AGENTS.md'), '@missing.md\n');
+      const result = await validateProject({ ignorePatterns: ['CLAUDE.md'] });
+      expect(result.errors).toHaveLength(1);
+      expect(agentsMdErrors(result).map((e) => e.ruleId)).toEqual(['claude-md-import-missing']);
+    });
+
     it('discovers an imported AGENTS.md with only the default reader, including through an intermediate file', async () => {
       const root = getTestDir();
       await writeFile(join(root, 'CLAUDE.md'), '@via.md\n');

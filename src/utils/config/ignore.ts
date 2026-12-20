@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { readFileSync, existsSync, realpathSync } from 'fs';
-import { join, relative, sep } from 'path';
+import { isAbsolute, join, relative, sep } from 'path';
 import ignore, { Ignore } from 'ignore';
 
 /**
@@ -59,6 +59,23 @@ export function parseIgnoreFile(ignoreFilePath: string): string[] {
   return patterns;
 }
 
+/** Config patterns follow gitignore conventions. Accept native absolute paths under the project too. */
+export function configIgnoreFilter(baseDir: string, patterns: string[] = []): Ignore {
+  return ignore().add(
+    patterns.map((entry) => {
+      const negate = entry.startsWith('!');
+      let pattern = negate ? entry.slice(1) : entry;
+      if (isAbsolute(pattern)) {
+        const local = relative(baseDir, pattern);
+        if (local && !isAbsolute(local) && local !== '..' && !local.startsWith('..' + sep)) {
+          pattern = '/' + local + (pattern.endsWith(sep) ? '/' : '');
+        }
+      }
+      return (negate ? '!' : '') + pattern.split(sep).join('/').replace(/^\.\//, '/');
+    })
+  );
+}
+
 /**
  * Create a node-ignore filter for a project directory.
  *
@@ -69,7 +86,7 @@ export function createIgnoreFilter(baseDir: string, options = discovery.getStore
   if (options?.ignore !== false) {
     ig.add(parseIgnoreFile(join(baseDir, '.gitignore')));
     ig.add(parseIgnoreFile(join(baseDir, '.claudelintignore')));
-    ig.add(options?.config?.ignorePatterns ?? []);
+    ig.add(configIgnoreFilter(baseDir, options?.config?.ignorePatterns));
     ig.add(options?.ignorePattern ?? []);
   }
   return ig;
@@ -125,6 +142,7 @@ export function filterIgnored(
     const path = relative(base, file);
     return (
       !!path &&
+      !isAbsolute(path) &&
       path !== '..' &&
       !/^\.\.[/\\]/.test(path) &&
       ig.ignores(directory ? path + '/' : path)

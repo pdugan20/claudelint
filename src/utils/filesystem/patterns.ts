@@ -210,7 +210,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     'output-styles/*/*.md',
   ],
   plugin: ['**/plugin.json', '**/.claude-plugin/marketplace.json'],
-  lsp: LSP_PATTERNS.map((pattern) => '**/' + pattern),
+  lsp: [...LSP_PATTERNS],
   commands: ['**/.claude/commands/**/*', 'commands/**/*'],
   approvals: [
     '**/.claude/approvals.yml',

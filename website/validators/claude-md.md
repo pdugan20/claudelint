@@ -23,7 +23,7 @@ Claude Code reads `AGENTS.md` as project instructions when a repository has no `
 
 - When the project root or any directory above it has a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`, Claude Code reads those instead. An explicit import can still bring `AGENTS.md` into the check. Your own `~/.claude/CLAUDE.md` doesn't count.
 - Otherwise the validator checks the root `AGENTS.md` and `.claude/AGENTS.md`, and each subdirectory `AGENTS.md` whose directory has none of those three files of its own.
-- The Claude Code reader skips files under `.agents/`, as well as `AGENTS.local.md` and `AGENTS.override.md`.
+- Automatic fallback skips files under `.agents/`, as well as `AGENTS.local.md` and `AGENTS.override.md`. An explicit import can name `AGENTS.override.md`.
 
 These follow Claude Code's default **Project instructions** setting, which reads `CLAUDE.md` files, or `AGENTS.md` files when no `CLAUDE.md` applies. A `CLAUDE.md` can import `AGENTS.md` directly or through another file. The validator checks the imported `AGENTS.md` even if Claude Code is the only target. The API and stdin use the same reader selection for unsaved instructions. See [AGENTS.md](https://code.claude.com/docs/en/memory#agents-md) in the Claude Code docs.
 
