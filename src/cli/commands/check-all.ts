@@ -228,7 +228,7 @@ export function registerCheckAllCommand(program: Command): void {
       );
       let totalErrors = 0;
       let totalWarnings = 0;
-      let totalFilesScanned = 0;
+      const scannedFiles = new Set<string>();
       const activeCategories: string[] = [];
       const activeTimings: Record<string, number> = {};
       let fixableCount = 0;
@@ -242,7 +242,7 @@ export function registerCheckAllCommand(program: Command): void {
 
         // Track scan metadata for summary line
         if (result.scanMetadata && !result.scanMetadata.skipped) {
-          totalFilesScanned += result.scanMetadata.filesScanned;
+          for (const file of result.scanMetadata.filesFound) scannedFiles.add(resolve(file));
           if (!Object.hasOwn(activeTimings, validatorId)) activeCategories.push(validatorId);
           activeTimings[validatorId] = (activeTimings[validatorId] ?? 0) + duration;
         }
@@ -251,6 +251,8 @@ export function registerCheckAllCommand(program: Command): void {
         fixableCount += result.errors.filter((e) => e.autoFix).length;
         fixableCount += result.warnings.filter((w) => w.autoFix).length;
       }
+
+      const totalFilesScanned = scannedFiles.size;
 
       // Verbose mode: show component status (active with files, skipped with reasons)
       const isMachine = reporter.isMachineFormat();
