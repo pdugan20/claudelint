@@ -7,6 +7,22 @@ import { toSarif } from '../../src/utils/reporting/sarif';
 import { ValidationResult } from '../../src/validators/file-validator';
 
 describe('SARIF Formatter', () => {
+  it('gives the nested import a related source location', () => {
+    const error = {
+      message: 'Missing file',
+      file: 'CLAUDE.md',
+      line: 2,
+      severity: 'error' as const,
+      importLocation: { file: 'child.md', line: 3 },
+    };
+    const out = JSON.parse(
+      toSarif([{ validator: 'Claude', result: { valid: false, errors: [error], warnings: [] } }])
+    );
+    expect(out.runs[0].results[0].relatedLocations[0].physicalLocation).toEqual({
+      artifactLocation: { uri: 'child.md' },
+      region: { startLine: 3 },
+    });
+  });
   it('defaults to the installed version when called by the CLI', () => {
     expect(JSON.parse(toSarif([])).runs[0].tool.driver.version).toBe(packageJson.version);
   });

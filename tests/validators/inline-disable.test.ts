@@ -33,6 +33,23 @@ describe('Inline rule disabling', () => {
     expect(result.warnings.some((w) => w.message.includes('Unused disable'))).toBe(false);
   });
 
+  it.each(
+    [
+      ['- Example', '', '    ```html', '    DIRECTIVE', '    ```', ''],
+      ['- Outer', '  - Inner', '    ~~~~html', '    DIRECTIVE', '    ~~~~', ''],
+      ['> ```html', '> DIRECTIVE', '> ```'],
+      ['``DIRECTIVE``'],
+      ['Use ``one `', 'DIRECTIVE', '` two`` to illustrate'],
+      ['Use `one', 'DIRECTIVE', 'two` to illustrate'],
+    ].map((lines) => [lines.join('\n')])
+  )('treats %j as documentation', async (example) => {
+    const result = await check(
+      example.replace('DIRECTIVE', '<!-- claudelint-disable-file claude-md-import-missing -->') +
+        '\n@broken.md'
+    );
+    expect(result.errors.map((e) => e.ruleId)).toContain('claude-md-import-missing');
+  });
+
   it('keeps the original start of a repeated disable until the next enable', async () => {
     const disable = '<!-- claudelint-disable claude-md-import-missing -->';
     const enable = '<!-- claudelint-enable claude-md-import-missing -->';

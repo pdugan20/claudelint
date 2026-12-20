@@ -73,7 +73,10 @@ describe('claude-md-import-circular', () => {
           {
             filePath,
             content: '@b.md\n@c.md',
-            errors: [{ message: 'Circular import detected', line: 1 }],
+            errors: [
+              { message: 'Circular import detected', line: 1 },
+              { message: 'Circular import detected', line: 2 },
+            ],
           },
         ],
       });

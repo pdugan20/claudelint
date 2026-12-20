@@ -5,9 +5,7 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { readFileContent } from '../../utils/filesystem/files';
-import { resolveImportPath } from '../../utils/filesystem/imports';
+import { walkImports } from '../../utils/filesystem/imports';
 import { formatError } from '../../utils/validators/helpers';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
@@ -71,26 +69,14 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent } = context;
-
-    // Extract imports from markdown content
-    const imports = extractImportsWithLineNumbers(fileContent);
-
-    for (const importInfo of imports) {
-      const resolvedPath = resolveImportPath(filePath, importInfo.path);
-
-      context.dependsOn?.(resolvedPath);
-      try {
-        await readFileContent(resolvedPath);
-      } catch (error) {
-        // Missing paths and symlink loops have dedicated rules.
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'ELOOP') continue;
-        context.report({
-          message: `Failed to read imported file: ${formatError(error)}`,
-          line: importInfo.line,
-        });
-      }
-    }
+    await walkImports(
+      context,
+      ({ error, issue }) => {
+        if (!error || error.code === 'ENOENT' || error.code === 'ENOTDIR' || error.code === 'ELOOP')
+          return;
+        context.report(issue(`Failed to read imported file: ${formatError(error)}`));
+      },
+      { checkReads: true }
+    );
   },
 };

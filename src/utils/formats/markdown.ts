@@ -110,11 +110,13 @@ export function extractImportsWithLineNumbers(
   scope: 'text' | 'code' = 'text'
 ): Import[] {
   const imports: Import[] = [];
-  for (const { kind, text, number } of markdownLines(content)) {
-    if (kind !== scope) continue;
-    const line = kind === 'code' ? text : text.replace(/`[^`]*`/g, ' ');
+  const lines =
+    scope === 'text'
+      ? withoutCodeSpans(stripFencedCodeBlocks(content), true).split('\n')
+      : Array.from(markdownLines(content), ({ kind, text }) => (kind === 'code' ? text : ''));
+  for (const [index, line] of lines.entries()) {
     for (const match of line.matchAll(/(?:^|\s)@(\S+)/g)) {
-      if (isImportPath(match[1])) imports.push({ path: match[1], line: number });
+      if (isImportPath(match[1])) imports.push({ path: match[1], line: index + 1 });
     }
   }
   return imports;
@@ -230,16 +232,84 @@ export function linkDestinationToPath(destination: string): string {
   }
 }
 
-/** Extract local Markdown destinations outside examples, including links with code labels. */
+/** Match runs of equal length within a paragraph. Keep offsets for callers that read the original text. */
+function withoutCodeSpans(text: string, keepWidth: boolean): string {
+  if (!text.includes('`')) return text;
+  const tokens = [...text.matchAll(/`+|\n[ \t\r]*\n/g)];
+  const next = new Map<number, number>();
+  const pairs = new Map<number, number>();
+  for (const [i, token] of tokens.entries()) {
+    if (token[0][0] !== '`') {
+      next.clear();
+      continue;
+    }
+    const size = token[0].length;
+    const previous = next.get(size);
+    if (previous !== undefined) pairs.set(previous, i);
+    next.set(size, i);
+  }
+  let start = 0;
+  let output = '';
+  for (let i = 0; i < tokens.length; i++) {
+    const end = pairs.get(i);
+    if (end === undefined) continue;
+    const open = tokens[i].index;
+    // Escaped backticks in prose do not open a span.
+    let slashes = 0;
+    while (text[open - slashes - 1] === '\\') slashes++;
+    if (slashes % 2) continue;
+    const close = tokens[end].index + tokens[end][0].length;
+    output +=
+      text.slice(start, open) + text.slice(open, close).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
+    start = close;
+    i = end;
+  }
+  return output + text.slice(start);
+}
+
+/** Find the end of an angle-delimited or balanced Markdown destination before an optional title. */
+function readLinkDestination(content: string, offset: number): string | undefined {
+  let start = offset;
+  while (content[start] === ' ' || content[start] === '\t') start++;
+  let end = start;
+  if (content[start] === '<') {
+    end = content.indexOf('>', start + 1);
+    if (end === -1) return;
+    end++;
+  } else {
+    let depth = 0;
+    for (; end < content.length; end++) {
+      const char = content[end];
+      if (char === '\\') {
+        end++;
+        continue;
+      }
+      if (/\s/.test(char)) break;
+      if (char === '(') depth++;
+      if (char === ')') {
+        if (depth === 0) break;
+        depth--;
+      }
+    }
+    if (depth !== 0) return;
+  }
+  if (
+    content[end] !== ')' &&
+    !/^\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)/.test(content.slice(end))
+  )
+    return;
+  return content.slice(start, end).replace(/\\([()])/g, '$1');
+}
+
+/** Read destinations from the source. A code span in the label does not hide the link. */
 export function* markdownFileLinks(content: string): Generator<{ path: string; line: number }> {
-  const links = /\[((?:\\.|[^\]\\\n])+)\]\((?:\.\/)?([^)]+)\)/g;
-  const masked = stripFencedCodeBlocks(content).replace(/`[^`\n]*`/g, (code) =>
-    ' '.repeat(code.length)
-  );
+  const masked = withoutCodeSpans(stripFencedCodeBlocks(content), true);
   let start = 0;
   let line = 1;
-  for (const match of masked.matchAll(links)) {
-    const path = linkDestinationToPath(match[2]);
+  for (const match of masked.matchAll(/\[(?:\\.|[^\]\\\n])+\]\(/g)) {
+    const destination = readLinkDestination(content, match.index + match[0].length);
+    if (!destination) continue;
+    const path = linkDestinationToPath(destination).replace(/^\.\//, '');
     if (!path || /^(?:[a-z][\w+.-]*:|\/)/i.test(path)) continue;
     line += countLines(masked.slice(start, match.index)) - 1;
     start = match.index;
@@ -255,9 +325,9 @@ export function* markdownFileLinks(content: string): Generator<{ path: string; l
  * are replaced with empty strings to preserve line numbers for downstream rules.
  */
 export function stripCodeBlocks(content: string): string {
-  return stripFencedCodeBlocks(content)
+  return withoutCodeSpans(stripFencedCodeBlocks(content), false)
     .split('\n')
-    .map((line) => (/^\s*$/.test(line) ? '' : line.replace(/`[^`]*`/g, '')))
+    .map((line) => (/^\s*$/.test(line) ? '' : line))
     .join('\n');
 }
 
@@ -271,11 +341,35 @@ interface MarkdownLine {
 /** The closing fence must match the opening character and be at least as long. */
 export function* markdownLines(content: string): Generator<MarkdownLine> {
   let opening = '';
+  let listIndent = 0;
+  let quoteDepth = 0;
   let language = '';
   const lines = content.split('\n');
   for (const [index, text] of lines.entries()) {
     const number = index + 1;
-    const fence = text.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
+    // Interpret indentation within a list or block quote before applying the three-space limit.
+    let inner = text;
+    let quotes = 0;
+    // A leading '>' inside a fence may be literal code. Only consume the
+    // block quote markers that surrounded the opening fence.
+    while (!opening || quotes < quoteDepth) {
+      const quote = inner.match(/^[ \t]*>[ \t]?/);
+      if (!quote) break;
+      inner = inner.slice(quote[0].length);
+      quotes++;
+    }
+    const indent = inner.search(/\S/);
+    if (quotes !== quoteDepth || (indent !== -1 && indent < listIndent)) {
+      opening = '';
+      listIndent = 0;
+    }
+    quoteDepth = quotes;
+    if (!opening) {
+      const marker = inner.match(/^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]+/);
+      if (marker) listIndent = marker[0].length;
+    }
+    inner = inner.slice(listIndent);
+    const fence = inner.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
     if (opening) {
       if (fence && fence[1].startsWith(opening) && !fence[2].trim()) {
         opening = '';

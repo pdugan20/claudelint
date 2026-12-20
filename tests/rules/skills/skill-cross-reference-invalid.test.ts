@@ -22,14 +22,14 @@ describe('skill-cross-reference-invalid', () => {
   it('resolves encoded destinations and ignores example links', async () => {
     const filePath = '/test/skills/current/SKILL.md';
     mockExistsSync.mockImplementation((p) =>
-      String(p).replace(/\\/g, '/').endsWith('/skills/other guide/SKILL.md')
+      /\/skills\/other guide( \(draft\))?\/SKILL\.md$/.test(String(p).replace(/\\/g, '/'))
     );
     await ruleTester.run('skill-cross-reference-invalid', rule, {
       valid: [
         {
           filePath,
           content:
-            '[Guide](../other%20guide/SKILL.md)\n[Title](<../other guide/SKILL.md#intro> "Read")\n~~~~md\n[Fake](../example/SKILL.md)\n~~~~',
+            '[Guide](<../other guide (draft)/SKILL.md>)\n[Guide](../other%20guide%20%28draft%29/SKILL.md)\n``[Fake](../missing/SKILL.md)``\n[Guide](../other%20guide/SKILL.md)\n[Title](<../other guide/SKILL.md#intro> "Read")\n~~~~md\n[Fake](../example/SKILL.md)\n~~~~',
         },
       ],
       invalid: [

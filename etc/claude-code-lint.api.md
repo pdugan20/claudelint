@@ -153,6 +153,10 @@ export interface LintMessage {
     explanation?: string;
     fix?: FixInfo;
     howToFix?: string;
+    importLocation?: {
+        file: string;
+        line: number;
+    };
     line?: number;
     message: string;
     ruleId: string | null;

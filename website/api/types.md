@@ -61,6 +61,7 @@ interface LintMessage {
   severity: 'error' | 'warning';
   message: string;
   line?: number;
+  importLocation?: { file: string; line: number };
   column?: number;
   endLine?: number;
   endColumn?: number;
@@ -77,6 +78,7 @@ interface LintMessage {
 | `severity` | `'error' \| 'warning'` | Severity level |
 | `message` | `string` | Human-readable description of the issue |
 | `line` | `number?` | Line number where issue starts (1-based) |
+| `importLocation` | `{ file: string; line: number }?` | File and line of a nested import. `line` on the message points to the import in the file being linted. |
 | `column` | `number?` | Column number where issue starts (1-based) |
 | `endLine` | `number?` | Line number where issue ends (1-based). Reserved for future use. |
 | `endColumn` | `number?` | Column number where issue ends (1-based). Reserved for future use. |

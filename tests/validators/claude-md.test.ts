@@ -106,6 +106,57 @@ Content here.`
         result.errors.filter((e) => e.ruleId === 'claude-md-import-depth-exceeded')
       ).toHaveLength(hops === 5 ? 1 : 0);
     });
+    it.each([
+      ['a', 'b', 2],
+      ['b', 'a', 1],
+    ] as const)('checks %s and %s with different ancestors', async (one, two, line) => {
+      const root = getTestDir();
+      const files = { a: '@d.md', b: '@c.md', c: '@a.md', d: '@c.md\n@e.md', e: '# End' };
+      for (const [name, body] of Object.entries(files))
+        await writeFile(join(root, name + '.md'), body);
+      await writeFile(join(root, 'CLAUDE.md'), '@' + one + '.md\n@' + two + '.md');
+      const result = await validateProject();
+      expect(
+        result.errors
+          .filter((e) => e.ruleId === 'claude-md-import-depth-exceeded')
+          .map((e) => e.line)
+      ).toContain(line);
+    });
+
+    it('retains the other entry into a shared cycle after a selective disable', async () => {
+      const root = getTestDir();
+      await writeFile(
+        join(root, 'CLAUDE.md'),
+        '<!-- claudelint-disable-next-line claude-md-import-circular -->\n@a.md\n@b.md'
+      );
+      for (const name of ['a.md', 'b.md']) await writeFile(join(root, name), '@common.md');
+      await writeFile(join(root, 'common.md'), '@CLAUDE.md');
+      const result = await validateProject({ rules: { 'claude-md-import-circular': 'error' } });
+      expect(result.errors.map((e) => e.line)).toEqual([3]);
+    });
+
+    it('reports a missing or unreadable file imported by a nested document', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '# Parent\n@child.md');
+      await writeFile(join(root, 'child.md'), '# Nested\n\n@missing.md\n@folder.md');
+      await mkdir(join(root, 'folder.md'));
+      const result = await validateProject({ rules: { 'claude-md-import-read-failed': 'error' } });
+      expect(result.errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            line: 2,
+            ruleId: 'claude-md-import-missing',
+            importLocation: { file: expect.stringMatching(/child\.md$/), line: 3 },
+          }),
+          expect.objectContaining({
+            line: 2,
+            ruleId: 'claude-md-import-read-failed',
+            importLocation: { file: expect.stringMatching(/child\.md$/), line: 4 },
+          }),
+        ])
+      );
+    });
+
     it('attaches a nested import cycle to the suppressible root line', async () => {
       const file = join(getTestDir(), 'CLAUDE.md');
       await writeFile(join(getTestDir(), 'child.md'), '# Nested\n\n\n@CLAUDE.md');
@@ -129,6 +180,21 @@ Content here.`
       const suppressed = await validateProject(config);
       expect(suppressed.errors).toEqual([]);
       expect(suppressed.warnings.some((w) => w.message.includes('Unused disable'))).toBe(false);
+    });
+
+    it('reports a symlink cycle in an imported document', async () => {
+      const root = getTestDir();
+      await writeFile(join(root, 'CLAUDE.md'), '# Root\n@chapter.md');
+      await writeFile(join(root, 'chapter.md'), '# Chapter\n\n@loop.md');
+      await symlink('loop.md', join(root, 'loop.md'));
+      const result = await validateProject();
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({
+          ruleId: 'claude-md-rules-circular-symlink',
+          line: 2,
+          importLocation: { file: expect.stringMatching(/chapter\.md$/), line: 3 },
+        })
+      );
     });
 
     it('distinguishes a cycle from a missing symlink target', async () => {

@@ -49,6 +49,8 @@ export interface ValidationIssue {
   file?: string;
   /** Line number where the issue occurred */
   line?: number;
+  /** Actual source of a nested import. The main line identifies the import in the linted file. */
+  importLocation?: { file: string; line: number };
   /** Unique identifier for the rule that triggered this issue (required for config support) */
   ruleId?: RuleId;
   /** Default severity (only used when ruleId is undefined, for backward compatibility) */
@@ -73,6 +75,8 @@ export interface ValidationError {
   file?: string;
   /** Line number where the error occurred */
   line?: number;
+  /** Actual source of a nested import. The main line identifies the import in the linted file. */
+  importLocation?: { file: string; line: number };
   /** Severity level (always 'error' for this interface) */
   severity: 'error';
   /** Unique identifier for the rule that triggered this error */
@@ -97,6 +101,8 @@ export interface ValidationWarning {
   file?: string;
   /** Line number where the warning occurred */
   line?: number;
+  /** Actual source of a nested import. The main line identifies the import in the linted file. */
+  importLocation?: { file: string; line: number };
   /** Severity level (always 'warning' for this interface) */
   severity: 'warning';
   /** Unique identifier for the rule that triggered this warning */
@@ -457,7 +463,10 @@ export abstract class FileValidator {
     file?: string,
     line?: number,
     ruleId?: RuleId,
-    options?: { fix?: string; explanation?: string; howToFix?: string; autoFix?: AutoFix }
+    options?: Pick<
+      ValidationIssue,
+      'fix' | 'explanation' | 'howToFix' | 'autoFix' | 'importLocation'
+    >
   ): void {
     // Check inline disable comments
     if (ruleId && this.isRuleDisabledByComment(file, line, ruleId)) {
@@ -477,6 +486,7 @@ export abstract class FileValidator {
       file,
       line,
       ruleId,
+      ...(options?.importLocation && { importLocation: options.importLocation }),
       fix: options?.fix,
       explanation: options?.explanation,
       howToFix: options?.howToFix,
@@ -1005,6 +1015,7 @@ export abstract class FileValidator {
         report: (issue: {
           message: string;
           line?: number;
+          importLocation?: ValidationIssue['importLocation'];
           fix?: string;
           explanation?: string;
           howToFix?: string;
@@ -1049,6 +1060,7 @@ export abstract class FileValidator {
       report: (issue: {
         message: string;
         line?: number;
+        importLocation?: ValidationIssue['importLocation'];
         fix?: string;
         explanation?: string;
         howToFix?: string;
@@ -1063,6 +1075,7 @@ export abstract class FileValidator {
         // Report issue using existing FileValidator.report()
         this.report(issue.message, filePath, issue.line, rule.meta.id, {
           fix: issue.fix,
+          importLocation: issue.importLocation,
           explanation,
           howToFix,
           autoFix: issue.autoFix && bindFix(issue.autoFix, filePath, fileContent),

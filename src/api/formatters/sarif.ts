@@ -9,6 +9,7 @@
  */
 
 import packageJson from '../../../package.json';
+import { normalizeUri } from '../../utils/reporting/sarif';
 import { LintResult, LintMessage, Formatter } from '../types';
 
 interface SarifRule {
@@ -21,6 +22,7 @@ interface SarifResult {
   ruleId: string;
   level: 'error' | 'warning' | 'note' | 'none';
   message: { text: string };
+  relatedLocations?: SarifResult['locations'];
   locations?: Array<{
     physicalLocation: {
       artifactLocation: { uri: string };
@@ -83,8 +85,7 @@ function messageToResult(filePath: string, message: LintMessage): SarifResult {
     message: { text: message.message },
   };
 
-  const cwd = process.cwd();
-  const uri = filePath.startsWith(cwd) ? filePath.slice(cwd.length + 1) : filePath;
+  const uri = normalizeUri(filePath);
 
   const region: { startLine: number; startColumn?: number } | undefined = message.line
     ? { startLine: message.line, ...(message.column ? { startColumn: message.column } : {}) }
@@ -98,6 +99,18 @@ function messageToResult(filePath: string, message: LintMessage): SarifResult {
       },
     },
   ];
+
+  if (message.importLocation) {
+    const { file, line } = message.importLocation;
+    result.relatedLocations = [
+      {
+        physicalLocation: {
+          artifactLocation: { uri: normalizeUri(file) },
+          region: { startLine: line },
+        },
+      },
+    ];
+  }
 
   return result;
 }

@@ -6,10 +6,9 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { resolveImportPath } from '../../utils/filesystem/imports';
-import { dirname, resolve } from 'path';
-import { lstat, readlink, stat } from 'fs/promises';
+import { walkImports } from '../../utils/filesystem/imports';
+import { basename, dirname, isAbsolute, join, sep } from 'path';
+import { lstat, readlink, realpath, stat } from 'fs/promises';
 import { z } from 'zod';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
@@ -91,14 +90,17 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent, options } = context;
+    const { options } = context;
     const maxDepth = (options as ClaudeMdRulesCircularSymlinkOptions).maxSymlinkDepth ?? 100;
 
-    for (const { path, line } of extractImportsWithLineNumbers(fileContent)) {
-      const target = resolveImportPath(filePath, path);
-      const issue = await symlinkIssue(target, maxDepth, context.dependsOn);
-      if (issue) context.report({ message: `${issue}: ${path}`, line });
-    }
+    await walkImports(
+      context,
+      async ({ target, path, issue }) => {
+        const problem = await symlinkIssue(target, maxDepth, context.dependsOn);
+        if (problem) context.report(issue(`${problem}: ${path}`));
+      },
+      { checkReads: true }
+    );
   },
 };
 
@@ -111,19 +113,33 @@ async function symlinkIssue(
   const visited = new Set<string>();
   let current = file;
   try {
-    while (!visited.has(current)) {
+    while (true) {
       dependsOn?.(current);
-      const info = await lstat(current);
+      // A relative link is relative to its physical directory. Let the file system
+      // resolve intermediate links before interpreting any subsequent '..' segment.
+      const parent = dirname(current);
+      let physical: string;
+      try {
+        physical = await realpath(parent);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ELOOP' || parent === current) throw error;
+        // An ancestor itself cannot resolve. Inspect that chain to tell why.
+        current = parent;
+        continue;
+      }
+      const path = join(physical, basename(current));
+      if (visited.has(path)) return 'Circular symlink detected';
+      const info = await lstat(path);
       if (!info.isSymbolicLink()) {
         // The host may follow fewer links than the configured budget.
         if (visited.size) await stat(file);
         return;
       }
       if (visited.size >= maxDepth) return `Symlink depth exceeds ${maxDepth}`;
-      visited.add(current);
-      current = resolve(dirname(current), await readlink(current));
+      visited.add(path);
+      const target = await readlink(path);
+      current = isAbsolute(target) ? target : physical + sep + target;
     }
-    return 'Circular symlink detected';
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ELOOP') return 'System symlink limit reached';
     return;

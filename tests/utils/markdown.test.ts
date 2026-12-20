@@ -1,4 +1,5 @@
 import {
+  markdownFileLinks,
   extractFrontmatter,
   countLines,
   extractBodyContent,
@@ -31,6 +32,42 @@ describe('Markdown utilities', () => {
       '@real.md',
     ].join('\r\n');
     expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line: 7 }]);
+  });
+
+  it('preserves literal code characters and parentheses in real destinations', () => {
+    const content = [
+      '[Draft](draft`v2`.md)',
+      '[`Label`](<../Guide (draft)/SKILL.md> "Title")',
+      '[plain](docs/nested(a(b)).md#head)',
+      '``[Example](missing.md)``',
+    ].join('\n');
+    expect([...markdownFileLinks(content)]).toEqual([
+      { path: 'draft`v2`.md', line: 1 },
+      { path: '../Guide (draft)/SKILL.md', line: 2 },
+      { path: 'docs/nested(a(b)).md', line: 3 },
+    ]);
+  });
+
+  it('keeps shell redirection and quote examples inside the current code fence', () => {
+    const source = ['```sh', '> file', '@ignored.md', '```', '@outside.md'].join('\n');
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'outside.md', line: 5 }]);
+  });
+
+  it('skips fenced imports in nested list items and imports in multiline spans', () => {
+    const content = [
+      '- Parent',
+      '  - Child',
+      '',
+      '    ```md',
+      '    @inside.md',
+      '    ```',
+      '',
+      'Example ``one',
+      '@doc.md',
+      'two``',
+      '@real.md',
+    ].join('\n');
+    expect(extractImportsWithLineNumbers(content)).toEqual([{ path: 'real.md', line: 11 }]);
   });
 
   describe('extractFrontmatter', () => {

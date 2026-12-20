@@ -152,6 +152,8 @@ export interface RuleIssue<Id extends string = RuleId> {
 
   /** Optional line number where issue occurs */
   line?: number;
+  /** Actual source of a nested import. The main line identifies the import in the linted file. */
+  importLocation?: { file: string; line: number };
 
   /** Optional quick fix suggestion */
   fix?: string;
