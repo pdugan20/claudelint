@@ -731,7 +731,7 @@ export abstract class FileValidator {
   }
 
   protected parseDisableComments(filePath: string, content: string): void {
-    const lines = content.split('\n');
+    const lines = stripCodeBlocks(content).split('\n');
     const rules: DisabledRule[] = [];
     const activeDisables: Map<string, { startLine: number; commentLine: number }> = new Map();
 
@@ -751,7 +751,7 @@ export abstract class FileValidator {
       const nextLineMatch = line.match(
         /<!--\s*claudelint-disable-next-line(?:\s+([a-z-]+))?\s*-->/
       );
-      if (nextLineMatch && i + 1 < lines.length) {
+      if (nextLineMatch) {
         const ruleId = nextLineMatch[1] || 'all';
         rules.push({ ruleId, startLine: lineNumber + 1, commentLine: lineNumber, used: false });
         continue;
@@ -769,7 +769,9 @@ export abstract class FileValidator {
       const disableMatch = line.match(/<!--\s*claudelint-disable(?:\s+([a-z-]+))?\s*-->/);
       if (disableMatch) {
         const ruleId = disableMatch[1] || 'all';
-        activeDisables.set(ruleId, { startLine: lineNumber, commentLine: lineNumber });
+        if (!activeDisables.has(ruleId)) {
+          activeDisables.set(ruleId, { startLine: lineNumber, commentLine: lineNumber });
+        }
         continue;
       }
 

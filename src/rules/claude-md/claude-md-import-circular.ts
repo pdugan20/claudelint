@@ -6,9 +6,7 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
-import { dirname } from 'path';
+import { walkImports } from '../../utils/filesystem/imports';
 import { minimatch } from 'minimatch';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
@@ -84,87 +82,19 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent, options } = context;
-    const allowSelfReference = (options?.allowSelfReference as boolean | undefined) ?? false;
-    const ignorePatterns = (options?.ignorePatterns as string[] | undefined) ?? [];
-
-    // Check for circular imports
-    await checkCircularImports(
+    const { options } = context;
+    const allowSelfReference = options?.allowSelfReference === true;
+    const patterns = (options?.ignorePatterns as string[] | undefined) ?? [];
+    await walkImports(
       context,
-      filePath,
-      fileContent,
-      new Set([filePath]),
-      allowSelfReference,
-      ignorePatterns
+      ({ from, target, path, circular, issue }) => {
+        if (from === target) {
+          if (!allowSelfReference) context.report(issue(`File imports itself: ${path}`));
+        } else if (circular) {
+          context.report(issue(`Circular import detected: ${path}`));
+        }
+      },
+      { ignore: (file) => patterns.some((pattern) => minimatch(file, pattern)) }
     );
   },
 };
-
-async function checkCircularImports(
-  context: Parameters<Rule['validate']>[0],
-  filePath: string,
-  content: string,
-  importChain: Set<string>,
-  allowSelfReference: boolean,
-  ignorePatterns: string[]
-): Promise<void> {
-  // Extract imports
-  const imports = extractImportsWithLineNumbers(content);
-
-  for (const importInfo of imports) {
-    // Resolve import path
-    const baseDir = dirname(filePath);
-    const resolvedPath = resolvePath(baseDir, importInfo.path);
-
-    // Check if this file should be ignored
-    const shouldIgnore = ignorePatterns.some((pattern) => minimatch(resolvedPath, pattern));
-    if (shouldIgnore) {
-      continue;
-    }
-
-    // Check for self-reference
-    if (filePath === resolvedPath) {
-      if (!allowSelfReference) {
-        context.report({
-          message: `File imports itself: ${importInfo.path}`,
-          line: importInfo.line,
-        });
-      }
-      continue;
-    }
-
-    // Check for circular import
-    if (importChain.has(resolvedPath)) {
-      context.report({
-        message: `Circular import detected: ${importInfo.path}`,
-        line: importInfo.line,
-      });
-      continue;
-    }
-
-    // Check if file exists
-    context.dependsOn?.(resolvedPath);
-    const exists = await fileExists(resolvedPath);
-    if (!exists) {
-      continue; // Missing file handled by claude-md-import-missing
-    }
-
-    // Read and recurse
-    try {
-      const importedContent = await readFileContent(resolvedPath);
-      const newChain = new Set(importChain);
-      newChain.add(resolvedPath);
-      await checkCircularImports(
-        context,
-        resolvedPath,
-        importedContent,
-        newChain,
-        allowSelfReference,
-        ignorePatterns
-      );
-    } catch {
-      // Read errors handled by claude-md-import-read-failed
-      continue;
-    }
-  }
-}

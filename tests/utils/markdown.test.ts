@@ -11,6 +11,28 @@ import {
 } from '../../src/utils/formats/markdown';
 
 describe('Markdown utilities', () => {
+  it.each(['', '\n', '\r\n'])('reads a final frontmatter delimiter with ending %j', (ending) => {
+    const source = '---\r\nname: old-name\r\n---' + ending;
+    expect(extractFrontmatter(source)).toEqual({
+      frontmatter: { name: 'old-name' },
+      content: '',
+      hasFrontmatter: true,
+    });
+    expect(extractBodyContent(source)).toBe('');
+  });
+  it.each(['````', '~~~~'])('keeps short and invalid closers inside %s fences', (fence) => {
+    const source = [
+      fence + 'md',
+      fence.slice(0, 3),
+      '@example.md',
+      fence + ' text',
+      '@more.md',
+      fence + fence[0] + ' ',
+      '@real.md',
+    ].join('\r\n');
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line: 7 }]);
+  });
+
   describe('extractFrontmatter', () => {
     it('should extract valid frontmatter', () => {
       const content = `---

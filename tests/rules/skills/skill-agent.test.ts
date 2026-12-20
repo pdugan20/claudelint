@@ -15,12 +15,14 @@ describe('skill-agent', () => {
           // `context: fork` does NOT require `agent`: the docs mark `agent` as
           // "Required: No" (docs-baseline/skills.md:241) and print exactly this skill at
           // skills.md:193. This case used to live in `invalid`.
-          content: '---\nname: deploy\ndescription: Deploy the application to production\ncontext: fork\n---\n# Skill',
+          content:
+            '---\nname: deploy\ndescription: Deploy the application to production\ncontext: fork\n---\n# Skill',
           filePath: '/test/SKILL.md',
         },
         // Agent specified when context is fork
         {
-          content: '---\nname: my-skill\ndescription: Test skill\ncontext: fork\nagent: my-agent\n---\n# Skill',
+          content:
+            '---\nname: my-skill\ndescription: Test skill\ncontext: fork\nagent: my-agent\n---\n# Skill',
           filePath: '/test/SKILL.md',
         },
         // No agent needed when context is omitted
@@ -36,6 +38,11 @@ describe('skill-agent', () => {
       ],
 
       invalid: [
+        {
+          filePath: '/test/SKILL.md',
+          content: '---\nname: test\ndescription: A test skill\nagent: [reviewer]\n---\n# Test',
+          errors: [{ message: 'expected string', line: 4 }],
+        },
       ],
     });
   });

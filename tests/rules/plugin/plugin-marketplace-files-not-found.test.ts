@@ -2,12 +2,43 @@
  * Tests for plugin-marketplace-files-not-found rule
  */
 
+import { mkdir } from 'fs/promises';
+import { join } from 'path';
+import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/plugin/plugin-marketplace-files-not-found';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('plugin-marketplace-files-not-found', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('distinguishes missing plugin directories from missing manifests', async () => {
+    const filePath = join(getTestDir(), '.claude-plugin', 'marketplace.json');
+    await mkdir(join(getTestDir(), 'present'));
+    const content = JSON.stringify({
+      name: 'local',
+      owner: { name: 'Test' },
+      plugins: [
+        { name: 'absent', source: './absent' },
+        { name: 'present', source: './present' },
+      ],
+    });
+    await ruleTester.run('plugin-marketplace-files-not-found', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath,
+          content,
+          errors: [
+            { message: 'source directory not found: ./absent' },
+            { message: 'missing .claude-plugin/plugin.json in ./present' },
+          ],
+        },
+      ],
+    });
+  });
+
   it('should skip non-marketplace.json files', async () => {
     await ruleTester.run('plugin-marketplace-files-not-found', rule, {
       valid: [
@@ -135,9 +166,4 @@ describe('plugin-marketplace-files-not-found', () => {
       invalid: [],
     });
   });
-
-  // Note: Testing actual filesystem checks (directory existence, plugin.json presence)
-  // requires integration tests with temporary directories. The rule logic for skip paths
-  // (non-marketplace files, invalid JSON, schema failures, external sources) is tested above.
-  // Filesystem interaction is tested in integration tests.
 });

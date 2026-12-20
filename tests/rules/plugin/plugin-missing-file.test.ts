@@ -2,12 +2,32 @@
  * Tests for plugin-missing-file rule
  */
 
+import { mkdir } from 'fs/promises';
+import { join } from 'path';
+import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/plugin/plugin-missing-file';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('plugin-missing-file', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('resolves component paths from the plugin root', async () => {
+    const filePath = join(getTestDir(), '.claude-plugin', 'plugin.json');
+    await mkdir(join(getTestDir(), 'skills'));
+    await ruleTester.run('plugin-missing-file', rule, {
+      valid: [{ filePath, content: JSON.stringify({ skills: './skills' }) }],
+      invalid: [
+        {
+          filePath,
+          content: JSON.stringify({ skills: ['./skills', './missing'] }),
+          errors: [{ message: 'Referenced skill path not found: ./missing' }],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('plugin-missing-file', rule, {
       valid: [
@@ -42,12 +62,7 @@ describe('plugin-missing-file', () => {
         },
       ],
 
-      invalid: [
-        // Note: This rule requires filesystem access to check if referenced files exist.
-        // Invalid cases would require creating test directories with plugin.json and
-        // verifying that referenced skills/agents/hooks/commands don't exist, which is
-        // beyond the scope of simple content-based testing.
-      ],
+      invalid: [],
     });
   });
 });

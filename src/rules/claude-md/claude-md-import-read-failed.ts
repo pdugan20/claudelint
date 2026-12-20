@@ -6,8 +6,8 @@
 
 import { Rule } from '../../types/rule';
 import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
-import { dirname } from 'path';
+import { readFileContent } from '../../utils/filesystem/files';
+import { resolveImportPath } from '../../utils/filesystem/imports';
 import { formatError } from '../../utils/validators/helpers';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
@@ -77,22 +77,15 @@ export const rule: Rule = {
     const imports = extractImportsWithLineNumbers(fileContent);
 
     for (const importInfo of imports) {
-      // Resolve import path relative to current file
-      const baseDir = dirname(filePath);
-      const resolvedPath = resolvePath(baseDir, importInfo.path);
+      const resolvedPath = resolveImportPath(filePath, importInfo.path);
 
-      // Check if file exists first
       context.dependsOn?.(resolvedPath);
-      const exists = await fileExists(resolvedPath);
-      if (!exists) {
-        // File not found is handled by claude-md-import-missing rule
-        continue;
-      }
-
-      // Try to read the file
       try {
         await readFileContent(resolvedPath);
       } catch (error) {
+        // Missing paths and symlink loops have dedicated rules.
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'ELOOP') continue;
         context.report({
           message: `Failed to read imported file: ${formatError(error)}`,
           line: importInfo.line,

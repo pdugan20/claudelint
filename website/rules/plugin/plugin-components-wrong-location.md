@@ -1,10 +1,10 @@
 ---
-description: "Plugin components should be in .claude/ not .claude-plugin/"
+description: "Plugin components belong at the plugin root"
 ---
 
 # plugin-components-wrong-location
 
-<RuleHeader description="Plugin components should be in .claude/ not .claude-plugin/" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
+<RuleHeader description="Plugin components belong at the plugin root" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Plugin components such as skills, agents, hooks, commands, mcpServers, lspServers, and outputStyles should be located in the .claude/ directory. The .claude-plugin/ directory is reserved for plugin metadata like plugin.json and marketplace.json. Placing components in .claude-plugin/ may cause them to not be discovered correctly by Claude Code.
+Keep `plugin.json` and `marketplace.json` in `.claude-plugin/`. Put directories such as `skills/`, `agents/`, `commands/` and `hooks/` alongside `.claude-plugin/` at the plugin root.
 
 ### Incorrect
 
@@ -32,20 +32,19 @@ my-plugin/
 
 ### Correct
 
-Skills placed in .claude/ directory
+Skills at the plugin root
 
 ```yaml
 my-plugin/
   .claude-plugin/
     plugin.json
-  .claude/
-    skills/           <-- correct location
-      my-skill/
+  skills/           <-- correct location
+    my-skill/
 ```
 
 ## How To Fix
 
-Move the component directories (skills, agents, hooks, commands, mcpServers, lspServers, outputStyles) from .claude-plugin/ to .claude/ and update any path references in plugin.json accordingly.
+Move the component directory to the plugin root and update its path in `plugin.json`.
 
 ## Options
 

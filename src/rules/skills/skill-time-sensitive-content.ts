@@ -5,7 +5,7 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractBodyContent } from '../../utils/formats/markdown';
+import { extractBodyWithOffset } from '../../utils/formats/markdown';
 import { z } from 'zod';
 
 /**
@@ -174,7 +174,7 @@ export const rule: Rule = {
     }
 
     // Extract body content (everything after frontmatter)
-    const body = extractBodyContent(fileContent);
+    const { body, offset } = extractBodyWithOffset(fileContent);
     if (!body) {
       return; // No body content or invalid frontmatter
     }
@@ -191,7 +191,7 @@ export const rule: Rule = {
         if (pattern.test(line)) {
           context.report({
             message: `Time-sensitive content: "${line.trim()}"`,
-            line: i + 1,
+            line: offset + i + 1,
           });
           flagged = true;
           break;
@@ -204,7 +204,7 @@ export const rule: Rule = {
       if (date && isStaleDate(date, maxAgeDays)) {
         context.report({
           message: `Time-sensitive content: "${line.trim()}"`,
-          line: i + 1,
+          line: offset + i + 1,
         });
       }
     }

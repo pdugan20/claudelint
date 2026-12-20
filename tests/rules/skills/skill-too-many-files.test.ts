@@ -2,12 +2,34 @@
  * Tests for skill-too-many-files rule
  */
 
+import { writeFile } from 'fs/promises';
+import { join } from 'path';
+import { setupTestDir } from '../../helpers/test-utils';
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/skills/skill-too-many-files';
 
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-too-many-files', () => {
+  const { getTestDir } = setupTestDir();
+
+  it('counts root scripts but excludes known files', async () => {
+    const filePath = join(getTestDir(), 'SKILL.md');
+    for (const name of ['README.md', 'start.sh', 'stop.sh'])
+      await writeFile(join(getTestDir(), name), '');
+    await ruleTester.run('skill-too-many-files', rule, {
+      valid: [{ filePath, content: '', options: { maxFiles: 2 } }],
+      invalid: [
+        {
+          filePath,
+          content: '',
+          options: { maxFiles: 1 },
+          errors: [{ message: 'Too many root files (2/1)' }],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('skill-too-many-files', rule, {
       valid: [
@@ -24,12 +46,7 @@ describe('skill-too-many-files', () => {
         },
       ],
 
-      invalid: [
-        // Note: This rule requires filesystem access to count files in the skill directory.
-        // Invalid cases would require mocking the filesystem or creating test directories,
-        // which is beyond the scope of simple content-based testing.
-        // The rule validates by reading the actual directory where SKILL.md is located.
-      ],
+      invalid: [],
     });
   });
 });

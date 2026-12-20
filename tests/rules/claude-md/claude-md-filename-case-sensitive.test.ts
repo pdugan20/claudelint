@@ -11,6 +11,15 @@ import { tmpdir } from 'os';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-filename-case-sensitive', () => {
+  it('names the nested case collision without attributing its line to the root', async () => {
+    const filePath = join(rulesDir, 'main.md');
+    writeFileSync(join(rulesDir, 'api.md'), '# Nested\n\n@MAIN.md');
+    await ruleTester.run('claude-md-filename-case-sensitive', rule, {
+      valid: [],
+      invalid: [{ filePath, content: '@api.md', errors: [{ message: 'api.md:3', line: 1 }] }],
+    });
+  });
+
   const testDir = join(tmpdir(), 'claude-lint-test-case-sensitive');
   const rulesDir = join(testDir, '.claude', 'rules');
 

@@ -7,6 +7,7 @@
  */
 
 import { Rule } from '../../types/rule';
+import { markdownLines } from '../../utils/formats/markdown';
 import { dirname, resolve } from 'path';
 import { existsSync } from 'fs';
 
@@ -59,60 +60,21 @@ interface FileRef {
  */
 function extractFileReferences(content: string): FileRef[] {
   const refs: FileRef[] = [];
-  const lines = content.split('\n');
-  let inCodeBlock = false;
-  let fenceChar = '';
-  let codeBlockLang = '';
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-
-    // Track code block boundaries (backtick and tilde fences)
-    if (!inCodeBlock) {
-      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
-        inCodeBlock = true;
-        fenceChar = trimmed[0];
-        codeBlockLang = trimmed.slice(3).trim().toLowerCase();
-        continue;
+  for (const { text, number, kind, language } of markdownLines(content)) {
+    if (kind === 'code' && (language === 'bash' || language === 'sh' || language === 'shell')) {
+      if (text.trimStart().startsWith('#')) continue;
+      for (const match of text.matchAll(FILE_PATH_REGEX)) {
+        refs.push({ path: match[0], line: number, sourceText: text });
       }
-    } else {
-      if (
-        (fenceChar === '`' && trimmed.startsWith('```') && !trimmed.startsWith('````')) ||
-        (fenceChar === '~' && trimmed.startsWith('~~~') && !trimmed.startsWith('~~~~'))
-      ) {
-        inCodeBlock = false;
-        fenceChar = '';
-        codeBlockLang = '';
-        continue;
-      }
-    }
-
-    // Inside code blocks: only check bash/shell blocks for file args,
-    // skip other languages (json, yaml, typescript, etc.) since they
-    // contain code patterns that look like paths but aren't references
-    if (inCodeBlock) {
-      if (codeBlockLang === 'bash' || codeBlockLang === 'sh' || codeBlockLang === 'shell') {
-        // Skip comment lines
-        if (trimmed.startsWith('#')) continue;
-
-        // P3-2: Use matchAll() instead of manual lastIndex resets
-        for (const match of line.matchAll(FILE_PATH_REGEX)) {
-          refs.push({ path: match[0], line: i + 1, sourceText: line });
+    } else if (kind === 'text') {
+      for (const inlineMatch of text.matchAll(/`([^`]+)`/g)) {
+        const code = inlineMatch[1];
+        for (const pathMatch of code.matchAll(FILE_PATH_REGEX)) {
+          refs.push({ path: pathMatch[0], line: number, sourceText: code });
         }
-      }
-      continue;
-    }
-
-    // Outside code blocks: check inline code (backticks) only
-    for (const inlineMatch of line.matchAll(/`([^`]+)`/g)) {
-      const code = inlineMatch[1];
-      for (const pathMatch of code.matchAll(FILE_PATH_REGEX)) {
-        refs.push({ path: pathMatch[0], line: i + 1, sourceText: code });
       }
     }
   }
-
   return refs;
 }
 

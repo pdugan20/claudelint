@@ -8,8 +8,18 @@ import { rule } from '../../../src/rules/skills/skill-time-sensitive-content';
 const ruleTester = new ClaudeLintRuleTester();
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /** Returns a named date string 30 days ago (e.g. "January 15, 2026") */
@@ -29,6 +39,32 @@ function getRecentISODate(): string {
 }
 
 describe('skill-time-sensitive-content', () => {
+  it.each(['\n', '\r\n'])('counts frontmatter and blank lines with %j', async (eol) => {
+    const content = [
+      '---',
+      'name: docs',
+      'description: Daily',
+      '---',
+      '',
+      '',
+      'Updated today',
+      'Last updated 2001-01-05',
+    ].join(eol);
+    await ruleTester.run('skill-time-sensitive-content', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath: 'SKILL.md',
+          content,
+          errors: [
+            { message: 'Updated today', line: 7 },
+            { message: '2001-01-05', line: 8 },
+          ],
+        },
+      ],
+    });
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('skill-time-sensitive-content', rule, {
       valid: [
@@ -40,7 +76,8 @@ describe('skill-time-sensitive-content', () => {
 
         // Time references in code blocks (acceptable)
         {
-          content: '---\nname: my-skill\n---\n# Skill\n\nUse this in recent versions of the software.',
+          content:
+            '---\nname: my-skill\n---\n# Skill\n\nUse this in recent versions of the software.',
           filePath: '/test/SKILL.md',
         },
 

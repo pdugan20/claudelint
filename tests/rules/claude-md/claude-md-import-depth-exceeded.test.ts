@@ -11,6 +11,22 @@ import { tmpdir } from 'os';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-import-depth-exceeded', () => {
+  it('checks the longest path to a shared import in either order', async () => {
+    const filePath = join(testDir, 'CLAUDE.md');
+    for (let i = 1; i < 5; i++)
+      writeFileSync(join(rulesDir, 'level' + i + '.md'), '# Content\n\n@level' + (i + 1) + '.md');
+    writeFileSync(join(rulesDir, 'level5.md'), '# End');
+    const long = '@.claude/rules/level1.md';
+    const short = '@.claude/rules/level4.md';
+    await ruleTester.run('claude-md-import-depth-exceeded', rule, {
+      valid: [{ filePath, content: short }],
+      invalid: [
+        { filePath, content: short + '\n' + long, errors: [{ message: 'level4.md:3', line: 2 }] },
+        { filePath, content: long + '\n' + short, errors: [{ message: 'level4.md:3', line: 1 }] },
+      ],
+    });
+  });
+
   const testDir = join(tmpdir(), 'claude-lint-test-import-depth');
   const rulesDir = join(testDir, '.claude', 'rules');
 

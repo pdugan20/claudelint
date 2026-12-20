@@ -11,6 +11,29 @@ import { tmpdir } from 'os';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-file-reference-invalid', () => {
+  it('checks shell paths inside long fences and inline paths after the closing fence', async () => {
+    const content = [
+      '~~~~bash',
+      '# ./scripts/comment.sh',
+      './scripts/inside.sh',
+      '~~~~',
+      '`src/outside.ts`',
+    ].join('\n');
+    await ruleTester.run('claude-md-file-reference-invalid', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath: join(testDir, 'CLAUDE.md'),
+          content,
+          errors: [
+            { message: 'inside.sh', line: 3 },
+            { message: 'src/outside.ts', line: 5 },
+          ],
+        },
+      ],
+    });
+  });
+
   const testDir = join(tmpdir(), 'claude-lint-test-file-refs');
   const srcDir = join(testDir, 'src');
   const scriptsDir = join(testDir, 'scripts');

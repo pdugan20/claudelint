@@ -19,6 +19,29 @@ const mockExistsSync = fs.existsSync as jest.MockedFunction<typeof fs.existsSync
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-cross-reference-invalid', () => {
+  it('resolves encoded destinations and ignores example links', async () => {
+    const filePath = '/test/skills/current/SKILL.md';
+    mockExistsSync.mockImplementation((p) =>
+      String(p).replace(/\\/g, '/').endsWith('/skills/other guide/SKILL.md')
+    );
+    await ruleTester.run('skill-cross-reference-invalid', rule, {
+      valid: [
+        {
+          filePath,
+          content:
+            '[Guide](../other%20guide/SKILL.md)\n[Title](<../other guide/SKILL.md#intro> "Read")\n~~~~md\n[Fake](../example/SKILL.md)\n~~~~',
+        },
+      ],
+      invalid: [
+        {
+          filePath,
+          content: '## More\n[Guide](../missing%20guide/SKILL.md?example#part "Read")',
+          errors: [{ message: '../missing guide/SKILL.md', line: 2 }],
+        },
+      ],
+    });
+  });
+
   afterEach(() => {
     mockExistsSync.mockReset();
   });
@@ -66,8 +89,7 @@ description: A test skill
 - [deleted-skill](../deleted-skill/SKILL.md) - Was removed`,
           errors: [
             {
-              message:
-                'Cross-reference to non-existent skill: ../deleted-skill/SKILL.md',
+              message: 'Cross-reference to non-existent skill: ../deleted-skill/SKILL.md',
             },
           ],
         },
@@ -127,12 +149,10 @@ description: A test skill
 - [skill-b](../skill-b/SKILL.md)`,
           errors: [
             {
-              message:
-                'Cross-reference to non-existent skill: ../skill-a/SKILL.md',
+              message: 'Cross-reference to non-existent skill: ../skill-a/SKILL.md',
             },
             {
-              message:
-                'Cross-reference to non-existent skill: ../skill-b/SKILL.md',
+              message: 'Cross-reference to non-existent skill: ../skill-b/SKILL.md',
             },
           ],
         },

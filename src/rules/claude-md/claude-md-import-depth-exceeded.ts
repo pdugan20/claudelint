@@ -7,14 +7,12 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
-import { dirname } from 'path';
+import { MAX_IMPORT_HOPS, walkImports } from '../../utils/filesystem/imports';
 import { z } from 'zod';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /** Claude Code follows imports up to four hops from the file that starts the chain. */
-export const DEFAULT_MAX_DEPTH = 4;
+export const DEFAULT_MAX_DEPTH = MAX_IMPORT_HOPS;
 
 /**
  * Options for claude-md-import-depth-exceeded rule
@@ -96,57 +94,15 @@ export const rule: Rule = {
       return;
     }
 
-    const { filePath, fileContent, options } = context;
+    const { options } = context;
     const maxDepth = (options as ClaudeMdImportDepthExceededOptions).maxDepth ?? DEFAULT_MAX_DEPTH;
 
-    // Check imports recursively
-    await checkImportDepth(context, filePath, fileContent, 0, maxDepth, new Set());
+    await walkImports(
+      context,
+      ({ depth, issue }) => {
+        if (depth > maxDepth) context.report(issue(`Import depth exceeds maximum (${maxDepth})`));
+      },
+      { maxDepth }
+    );
   },
 };
-
-async function checkImportDepth(
-  context: Parameters<Rule['validate']>[0],
-  filePath: string,
-  content: string,
-  depth: number,
-  maxDepth: number,
-  visited: Set<string>
-): Promise<void> {
-  if (depth > maxDepth) {
-    context.report({
-      message: `Import depth exceeds maximum (${maxDepth})`,
-    });
-    return;
-  }
-
-  // Prevent infinite recursion
-  if (visited.has(filePath)) {
-    return;
-  }
-  visited.add(filePath);
-
-  // Extract imports
-  const imports = extractImportsWithLineNumbers(content);
-
-  for (const importInfo of imports) {
-    // Resolve import path
-    const baseDir = dirname(filePath);
-    const resolvedPath = resolvePath(baseDir, importInfo.path);
-
-    // Check if file exists
-    context.dependsOn?.(resolvedPath);
-    const exists = await fileExists(resolvedPath);
-    if (!exists) {
-      continue; // Missing file handled by claude-md-import-missing
-    }
-
-    // Read and recurse
-    try {
-      const importedContent = await readFileContent(resolvedPath);
-      await checkImportDepth(context, resolvedPath, importedContent, depth + 1, maxDepth, visited);
-    } catch {
-      // Read errors handled by claude-md-import-read-failed
-      continue;
-    }
-  }
-}

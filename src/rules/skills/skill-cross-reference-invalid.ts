@@ -6,6 +6,7 @@
  */
 
 import * as path from 'path';
+import { markdownFileLinks } from '../../utils/formats/markdown';
 import * as fs from 'fs';
 import { Rule, RuleContext } from '../../types/rule';
 
@@ -61,17 +62,15 @@ export const rule: Rule = {
       return;
     }
 
-    // Match markdown links that reference other SKILL.md files via relative paths
-    const crossRefRegex = /\[([^\]]+)\]\((\.\.\/[^)]*SKILL\.md)\)/g;
-
-    for (const match of fileContent.matchAll(crossRefRegex)) {
-      const refPath = match[2];
+    for (const { path: refPath, line } of markdownFileLinks(fileContent)) {
+      if (!refPath.startsWith('../') || !refPath.endsWith('/SKILL.md')) continue;
       const absolutePath = path.resolve(path.dirname(filePath), refPath);
 
       context.dependsOn?.(absolutePath);
       if (!fs.existsSync(absolutePath)) {
         context.report({
           message: `Cross-reference to non-existent skill: ${refPath}`,
+          line,
         });
       }
     }

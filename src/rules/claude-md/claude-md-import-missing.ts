@@ -6,8 +6,9 @@
 
 import { Rule } from '../../types/rule';
 import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath } from '../../utils/filesystem/files';
-import { dirname, relative } from 'path';
+import { resolveImportPath } from '../../utils/filesystem/imports';
+import { stat } from 'fs/promises';
+import { relative } from 'path';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 export const rule: Rule = {
@@ -71,14 +72,15 @@ export const rule: Rule = {
     const imports = extractImportsWithLineNumbers(fileContent);
 
     for (const importInfo of imports) {
-      // Resolve import path relative to current file
-      const baseDir = dirname(filePath);
-      const resolvedPath = resolvePath(baseDir, importInfo.path);
+      const resolvedPath = resolveImportPath(filePath, importInfo.path);
 
       // Check if imported file exists
       context.dependsOn?.(resolvedPath);
-      const exists = await fileExists(resolvedPath);
-      if (!exists) {
+      try {
+        await stat(resolvedPath);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') continue;
         const relPath = relative(context.projectRoot ?? process.cwd(), resolvedPath);
         context.report({
           message: `Imported file not found: ${importInfo.path}`,

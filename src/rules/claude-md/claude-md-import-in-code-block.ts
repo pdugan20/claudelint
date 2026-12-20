@@ -6,7 +6,7 @@
  */
 
 import { Rule } from '../../types/rule';
-import { isImportPath } from '../../utils/patterns';
+import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
 import { isReadByClaudeCode } from '../../utils/rules/helpers';
 
 /**
@@ -80,47 +80,8 @@ export const rule: Rule = {
       return;
     }
 
-    const { fileContent } = context;
-    const lines = fileContent.split('\n');
-
-    // Track code block boundaries and search for imports inside them
-    let inCodeBlock = false;
-    let fenceChar = '';
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const trimmed = line.trim();
-
-      // Track code block boundaries (backtick and tilde fences)
-      if (!inCodeBlock) {
-        if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
-          inCodeBlock = true;
-          fenceChar = trimmed[0];
-          continue;
-        }
-        continue; // Outside code block — skip
-      }
-
-      // Check for closing fence (must match opening fence character)
-      if (
-        (fenceChar === '`' && trimmed.startsWith('```') && !trimmed.startsWith('````')) ||
-        (fenceChar === '~' && trimmed.startsWith('~~~') && !trimmed.startsWith('~~~~'))
-      ) {
-        inCodeBlock = false;
-        fenceChar = '';
-        continue;
-      }
-
-      // Inside a code block — search for import-like @references
-      for (const match of line.matchAll(/(?:^|\s)@(\S+)/g)) {
-        const path = match[1];
-        if (isImportPath(path)) {
-          context.report({
-            message: `Import inside code block: ${path}`,
-            line: i + 1,
-          });
-        }
-      }
+    for (const { path, line } of extractImportsWithLineNumbers(context.fileContent, 'code')) {
+      context.report({ message: `Import inside code block: ${path}`, line });
     }
   },
 };

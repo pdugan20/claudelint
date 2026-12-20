@@ -6,6 +6,8 @@ import { isDeepStrictEqual } from 'util';
 import { loadYamlDocument, yamlScalarEdit } from './yaml';
 import { escapeRegExp, isImportPath } from '../patterns';
 
+const FRONTMATTER_HEADER = /^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+
 export interface FrontmatterResult<T = Record<string, unknown>> {
   frontmatter: T | null;
   content: string;
@@ -20,8 +22,7 @@ export function extractFrontmatter<T = Record<string, unknown>>(
 ): FrontmatterResult<T> {
   // P1-4: Normalize Windows line endings to avoid \r in captured groups
   const normalized = content.replace(/\r\n/g, '\n');
-  const frontmatterRegex = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)(?:[ \t]*\n)*([\s\S]*)$/;
-  const match = normalized.match(frontmatterRegex);
+  const match = normalized.match(FRONTMATTER_HEADER);
 
   if (!match) {
     return {
@@ -31,7 +32,8 @@ export function extractFrontmatter<T = Record<string, unknown>>(
     };
   }
 
-  const [, frontmatterYaml, markdownContent] = match;
+  const frontmatterYaml = match[2];
+  const markdownContent = normalized.slice(match[0].length).replace(/^(?:[ \t]*\n)+/, '');
 
   try {
     const frontmatter = loadYamlDocument(frontmatterYaml) as T;
@@ -59,7 +61,7 @@ export function frontmatterStringEdit(
   key: string,
   value: string
 ): { range: [number, number]; text: string } | undefined {
-  const header = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  const header = content.match(FRONTMATTER_HEADER);
   if (!header || typeof data[key] !== 'string') return;
   try {
     const edit = yamlScalarEdit(header[2], key, value);
@@ -103,48 +105,18 @@ export function extractImports(content: string): string[] {
  * Filters out non-import @ references (decorators, JSDoc tags, emails)
  * using `isImportPath()` from patterns.ts.
  */
-export function extractImportsWithLineNumbers(content: string): Import[] {
-  const lines = content.split('\n');
+export function extractImportsWithLineNumbers(
+  content: string,
+  scope: 'text' | 'code' = 'text'
+): Import[] {
   const imports: Import[] = [];
-  let inCodeBlock = false;
-  let fenceChar = '';
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmed = line.trim();
-
-    // Track code block boundaries (backtick and tilde fences)
-    if (!inCodeBlock) {
-      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
-        inCodeBlock = true;
-        fenceChar = trimmed[0];
-        continue;
-      }
-    } else {
-      if (
-        (fenceChar === '`' && trimmed.startsWith('```') && !trimmed.startsWith('````')) ||
-        (fenceChar === '~' && trimmed.startsWith('~~~') && !trimmed.startsWith('~~~~'))
-      ) {
-        inCodeBlock = false;
-        fenceChar = '';
-      }
-      continue;
-    }
-
-    // Remove inline code (single backticks) from this line
-    const withoutInlineCode = line.replace(/`[^`]*`/g, '');
-
-    // Match @ references preceded by start of line or whitespace
-    for (const match of withoutInlineCode.matchAll(/(?:^|\s)@(\S+)/g)) {
-      const path = match[1];
-
-      // Filter out decorators (@Injected), JSDoc tags (@param), etc.
-      if (isImportPath(path)) {
-        imports.push({ path, line: i + 1 });
-      }
+  for (const { kind, text, number } of markdownLines(content)) {
+    if (kind !== scope) continue;
+    const line = kind === 'code' ? text : text.replace(/`[^`]*`/g, ' ');
+    for (const match of line.matchAll(/(?:^|\s)@(\S+)/g)) {
+      if (isImportPath(match[1])) imports.push({ path: match[1], line: number });
     }
   }
-
   return imports;
 }
 
@@ -160,14 +132,13 @@ export function countLines(content: string): number {
  * Returns the line number (1-indexed) where the field is defined, or 1 if not found
  */
 export function getFrontmatterFieldLine(content: string, fieldName: string): number {
-  const frontmatterRegex = /^---\s*\n([\s\S]*?)\n---/;
-  const match = content.match(frontmatterRegex);
+  const match = content.match(FRONTMATTER_HEADER);
 
   if (!match) {
     return 1; // No frontmatter, default to line 1
   }
 
-  const frontmatterYaml = match[1];
+  const frontmatterYaml = match[2];
   const lines = frontmatterYaml.split('\n');
 
   for (let i = 0; i < lines.length; i++) {
@@ -197,16 +168,15 @@ export function getFrontmatterFieldLine(content: string, fieldName: string): num
  * }
  */
 export function extractBodyContent(content: string): string {
-  // P1-2: Use regex-based frontmatter boundary detection instead of naive split('---')
-  // which breaks when YAML values contain '---'
+  return extractBodyWithOffset(content).body.trim();
+}
+
+/** Keep leading blank lines when a rule needs to report positions in the source. */
+export function extractBodyWithOffset(content: string): { body: string; offset: number } {
   const normalized = content.replace(/\r\n/g, '\n');
-  const match = normalized.match(/^---\s*\n[\s\S]*?\n---\s*\n([\s\S]*)$/);
-
-  if (!match) {
-    return '';
-  }
-
-  return match[1].trim();
+  const match = normalized.match(FRONTMATTER_HEADER);
+  if (!match) return { body: '', offset: 0 };
+  return { body: normalized.slice(match[0].length), offset: countLines(match[0]) - 1 };
 }
 
 /**
@@ -260,6 +230,23 @@ export function linkDestinationToPath(destination: string): string {
   }
 }
 
+/** Extract local Markdown destinations outside examples, including links with code labels. */
+export function* markdownFileLinks(content: string): Generator<{ path: string; line: number }> {
+  const links = /\[((?:\\.|[^\]\\\n])+)\]\((?:\.\/)?([^)]+)\)/g;
+  const masked = stripFencedCodeBlocks(content).replace(/`[^`\n]*`/g, (code) =>
+    ' '.repeat(code.length)
+  );
+  let start = 0;
+  let line = 1;
+  for (const match of masked.matchAll(links)) {
+    const path = linkDestinationToPath(match[2]);
+    if (!path || /^(?:[a-z][\w+.-]*:|\/)/i.test(path)) continue;
+    line += countLines(masked.slice(start, match.index)) - 1;
+    start = match.index;
+    yield { path, line };
+  }
+}
+
 /**
  * Strips fenced code blocks and inline code from markdown content.
  *
@@ -274,31 +261,41 @@ export function stripCodeBlocks(content: string): string {
     .join('\n');
 }
 
+interface MarkdownLine {
+  text: string;
+  number: number;
+  kind: 'text' | 'open' | 'code' | 'close';
+  language?: string;
+}
+
+/** The closing fence must match the opening character and be at least as long. */
+export function* markdownLines(content: string): Generator<MarkdownLine> {
+  let opening = '';
+  let language = '';
+  const lines = content.split('\n');
+  for (const [index, text] of lines.entries()) {
+    const number = index + 1;
+    const fence = text.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
+    if (opening) {
+      if (fence && fence[1].startsWith(opening) && !fence[2].trim()) {
+        opening = '';
+        yield { text, number, kind: 'close' };
+      } else {
+        yield { text, number, kind: 'code', language };
+      }
+    } else if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
+      opening = fence[1];
+      language = fence[2].trim().split(/\s+/, 1)[0].toLowerCase();
+      yield { text, number, kind: 'open' };
+    } else {
+      yield { text, number, kind: 'text' };
+    }
+  }
+}
+
 /** Mask fenced code while preserving character offsets and inline code in link labels. */
 export function stripFencedCodeBlocks(content: string): string {
-  let fenceChar = '';
-  let fenceLength = 0;
-  return content
-    .split('\n')
-    .map((line) => {
-      const fence = line.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
-      if (fenceLength) {
-        if (
-          fence &&
-          fence[1][0] === fenceChar &&
-          fence[1].length >= fenceLength &&
-          /^\s*$/.test(fence[2])
-        ) {
-          fenceLength = 0;
-        }
-        return line.replace(/[^\r]/g, ' ');
-      }
-      if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
-        fenceChar = fence[1][0];
-        fenceLength = fence[1].length;
-        return line.replace(/[^\r]/g, ' ');
-      }
-      return line;
-    })
-    .join('\n');
+  return Array.from(markdownLines(content), ({ kind, text }) =>
+    kind === 'text' ? text : text.replace(/[^\r]/g, ' ')
+  ).join('\n');
 }

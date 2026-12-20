@@ -6,9 +6,8 @@
  */
 
 import { Rule } from '../../types/rule';
-import { extractImportsWithLineNumbers } from '../../utils/formats/markdown';
-import { fileExists, resolvePath, readFileContent } from '../../utils/filesystem/files';
-import { dirname, basename } from 'path';
+import { walkImports } from '../../utils/filesystem/imports';
+import { basename, resolve } from 'path';
 
 export const rule: Rule = {
   meta: {
@@ -64,65 +63,16 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
-    const { filePath, fileContent } = context;
-
-    // Track case-insensitive paths
-    const caseInsensitiveMap = new Map<string, string>();
-    caseInsensitiveMap.set(filePath.toLowerCase(), filePath);
-
-    // Check imports for case collisions
-    await checkCaseSensitivity(context, filePath, fileContent, caseInsensitiveMap, new Set());
+    const root = resolve(context.filePath);
+    const paths = new Map([[root.toLowerCase(), root]]);
+    await walkImports(context, ({ target, issue }) => {
+      const key = target.toLowerCase();
+      const existing = paths.get(key);
+      if (existing && existing !== target) {
+        context.report(issue(`Case collision: "${basename(target)}" vs "${basename(existing)}"`));
+      } else {
+        paths.set(key, target);
+      }
+    });
   },
 };
-
-async function checkCaseSensitivity(
-  context: Parameters<Rule['validate']>[0],
-  originFilePath: string,
-  content: string,
-  caseMap: Map<string, string>,
-  visited: Set<string>
-): Promise<void> {
-  // Prevent infinite recursion
-  if (visited.has(originFilePath)) {
-    return;
-  }
-  visited.add(originFilePath);
-
-  // Extract imports
-  const imports = extractImportsWithLineNumbers(content);
-
-  for (const importInfo of imports) {
-    // Resolve import path
-    const baseDir = dirname(originFilePath);
-    const resolvedPath = resolvePath(baseDir, importInfo.path);
-
-    // Check for case collision
-    const normalized = resolvedPath.toLowerCase();
-    const existingPath = caseMap.get(normalized);
-
-    if (existingPath && existingPath !== resolvedPath) {
-      context.report({
-        message: `Case collision: "${basename(resolvedPath)}" vs "${basename(existingPath)}"`,
-        line: importInfo.line,
-      });
-    } else {
-      caseMap.set(normalized, resolvedPath);
-    }
-
-    // Check if file exists
-    context.dependsOn?.(resolvedPath);
-    const exists = await fileExists(resolvedPath);
-    if (!exists) {
-      continue; // Missing file handled by claude-md-import-missing
-    }
-
-    // Read and recurse
-    try {
-      const importedContent = await readFileContent(resolvedPath);
-      await checkCaseSensitivity(context, resolvedPath, importedContent, caseMap, visited);
-    } catch {
-      // Read errors handled by claude-md-import-read-failed
-      continue;
-    }
-  }
-}
