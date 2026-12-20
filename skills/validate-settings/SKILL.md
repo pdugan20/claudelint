@@ -4,19 +4,19 @@ description: Validates Claude Code settings.json files for schema, permissions, 
 version: 1.0.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
 ---
 
 # Validate Settings
 
-Runs `npm exec --no -- claudelint validate-settings` to validate `.claude/settings.json` and `.claude/settings.local.json` files.
+Runs `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings` to validate `.claude/settings.json` and `.claude/settings.local.json` files.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-settings $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings $ARGUMENTS
 ```
 
 ## Options
@@ -36,8 +36,8 @@ npm exec --no -- claudelint validate-settings $ARGUMENTS
 ## Examples
 
 ```bash
-npm exec --no -- claudelint validate-settings
-npm exec --no -- claudelint validate-settings --path /path/to/settings.json
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings --path /path/to/settings.json
 ```
 
 ## See Also

@@ -4,20 +4,20 @@ description: Validates Agent Skills for Claude Code and Codex for schema, naming
 version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
   - Read
 ---
 
 # Validate Claude Code Skills
 
-Runs `npm exec --no -- claudelint validate-skills` to validate Claude Code skill directories.
+Runs `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-skills` to validate Claude Code skill directories.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-skills $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-skills $ARGUMENTS
 ```
 
 ## Options
@@ -70,13 +70,13 @@ npm exec --no -- claudelint validate-skills $ARGUMENTS
 Validate all skills:
 
 ```bash
-npm exec --no -- claudelint validate-skills
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-skills
 ```
 
 Validate specific skill:
 
 ```bash
-npm exec --no -- claudelint validate-skills --skill my-skill
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-skills --skill my-skill
 ```
 
 ## What Gets Validated

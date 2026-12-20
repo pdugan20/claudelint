@@ -9,6 +9,7 @@ Work from the repository root. Both agents use the skills under `skills/<name>/S
 | `.codex-plugin/plugin.json` | Codex manifest |
 | `.claude-plugin/marketplace.json` | Repository marketplace metadata |
 | `.claude-plugin/scripts/check-dependency.js` | Claude Code session dependency check |
+| `.claude-plugin/scripts/claudelint.js` | Locate the installed package for the hook and launch its CLI for the skills |
 | `.claude-plugin/scripts/semver.js` | Version validation and comparison shared with the CLI. Keep this file dependency-free for standalone installs. |
 
 ## Verify a change

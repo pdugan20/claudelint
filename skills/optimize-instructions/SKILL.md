@@ -4,7 +4,7 @@ description: Interactively helps users shorten and reorganize their CLAUDE.md fi
 version: 3.0.2
 argument-hint: "[path]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
   - Read
   - Edit
   - Write
@@ -50,10 +50,10 @@ Run automated validation and read the file to understand its current state.
 
 ### Step 1: Run Validation
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-claude-md --verbose
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md --verbose
 ```
 
 This identifies CLAUDE.md issues including:
@@ -191,7 +191,7 @@ Edit(
 Run validation again to confirm fixes:
 
 ```bash
-npm exec --no -- claudelint validate-claude-md --verbose
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md --verbose
 wc -l -m CLAUDE.md .claude/rules/*.md
 ```
 
@@ -220,7 +220,7 @@ Quick reference:
 **Phase A** - Run validation and read the file:
 
 ```bash
-npm exec --no -- claudelint validate-claude-md --verbose
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md --verbose
 wc -l -m CLAUDE.md
 ```
 

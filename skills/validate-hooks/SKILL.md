@@ -4,19 +4,19 @@ description: Validates Claude Code and Codex hooks files for schema, events, and
 version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
 ---
 
 # Validate Hooks
 
-Run `npm exec --no -- claudelint validate-hooks` for plugin `hooks/hooks.json`, Codex `.codex/hooks.json` and inline `[hooks]` in `.codex/config.toml`. Run `npm exec --no -- claudelint validate-settings` for Claude Code project hooks in settings.
+Run `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-hooks` for plugin `hooks/hooks.json`, Codex `.codex/hooks.json` and inline `[hooks]` in `.codex/config.toml`. Run `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings` for Claude Code project hooks in settings.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-hooks $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-hooks $ARGUMENTS
 ```
 
 ## Options
@@ -36,8 +36,8 @@ npm exec --no -- claudelint validate-hooks $ARGUMENTS
 ## Examples
 
 ```bash
-npm exec --no -- claudelint validate-hooks
-npm exec --no -- claudelint validate-hooks --path /path/to/hooks.json
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-hooks
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-hooks --path /path/to/hooks.json
 ```
 
 ## See Also

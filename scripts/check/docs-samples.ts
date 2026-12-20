@@ -75,7 +75,12 @@ function checkJson(where: string, code: string): void {
 
 function checkCommand(where: string, line: string): void {
   // Include shell examples, package.json scripts and workflow run steps.
-  const match = line.match(
+  // The plugin's launcher passes the remaining arguments to the installed CLI.
+  const commandLine = line.replace(
+    'node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js"',
+    'claudelint'
+  );
+  const match = commandLine.match(
     /(?:^|run:\s*|["']|&&\s*)(?:\$ )?(npx (?:--no(?:-install)? (?:-- )?)?|npm exec --no -- |node bin\/)?(?:claudelint|claude-code-lint)(?:\s+|$)([^|;&\n]*)/
   );
   if (!match) return;

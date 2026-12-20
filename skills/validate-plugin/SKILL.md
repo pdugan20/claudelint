@@ -4,19 +4,19 @@ description: Validates Claude Code and Codex plugin manifests (.claude-plugin/pl
 version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
 ---
 
 # Validate Plugin Manifests
 
-Runs `npm exec --no -- claudelint validate-plugin` to validate `.claude-plugin/plugin.json` files.
+Runs `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-plugin` to validate `.claude-plugin/plugin.json` files.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-plugin $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-plugin $ARGUMENTS
 ```
 
 ## Options
@@ -36,8 +36,8 @@ npm exec --no -- claudelint validate-plugin $ARGUMENTS
 ## Examples
 
 ```bash
-npm exec --no -- claudelint validate-plugin
-npm exec --no -- claudelint validate-plugin --path /path/to/plugin.json
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-plugin
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-plugin --path /path/to/plugin.json
 ```
 
 ## See Also

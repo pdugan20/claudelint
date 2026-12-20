@@ -4,19 +4,19 @@ description: Formats agent project files with markdownlint, prettier, and shellc
 version: 2.0.2
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
 ---
 
 # Format Agent Files
 
-Run `npm exec --no -- claudelint format` from the project root. It uses markdownlint and Prettier for formatting and can check shell scripts with ShellCheck.
+Run `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format` from the project root. It uses markdownlint and Prettier for formatting and can check shell scripts with ShellCheck.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint format $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format $ARGUMENTS
 ```
 
 ## Modes
@@ -28,7 +28,7 @@ npm exec --no -- claudelint format $ARGUMENTS
 
 ## What Gets Formatted
 
-Paths start at the project root. Ignore files and the project's `ignorePatterns` apply. Preview formatting problems with `npm exec --no -- claudelint format --fix-dry-run --verbose` before writing changes.
+Paths start at the project root. Ignore files and the project's `ignorePatterns` apply. Preview formatting problems with `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --fix-dry-run --verbose` before writing changes.
 
 ### Markdown Files
 
@@ -89,19 +89,19 @@ ShellCheck analyzes these scripts when installed. It leaves their contents uncha
 Format the selected files.
 
 ```bash
-npm exec --no -- claudelint format --fix
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --fix
 ```
 
 Check formatting in CI.
 
 ```bash
-npm exec --no -- claudelint format --check
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --check
 ```
 
 Preview problems by file.
 
 ```bash
-npm exec --no -- claudelint format --fix-dry-run --verbose
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --fix-dry-run --verbose
 ```
 
 ## Configuration
@@ -127,7 +127,7 @@ Create `.markdownlint.json` in your project root:
 }
 ```
 
-`npm exec --no -- claudelint format` will automatically use this configuration.
+`node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format` will automatically use this configuration.
 
 ### Customizing Prettier
 
@@ -146,7 +146,7 @@ Create `.prettierrc.json` in your project root:
 }
 ```
 
-`npm exec --no -- claudelint format` will automatically use this configuration.
+`node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format` will automatically use this configuration.
 
 ## Integration
 
@@ -166,8 +166,8 @@ Add to pre-commit hooks:
 
 ```bash
 #!/bin/sh
-npm exec --no -- claudelint format --check
-npm exec --no -- claudelint check-all
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" format --check
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all
 ```
 
 ## Exit Codes

@@ -47,5 +47,5 @@ Add to pre-commit hooks:
 
 ```bash
 #!/bin/sh
-npm exec --no -- claudelint check-all --warnings-as-errors
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" check-all --warnings-as-errors
 ```

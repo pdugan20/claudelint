@@ -2,22 +2,10 @@
 # Format Claude Code files
 set -e
 
-# Check dependencies
-if ! command -v npm &> /dev/null; then
-    echo "Error: npm not found"
-    echo "Install Node.js from: https://nodejs.org"
-    exit 1
+skill_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+plugin_root="${skill_dir%/skills/*}"
+launcher="$plugin_root/.claude-plugin/scripts/claudelint.js"
+if [ "$#" -eq 0 ]; then
+    set -- --fix
 fi
-
-if ! npm exec --no -- claudelint --version &> /dev/null; then
-    echo "Error: claude-code-lint not installed"
-    echo "Install: npm install --save-dev claude-code-lint"
-    exit 1
-fi
-
-# Default to --fix mode if no arguments
-if [ $# -eq 0 ]; then
-    npm exec --no -- claudelint format --fix
-else
-    npm exec --no -- claudelint format "$@"
-fi
+exec node "$launcher" format "$@"

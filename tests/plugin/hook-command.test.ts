@@ -1,40 +1,114 @@
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { delimiter, join } from 'path';
+import { join } from 'path';
 
 describe('SessionStart hook command', () => {
-  it('prefers the workspace install and falls back to a global CLI when absent', () => {
-    const root = mkdtempSync(join(tmpdir(), 'claudelint workspace '));
-    try {
-      const cwd = join(root, 'packages', 'app');
-      const pkg = join(root, 'node_modules', 'claude-code-lint');
-      mkdirSync(cwd, { recursive: true });
-      mkdirSync(pkg, { recursive: true });
-      writeFileSync(join(pkg, 'package.json'), '{"name":"claude-code-lint","version":"1.2.3"}');
-      writeFileSync(join(root, 'claudelint'), '#!/bin/sh\necho "claudelint v0.9.0"\n', {
-        mode: 0o755,
-      });
-      writeFileSync(join(root, 'claudelint.cmd'), '@echo claudelint v0.9.0\r\n');
-      const hook = join(__dirname, '../../.claude-plugin/scripts/check-dependency.js');
-      const detect = () =>
-        JSON.parse(
-          execFileSync(
-            process.execPath,
-            ['-p', 'JSON.stringify(require(process.argv[1]).getInstalledCliVersion())', hook],
-            {
-              cwd,
-              encoding: 'utf8',
-              env: { ...process.env, PATH: root + delimiter + process.env.PATH },
-            }
-          )
-        );
-      expect(detect()).toEqual({ version: '1.2.3', isGlobal: false });
-      rmSync(pkg, { recursive: true });
-      expect(detect()).toEqual({ version: '0.9.0', isGlobal: true });
-    } finally {
-      rmSync(root, { recursive: true, force: true });
+  describe('installed package selection', () => {
+    let root: string;
+    const scripts = join(__dirname, '../../.claude-plugin/scripts');
+    const args = ['check-all', '--path', 'docs with spaces'];
+    const local = () => join(root, 'node_modules', 'claude-code-lint');
+    const globalPkg = () =>
+      join(
+        root,
+        'prefix',
+        process.platform === 'win32' ? '' : 'lib',
+        'node_modules',
+        'claude-code-lint'
+      );
+
+    function install(dir: string, version: string) {
+      mkdirSync(join(dir, 'bin'), { recursive: true });
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: 'claude-code-lint',
+          version,
+          bin: { claudelint: 'bin/claudelint' },
+        })
+      );
+      // A valid install works without a generated .bin link or a PATH entry.
+      writeFileSync(
+        join(dir, 'bin/claudelint'),
+        "process.stdout.write(JSON.stringify([require('../package.json').version, ...process.argv.slice(2)])); process.exitCode = 1;"
+      );
     }
+
+    function options() {
+      return {
+        cwd: join(root, 'packages', 'app'),
+        env: { ...process.env, npm_config_prefix: join(root, 'prefix') },
+        encoding: 'utf8' as const,
+        timeout: 10000,
+      };
+    }
+
+    function detect() {
+      return JSON.parse(
+        execFileSync(
+          process.execPath,
+          [
+            '-p',
+            'JSON.stringify(require(process.argv[1]).getInstalledCliVersion())',
+            join(scripts, 'check-dependency.js'),
+          ],
+          options()
+        )
+      );
+    }
+
+    function launch() {
+      return spawnSync(process.execPath, [join(scripts, 'claudelint.js'), ...args], options());
+    }
+
+    beforeEach(() => {
+      root = mkdtempSync(join(tmpdir(), 'claudelint workspace '));
+      mkdirSync(join(root, 'packages', 'app'), { recursive: true });
+    });
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+    it('uses the same hoisted package for startup and execution, preserving arguments and exit status', () => {
+      install(globalPkg(), '0.9.0');
+      install(local(), '1.2.3');
+      expect(detect()).toMatchObject({ version: '1.2.3', isGlobal: false });
+      const result = launch();
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(1);
+      expect(JSON.parse(result.stdout)).toEqual(['1.2.3', ...args]);
+    });
+
+    it('uses the global npm package when the project has none', () => {
+      install(globalPkg(), '0.9.0');
+      expect(detect()).toMatchObject({ version: '0.9.0', isGlobal: true });
+      expect(JSON.parse(launch().stdout)).toEqual(['0.9.0', ...args]);
+    });
+
+    it('reports a missing package without installing anything', () => {
+      expect(detect()).toBeNull();
+      const result = launch();
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('npm install --save-dev claude-code-lint');
+    });
+
+    it.each([
+      ['a different package', { name: 'different-package' }],
+      ['a different command', { bin: { other: 'bin/claudelint' } }],
+      ['an unexpected entry point', { bin: { claudelint: 'bin/other' } }],
+      ['a missing entry point', null],
+    ])('rejects %s instead of silently switching to the global version', (_case, changes) => {
+      install(globalPkg(), '0.9.0');
+      install(local(), '1.2.3');
+      const manifest = join(local(), 'package.json');
+      const data = JSON.parse(readFileSync(manifest, 'utf8'));
+      if (changes) writeFileSync(manifest, JSON.stringify({ ...data, ...changes }));
+      else rmSync(join(local(), 'bin/claudelint'));
+      expect(detect()).toBeNull();
+      const result = launch();
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain('claude-code-lint');
+    });
   });
 
   it.each(['plain-plugin', 'plugin with spaces', 'Türkçe eklenti'])(

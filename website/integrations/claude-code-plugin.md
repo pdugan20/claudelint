@@ -14,10 +14,10 @@ Run these commands from the project root. Skip the first one if you already inst
 
 ```bash
 npm install --save-dev claude-code-lint
-npm exec --no -- claudelint --version
+npm ls claude-code-lint
 ```
 
-Look for `claudelint` followed by a version number. The skills use `npm exec --no -- claudelint` from the project directory. This picks the project's CLI first and can use a global npm install when the project has none. You do not need to change `PATH`. Install the plugin in each agent you use.
+Look for `claude-code-lint` and its version. The plugin runs the CLI from the installed package, including a copy at the workspace root. If the project has no copy, the plugin can use a global npm installation. Check that with `npm ls -g claude-code-lint`. You can leave `PATH` unchanged. Install the plugin in each agent you use.
 
 ### In Claude Code
 
@@ -44,7 +44,7 @@ Look for claudelint in the list. In Codex, run `$validate-all`.
 
 ## Verify coverage {#configuration}
 
-Check the file count in the result. If the project has a configuration, run `npx claudelint print-config --format table`. For Codex instructions, look for `codex` under **Targets**. Without a configuration, the instruction reader defaults to Claude Code. [Choose your agents](/guide/configuration#targets) to change this.
+Check the file count in the result. If the project has a configuration, use the installed CLI to run `claudelint print-config --format table`. For Codex instructions, look for `codex` under **Targets**. Without a configuration, the instruction reader defaults to Claude Code. [Choose your agents](/guide/configuration#targets) to change this.
 
 A successful check of `.codex/config.toml` alone does not tell you whether `AGENTS.md` was checked.
 

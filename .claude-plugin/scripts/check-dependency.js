@@ -2,9 +2,7 @@
 'use strict';
 
 const { execSync } = require('child_process');
-const { readFileSync } = require('fs');
-const { createRequire } = require('module');
-const { join } = require('path');
+const { getInstalledCli } = require('./claudelint');
 const { compareSemver, SEMVER_RE } = require('./semver');
 
 const PLUGIN_VERSION = '1.0.1'; // Updated by sync-versions
@@ -22,13 +20,11 @@ const PLUGIN_VERSION = '1.0.1'; // Updated by sync-versions
 function checkVersions({ latestNpm, installedCli, isGlobal, pluginVersion }) {
   const messages = [];
 
-  // CLI not installed
   if (!installedCli) {
     messages.push(
-      'IMPORTANT: The claudelint CLI is not installed. Plugin skills will not work without it. ' +
-        'Before doing anything else, tell the user and ask if they would like you to run: ' +
-        'npm install -g claude-code-lint (for all projects) ' +
-        'or npm install --save-dev claude-code-lint (for this project only)'
+      'The claudelint CLI is not installed or its package is incomplete. ' +
+        'Ask before installing or repairing it with npm install --save-dev claude-code-lint. ' +
+        'If the project has no local copy, npm install -g claude-code-lint also works.'
     );
     return { messages };
   }
@@ -86,38 +82,11 @@ function fetchLatestNpmVersion(timeoutMs) {
 }
 
 /**
- * Get the installed CLI version.
- * Returns { version, isGlobal } or null if not installed.
+ * SessionStart only needs metadata. Leave execution to an invoked skill.
  */
 function getInstalledCliVersion() {
-  // Match the skills' npm exec lookup, including packages hoisted to a workspace
-  // root. Resolve from the project, never from the cached plugin directory.
-  try {
-    const project = createRequire(join(process.cwd(), 'package.json'));
-    const manifest = project.resolve('claude-code-lint/package.json');
-    const { version } = JSON.parse(readFileSync(manifest, 'utf8'));
-    if (typeof version === 'string' && SEMVER_RE.test(version)) {
-      return { version, isGlobal: false };
-    }
-  } catch (_e) {
-    // No local package. A global installation may still be available.
-  }
-
-  try {
-    const output = execSync('claudelint --version', {
-      encoding: 'utf-8',
-      timeout: 5000,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim();
-    const version = output.replace(/^claudelint v/, '');
-    if (SEMVER_RE.test(version)) {
-      return { version, isGlobal: true };
-    }
-  } catch (_e) {
-    // Not installed globally
-  }
-
-  return null;
+  const cli = getInstalledCli();
+  return cli ? { version: cli.version, isGlobal: cli.isGlobal } : null;
 }
 
 /**

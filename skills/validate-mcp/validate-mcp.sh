@@ -2,18 +2,7 @@
 # Validate MCP server configuration
 set -e
 
-# Check dependencies
-if ! command -v npm &> /dev/null; then
-    echo "Error: npm not found"
-    echo "Install Node.js from: https://nodejs.org"
-    exit 1
-fi
-
-if ! npm exec --no -- claudelint --version &> /dev/null; then
-    echo "Error: claude-code-lint not installed"
-    echo "Install: npm install --save-dev claude-code-lint"
-    exit 1
-fi
-
-# Run claudelint validate-mcp
-npm exec --no -- claudelint validate-mcp "$@"
+skill_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+plugin_root="${skill_dir%/skills/*}"
+launcher="$plugin_root/.claude-plugin/scripts/claudelint.js"
+exec node "$launcher" validate-mcp "$@"

@@ -4,19 +4,19 @@ description: Validates MCP server configuration in .mcp.json and Codex's .codex/
 version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(npm exec --no -- claudelint:*)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" *)
 ---
 
 # Validate MCP Servers
 
-Runs `npm exec --no -- claudelint validate-mcp` to validate `.mcp.json` configuration files.
+Runs `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-mcp` to validate `.mcp.json` configuration files.
 
 ## Usage
 
-Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+Run the bundled launcher from the project directory. If the host leaves the plugin root unexpanded, use the absolute directory two levels above this skill’s `SKILL.md` directory. Keep the command on its own. If the package is missing, ask before installing it.
 
 ```bash
-npm exec --no -- claudelint validate-mcp $ARGUMENTS
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-mcp $ARGUMENTS
 ```
 
 ## Options
@@ -38,8 +38,8 @@ npm exec --no -- claudelint validate-mcp $ARGUMENTS
 ## Examples
 
 ```bash
-npm exec --no -- claudelint validate-mcp
-npm exec --no -- claudelint validate-mcp --path /path/to/.mcp.json
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-mcp
+node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-mcp --path /path/to/.mcp.json
 ```
 
 ## See Also

@@ -2,18 +2,10 @@
 # Interactive CLAUDE.md optimization skill
 set -e
 
-# Check dependencies
-if ! command -v npm &> /dev/null; then
-    echo "Error: npm not found"
-    echo "Install Node.js from: https://nodejs.org"
-    exit 1
-fi
-
-if ! npm exec --no -- claudelint --version &> /dev/null; then
-    echo "Error: claude-code-lint not installed"
-    echo "Install: npm install --save-dev claude-code-lint"
-    exit 1
-fi
+skill_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+plugin_root="${skill_dir%/skills/*}"
+launcher="$plugin_root/.claude-plugin/scripts/claudelint.js"
+node "$launcher" --version > /dev/null
 
 # This is an interactive skill - the script acknowledges invocation
 # The actual work is done by Claude following SKILL.md instructions
