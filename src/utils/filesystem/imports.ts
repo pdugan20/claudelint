@@ -116,7 +116,7 @@ export async function walkImports(
           ['CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', 'AGENTS.override.md'].includes(
             basename(target)
           ) ||
-          target.split(sep).join('/').includes('/.claude/rules/'))
+          (target.endsWith('.md') && target.split(sep).join('/').includes('/.claude/rules/')))
       )
         continue;
       if (await walk(target, depth + 1, anchor)) dependsOnAncestors = true;

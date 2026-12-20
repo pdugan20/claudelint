@@ -135,6 +135,21 @@ Content here.`
       expect(result.errors.map((e) => e.line)).toEqual([3]);
     });
 
+    it('follows imports in a rules folder when the target is not a standalone Markdown rule', async () => {
+      const root = getTestDir();
+      const folder = join(root, '.claude', 'rules');
+      await mkdir(folder, { recursive: true });
+      await writeFile(join(folder, 'guide.txt'), '@missing.md');
+      await writeFile(join(folder, 'note.md'), '@guide.txt');
+      const result = await new ClaudeMdValidator({ projectRoot: root }).validate();
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({
+          ruleId: 'claude-md-import-missing',
+          importLocation: { file: join(folder, 'guide.txt'), line: 1 },
+        })
+      );
+    });
+
     it('reports a missing or unreadable file imported by a nested document', async () => {
       const root = getTestDir();
       await writeFile(join(root, 'CLAUDE.md'), '# Parent\n@child.md');

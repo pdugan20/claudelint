@@ -53,6 +53,35 @@ describe('Markdown utilities', () => {
     expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'outside.md', line: 5 }]);
   });
 
+  it.each([
+    ['# A literal ` character', '@missing.md', 'The other ` character.'],
+    ['Intro ` marker', '@missing.md', '### Heading `'],
+    ['- First ` marker', '- @missing.md', '  The other ` marker'],
+    ['1. First ` marker', '2. @missing.md', '   The other ` marker'],
+    ['> First ` marker', '> - @missing.md', '>   The other ` marker'],
+    ['First ` marker', '@missing.md', '---', 'After `'],
+    ['First ` marker', '@missing.md', '> New quote `'],
+    ['First ` marker', '@missing.md', '===', 'After `'],
+  ])('preserves real imports across blocks beginning %j', (...lines: string[]) => {
+    const source = lines.join('\r\n');
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'missing.md', line: 2 }]);
+    expect(stripCodeBlocks(source)).toContain('@missing.md');
+  });
+
+  it.each(['- Example `', '> Example `', 'Example `'])(
+    'keeps a code span within %j across continuation lines',
+    (start) => {
+      const prefix = start[0] === '>' ? '> ' : '  ';
+      const source = [start, prefix + '@example.md', prefix + 'end`', '@real.md'].join('\n');
+      expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line: 4 }]);
+    }
+  );
+
+  it('keeps lazy continuation lines inside a quoted code span', () => {
+    const text = ['> Example `phrase', '@inside.md', '> closing`', '@real.md'].join('\n');
+    expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 4 }]);
+  });
+
   it('skips fenced imports in nested list items and imports in multiline spans', () => {
     const content = [
       '- Parent',

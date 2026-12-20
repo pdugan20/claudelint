@@ -235,18 +235,38 @@ export function linkDestinationToPath(destination: string): string {
 /** Match runs of equal length within a paragraph. Keep offsets for callers that read the original text. */
 function withoutCodeSpans(text: string, keepWidth: boolean): string {
   if (!text.includes('`')) return text;
-  const tokens = [...text.matchAll(/`+|\n[ \t\r]*\n/g)];
+  const tokens: { index: number; size: number }[] = [];
   const next = new Map<number, number>();
   const pairs = new Map<number, number>();
-  for (const [i, token] of tokens.entries()) {
-    if (token[0][0] !== '`') {
+  let offset = 0;
+  let quotes = 0;
+  for (const line of text.split('\n')) {
+    // A paragraph can continue on the next line. A new list item, block
+    // quote, heading or thematic break cannot close a span in its neighbor.
+    const prefix = line.match(/^(?:[ \t]*>[ \t]?)+/)?.[0] ?? '';
+    const depth = prefix.split('>').length - 1;
+    const inner = line.slice(prefix.length).trim();
+    const item = inner.match(/^(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/);
+    const body = item ? inner.slice(item[0].length) : inner;
+    const isolated =
+      !body ||
+      /^#{1,6}(?:[ \t]|$)/.test(body) ||
+      /^(?:=+|-+)$/.test(body) ||
+      /^(?:-{3,}|\*{3,}|_{3,})$/.test(inner.replace(/[ \t]/g, ''));
+    // Lazy continuation lines can omit one or more existing quote markers.
+    if (isolated || item || depth > quotes) {
       next.clear();
-      continue;
+      quotes = isolated ? 0 : depth;
     }
-    const size = token[0].length;
-    const previous = next.get(size);
-    if (previous !== undefined) pairs.set(previous, i);
-    next.set(size, i);
+    for (const token of line.matchAll(/`+/g)) {
+      const size = token[0].length;
+      const previous = next.get(size);
+      if (previous !== undefined) pairs.set(previous, tokens.length);
+      next.set(size, tokens.length);
+      tokens.push({ index: offset + token.index, size });
+    }
+    if (isolated) next.clear();
+    offset += line.length + 1;
   }
   let start = 0;
   let output = '';
@@ -258,7 +278,7 @@ function withoutCodeSpans(text: string, keepWidth: boolean): string {
     let slashes = 0;
     while (text[open - slashes - 1] === '\\') slashes++;
     if (slashes % 2) continue;
-    const close = tokens[end].index + tokens[end][0].length;
+    const close = tokens[end].index + tokens[end].size;
     output +=
       text.slice(start, open) + text.slice(open, close).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
     start = close;

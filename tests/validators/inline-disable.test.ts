@@ -50,6 +50,20 @@ describe('Inline rule disabling', () => {
     expect(result.errors.map((e) => e.ruleId)).toContain('claude-md-import-missing');
   });
 
+  it('respects a real directive between unmatched backticks in separate blocks', async () => {
+    const result = await check(
+      [
+        '# Literal ` character',
+        '<!-- claudelint-disable-next-line claude-md-import-missing -->',
+        'Second ` character @suppressed.md',
+        '@visible.md',
+      ].join('\n')
+    );
+    expect(
+      result.errors.filter((e) => e.ruleId === 'claude-md-import-missing').map((e) => e.line)
+    ).toEqual([4]);
+  });
+
   it('keeps the original start of a repeated disable until the next enable', async () => {
     const disable = '<!-- claudelint-disable claude-md-import-missing -->';
     const enable = '<!-- claudelint-enable claude-md-import-missing -->';
