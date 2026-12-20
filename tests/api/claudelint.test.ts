@@ -6,7 +6,7 @@
 
 import { ClaudeLint } from '../../src/api/claudelint';
 import { LintResult } from '../../src/api/types';
-import { writeFileSync, mkdirSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 
@@ -697,6 +697,29 @@ describe('ClaudeLint', () => {
 
   describe('auto-fix support', () => {
     describe('outputFixes', () => {
+      it('previews and writes a fix that removes the entire file contents', async () => {
+        const filePath = join(tempDir, 'empty.md');
+        const source = 'delete everything';
+        writeFileSync(filePath, source);
+        const results: LintResult[] = [
+          {
+            filePath,
+            source,
+            output: '',
+            messages: [],
+            suppressedMessages: [],
+            errorCount: 0,
+            warningCount: 0,
+            fixableErrorCount: 0,
+            fixableWarningCount: 0,
+          },
+        ];
+        expect(ClaudeLint.getFixedContent(results)).toEqual(new Map([[filePath, '']]));
+        expect(readFileSync(filePath, 'utf8')).toBe(source);
+        await ClaudeLint.outputFixes(results);
+        expect(readFileSync(filePath, 'utf8')).toBe('');
+      });
+
       it('should write fixed content to disk', async () => {
         const { readFileSync } = require('fs');
         const testFile = join(tempDir, 'test-fix.md');

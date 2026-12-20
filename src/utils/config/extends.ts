@@ -113,56 +113,39 @@ export function loadConfigWithExtends(
   configPath: string,
   visited: Set<string> = new Set()
 ): ClaudeLintConfig {
-  // Normalize path for comparison
-  const normalizedPath = resolve(configPath);
-  trackInput(normalizedPath);
+  const active = new Set(visited);
+  const resolved = new Map<string, ClaudeLintConfig>();
 
-  // Detect circular dependencies
-  if (visited.has(normalizedPath)) {
-    const chain = Array.from(visited).concat(normalizedPath);
-    throw new ConfigError(
-      `Circular dependency detected in config extends:\n` +
-        chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
-    );
+  function visit(path: string): ClaudeLintConfig {
+    const normalized = resolve(path);
+    const prior = resolved.get(normalized);
+    if (prior) return prior;
+    if (active.has(normalized)) {
+      const chain = [...active, normalized];
+      throw new ConfigError(
+        `Circular dependency detected in config extends:\n` +
+          chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
+      );
+    }
+
+    active.add(normalized);
+    trackInput(normalized);
+    const config = loadConfig(normalized);
+    let result = config;
+    if (config.extends) {
+      const entries = Array.isArray(config.extends) ? config.extends : [config.extends];
+      let base: ClaudeLintConfig | undefined;
+      for (const entry of entries) {
+        const parent = visit(resolveConfigPath(entry, dirname(normalized)));
+        // Later parents win. mergeConfig gives priority to its first argument.
+        base = base ? mergeConfig(parent, base) : parent;
+      }
+      result = mergeConfig(config, base ?? {});
+    }
+    active.delete(normalized);
+    resolved.set(normalized, result);
+    return result;
   }
 
-  visited.add(normalizedPath);
-
-  // Load base config
-  const config = loadConfig(configPath);
-
-  // No extends - return as-is
-  if (!config.extends) {
-    return config;
-  }
-
-  // Normalize extends to array
-  const extendsArray = Array.isArray(config.extends) ? config.extends : [config.extends];
-
-  // Resolve and load all extended configs
-  const fromDir = dirname(normalizedPath);
-  const extendedConfigs = extendsArray.map((ext) => {
-    const extPath = resolveConfigPath(ext, fromDir);
-    // Pass a copy of visited set to allow siblings
-    return loadConfigWithExtends(extPath, new Set(visited));
-  });
-
-  // Merge configs: ext[0] → ext[1] → ... → current
-  // Extended configs are merged first (they are the base)
-  // Current config is applied last (it overrides)
-
-  // Start with first extended config
-  let merged: ClaudeLintConfig = extendedConfigs[0] || {};
-
-  // Apply remaining extended configs in order
-  // mergeConfig(A, B) makes A win, so ext[i] should override previous merged
-  for (let i = 1; i < extendedConfigs.length; i++) {
-    merged = mergeConfig(extendedConfigs[i], merged);
-  }
-
-  // Apply current config (overrides extended configs)
-  // Remove extends field from current config before merging
-  merged = mergeConfig(config, merged);
-
-  return merged;
+  return visit(configPath);
 }

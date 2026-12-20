@@ -683,10 +683,17 @@ export abstract class FileValidator {
       this.basePath,
       this.options
     );
-    return dirs.filter((dir) => {
-      const prefix = path.resolve(dir) + path.sep;
-      return changedPaths.some((file) => file.startsWith(prefix));
-    });
+    const ancestors = new Set<string>();
+    for (const file of changedPaths) {
+      let parent = path.dirname(file);
+      // The parent of a filesystem root is itself. Shared parent paths
+      // were already indexed the first time a changed file reached them.
+      while (!ancestors.has(parent)) {
+        ancestors.add(parent);
+        parent = path.dirname(parent);
+      }
+    }
+    return dirs.filter((dir) => ancestors.has(path.resolve(dir)));
   }
 
   /**

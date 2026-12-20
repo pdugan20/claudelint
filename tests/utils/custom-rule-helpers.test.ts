@@ -15,6 +15,49 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 
 describe('custom-rule-helpers', () => {
+  it.each([/TODO/g, /TODO/y, /TODO/gy])(
+    'preserves the caller’s cursor for %s on every call',
+    (pattern) => {
+      pattern.lastIndex = 2;
+      expect(matchesPattern('TODO', pattern)).toBe(true);
+      expect(matchesPattern('TODO', pattern)).toBe(true);
+      expect(matchesPattern('OK', pattern)).toBe(false);
+      expect(findLinesMatching('TODO\nTODO', pattern).map((entry) => entry.line)).toEqual([1, 2]);
+      expect(pattern.lastIndex).toBe(2);
+    }
+  );
+
+  it('starts a sticky line match at zero even when the caller has used the pattern', () => {
+    const pattern = /TODO/y;
+    pattern.lastIndex = 2;
+    expect(findLinesMatching('TODO\n  TODO\nTODO', pattern)).toEqual([
+      { line: 1, text: 'TODO', match: 'TODO' },
+      { line: 3, text: 'TODO', match: 'TODO' },
+    ]);
+    expect(pattern.lastIndex).toBe(2);
+  });
+
+  it.each(['12', 'true', '"value"', 'null', '[]', '[{"id":"item"}]', ''])(
+    'rejects the non-record root %j in public parsers',
+    (source) => {
+      expect(parseJSON(source)).toBeNull();
+      expect(parseYAML(source)).toBeNull();
+    }
+  );
+
+  it.each(['2024-04-03', '!!binary YWJj', '- first\n- second', '# Empty'])(
+    'rejects YAML scalars and sequences including %j',
+    (source) => {
+      expect(parseYAML(source)).toBeNull();
+    }
+  );
+
+  it('preserves scalar and array values inside a record', () => {
+    const record = { list: [2, 3], active: false, nested: null };
+    expect(parseJSON(JSON.stringify(record))).toEqual(record);
+    expect(parseYAML('list: [2, 3]\nactive: false\nnested: null')).toEqual(record);
+  });
+
   describe('hasHeading', () => {
     it('should find heading at any level', () => {
       const content = '# Title\n## Section\n### Subsection';

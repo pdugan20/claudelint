@@ -477,7 +477,7 @@ export class ClaudeLint {
 
     for (const result of results) {
       // Only include files that have fixes applied
-      if (result.output && result.output !== result.source) {
+      if (result.output !== undefined && result.output !== result.source) {
         fixedContent.set(result.filePath, result.output);
       }
     }

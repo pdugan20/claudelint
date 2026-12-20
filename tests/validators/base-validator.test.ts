@@ -1,3 +1,5 @@
+import { dirname, join, sep } from 'path';
+import { tmpdir } from 'os';
 import { FileValidator, ValidationResult } from '../../src/validators/file-validator';
 import { RuleRegistry } from '../../src/utils/rules/registry';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
@@ -11,6 +13,10 @@ class TestValidator extends FileValidator {
   }
 
   // Expose getResult for testing
+  public scopeDirectories(dirs: string[]): string[] {
+    return this.scopeDirsToChangedFiles(dirs);
+  }
+
   public override getResult(): ValidationResult {
     return super.getResult();
   }
@@ -44,7 +50,6 @@ class TestValidator extends FileValidator {
 }
 
 describe('BaseValidator config integration', () => {
-
   // Register test rules before all tests
   beforeAll(() => {
     RuleRegistry.clear();
@@ -82,6 +87,41 @@ describe('BaseValidator config integration', () => {
 
   afterAll(() => {
     RuleRegistry.clear();
+  });
+
+  describe('changed directories', () => {
+    const root = join(tmpdir(), 'claudelint-scoping');
+    const dirs = Array.from({ length: 80 }, (_, i) => join(root, 'skills', 'task-' + i));
+    const scope = (changedFiles?: string[]) =>
+      new TestValidator({ projectRoot: root, changedFiles, ignore: false });
+    it('selects directory ancestors and keeps the original order and exact boundaries', () => {
+      const nested = join(dirs[11], 'scripts', 'sub', 'check.sh');
+      expect(scope([nested, join(dirs[3], 'SKILL.md'), nested]).scopeDirectories(dirs)).toEqual([
+        dirs[3],
+        dirs[11],
+      ]);
+      expect(scope([nested]).scopeDirectories([root, dirname(nested)])).toEqual([
+        root,
+        dirname(nested),
+      ]);
+      expect(scope([]).scopeDirectories(dirs)).toEqual([]);
+      expect(scope().scopeDirectories(dirs)).toEqual(dirs);
+    });
+
+    it('does not compare every unrelated changed path to every skill directory', () => {
+      const unrelated = dirs.map((_, i) => join(root, 'src', 'sub-' + i, 'file.ts'));
+      const prefixes = new Set(dirs.map((d) => d + sep));
+      const validator = scope(unrelated);
+      const comparison = jest.spyOn(String.prototype, 'startsWith');
+      let checks: number;
+      try {
+        validator.scopeDirectories(dirs);
+        checks = comparison.mock.calls.filter(([prefix]) => prefixes.has(prefix)).length;
+      } finally {
+        comparison.mockRestore();
+      }
+      expect(checks).toBeLessThanOrEqual(dirs.length + unrelated.length);
+    });
   });
 
   describe('isRuleEnabledInConfig', () => {

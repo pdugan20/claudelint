@@ -69,7 +69,7 @@ if (headings[0]?.level !== 1) {
 
 ### matchesPattern(content, pattern)
 
-Returns `boolean`. Test content against a regular expression.
+Returns `boolean`. Tests from the beginning of the content and leaves the regular expression’s `lastIndex` unchanged.
 
 ```typescript
 if (matchesPattern(context.fileContent, /TODO:|FIXME:/i)) {
@@ -90,7 +90,7 @@ if (todoCount > 0) {
 
 ### findLinesMatching(content, pattern)
 
-Returns `Array<{ line, text, match }>`. Each match includes the one-based line number, the full line in `text` and the matched substring in `match`.
+Returns `Array<{ line, text, match }>`. Each result includes the one-based line number, the full line in `text` and the first matched substring in `match`. Matching starts fresh on each line and leaves the regular expression’s `lastIndex` unchanged.
 
 ```typescript
 const matches = findLinesMatching(context.fileContent, /password\s*=/i);
@@ -163,7 +163,7 @@ const config = parseJSON(content);
 
 ### parseJSON(content)
 
-Returns `object | null`. Safely parse JSON content.
+Returns the top-level JSON object. Invalid input, arrays, scalars and empty documents return `null`.
 
 ```typescript
 const data = parseJSON(context.fileContent);
@@ -176,7 +176,7 @@ if (!data) {
 
 ### parseYAML(content)
 
-Returns `object | null`. Safely parse YAML content.
+Returns the top-level YAML mapping. Invalid input, sequences, scalars and empty documents return `null`.
 
 ```typescript
 const data = parseYAML(context.fileContent);

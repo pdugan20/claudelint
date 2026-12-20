@@ -232,7 +232,7 @@ await ClaudeLint.outputFixes(results);
 
 ### getFixedContent()
 
-Returns fixed content without writing to disk. Useful for previewing fixes.
+Previews each change without writing to disk. A fix that removes all content maps the file path to an empty string. A result without `output` or with unchanged content has no entry.
 
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 - **Returns:** `Map<string, string>` - Map of file path to fixed content

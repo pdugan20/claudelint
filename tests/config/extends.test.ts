@@ -7,6 +7,7 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import { resolveConfigPath, loadConfigWithExtends } from '../../src/utils/config/extends';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
+import * as configFiles from '../../src/utils/config/types';
 import { ConfigError } from '../../src/utils/config/resolver';
 
 describe('resolveConfigPath', () => {
@@ -131,6 +132,49 @@ describe('loadConfigWithExtends', () => {
     writeFileSync(path, JSON.stringify(config, null, 2));
     return path;
   }
+
+  it('reads a shared config once per load and preserves the last override precedence', () => {
+    const first = { files: ['CLAUDE.md'], rules: { 'claude-md-size': 'error' as const } };
+    const second = { files: ['CLAUDE.md'], rules: { 'claude-md-size': 'warn' as const } };
+    createConfig('base.json', { maxWarnings: 3, overrides: [first] });
+    createConfig('left.json', { extends: './base.json', overrides: [second] });
+    createConfig('right.json', { extends: './base.json' });
+    const entry = createConfig('project.json', { extends: ['./left.json', './right.json'] });
+    const read = jest.spyOn(configFiles, 'loadConfig');
+    try {
+      const resolved = loadConfigWithExtends(entry);
+      expect(read).toHaveBeenCalledTimes(4);
+      expect(resolved.overrides).toEqual([second, first]);
+      expect(resolved.maxWarnings).toBe(3);
+      createConfig('base.json', { maxWarnings: 7 });
+      expect(loadConfigWithExtends(entry).maxWarnings).toBe(7);
+      expect(read).toHaveBeenCalledTimes(8);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('bounds the work for shared branches at every level without missing cycles', () => {
+    createConfig('base.json', {
+      overrides: [{ files: ['CLAUDE.md'], rules: { 'claude-md-size': 'warn' } }],
+    });
+    let parents = ['./base.json'];
+    for (let i = 0; i < 6; i++) {
+      const next = ['left', 'right'].map((side) => side + i + '.json');
+      for (const path of next) createConfig(path, { extends: parents });
+      parents = next.map((path) => './' + path);
+    }
+    const entry = createConfig('root.json', { extends: parents });
+    const read = jest.spyOn(configFiles, 'loadConfig');
+    try {
+      expect(loadConfigWithExtends(entry).overrides).toHaveLength(1);
+      expect(read).toHaveBeenCalledTimes(14);
+      createConfig('base.json', { extends: './right5.json' });
+      expect(() => loadConfigWithExtends(entry)).toThrow(/Circular dependency/);
+    } finally {
+      read.mockRestore();
+    }
+  });
 
   describe('single extends', () => {
     it('loads and merges extended config', () => {
@@ -415,7 +459,7 @@ describe('loadConfigWithExtends', () => {
       expect(config.ignorePatterns).toContain('coverage/**');
 
       // Should be deduplicated
-      const distCount = config.ignorePatterns!.filter(p => p === 'dist/**').length;
+      const distCount = config.ignorePatterns!.filter((p) => p === 'dist/**').length;
       expect(distCount).toBe(1);
     });
 
