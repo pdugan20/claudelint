@@ -342,6 +342,7 @@ jobs:
           name: dist
 
       - name: Run integration tests
+        timeout-minutes: 3
         run: npm test -- --testPathPatterns=integration
 
   docs-build:

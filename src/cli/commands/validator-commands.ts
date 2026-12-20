@@ -11,7 +11,7 @@ import { Reporter } from '../../utils/reporting/reporting';
 import { loadAndValidateConfig } from '../utils/config-loader';
 import { logger } from '../utils/logger';
 import { ValidatorOptions } from '../types';
-import { addCommonOptions } from '../utils/option-builders';
+import { addCommonOptions, applyWorkingDirectory } from '../utils/option-builders';
 import { resolveExitCode } from '../utils/exit-code';
 import { buildReporterOptions } from '../utils/reporter-options';
 
@@ -75,6 +75,7 @@ export function createValidatorCommand(
   // Add action handler
   cmd.action(async (options: ValidatorOptions) => {
     try {
+      applyWorkingDirectory(options.cwd);
       // Load and validate config (ESLint pattern: load by default, --no-config to opt-out)
       const config = loadAndValidateConfig(options);
 

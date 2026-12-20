@@ -51,6 +51,28 @@ describe('Workspace CLI Integration', () => {
     };
   }
 
+  it('requires a root-relative path when workspace directory names collide', () => {
+    writeFileSync(
+      join(tempDir, 'package.json'),
+      JSON.stringify({ workspaces: ['apps/*', 'libs/*'] })
+    );
+    for (const group of ['apps', 'libs']) {
+      const dir = join(tempDir, group, 'docs');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: group + '-docs' }));
+      writeFileSync(join(dir, 'CLAUDE.md'), group === 'apps' ? '# Clean\n' : '@missing.md\n');
+    }
+    const ambiguous = runCLI('check-all --workspace docs', true);
+    expect(ambiguous.code).toBe(2);
+    expect(ambiguous.stderr).toMatch(/ambiguous/i);
+    expect(ambiguous.stderr).toContain('apps/docs');
+    expect(ambiguous.stderr).toContain('libs/docs');
+    expect(runCLI('check-all --workspace apps/docs').code).toBe(0);
+    const exact = runCLI('check-all --workspace libs/docs', true, join(tempDir, 'apps/docs'));
+    expect(exact.code).toBe(1);
+    expect(exact.stdout).toContain('claude-md-import-missing');
+  });
+
   /**
    * Create a pnpm workspace fixture
    */

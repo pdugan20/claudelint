@@ -7,6 +7,7 @@ import {
   validateConfig,
   resolveTargets,
 } from '../../src/utils/config/types';
+import { loadConfigWithExtends } from '../../src/utils/config/extends';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
@@ -77,6 +78,33 @@ describe('Configuration utilities', () => {
       const file = join(getTestDir(), '.claudelintrc.json');
       await writeFile(file, JSON.stringify(value));
       expect(() => loadConfig(file)).toThrow(/object|array/);
+    });
+
+    it('only reads the claudelint key from an exact package.json basename', async () => {
+      const parent = join(getTestDir(), 'shared-package.json');
+      const child = join(getTestDir(), 'child.json');
+      const rules = { 'claude-md-import-missing': 'warn' };
+      await writeFile(parent, JSON.stringify({ rules }));
+      await writeFile(child, JSON.stringify({ extends: './shared-package.json' }));
+      expect(loadConfig(parent).rules).toEqual(rules);
+      expect(loadConfigWithExtends(child).rules).toEqual(rules);
+    });
+
+    it.each([
+      { extends: [] },
+      { reportUnusedDisableDirectives: 'false' },
+      { output: { color: 'false' } },
+      { output: { verbose: 0 } },
+      { output: { collapseRepetitive: null } },
+    ])('rejects malformed fields before inheritance can hide them: %j', async (config) => {
+      const parent = join(getTestDir(), 'base.json');
+      const child = join(getTestDir(), 'child.json');
+      await writeFile(parent, JSON.stringify(config));
+      await writeFile(child, JSON.stringify({ extends: './base.json', output: { color: true } }));
+      expect(() => loadConfigWithExtends(child)).toThrow(/extends|boolean/);
+      expect(validateConfig(config as unknown as ClaudeLintConfig)).toEqual(
+        expect.arrayContaining([expect.objectContaining({ severity: 'error' })])
+      );
     });
 
     it('should load JSON config', async () => {

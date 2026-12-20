@@ -4,6 +4,12 @@
 
 import { basename, dirname, posix, win32 } from 'path';
 
+/** Compare native paths using directory boundaries, including the root itself. */
+export function isWithin(root: string, file: string): boolean {
+  const paths = process.platform === 'win32' ? win32 : posix;
+  return withinRoot(paths.relative(root, file), paths);
+}
+
 /** Display paths relative to the report directory only for its descendants.
  * In particular, a sibling whose name shares a prefix is outside the tree. */
 export function reportPath(file: string, cwd = process.cwd()): string {

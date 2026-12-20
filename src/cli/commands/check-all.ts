@@ -20,10 +20,11 @@ import { Fixer } from '../../utils/rules/fixer';
 import { logger } from '../utils/logger';
 import { resolveExitCode } from '../utils/exit-code';
 import { detectWorkspace } from '../../utils/workspace/detector';
-import { basename, relative as pathRelative, sep } from 'path';
+import { basename, relative as pathRelative, resolve, sep } from 'path';
 import { CheckAllOptions } from '../types';
 import {
   addCommonOptions,
+  applyWorkingDirectory,
   addOutputOptions,
   addEnforcementOptions,
   addCacheOptions,
@@ -52,13 +53,24 @@ async function selectProjects(options: CheckAllOptions): Promise<Projects> {
       'No workspace detected in current directory or parent directories. Use pnpm-workspace.yaml or package.json workspaces.'
     );
   if (options.workspace) {
-    const root = workspace.packages.find((pkg) => basename(pkg) === options.workspace);
-    if (!root) {
-      throw new Error(
-        `Workspace package not found: ${options.workspace}\nAvailable packages:\n` +
-          workspace.packages.map((pkg) => `- ${basename(pkg)}`).join('\n')
-      );
+    const selector = options.workspace.split(sep).join('/');
+    const byPath = selector.includes('/') || selector === '.';
+    const requested = byPath ? resolve(workspace.root, selector) : selector;
+    const matches = workspace.packages.filter(
+      (pkg) => (byPath ? pkg : basename(pkg)) === requested
+    );
+    if (matches.length !== 1) {
+      const candidates = matches.length ? matches : workspace.packages;
+      const message = matches.length
+        ? `Ambiguous workspace name: ${selector}. Use a workspace-relative path.`
+        : `Workspace package not found: ${selector}`;
+      const paths = candidates.map((pkg) => {
+        const path = pathRelative(workspace.root, pkg).split(sep).join('/');
+        return path ? `- ./${path}` : '- .';
+      });
+      throw new Error(`${message}\nAvailable packages:\n${paths.join('\n')}`);
     }
+    const [root] = matches;
     logger.info(`Validating workspace package: ${options.workspace}`);
     return { root, workspaceRoot: workspace.root, workspacePackages: workspace.packages };
   }
@@ -187,6 +199,7 @@ export function registerCheckAllCommand(program: Command): void {
     let writingReport = false;
     let config: ClaudeLintConfig | undefined;
     try {
+      applyWorkingDirectory(options.cwd);
       const projects = await selectProjects(options);
       // Keep the requested output format available if file selection or a package fails.
       const readConfig = createConfigLoader();

@@ -118,12 +118,8 @@ export const APPROVALS_PATTERNS = [
 // Format command patterns (files the format pipeline should process)
 // ---------------------------------------------------------------------------
 
-/** Markdown files eligible for formatting */
+/** Other Markdown files. Instruction files come from ClaudeMdValidator.discoverFiles(). */
 export const FORMATTABLE_MARKDOWN = [
-  '**/CLAUDE.md',
-  '**/.claude/CLAUDE.md',
-  '**/CLAUDE.local.md',
-  '.claude/rules/**/*.md',
   '**/.agents/skills/*/SKILL.md',
   '**/.claude/skills/*/SKILL.md',
   'skills/*/SKILL.md',

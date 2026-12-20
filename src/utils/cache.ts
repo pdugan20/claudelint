@@ -27,6 +27,7 @@ import { join, resolve as resolvePath } from 'path';
 import type { ValidationResult } from '../validators/file-validator';
 import { getConfigDirectory } from './config/overrides';
 import { DiagnosticCollector } from './diagnostics';
+import { isObject, isString } from './type-guards';
 
 export interface CacheOptions {
   /** Enable caching (default: true) */
@@ -67,12 +68,31 @@ interface CacheEntry {
    * Paths rules depended on, such as files they checked exist, with their fingerprints or
    * ABSENT when they didn't exist at cache time (for invalidation)
    */
-  dependencyFingerprints?: Record<string, string>;
+  dependencyFingerprints: Record<string, string>;
   /**
    * The files discovery found when the result was cached, sorted. A different list on the
    * next run, such as a newly added skill, means the result is stale.
    */
   discoveredFiles?: string[];
+}
+
+function isFingerprintMap(value: unknown): boolean {
+  return isObject(value) && Object.values(value).every(isString);
+}
+
+function isCacheEntry(value: unknown): value is CacheEntry {
+  return (
+    isObject(value) &&
+    isString(value.hash) &&
+    /^[a-f0-9]{64}$/.test(value.hash) &&
+    value.resultFile === value.hash + '.json' &&
+    isString(value.resultDigest) &&
+    typeof value.timestamp === 'number' &&
+    isFingerprintMap(value.fileFingerprints) &&
+    isFingerprintMap(value.dependencyFingerprints) &&
+    (value.discoveredFiles === undefined ||
+      (Array.isArray(value.discoveredFiles) && value.discoveredFiles.every(isString)))
+  );
 }
 
 /** Options for a cache lookup or store */
@@ -213,7 +233,16 @@ export class ValidationCache {
 
     if (existsSync(this.indexPath)) {
       try {
-        const index = JSON.parse(readFileSync(this.indexPath, 'utf-8')) as CacheIndex;
+        const raw: unknown = JSON.parse(readFileSync(this.indexPath, 'utf-8'));
+        if (!isObject(raw) || !isString(raw.version) || !isObject(raw.entries)) {
+          return { version: this.version, entries: {} };
+        }
+        // Drop individual incomplete entries without invalidating unrelated results.
+        const entries: Record<string, CacheEntry> = {};
+        for (const [name, entry] of Object.entries(raw.entries)) {
+          if (isCacheEntry(entry)) entries[name] = entry;
+        }
+        const index = { version: raw.version, entries };
         // Invalidate if version changed
         if (index.version !== this.version) {
           this.cleanupStaleFiles(index);
@@ -331,12 +360,13 @@ export class ValidationCache {
     }
 
     // A referenced file that was created, deleted or changed can change the result
-    if (!this.unchanged(entry.dependencyFingerprints ?? {})) {
+    if (!this.unchanged(entry.dependencyFingerprints)) {
       return null;
     }
 
     // A file added to or removed from a discovered location changes what's checked
-    if (options?.discoveredFiles && entry.discoveredFiles) {
+    if (options?.discoveredFiles) {
+      if (!entry.discoveredFiles) return null;
       const current = normalizeFileList(options.discoveredFiles);
       if (
         current.length !== entry.discoveredFiles.length ||

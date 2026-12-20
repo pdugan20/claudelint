@@ -12,9 +12,22 @@
  */
 
 import { Command, InvalidArgumentError, Option } from 'commander';
-import { OUTPUT_FORMATS } from '../../utils/reporting/reporting';
-import { existsSync } from 'fs';
 import { resolve } from 'path';
+import { OUTPUT_FORMATS } from '../../utils/reporting/reporting';
+
+/** Apply --cwd inside the action so failures reach the command's report writer. */
+export function applyWorkingDirectory(cwd?: string): void {
+  if (cwd === undefined) return;
+  const target = resolve(cwd);
+  try {
+    process.chdir(target);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new Error(`directory does not exist: ${target}`, { cause: error });
+    if (code === 'ENOTDIR') throw new Error(`not a directory: ${target}`, { cause: error });
+    throw error;
+  }
+}
 
 /**
  * Add common options shared by all commands
@@ -23,18 +36,6 @@ import { resolve } from 'path';
  * --warnings-as-errors, --max-warnings
  */
 export function addCommonOptions(cmd: Command): Command {
-  cmd.hook('preAction', (thisCommand) => {
-    const cwd = thisCommand.opts()['cwd'] as string | undefined;
-    if (cwd) {
-      const target = resolve(cwd);
-      if (!existsSync(target)) {
-        process.stderr.write(`error: directory does not exist: ${target}\n`);
-        process.exit(2);
-      }
-      process.chdir(target);
-    }
-  });
-
   return cmd
     .option('--cwd <path>', 'Run as if claudelint was started in this directory')
     .option('-v, --verbose', 'Verbose output')
@@ -170,7 +171,7 @@ export function addWorkspaceOptions(cmd: Command): Command {
   return cmd
     .option(
       '--workspace <name>',
-      'Validate specific workspace package by name (works from any directory)'
+      'Validate a workspace by directory name or path relative to the workspace root'
     )
     .option('--workspaces', 'Validate all workspace packages (works from any directory)');
 }

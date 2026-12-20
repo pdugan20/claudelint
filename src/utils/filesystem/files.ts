@@ -20,10 +20,6 @@ import {
   PLUGIN_PATTERNS,
   MARKETPLACE_PATTERNS,
   APPROVALS_PATTERNS,
-  FORMATTABLE_MARKDOWN,
-  FORMATTABLE_JSON,
-  FORMATTABLE_YAML,
-  FORMATTABLE_SHELL,
 } from './patterns';
 
 /**
@@ -554,50 +550,4 @@ export async function findApprovalsFiles(basePath: string = process.cwd()): Prom
  */
 async function hasExactName(file: string, name: string): Promise<boolean> {
   return (await readdir(dirname(file))).includes(name);
-}
-
-/**
- * Find all formattable files, categorized by type.
- * Used by the format command to discover which files to process.
- */
-export async function findAllFormattableFiles(
-  basePath: string = process.cwd(),
-  instructionFiles?: ClaudeLintConfig['instructionFiles'],
-  targets?: readonly TargetAgent[]
-): Promise<{ markdown: string[]; json: string[]; yaml: string[]; shell: string[] }> {
-  const resolve = async (patterns: readonly string[]) => {
-    const all: string[] = [];
-    for (const pattern of patterns) {
-      const files = await findFiles(pattern, basePath);
-      all.push(...files);
-    }
-    return [...new Set(all)];
-  };
-
-  const [markdown, agentsMd, json, yaml, shell] = await Promise.all([
-    resolve(FORMATTABLE_MARKDOWN),
-    findAgentsMdFiles(basePath, instructionFiles, targets),
-    resolve(FORMATTABLE_JSON),
-    resolve(FORMATTABLE_YAML),
-    resolve(FORMATTABLE_SHELL),
-  ]);
-
-  // Format the same instruction files the CLAUDE.md validator checks: Claude Code's own files
-  // only when it's a target, and the AGENTS.md files the targets read.
-  const claudeCodeTargeted = (targets ?? ['claude-code']).includes('claude-code');
-  const otherMarkdown = claudeCodeTargeted
-    ? markdown
-    : markdown.filter((file) => !isClaudeCodeInstructionFile(file));
-  const instructionMarkdown = await withoutDuplicateAgentsMd([...otherMarkdown, ...agentsMd]);
-  return { markdown: instructionMarkdown, json, yaml, shell };
-}
-
-/** CLAUDE.md, CLAUDE.local.md and .claude/rules/ files, which only Claude Code reads. */
-function isClaudeCodeInstructionFile(file: string): boolean {
-  const name = basename(file);
-  return (
-    name === 'CLAUDE.md' ||
-    name === 'CLAUDE.local.md' ||
-    file.split(sep).join('/').includes('/.claude/rules/')
-  );
 }
