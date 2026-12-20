@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0](https://github.com/pdugan20/claudelint/compare/v0.18.1...v1.0.0) (2026-12-20)
+
+### BREAKING CHANGES
+
+* Remove --fast and --stats from scripts. Fix invalid rules and overrides.
+  Keep the original source on results passed to ClaudeLint.outputFixes.
+  See [Upgrade to v1](https://claudelint.com/guide/upgrading-to-v1).
+
+### Bug Fixes
+
+* align discovery and single-file validation across the CLI and API ([#337](https://github.com/pdugan20/claudelint/issues/337)) ([c5d5ffb](https://github.com/pdugan20/claudelint/commit/c5d5ffb2aadc6624474d40ad8a0e40b1d0acfdcf))
+* align schema validation, configuration and exit codes ([#335](https://github.com/pdugan20/claudelint/issues/335)) ([33679c2](https://github.com/pdugan20/claudelint/commit/33679c267169540a8100e221f3b2705bbeadb749))
+* align validation with Claude Code and document the v1 upgrade ([#342](https://github.com/pdugan20/claudelint/issues/342)) ([dba054b](https://github.com/pdugan20/claudelint/commit/dba054bbf1cf5d37fa902dada8738f91ece44321))
+* bound repeat work and make public helpers deterministic ([#340](https://github.com/pdugan20/claudelint/issues/340)) ([bd5c56b](https://github.com/pdugan20/claudelint/commit/bd5c56b38c35a3fb9a0d0abf6245a9475c3a9a8c))
+* invalidate stale results and serialize watch updates ([#339](https://github.com/pdugan20/claudelint/issues/339)) ([e0e44a4](https://github.com/pdugan20/claudelint/commit/e0e44a4e59a398951d59f4c6bb9fecef93bb0260))
+* preserve Markdown structure and resolve imports consistently ([#338](https://github.com/pdugan20/claudelint/issues/338)) ([0f50fb3](https://github.com/pdugan20/claudelint/commit/0f50fb37eda64762431a907a3b0ea7a822790286))
+* preserve workspace scope and write current CI reports ([#336](https://github.com/pdugan20/claudelint/issues/336)) ([6dc5dd2](https://github.com/pdugan20/claudelint/commit/6dc5dd22a8240256329b3c07febf25cc21becc4f))
+* protect working files and apply edits to the intended source ([#333](https://github.com/pdugan20/claudelint/issues/333)) ([5727209](https://github.com/pdugan20/claudelint/commit/572720914778c7fa453d79e501c06b657e5bca1f))
+* report accurate paths, counts and dates ([#341](https://github.com/pdugan20/claudelint/issues/341)) ([1a9a87b](https://github.com/pdugan20/claudelint/commit/1a9a87bf8ba28e727c883c13e70425e215d4c015))
+
+### Documentation
+
+* pass the plugin version flag to claudelint ([#332](https://github.com/pdugan20/claudelint/issues/332)) ([a00946b](https://github.com/pdugan20/claudelint/commit/a00946ba12a95b92b4792f606c852d003a591265))
+
 ## [0.18.1](https://github.com/pdugan20/claudelint/compare/v0.18.0...v0.18.1) (2026-12-19)
 
 ### Bug Fixes
