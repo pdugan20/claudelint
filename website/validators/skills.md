@@ -26,6 +26,8 @@ Skills follow the [Agent Skills specification](https://agentskills.io/specificat
 
 Skills are found in `.agents/skills/`, `.claude/skills/` and a plugin's `skills/` folder.
 
+Save `SKILL.md` as UTF-8 without a byte-order mark so the opening `---` is at the start of the file. When `targets` includes `codex`, claudelint reports a leading mark on line 1 because Codex misses the header. The validator still checks the fields. Fixes to field values preserve the mark and the original line endings.
+
 ## Rules
 
 <!--@include: ../data/featured/skills.md-->

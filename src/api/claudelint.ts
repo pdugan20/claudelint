@@ -57,6 +57,20 @@ import { splitGlobPatterns } from '../utils/filesystem/patterns';
 import { applyEdits } from '../utils/rules/edits';
 import packageJson from '../../package.json';
 
+/** Compare the changed results before previewing or writing a batch. */
+function pendingFixes(results: LintResult[]) {
+  const changes = new Map<string, { source: string | undefined; output: string }>();
+  for (const { filePath, source, output } of results) {
+    if (output === undefined || output === source) continue;
+    const previous = changes.get(filePath);
+    if (previous && (previous.source !== source || previous.output !== output)) {
+      throw new Error(`Conflicting edits for ${filePath}`);
+    }
+    changes.set(filePath, { source, output });
+  }
+  return changes;
+}
+
 /**
  * Main class for linting Claude Code projects programmatically
  *
@@ -457,16 +471,16 @@ export class ClaudeLint {
    */
   static async outputFixes(results: LintResult[]): Promise<void> {
     const { writeChanges } = await import('../utils/filesystem/write.js');
-    const changes = results.flatMap(({ filePath, source, output }) => {
-      if (output === undefined || output === source) return [];
-      if (source === undefined) throw new Error(`Missing original source for ${filePath}`);
-      return [{ path: filePath, source, output }];
+    const changes = Array.from(pendingFixes(results), ([path, { source, output }]) => {
+      if (source === undefined) throw new Error(`Missing original source for ${path}`);
+      return { path, source, output };
     });
     writeChanges(changes);
   }
 
   /**
-   * Get fixed content without writing to disk
+   * Preview changes without reading or writing files. Conflicting source or output
+   * for the same file path throws, as it does in outputFixes.
    *
    * @param results - Lint results with fix information
    * @returns Map of file path to fixed content
@@ -480,16 +494,7 @@ export class ClaudeLint {
    * ```
    */
   static getFixedContent(results: LintResult[]): Map<string, string> {
-    const fixedContent = new Map<string, string>();
-
-    for (const result of results) {
-      // Only include files that have fixes applied
-      if (result.output !== undefined && result.output !== result.source) {
-        fixedContent.set(result.filePath, result.output);
-      }
-    }
-
-    return fixedContent;
+    return new Map(Array.from(pendingFixes(results), ([path, { output }]) => [path, output]));
   }
 
   /**

@@ -6,6 +6,30 @@ import { setupTestDir } from '../helpers/test-utils';
 describe('SkillsValidator', () => {
   const { getTestDir } = setupTestDir();
 
+  it('flags a leading byte-order mark only for a Codex target', async () => {
+    const file = join(getTestDir(), '.agents/skills/demo/SKILL.md');
+    const source =
+      '---\nname: demo\ndescription: Demonstrates how to check a project.\n---\n\n# Demo\n';
+    const validate = async (content: string, targets: ('claude-code' | 'codex')[]) => {
+      const result = await new SkillsValidator({
+        projectRoot: getTestDir(),
+        stdinFilename: file,
+        stdinContent: content,
+        config: { targets },
+      }).validate();
+      return result.errors.filter((error) => /byte-order mark/.test(error.message));
+    };
+    expect(await validate(source, ['codex'])).toEqual([]);
+    expect(await validate('\uFEFF' + source, ['claude-code'])).toEqual([]);
+    expect(await validate('\uFEFF--- divider only\n', ['codex'])).toEqual([]);
+    expect(await validate(source + 'Body with a \uFEFF mark', ['codex'])).toEqual([]);
+    for (const targets of [['codex'], ['claude-code', 'codex']] as const) {
+      expect(await validate('\uFEFF' + source, [...targets])).toEqual([
+        expect.objectContaining({ file, line: 1, message: expect.stringContaining('Codex') }),
+      ]);
+    }
+  });
+
   async function createSkill(skillName: string, frontmatter: Record<string, unknown>) {
     const skillDir = join(getTestDir(), '.claude', 'skills', skillName);
     await mkdir(skillDir, { recursive: true });
