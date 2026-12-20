@@ -232,6 +232,12 @@ export function linkDestinationToPath(destination: string): string {
   }
 }
 
+function isEscaped(text: string, offset: number): boolean {
+  let slashes = 0;
+  while (text[offset - slashes - 1] === '\\') slashes++;
+  return slashes % 2 === 1;
+}
+
 /** Match runs of equal length within a paragraph. Keep offsets for callers that read the original text. */
 function withoutCodeSpans(text: string, keepWidth: boolean): string {
   if (!text.includes('`')) return text;
@@ -275,9 +281,7 @@ function withoutCodeSpans(text: string, keepWidth: boolean): string {
     if (end === undefined) continue;
     const open = tokens[i].index;
     // Escaped backticks in prose do not open a span.
-    let slashes = 0;
-    while (text[open - slashes - 1] === '\\') slashes++;
-    if (slashes % 2) continue;
+    if (isEscaped(text, open)) continue;
     const close = tokens[end].index + tokens[end].size;
     output +=
       text.slice(start, open) + text.slice(open, close).replace(/[^\r\n]/g, keepWidth ? ' ' : '');
@@ -287,10 +291,48 @@ function withoutCodeSpans(text: string, keepWidth: boolean): string {
   return output + text.slice(start);
 }
 
+/** Inline links can wrap to the next line, but cannot cross a blank line. */
+function skipLinkSpace(text: string, offset: number): number {
+  let newline = false;
+  for (; offset < text.length; offset++) {
+    const ch = text[offset];
+    if (ch === '\n') {
+      if (newline) break;
+      newline = true;
+    } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') break;
+  }
+  return offset;
+}
+
+/** A quoted or parenthesized title must finish before the closing link delimiter. */
+function linkEnd(text: string, end: number): number | undefined {
+  let i = skipLinkSpace(text, end);
+  if (text[i] === ')') return i + 1;
+  const opening = text[i];
+  if (i === end || !['"', "'", '('].includes(opening)) return;
+  const closing = opening === '(' ? ')' : opening;
+  for (i++; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\') {
+      i++;
+    } else if (ch === closing) {
+      const close = skipLinkSpace(text, i + 1);
+      return text[close] === ')' ? close + 1 : undefined;
+    } else if (ch === '(' && opening === '(') {
+      return;
+    } else if (ch === '\n' && text[skipLinkSpace(text, i)] === '\n') {
+      return;
+    }
+  }
+  return undefined;
+}
+
 /** Find the end of an angle-delimited or balanced Markdown destination before an optional title. */
-function readLinkDestination(content: string, offset: number): string | undefined {
-  let start = offset;
-  while (content[start] === ' ' || content[start] === '\t') start++;
+function readLinkDestination(
+  content: string,
+  offset: number
+): { destination: string; next: number } | undefined {
+  const start = skipLinkSpace(content, offset);
   let end = start;
   if (content[start] === '<') {
     end = content.indexOf('>', start + 1);
@@ -313,12 +355,9 @@ function readLinkDestination(content: string, offset: number): string | undefine
     }
     if (depth !== 0) return;
   }
-  if (
-    content[end] !== ')' &&
-    !/^\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))?\s*\)/.test(content.slice(end))
-  )
-    return;
-  return content.slice(start, end).replace(/\\([()])/g, '$1');
+  const next = linkEnd(content, end);
+  if (next === undefined) return;
+  return { destination: content.slice(start, end).replace(/\\([()])/g, '$1'), next };
 }
 
 /** Read destinations from the source. A code span in the label does not hide the link. */
@@ -326,10 +365,14 @@ export function* markdownFileLinks(content: string): Generator<{ path: string; l
   const masked = withoutCodeSpans(stripFencedCodeBlocks(content), true);
   let start = 0;
   let line = 1;
-  for (const match of masked.matchAll(/\[(?:\\.|[^\]\\\n])+\]\(/g)) {
-    const destination = readLinkDestination(content, match.index + match[0].length);
-    if (!destination) continue;
-    const path = linkDestinationToPath(destination).replace(/^\.\//, '');
+  let consumed = 0;
+  for (const match of masked.matchAll(/\[(?:\\.|[^\]\\\n])*\]\(/g)) {
+    if (match.index < consumed || isEscaped(content, match.index)) continue;
+    const link = readLinkDestination(content, match.index + match[0].length);
+    if (!link) continue;
+    // Text in a title can resemble a second link.
+    consumed = link.next;
+    const path = linkDestinationToPath(link.destination).replace(/^\.\//, '');
     if (!path || /^(?:[a-z][\w+.-]*:|\/)/i.test(path)) continue;
     line += countLines(masked.slice(start, match.index)) - 1;
     start = match.index;

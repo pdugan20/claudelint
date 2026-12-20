@@ -34,6 +34,25 @@ describe('Markdown utilities', () => {
     expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line: 7 }]);
   });
 
+  it.each([
+    ['[Guide](missing.md "A \\"quoted\\" title")', ['missing.md']],
+    ["[Guide](missing.md 'A \\'quoted\\' title')", ['missing.md']],
+    ['[Guide](missing.md (A \\(nested\\) title))', ['missing.md']],
+    ['[Guide](<my guide.md> "hello \\"there\\"")', ['my guide.md']],
+    ['[Guide](missing.md "bad \\" )', []],
+    ['[Guide](missing.md "look at [Guide](fake.md)")', ['missing.md']],
+    ['[Guide](<my guide.md> "title\nnext")', ['my guide.md']],
+    ['[Guide](missing.md (unescaped (nested) title))', []],
+    ['[Guide](missing.md "bad" suffix)', []],
+    ['[Guide](missing.md "one\n\ntwo")', []],
+    ['[Guide](missing.md "A \\"quote\\"") [Other](after.md)', ['missing.md', 'after.md']],
+    ['[](empty.md)', ['empty.md']],
+    ['\\[Example](fake.md)', []],
+    ['[Guide](\n  next.md "ok"\n)', ['next.md']],
+  ] as [string, string[]][])('recognizes the inline destinations in %j', (source, expected) => {
+    expect([...markdownFileLinks(source)].map((item) => item.path)).toEqual(expected);
+  });
+
   it('preserves literal code characters and parentheses in real destinations', () => {
     const content = [
       '[Draft](draft`v2`.md)',

@@ -185,6 +185,24 @@ See [guide](references/guide.md) for details.`,
       });
     });
 
+    it('checks the target when a title contains escaped quotes or a literal link', async () => {
+      await ruleTester.run('skill-referenced-file-not-found', rule, {
+        valid: [
+          {
+            filePath: skillPath,
+            content: skill('[Guide](references/guide.md "See [Example](missing.md)")'),
+          },
+        ],
+        invalid: [
+          {
+            filePath: skillPath,
+            content: skill('[Guide](references/missing.md "A \\"quoted\\" title")'),
+            errors: [{ message: 'Referenced file not found: references/missing.md', line: 8 }],
+          },
+        ],
+      });
+    });
+
     it('still reports a missing file when the link has a heading fragment', async () => {
       await ruleTester.run('skill-referenced-file-not-found', rule, {
         valid: [],
