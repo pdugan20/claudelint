@@ -70,6 +70,18 @@ export const SettingsHooksSchema = z.object({
   UserPromptExpansion: z.array(SettingsHookMatcherSchema).optional(),
   Stop: z.array(SettingsHookMatcherSchema).optional(),
   StopFailure: z.array(SettingsHookMatcherSchema).optional(),
+  // Interrupt is a side-effect hook. Claude Code skips prompt and agent handlers.
+  Interrupt: z
+    .array(
+      SettingsHookMatcherSchema.extend({
+        hooks: z.array(
+          SettingsHookSchema.extend({
+            type: HookTypes.extract(['command', 'http', 'mcp_tool']),
+          })
+        ),
+      })
+    )
+    .optional(),
   Setup: z.array(SettingsHookMatcherSchema).optional(),
   SubagentStart: z.array(SettingsHookMatcherSchema).optional(),
   SubagentStop: z.array(SettingsHookMatcherSchema).optional(),
@@ -178,6 +190,7 @@ const CredentialMaskOptions = {
 };
 
 export const SandboxCredentialsSchema = z.object({
+  preset: z.enum(['standard', 'none']).optional(),
   files: z
     .array(
       z.object({
@@ -237,6 +250,7 @@ export const SandboxSchema = z.object({
   credentials: SandboxCredentialsSchema.optional(),
   network: SandboxNetworkSchema.optional(),
   allowAppleEvents: z.boolean().optional(),
+  allowNewRepositories: z.boolean().optional(),
   allowNestedUserNamespaces: z.boolean().optional(),
   bwrapPath: z.string().optional(),
   socatPath: z.string().optional(),
@@ -318,13 +332,59 @@ export const StrictMarketplaceSourceSchema = z.object({
   pathPattern: z.string().optional(),
 });
 
+const InferenceIdpOidcSchema = z
+  .object({
+    clientId: z.string().regex(/\S/),
+    issuer: z.url().optional(),
+    authorizationUrl: z.url().optional(),
+    tokenUrl: z.url().optional(),
+    bearerTokenType: z.enum(['id_token', 'access_token']).optional(),
+    scopes: z.string().optional(),
+    appendOfflineAccess: z.boolean().optional(),
+    resource: z.string().optional(),
+    redirectHost: z.enum(['127.0.0.1', 'localhost']).optional(),
+    redirectPort: z.number().int().min(1).max(65535).optional(),
+  })
+  .refine((idp) => idp.issuer || (idp.authorizationUrl && idp.tokenUrl), {
+    message: 'An issuer or both authorizationUrl and tokenUrl are required',
+    path: ['issuer'],
+  })
+  .refine((idp) => idp.bearerTokenType !== 'access_token' || idp.scopes?.trim(), {
+    message: 'Access tokens require scopes',
+    path: ['scopes'],
+  });
+
+const rate = z.number().min(0).max(10000);
+const baseRates = { input: rate, output: rate, cacheRead: rate };
+const ModelRatesSchema = z
+  .object({
+    ...baseRates,
+    cacheWrite: rate.optional(),
+    cacheWrite5m: rate.optional(),
+    cacheWrite1h: rate.optional(),
+    longPrompt: z
+      .object({
+        ...baseRates,
+        abovePromptTokens: z.literal(100000),
+        cacheWrite5m: rate,
+        cacheWrite1h: rate,
+      })
+      .optional(),
+  })
+  // A legacy cacheWrite rate supplies either missing duration, including a zero rate.
+  .refine(
+    (row) =>
+      row.cacheWrite !== undefined ||
+      (row.cacheWrite5m !== undefined && row.cacheWrite1h !== undefined),
+    { message: 'A pricing override needs cacheWrite or both cacheWrite5m and cacheWrite1h' }
+  );
+
 /**
  * Complete settings schema
  * Based on official schema: https://json.schemastore.org/claude-code-settings.json
  * Verify sync with: npm run check:schema-sync
  */
-export const SettingsSchema = z.object({
-  // Official settings reference, refreshed October 2026.
+const SettingsObjectSchema = z.object({
   availableModelsMatch: z.enum(['prefix', 'exact']).optional(),
   deniedModels: z.array(z.string()).optional(),
   bashEditDiffEnabled: z.boolean().optional(),
@@ -355,6 +415,8 @@ export const SettingsSchema = z.object({
   // Don't use ModelNames enum - that's only for agent/skill frontmatter
   model: z.string().optional(),
   apiKeyHelper: z.string().optional(),
+  customHeadersHelper: z.string().optional(),
+  inferenceIdpOidc: InferenceIdpOidcSchema.optional(),
   hooks: SettingsHooksSchema.optional(),
   attribution: AttributionSchema.optional(),
   // An OBJECT, not a string: `{"type": "command", "command": "~/.claude/statusline.sh"}`.
@@ -410,6 +472,8 @@ export const SettingsSchema = z.object({
   allowManagedHooksOnly: z.boolean().optional(),
   allowManagedMcpServersOnly: z.boolean().optional(),
   allowManagedPermissionRulesOnly: z.boolean().optional(),
+  allowMobileSimulatorToolsOutsideSandbox: z.boolean().optional(),
+  allowNestedModelAccessUnderForceLogin: z.boolean().optional(),
   allowedAdminConsoleOrgUUIDs: z.union([z.string(), z.array(z.string())]).optional(),
   allowedChannelPlugins: z.array(z.record(z.string(), z.unknown())).optional(),
   allowedHttpHookUrls: z.array(z.string()).optional(),
@@ -434,6 +498,7 @@ export const SettingsSchema = z.object({
   companyAnnouncements: z.array(z.string()).optional(),
   defaultShell: z.string().optional(),
   deniedMcpServers: z.array(z.record(z.string(), z.unknown())).optional(),
+  desktopMcpServersListScope: z.enum(['code', 'all', 'off']).optional(),
   disableAgentView: z.boolean().optional(),
   disableArtifact: z.boolean().optional(),
   disableAutoMode: z.string().optional(),
@@ -467,6 +532,7 @@ export const SettingsSchema = z.object({
   gcpAuthRefresh: z.string().optional(),
   httpHookAllowedEnvVars: z.array(z.string()).optional(),
   idleCompaction: z.boolean().optional(),
+  precomputeCompactionEnabled: z.boolean().optional(),
   includeGitInstructions: z.boolean().optional(),
   inputNeededNotifEnabled: z.boolean().optional(),
   minimumVersion: z.string().optional(),
@@ -547,18 +613,8 @@ export const SettingsSchema = z.object({
     .optional(),
   modelPricing: z
     .object({
-      multiplier: z.number().positive().max(1).optional(),
-      overrides: z
-        .record(
-          z.string(),
-          z.object({
-            input: z.number().min(0).max(10000),
-            output: z.number().min(0).max(10000),
-            cacheRead: z.number().min(0).max(10000),
-            cacheWrite: z.number().min(0).max(10000),
-          })
-        )
-        .optional(),
+      multiplier: z.number().positive().max(10).optional(),
+      overrides: z.record(z.string(), ModelRatesSchema).optional(),
     })
     .optional(),
   modelSettings: z
@@ -607,11 +663,20 @@ export const SettingsSchema = z.object({
   sshHostCommands: z
     .array(
       z.object({
-        id: z.string(),
-        name: z.string(),
+        id: z
+          .string()
+          .max(64)
+          .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+        name: z
+          .string()
+          .max(200)
+          .regex(/^[^\r\n]*$/),
         command: z.string(),
         sshIdentityFile: z.string().optional(),
-        startDirectory: z.string().optional(),
+        startDirectory: z
+          .string()
+          .regex(/^(?:\/|~(?:\/|$))/)
+          .optional(),
       })
     )
     .optional(),
@@ -635,6 +700,21 @@ export const SettingsSchema = z.object({
     .optional(),
 });
 
+export const SettingsSchema = SettingsObjectSchema.superRefine((settings, context) => {
+  if (!settings.sshHostCommands) return;
+  const ids = new Set(settings.sshConfigs?.map((connection) => connection.id));
+  settings.sshHostCommands.forEach(({ id }, index) => {
+    if (ids.has(id)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'SSH connection IDs must be unique across sshHostCommands and sshConfigs',
+        path: ['sshHostCommands', index, 'id'],
+      });
+    }
+    ids.add(id);
+  });
+});
+
 /**
  * Hooks config schema (hooks.json)
  * Uses object-keyed-by-event format matching settings.json hooks
@@ -649,13 +729,14 @@ export const HooksConfigSchema = z.object({
  * For local servers running as subprocesses
  */
 const MCPCommonOptions = {
-  timeout: z.number().optional(),
+  timeout: z.number().min(1000).optional(),
   alwaysLoad: z.boolean().optional(),
 };
 
-const MCPRemoteOptions = {
+const MCPHttpOptions = {
   ...MCPCommonOptions,
   headersHelper: z.string().optional(),
+  discoveryCache: z.boolean().optional(),
   oauth: z
     .object({
       clientId: z.string().optional(),
@@ -679,7 +760,7 @@ export const MCPStdioTransportSchema = z.object({
  * For remote servers using Server-Sent Events
  */
 export const MCPSSETransportSchema = z.object({
-  ...MCPRemoteOptions,
+  ...MCPHttpOptions,
   type: z.literal('sse'),
   url: z.string(),
   headers: z.record(z.string(), z.string()).optional(),
@@ -691,7 +772,7 @@ export const MCPSSETransportSchema = z.object({
  * For remote servers using HTTP
  */
 export const MCPHTTPTransportSchema = z.object({
-  ...MCPRemoteOptions,
+  ...MCPHttpOptions,
   type: z.literal('http'),
   url: z.string(),
   headers: z.record(z.string(), z.string()).optional(),
@@ -722,8 +803,11 @@ export const MCPStreamableHTTPTransportSchema = MCPHTTPTransportSchema.extend({
  * `url`, `headers`, `headersHelper`, `timeout`, and `alwaysLoad` fields as `http`."
  */
 export const MCPWebSocketTransportSchema = z.object({
-  ...MCPRemoteOptions,
+  ...MCPCommonOptions,
   type: z.literal('ws'),
+  headersHelper: z.string().optional(),
+  // WebSocket servers support header authentication only.
+  oauth: z.never().optional(),
   url: z.string(),
   headers: z.record(z.string(), z.string()).optional(),
   env: z.record(z.string(), z.string()).optional(),

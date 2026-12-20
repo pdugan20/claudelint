@@ -1,5 +1,6 @@
 import {
   SettingsSchema,
+  HooksConfigSchema,
   MCPServerSchema,
   PluginManifestSchema,
   MarketplacePluginEntrySchema,
@@ -35,29 +36,48 @@ describe('current documented configuration', () => {
       false
     );
   });
-  it.each(['http', 'sse', 'ws', 'streamable-http'])(
-    'preserves remote MCP options for %s',
+  it.each(['http', 'sse', 'streamable-http'])('preserves remote MCP options for %s', (type) => {
+    const input = {
+      type,
+      url: 'https://example.com/mcp',
+      headersHelper: 'get-headers',
+      timeout: 30000,
+      alwaysLoad: true,
+      oauth: {
+        clientId: 'app',
+        callbackPort: 12345,
+        authServerMetadataUrl: 'https://example.com/auth',
+        scopes: 'read write',
+      },
+    };
+    expect(MCPServerSchema.parse(input)).toEqual(input);
+    expect(MCPServerSchema.safeParse({ ...input, headersHelper: [] }).success).toBe(false);
+    expect(MCPServerSchema.safeParse({ ...input, oauth: { scopes: ['read'] } }).success).toBe(
+      false
+    );
+  });
+  it('allows only header-based authentication on WebSocket servers', () => {
+    const server = { type: 'ws', url: 'wss://example.com/mcp', headersHelper: 'get-headers' };
+    expect(MCPServerSchema.parse(server)).toEqual(server);
+    expect(MCPServerSchema.safeParse({ ...server, oauth: { scopes: 'read' } }).success).toBe(false);
+  });
+
+  it.each(['http', 'streamable-http', 'sse'])(
+    'preserves the %s MCP discovery cache opt-out',
     (type) => {
-      const input = {
-        type,
-        url: 'https://example.com/mcp',
-        headersHelper: 'get-headers',
-        timeout: 30000,
-        alwaysLoad: true,
-        oauth: {
-          clientId: 'app',
-          callbackPort: 12345,
-          authServerMetadataUrl: 'https://example.com/auth',
-          scopes: 'read write',
-        },
-      };
+      const input = { type, url: 'https://example.com/mcp', discoveryCache: false, timeout: 1000 };
       expect(MCPServerSchema.parse(input)).toEqual(input);
-      expect(MCPServerSchema.safeParse({ ...input, headersHelper: [] }).success).toBe(false);
-      expect(MCPServerSchema.safeParse({ ...input, oauth: { scopes: ['read'] } }).success).toBe(
-        false
-      );
+      expect(MCPServerSchema.safeParse({ ...input, discoveryCache: 'false' }).success).toBe(false);
     }
   );
+
+  it.each([{ command: 'node' }, { type: 'http', url: 'https://example.com' }])(
+    'rejects an MCP timeout below the one-second minimum for %j',
+    (server) => {
+      expect(MCPServerSchema.safeParse({ ...server, timeout: 999 }).success).toBe(false);
+    }
+  );
+
   it('preserves stdio timeout and tool loading options', () => {
     const input = { command: 'node', args: ['server.js'], alwaysLoad: true, timeout: 5000 };
     expect(MCPServerSchema.parse(input)).toEqual(input);
@@ -143,6 +163,128 @@ describe('current documented configuration', () => {
       'force-for-plugin': true,
     });
   });
+  it('preserves Interrupt matchers for Claude Code and rejects unsupported handlers', () => {
+    const interrupt = (handler: Record<string, unknown>) => ({
+      hooks: { Interrupt: [{ matcher: 'user|system', hooks: [handler] }] },
+    });
+    for (const schema of [SettingsSchema, HooksConfigSchema]) {
+      for (const handler of [
+        { type: 'command', command: 'echo stopped' },
+        { type: 'http', url: 'https://example.com/interrupt' },
+        { type: 'mcp_tool', server: 'tools', tool: 'cleanup' },
+      ] as const) {
+        const value = interrupt(handler);
+        expect(schema.parse(value)).toEqual(value);
+      }
+      for (const type of ['prompt', 'agent']) {
+        expect(schema.safeParse(interrupt({ type, prompt: 'Cleanup' })).success).toBe(false);
+      }
+    }
+  });
+
+  it('validates the current settings and keeps global config keys separate', () => {
+    const settings = {
+      allowMobileSimulatorToolsOutsideSandbox: false,
+      allowNestedModelAccessUnderForceLogin: false,
+      customHeadersHelper: '/opt/example/headers',
+      desktopMcpServersListScope: 'code',
+      precomputeCompactionEnabled: false,
+      sandbox: { allowNewRepositories: false, credentials: { preset: 'standard' } },
+    };
+    expect(SettingsSchema.parse({ ...settings, showNotificationPreviews: false })).toEqual(
+      settings
+    );
+    for (const invalid of [
+      { allowMobileSimulatorToolsOutsideSandbox: 'true' },
+      { allowNestedModelAccessUnderForceLogin: 1 },
+      { customHeadersHelper: [] },
+      { desktopMcpServersListScope: 'chat' },
+      { precomputeCompactionEnabled: 0 },
+      { sandbox: { allowNewRepositories: 'true' } },
+      { sandbox: { credentials: { preset: 'default' } } },
+    ])
+      expect(SettingsSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('requires an issuer or both endpoints and scopes for an access token', () => {
+    const issuer = { clientId: 'example', issuer: 'https://id.example.com' };
+    const endpoints = {
+      clientId: 'example',
+      authorizationUrl: 'https://id.example.com/authorize',
+      tokenUrl: 'https://id.example.com/token',
+      bearerTokenType: 'access_token',
+      scopes: 'openid profile',
+      resource: 'https://gateway.example.com',
+      appendOfflineAccess: false,
+      redirectHost: 'localhost',
+      redirectPort: 4500,
+    };
+    for (const inferenceIdpOidc of [issuer, endpoints]) {
+      expect(SettingsSchema.parse({ inferenceIdpOidc })).toEqual({ inferenceIdpOidc });
+    }
+    for (const inferenceIdpOidc of [
+      { issuer: issuer.issuer },
+      { ...issuer, issuer: 'bad' },
+      { ...endpoints, tokenUrl: undefined },
+      { ...endpoints, scopes: ' ' },
+      { ...issuer, redirectHost: 'external.example.com' },
+      { ...issuer, bearerTokenType: 'api_key' },
+    ])
+      expect(SettingsSchema.safeParse({ inferenceIdpOidc }).success).toBe(false);
+  });
+
+  it('accepts split cache rates, legacy fallbacks and long-prompt pricing', () => {
+    const base = { input: 1, output: 5, cacheRead: 0.1 };
+    const split = { ...base, cacheWrite5m: 1.25, cacheWrite1h: 2 };
+    const longPrompt = { ...split, abovePromptTokens: 100000 };
+    const pricing = (row: object) => ({
+      modelPricing: { multiplier: 10, overrides: { example: row } },
+    });
+    for (const row of [
+      split,
+      { ...base, cacheWrite: 0 },
+      { ...base, cacheWrite: 1, cacheWrite1h: 2 },
+      { ...split, longPrompt },
+    ]) {
+      expect(SettingsSchema.parse(pricing(row))).toEqual(pricing(row));
+    }
+    for (const row of [
+      base,
+      { ...base, cacheWrite5m: 1 },
+      { ...split, cacheWrite5m: -1 },
+      { ...split, longPrompt: base },
+    ]) {
+      expect(SettingsSchema.safeParse(pricing(row)).success).toBe(false);
+    }
+  });
+
+  it('checks desktop SSH command fields and IDs without running the command', () => {
+    const entry = {
+      id: 'dev.vm-1',
+      name: 'Dev box',
+      command: 'example create',
+      startDirectory: '~/repo',
+    };
+    const sshHostCommands = [entry];
+    expect(SettingsSchema.parse({ sshHostCommands })).toEqual({ sshHostCommands });
+    for (const fields of [
+      { id: '_bad' },
+      { id: 'x'.repeat(65) },
+      { name: 'a\nb' },
+      { name: 'x'.repeat(201) },
+      { startDirectory: 'relative' },
+    ]) {
+      expect(SettingsSchema.safeParse({ sshHostCommands: [{ ...entry, ...fields }] }).success).toBe(
+        false
+      );
+    }
+    for (const second of [entry, { ...entry, name: 'Another box' }]) {
+      expect(SettingsSchema.safeParse({ sshHostCommands: [entry, second] }).success).toBe(false);
+    }
+    const sshConfigs = [{ id: entry.id, name: 'Other', sshHost: 'example.com' }];
+    expect(SettingsSchema.safeParse({ sshHostCommands, sshConfigs }).success).toBe(false);
+  });
+
   it('validates nested settings values instead of silently discarding them', () => {
     const settings = {
       attribution: { sessionUrl: false },
@@ -174,7 +316,7 @@ describe('current documented configuration', () => {
         },
       },
       { policyHelper: { path: '/opt/policy', timeoutMs: 500 } },
-      { modelPricing: { multiplier: 1.5 } },
+      { modelPricing: { multiplier: 10.1 } },
     ])
       expect(SettingsSchema.safeParse(invalid).success).toBe(false);
   });

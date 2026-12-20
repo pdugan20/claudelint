@@ -26,6 +26,8 @@ describe('Schema Constants', () => {
     it('should validate valid tool names', () => {
       expect(ToolNames.safeParse('Agent').success).toBe(true);
       expect(ToolNames.safeParse('Bash').success).toBe(true);
+      expect(ToolNames.safeParse('CodeHost').success).toBe(true);
+      expect(ToolNames.safeParse('McpEvents').success).toBe(true);
       expect(ToolNames.safeParse('Read').success).toBe(true);
       expect(ToolNames.safeParse('Task').success).toBe(true);
       expect(ToolNames.safeParse('Skill').success).toBe(true);
@@ -54,7 +56,7 @@ describe('Schema Constants', () => {
       expect(ModelNames.safeParse('sonnet').success).toBe(true);
       expect(ModelNames.safeParse('opus').success).toBe(true);
       expect(ModelNames.safeParse('haiku').success).toBe(true);
-      // docs-baseline/sub-agents.md:290 — "sonnet, opus, haiku, or fable"
+      // See "Choose a model" in docs-baseline/sub-agents.md.
       expect(ModelNames.safeParse('fable').success).toBe(true);
       expect(ModelNames.safeParse('inherit').success).toBe(true);
     });
@@ -109,8 +111,9 @@ describe('Schema Constants', () => {
       expect(HookEvents.safeParse('pretooluse').success).toBe(false);
     });
 
-    it('should export all 34 events', () => {
-      expect(VALID_HOOK_EVENTS.length).toBe(34);
+    it('should export all 35 events', () => {
+      expect(VALID_HOOK_EVENTS.length).toBe(35);
+      expect(VALID_HOOK_EVENTS).toContain('Interrupt');
       expect(VALID_HOOK_EVENTS).toContain('PreToolUse');
       expect(VALID_HOOK_EVENTS).toContain('PreSkillShellCommand');
       expect(VALID_HOOK_EVENTS).toContain('ConfigChange');

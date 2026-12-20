@@ -11,6 +11,7 @@ const start = {
   text: 'Get started',
   items: [
     { text: 'First check', link: '/guide/getting-started' },
+    { text: 'Upgrade to v1', link: '/guide/upgrading-to-v1' },
     { text: 'Why claudelint?', link: '/guide/why-claudelint' },
   ],
 };
@@ -143,7 +144,7 @@ export default defineConfig({
       {
         text: 'Get started',
         link: '/guide/getting-started',
-        activeMatch: '^/guide/(getting-started|why-claudelint)',
+        activeMatch: '^/guide/(getting-started|upgrading-to-v1|why-claudelint)',
       },
       {
         text: 'Guides',

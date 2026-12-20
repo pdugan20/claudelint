@@ -6,7 +6,7 @@
 >
 > For a quickstart guide with examples, see [Automate actions with hooks](https://code.claude.com/docs/en/hooks-guide.md).
 
-Hooks are user-defined shell commands, HTTP endpoints, MCP tool calls, LLM prompts, or subagents that execute automatically at specific points in Claude Code's lifecycle. Claude Code fires the same hook events wherever it runs: sessions in the terminal, IDE extensions, the [Desktop app](https://code.claude.com/docs/en/desktop-quickstart.md), and [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md). Use this reference to look up event schemas, configuration options, JSON input/output formats, and advanced features like async hooks, HTTP hooks, and MCP tool hooks.
+Hooks are user-defined shell commands, HTTP endpoints, MCP tool calls, LLM prompts, or subagents that execute automatically at specific points in Claude Code's lifecycle. Hooks run in the terminal, IDE extensions, the [Desktop app](https://code.claude.com/docs/en/desktop-quickstart.md), and [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md). Use this reference to look up event schemas, configuration options, JSON input/output formats, and advanced features like async hooks, HTTP hooks, and MCP tool hooks.
 
 A plugin can also register hooks as JavaScript functions that Claude Code calls in its own process, which can draw in the interface as well as act on events. A plugin that does is a [mod](https://code.claude.com/docs/en/plugins/mods/overview.md), and those function hooks are covered in [React to events](https://code.claude.com/docs/en/plugins/mods/events.md) rather than here. The hooks on this page keep working alongside mods.
 
@@ -17,10 +17,10 @@ Claude Code runs hooks at specific points during a session. When an event fires 
 Events fall into three cadences:
 
 * per session: `SessionStart` and `SessionEnd`
-* per turn: `UserPromptSubmit`, `Stop`, and `StopFailure`
+* per turn: `UserPromptSubmit`, `Stop`, `StopFailure`, and `Interrupt`
 * on every tool call inside the agentic loop: `PreToolUse` and `PostToolUse`, except [`EndConversation`](https://code.claude.com/docs/en/tools-reference#endconversation-tool-behavior) calls, which skip both
 
-![Hook lifecycle diagram showing optional Setup feeding into SessionStart, then a per-turn loop containing UserPromptSubmit, UserPromptExpansion for slash commands, the nested agentic loop (PreToolUse, PermissionRequest, PostToolUse, PostToolUseFailure, PostToolBatch, SubagentStart/Stop, TaskCreated, TaskCompleted), and Stop or StopFailure, followed by TeammateIdle, PreCompact, PostCompact, and SessionEnd, with Elicitation and ElicitationResult nested inside MCP tool execution, PermissionDenied as a side branch from PermissionRequest for auto-mode denials, WorktreeCreate, WorktreeRemove, Notification, ConfigChange, InstructionsLoaded, CwdChanged, FileChanged, and DirectoryAdded as standalone async events, PreSkillShellCommand as a standalone blocking event that runs before a shell command in a loading skill, PreModelSwitch as a standalone sequential event that runs before a requested model switch, PostModelSwitch as a standalone async event that runs after the session's model changes, and MessageDisplay as a display-only event that runs while assistant message text streams](https://mintcdn.com/claude-code/IWhl7FXSx6ARoVoo/images/hooks-lifecycle.svg?fit=max\&auto=format\&n=IWhl7FXSx6ARoVoo\&q=85\&s=a8adf56a3d13b8a8ba9c446bbd7171f8)
+![Hook lifecycle diagram showing optional Setup feeding into SessionStart, then a per-turn loop containing UserPromptSubmit, UserPromptExpansion for slash commands, the nested agentic loop (PreToolUse, PermissionRequest, PostToolUse, PostToolUseFailure, PostToolBatch, SubagentStart/Stop, TaskCreated, TaskCompleted), and Stop, StopFailure, or Interrupt, followed by TeammateIdle, PreCompact, PostCompact, and SessionEnd, with Elicitation and ElicitationResult nested inside MCP tool execution, PermissionDenied as a side branch from PermissionRequest for auto-mode denials, WorktreeCreate, WorktreeRemove, Notification, ConfigChange, InstructionsLoaded, CwdChanged, FileChanged, and DirectoryAdded as standalone async events, PreSkillShellCommand as a standalone blocking event that runs before a shell command in a loading skill, PreModelSwitch as a standalone sequential event that runs before a requested model switch, PostModelSwitch as a standalone async event that runs after the session's model changes, and MessageDisplay as a display-only event that runs while assistant message text streams](https://mintcdn.com/claude-code/dPifexZooABIGKLL/images/hooks-lifecycle.svg?fit=max\&auto=format\&n=dPifexZooABIGKLL\&q=85\&s=35596bd7aeb6de06d551ede2a595919c)
 
 The table below summarizes when each event fires. The [Hook events](#hook-events) section documents the full input schema and decision control options for each one.
 
@@ -45,6 +45,7 @@ The table below summarizes when each event fires. The [Hook events](#hook-events
 | `TaskCompleted` | When a task is being marked as completed |
 | `Stop` | When Claude finishes responding |
 | `StopFailure` | When the turn ends due to an API error |
+| `Interrupt` | When an interrupt ends the main conversation's turn |
 | `TeammateIdle` | When an [agent team](https://code.claude.com/docs/en/agent-teams.md) teammate is about to go idle |
 | `InstructionsLoaded` | When a CLAUDE.md or `.claude/rules/*.md` file is loaded into context. Fires at session start and when files are lazily loaded during a session |
 | `ConfigChange` | When a configuration file changes during a session |
@@ -94,7 +95,13 @@ To see how the event, the matcher, and the handler fit together, consider this `
 > ```bash theme={null}
 > #!/bin/bash
 > # .claude/hooks/block-rm.sh
-> COMMAND=$(jq -r '.tool_input.command')
+>
+> # Deny the tool call if jq can't read the input.
+> # A missing command becomes an empty string, so the script makes no decision.
+> COMMAND=$(jq -er '.tool_input.command // ""') || {
+>   echo '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Hook could not read its input"}}'
+>   exit 0
+> }
 >
 > if echo "$COMMAND" | grep -q 'rm -rf'; then
 >   jq -n '{
@@ -159,7 +166,15 @@ To see how the event, the matcher, and the handler fit together, consider this `
 >
 > ```powershell theme={null}
 > # .claude/hooks/block-rm.ps1
-> $callInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
+>
+> # Deny the tool call if PowerShell can't read the input.
+> $callInput = $null
+> try { $callInput = [Console]::In.ReadToEnd() | ConvertFrom-Json -ErrorAction Stop } catch {}
+> if ($null -eq $callInput) {
+>   '{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "Hook could not read its input"}}'
+>   exit 0
+> }
+>
 > $command = $callInput.tool_input.command
 >
 > if ($command -match 'rm -rf|Remove-Item.*-Recurse') {
@@ -303,6 +318,7 @@ Each event type matches on a different field:
 | `DirectoryAdded` | how the directory was added | `slash_command`, `register_repo_root` |
 | `FileChanged` | literal filenames to watch (see [FileChanged](#filechanged)) | `.envrc\|.env` |
 | `StopFailure` | error type | `rate_limit`, `authentication_failed`, `oauth_org_not_allowed`, `account_on_hold`, `billing_error`, `invalid_request`, `model_not_found`, `server_error`, `max_output_tokens`, `cloud_credential_error`, `unknown` |
+| `Interrupt` | interrupt source | `user`, `session`, `system` |
 | `InstructionsLoaded` | load reason | `session_start`, `nested_traversal`, `path_glob_match`, `include`, `compact` |
 | `UserPromptExpansion` | command name | your skill or command names |
 | `PreSkillShellCommand` | tool that runs the command | `Bash`, `PowerShell` |
@@ -310,7 +326,7 @@ Each event type matches on a different field:
 | `ElicitationResult` | MCP server name | same values as `Elicitation` |
 | `UserPromptSubmit`, `PostToolBatch`, `Stop`, `TeammateIdle`, `TaskCreated`, `TaskCompleted`, `WorktreeCreate`, `WorktreeRemove`, `MessageDisplay` | no matcher support | always fires on every occurrence |
 
-Matching `StopFailure` on `cloud_credential_error` requires Claude Code v2.1.267 or later, the first version that reports credential-load failures under that value rather than `server_error` or `unknown`.
+To run a `StopFailure` hook when cloud credentials fail to load, match the error type `cloud_credential_error`. That error type requires Claude Code v2.1.267 or later, or v2.1.317 or later for Azure credentials.
 
 For most events, Claude Code evaluates the matcher against a field from the [JSON input](#hook-input-and-output) it sends to your hook on stdin. On tool events, that field is `tool_name`. For `PreModelSwitch` and `PostModelSwitch`, Claude Code evaluates the matcher against the canonical name it derives from the `to_model` field, as described under [PreModelSwitch](#premodelswitch). Each [hook event](#hook-events) section lists the matcher values and the input schema for that event.
 
@@ -420,7 +436,7 @@ These fields apply to all hook types:
 | :- | :- | :- |
 | `type` | yes | `"command"`, `"http"`, `"mcp_tool"`, `"prompt"`, or `"agent"` |
 | `if` | no | [Permission rule syntax](https://code.claude.com/docs/en/permissions.md#permission-rule-syntax) to filter when this hook runs, such as `"Bash(git *)"` or `"Edit(*.ts)"`. See [which tools accept a pattern](https://code.claude.com/docs/en/hooks-guide.md#filter-by-tool-name-and-arguments-with-the-if-field). See the [Bash matching table](#bash-if-matching) for how Bash patterns evaluate against subcommands, `$()`, and backticks. Only evaluated on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied`, and `PreSkillShellCommand`. On other events, a hook with `if` set doesn't run |
-| `timeout` | no | Seconds before canceling. Claude Code doesn't enforce it on a command hook you run with [`async: true`](#run-hooks-in-the-background). Defaults: 600 for `command`, `http`, and `mcp_tool`; 30 for `prompt`; 60 for `agent`. Claude Code lowers the default to 30 on [`UserPromptSubmit`](#userpromptsubmit), [`PreModelSwitch`](#premodelswitch), and [`PostModelSwitch`](#postmodelswitch), and to 10 on [`MessageDisplay`](#messagedisplay). [`SessionEnd`](#sessionend) hooks share a 1.5-second budget; if your settings set a longer per-hook `timeout`, Claude Code raises the budget to match, up to 60 seconds |
+| `timeout` | no | Seconds before canceling. See [Timeouts](#timeouts) for the defaults and for async hooks |
 | `statusMessage` | no | Custom spinner message displayed while the hook runs |
 | `once` | no | If `true`, Claude Code removes the hook after its first successful run. A run that fails, blocks with exit code 2, or times out leaves the hook in place, so it runs again on the next matching event. Only honored for hooks declared in [skill frontmatter](#hooks-in-skills-and-agents); ignored in settings files and agent frontmatter |
 
@@ -440,7 +456,7 @@ For Bash patterns in the [`if` field](#common-fields), whether your hook command
 | `Bash(rm *)` | `echo $(date)` | no | no subcommand matches `rm *` |
 | `Bash(git push *)` | `echo $(date)` | yes | patterns that specify more than the command name run the hook anyway on `$()`, backticks, or `$VAR` |
 
-When Claude Code can't split the Bash input into subcommands, it runs your hook regardless of the pattern. Because the `if` filter is best-effort, use the [permission system](https://code.claude.com/docs/en/permissions.md) rather than a hook to enforce a hard allow or deny.
+When Claude Code can't split the Bash input into subcommands, it runs your hook without applying the pattern. Because the `if` filter is best-effort, use the [permission system](https://code.claude.com/docs/en/permissions.md) rather than a hook to enforce an allow or deny.
 
 #### Command hook fields
 
@@ -450,8 +466,8 @@ In addition to the [common fields](#common-fields), command hooks accept these f
 | :- | :- | :- |
 | `command` | yes | Shell command to execute. With `args`, the executable to spawn directly. See [Exec form and shell form](#exec-form-and-shell-form) |
 | `args` | no | Argument list. When present, `command` is resolved as an executable and spawned directly with `args` as the argument vector, with no shell involved. See [Exec form and shell form](#exec-form-and-shell-form) |
-| `async` | no | If `true`, runs in the background without blocking. See [Run hooks in the background](#run-hooks-in-the-background) |
-| `asyncRewake` | no | If `true`, runs in the background and wakes Claude on exit code 2. The hook's stderr, or stdout if stderr is empty, is shown to Claude as a [system reminder](https://code.claude.com/docs/en/glossary.md#system-reminder) so it can react to a long-running background failure |
+| `async` | no | If `true`, runs in the background without blocking. Ignored on [`Interrupt`](#interrupt). See [Run hooks in the background](#run-hooks-in-the-background) |
+| `asyncRewake` | no | If `true`, runs in the background and wakes Claude on exit code 2. The hook's stderr, or stdout if stderr is empty, is shown to Claude as a [system reminder](https://code.claude.com/docs/en/glossary.md#system-reminder) so it can react to a long-running background failure. Ignored on `Interrupt` |
 | `shell` | no | Shell to use for this hook. The value `"bash"` runs the command in Git Bash on Windows and in `sh` on macOS and Linux, and `"powershell"` runs it in PowerShell. Defaults to `"bash"`, or to `"powershell"` on Windows when Git Bash isn't installed. Does not require `CLAUDE_CODE_USE_POWERSHELL_TOOL` since hooks spawn PowerShell directly. Ignored when `args` is set |
 | `onFailure` | no | Whether the action that triggered the hook goes ahead when the hook fails: `"continue"` or `"block"`. See [Block the action when a hook fails](#block-the-action-when-a-hook-fails) for `"block"` and for leaving the field unset. Requires Claude Code v2.1.295 or later |
 
@@ -459,7 +475,7 @@ In addition to the [common fields](#common-fields), command hooks accept these f
 
 A command hook runs as exec form when `args` is set, and shell form when `args` is omitted. Set `args` whenever the hook references a [path placeholder](#reference-scripts-by-path), since each element is passed as one argument with no quoting. Omit `args` when you need shell features like pipes or `&&`, or when neither concern applies.
 
-**Exec form** runs when `args` is present. Claude Code resolves `command` as an executable on `PATH` and spawns it directly with `args` as the argument vector. There is no shell, so each `args` element is one argument exactly as written, and path placeholders like `${CLAUDE_PLUGIN_ROOT}` are substituted into `command` and into each `args` element as plain strings. Special characters such as apostrophes, `$`, and backticks pass through verbatim because there is no shell to interpret them. No shell tokenization happens on any platform.
+**Exec form** runs when `args` is present. Claude Code resolves `command` as an executable on `PATH` and spawns it directly with `args` as the argument vector. There is no shell, so each `args` element is one argument exactly as written, and path placeholders like `${CLAUDE_PLUGIN_ROOT}` are substituted into `command` and into each `args` element as plain strings.
 
 **Shell form** runs when `args` is absent. The `command` string is passed to a shell: `sh -c` on macOS and Linux, Git Bash on Windows, or PowerShell when Git Bash isn't installed. Set the `shell` field to choose explicitly. The shell tokenizes the string, expands variables, and interprets pipes, `&&`, redirects, and globs.
 
@@ -486,7 +502,7 @@ The equivalent shell form needs quoting to handle paths with spaces or special c
 }
 ```
 
-Both forms support the same [path placeholders](#reference-scripts-by-path), and both export them as the environment variables `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT`, and `CLAUDE_PLUGIN_DATA` on the spawned process, so a script can read `process.env.CLAUDE_PLUGIN_ROOT` regardless of how it was launched.
+Exec form and shell form support the same [path placeholders](#reference-scripts-by-path). In either form, your script can read the `CLAUDE_PROJECT_DIR` environment variable. A plugin's hook scripts can also read the `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` variables.
 
 Plugin hooks additionally substitute [`${user_config.*}`](https://code.claude.com/docs/en/plugins/manifest-reference#user-configuration) values, in exec form only: the value is substituted into `command` and into each `args` element as a plain string, so no shell re-parses it.
 
@@ -502,7 +518,7 @@ In addition to the [common fields](#common-fields), HTTP hooks accept these fiel
 
 | Field | Required | Description |
 | :- | :- | :- |
-| `url` | yes | URL to send the POST request to |
+| `url` | yes | URL to send the POST request to. If the [Bash sandbox](https://code.claude.com/docs/en/sandboxing.md) is on, add the URL's host to [`sandbox.network.allowedDomains`](https://code.claude.com/docs/en/settings-reference#sandbox-network-alloweddomains) |
 | `headers` | no | Additional HTTP headers as key-value pairs. Values support environment variable interpolation using `$VAR_NAME` or `${VAR_NAME}` syntax. Only variables listed in `allowedEnvVars` are resolved |
 | `allowedEnvVars` | no | List of environment variable names that may be interpolated into header values. References to unlisted variables are replaced with empty strings. Required for any env var interpolation to work |
 | `onFailure` | no | Whether the action that triggered the hook goes ahead when the hook fails: `"continue"` or `"block"`. See [Block the action when a hook fails](#block-the-action-when-a-hook-fails) for `"block"` and for leaving the field unset. Requires Claude Code v2.1.295 or later |
@@ -571,7 +587,9 @@ This example calls the `security_scan` tool on the `my_server` MCP server after 
 
 ##### How the tool's result is read
 
-Claude Code reads the tool's text content the same way it reads command-hook stdout, following the [parsing rule under exit code 0](#exit-code-0). If the tool returns `isError: true`, the hook produces a non-blocking error and execution continues. To block the action instead, set [`onFailure: "block"`](#block-the-action-when-a-hook-fails).
+To block an action or [add context for Claude](#add-context-for-claude), have the MCP tool return a single text content item containing only a [JSON output](#json-output) object.
+
+If the tool returns `isError: true`, the hook produces a non-blocking error and execution continues. To block the action instead, set [`onFailure: "block"`](#block-the-action-when-a-hook-fails).
 
 If a hook error contains one of these messages, Claude Code couldn't read the tool's answer, so the hook gave no verdict:
 
@@ -607,7 +625,7 @@ In addition to the [common fields](#common-fields), prompt and agent hooks accep
 
 Use these placeholders to reference hook scripts relative to the project or plugin root, regardless of the working directory when the hook runs:
 
-* `${CLAUDE_PROJECT_DIR}`: the project root where the session started. Claude Code also sets this variable in the environment of [stdio MCP servers](https://code.claude.com/docs/en/mcp.md#option-3-add-a-local-stdio-server) and plugin LSP servers.
+* `${CLAUDE_PROJECT_DIR}`: the directory the session started in, which is the worktree when you start with the [`--worktree` flag](https://code.claude.com/docs/en/worktrees#start-claude-in-a-worktree). Claude Code also sets this variable in the environment of [stdio MCP servers](https://code.claude.com/docs/en/mcp.md#option-3-add-a-local-stdio-server) and plugin LSP servers. On v2.1.345 or later, after you run [`/cd`](https://code.claude.com/docs/en/permissions#move-the-session-to-another-directory), command hooks defined only in the new directory's settings get that directory.
 * `${CLAUDE_PLUGIN_ROOT}`: the plugin's installation directory, for scripts bundled with a [plugin](https://code.claude.com/docs/en/plugins/overview.md). See [plugin environment variables](https://code.claude.com/docs/en/plugins/manifest-reference.md#environment-variables) for how the path behaves across updates.
 * `${CLAUDE_PLUGIN_DATA}`: the plugin's [persistent data directory](https://code.claude.com/docs/en/plugins/components.md#path-variables-and-persistent-data), for dependencies and state that should survive plugin updates.
 
@@ -615,7 +633,7 @@ Use these placeholders to reference hook scripts relative to the project or plug
 >
 > **Worktrees are different.** If Claude enters a [worktree](https://code.claude.com/docs/en/worktrees.md) during the session, Claude Code keeps `${CLAUDE_PROJECT_DIR}` where it was and passes the worktree path to your hooks a different way:
 >
-> * **`${CLAUDE_PROJECT_DIR}` stays put**: it still points at the project root where the session started, so a command such as `${CLAUDE_PROJECT_DIR}/.claude/hooks/check-style.sh` still runs the script in the main checkout.
+> * **`${CLAUDE_PROJECT_DIR}` remains the same**: it still points at the directory the session started in, so a command such as `${CLAUDE_PROJECT_DIR}/.claude/hooks/check-style.sh` still runs the script there.
 > * **`cwd` follows Claude**: the `cwd` field in the hook's [input JSON](#common-input-fields) is the worktree root after Claude enters a worktree, and the new directory after Claude runs `cd`. Read it when a hook needs to know which directory Claude is working in.
 >
 > For a worktree session that you start from the desktop app, see [What worktrees share with the main checkout](https://code.claude.com/docs/en/worktrees.md#what-worktrees-share-with-the-main-checkout) for where `${CLAUDE_PROJECT_DIR}` points.
@@ -720,7 +738,7 @@ If neither case is yours, check for [frontmatter that didn't parse](https://code
 
 ### The `/hooks` menu
 
-Type `/hooks` in Claude Code to open a read-only browser for your configured hooks. The list labels each hook with where it comes from, such as user settings, project settings, local settings, a plugin, or the current session.
+Type `/hooks` in a terminal session to open a read-only browser for your configured hooks. The list labels each hook with where it comes from, such as user settings, project settings, local settings, a plugin, or the current session.
 
 Select a hook to see the full text of what it runs and where it's defined, such as the path of its settings file or the name of its plugin.
 
@@ -740,9 +758,7 @@ Direct edits to hooks in settings files are normally picked up automatically by 
 
 Command hooks receive JSON data via stdin and communicate results through exit codes, stdout, and stderr. HTTP hooks receive the same JSON as the POST request body and communicate results through the HTTP response body. This section covers fields and behavior common to all events. Each event's section under [Hook events](#hook-events) includes its specific input schema and decision control options.
 
-On macOS and Linux, command hooks run in their own session without a controlling terminal. The hook process and any child processes can't open `/dev/tty` or send escape sequences directly to the Claude Code interface. Windows has no `/dev/tty`.
-
-To surface a message to the user on any platform, return [`systemMessage`](#json-output) in JSON output. Some events discard it or deliver it elsewhere, and each [event's section](#hook-events) says so. To trigger a desktop notification, set a window title, or ring the bell, return [`terminalSequence`](#emit-terminal-notifications) instead.
+On macOS and Linux, command hooks run in their own session without a controlling terminal. The hook process and any child processes can't open `/dev/tty` or send escape sequences directly to the Claude Code interface. To show the user a message, return the [`systemMessage` field](#json-output), which some events discard or deliver elsewhere. To trigger a desktop notification, set a window title, or ring the bell, return [`terminalSequence`](#emit-terminal-notifications) instead.
 
 ### Common input fields
 
@@ -766,11 +782,7 @@ Hook events receive these fields as JSON, in addition to event-specific fields d
 | `agent_id` | Unique identifier for the subagent or in-process teammate the hook fires in. |
 | `agent_type` | Agent name (for example, `"Explore"` or `"security-reviewer"`). Present when the session uses `--agent` or the hook fires inside a subagent. For subagents, the subagent's type takes precedence over the session's `--agent` value. See [SubagentStart](#subagentstart) for the values custom and plugin subagents report and how to write a matcher against a plugin-scoped name. |
 
-Only [`SessionStart`](#sessionstart) hooks can receive a `model` field, and Claude Code doesn't always include it. [`PreModelSwitch`](#premodelswitch) and [`PostModelSwitch`](#postmodelswitch) hooks receive `from_model` and `to_model` instead, so use a PostModelSwitch hook to follow the model as it changes during a session.
-
-There is no `$CLAUDE_MODEL` environment variable. The hook can read `$ANTHROPIC_MODEL` if you set it in your shell, but that value doesn't change when you switch models with `/model` during a session.
-
-A hook process inherits the parent environment, apart from the `OTEL_*` exporter variables that Claude Code [removes from every subprocess it spawns](https://code.claude.com/docs/en/monitoring-usage.md#administrator-configuration) and, when [`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`](https://code.claude.com/docs/en/env-vars#variables) is set to `1`, the variables it strips. In a session that [gets the HIPAA configuration](https://code.claude.com/docs/en/hipaa-setup.md#check-how-developers-sign-in-and-connect), Claude Code also [removes Anthropic credentials](https://code.claude.com/docs/en/hipaa-setup.md#anthropic-credentials-in-commands-hooks-and-mcp-servers) from the hook's environment.
+[`SessionStart`](#sessionstart-input) hooks can also receive a `model` field. [`PreModelSwitch`](#premodelswitch) and [`PostModelSwitch`](#postmodelswitch) hooks receive `from_model` and `to_model` instead, so use a PostModelSwitch hook to follow the model as it changes during a session.
 
 For example, a `PreToolUse` hook for a Bash command receives this on stdin:
 
@@ -795,6 +807,16 @@ For example, a `PreToolUse` hook for a Bash command receives this on stdin:
 ```
 
 The `tool_name`, `tool_input`, and `tool_use_id` fields are event-specific. Each [hook event](#hook-events) section documents the additional fields for that event.
+
+#### Environment variables a hook inherits
+
+A hook process inherits the parent environment. Claude Code removes variables from it, including these:
+
+* The [`OTEL_*` exporter variables](https://code.claude.com/docs/en/monitoring-usage#administrator-configuration)
+* [`CLAUDE_CODE_OAUTH_TOKEN`](https://code.claude.com/docs/en/env-vars#what-the-subprocess-environment-scrub-removes), which hooks from some official Anthropic plugins can get as `ANTHROPIC_AUTH_TOKEN`
+* For most hooks, the [variables that the environment scrub removes](https://code.claude.com/docs/en/env-vars.md#what-the-subprocess-environment-scrub-removes) when you set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` to `1`
+
+In a session that [gets the HIPAA configuration](https://code.claude.com/docs/en/hipaa-setup.md#check-how-developers-sign-in-and-connect), Claude Code also [removes Anthropic credentials](https://code.claude.com/docs/en/hipaa-setup.md#anthropic-credentials-in-commands-hooks-and-mcp-servers) from the hook's environment.
 
 ### Exit code output
 
@@ -853,13 +875,16 @@ Exit code 2 still blocks with most JSON your hook prints:
 * **Other JSON that passes schema validation**: Claude Code still reads the [JSON output](#json-output) fields. Even a `permissionDecision` of `"allow"` doesn't let the action through. On `Elicitation` and `ElicitationResult`, an exit-2 hook's `hookSpecificOutput` is ignored.
 * **JSON that fails schema validation**: the hook still blocks. Claude Code uses your stderr as the blocking reason and records the validation failure in the debug log.
 
-This script blocks `rm` commands by exiting 2 and leaves every other command to the normal permission flow:
+This script exits 2 to block commands that start with `rm` and any input it can't read with `jq`, and leaves every other command to the normal permission flow:
 
 ```bash
 #!/bin/bash
 # Reads JSON input from stdin, checks the command
 input=$(cat)
-command=$(jq -r '.tool_input.command' <<<"$input")
+
+# Exit 2 if jq can't read the input.
+# A missing command becomes an empty string, so the script makes no decision.
+command=$(jq -er '.tool_input.command // ""' <<<"$input") || { echo "Blocked: can't read hook input" >&2; exit 2; }
 
 if [[ "$command" == rm* ]]; then
   echo "Blocked: rm commands are not allowed" >&2
@@ -903,7 +928,13 @@ The first time a hook that enforces a policy runs, watch for the `hook failed` n
 
 #### Timeouts
 
-Apart from a command hook you run with [`async: true`](#run-hooks-in-the-background), Claude Code cancels a `command`, `http`, or `mcp_tool` hook that reaches its [`timeout`](#common-fields), discarding the hook's output, so on most events a timed-out hook renders no decision. On [`PreModelSwitch`](#premodelswitch), a hook canceled at its timeout blocks the model switch.
+By default, a `command`, `http`, or `mcp_tool` hook can run for 600 seconds, a `prompt` hook for 30, and an `agent` hook for 60. To change a hook's limit, set its [`timeout`](#common-fields) field. These events have their own defaults:
+
+* [`UserPromptSubmit`](#userpromptsubmit), [`Interrupt`](#interrupt), [`PreModelSwitch`](#premodelswitch), and [`PostModelSwitch`](#postmodelswitch): 30 seconds
+* [`MessageDisplay`](#messagedisplay): 10 seconds
+* [`SessionEnd`](#sessionend-input): hooks share a 1.5-second budget
+
+When a `command`, `http`, or `mcp_tool` hook reaches its timeout, Claude Code cancels it and discards its output, unless it's a command hook running in the background with [`async: true`](#run-hooks-in-the-background). On most events, a timed-out hook renders no decision. On [`PreModelSwitch`](#premodelswitch), a hook canceled at its timeout blocks the model switch.
 
 On `PreToolUse`, a timed-out `command`, `http`, or `mcp_tool` hook doesn't block the tool call, except for hooks [whose failure blocks the action](#block-the-action-when-a-hook-fails). The call continues through the normal [permission flow](https://code.claude.com/docs/en/permissions.md), so don't count on a stalled hook to act as a gate. To block the call when the hook times out, set [`onFailure: "block"`](#block-the-action-when-a-hook-fails). An [Agent SDK callback hook](https://code.claude.com/docs/en/agent-sdk/hooks.md) that exceeds its timeout [blocks the tool call](#pretooluse).
 
@@ -1047,6 +1078,7 @@ If your hook exits 2 and also sets `continue: false`, check [Exit code 2](#exit-
 | `TaskCompleted` | Yes | Prevents the task from being marked as completed |
 | `ConfigChange` | Yes | Blocks the reload that follows the change (except `policy_settings`) |
 | `StopFailure` | No | Output and exit code are ignored, except `terminalSequence` |
+| `Interrupt` | No | Output and exit code are ignored, except `terminalSequence` |
 | `PostToolUse` | No | Shows stderr to Claude; the tool already ran |
 | `PostToolUseFailure` | No | Shows stderr to Claude; the tool already failed |
 | `PostToolBatch` | Yes | Stops the agentic loop before the next model call |
@@ -1098,24 +1130,24 @@ Print nothing but the JSON object to stdout. For a hook that isn't [async](#how-
 A hook's `additionalContext`, `systemMessage`, and `initialUserMessage` strings, and its plain stdout, are capped at 10,000 characters:
 
 * **Scope**: Claude Code measures each string on its own, even when several hooks run for the same event. For JSON output, each field is measured separately; plain stdout is measured whole.
-* **Over the limit**: except for [PreCompact stdout](#precompact-output), Claude Code saves the output to a file in the session directory. It replaces the output with the file path and a preview of up to the first 2,000 characters. The 10,000-character cap has no setting or environment variable to raise it.
+* **Over the limit**: except for [PreCompact stdout](#precompact-output), Claude Code saves the output to a file in the session directory. It replaces the output with the file path and a preview of up to the first 2,000 characters.
 * **Reading the file**: Claude Code doesn't ask Claude to read the file, so keep anything Claude must always see within the cap.
 
 The JSON object supports three kinds of fields:
 
-* **Universal fields** like `continue` are listed in the table below. Every event accepts them, but some events discard them or deliver `systemMessage` somewhere other than the transcript. Each event's section says so. `terminalSequence` works on those events too, with the exceptions listed under [Emit terminal notifications](#emit-terminal-notifications).
+* **Universal fields** like `continue` are listed in the table below. Every event accepts them, but some events discard them or deliver `systemMessage` somewhere other than the transcript. `terminalSequence` works on those events too, with the exceptions listed under [Emit terminal notifications](#emit-terminal-notifications).
 * **Top-level `decision` and `reason`** are used by some events to block or provide feedback.
 * **`hookSpecificOutput`** is a nested object for events that need richer control. It requires a `hookEventName` field set to the event name.
 
 | Field | Default | Description |
 | :- | :- | :- |
-| `continue` | `true` | If `false`, Claude stops processing entirely after the hook runs. It doesn't block a `PreToolUse` tool call, so to do that, also return `permissionDecision: "deny"` |
+| `continue` | `true` | If `false`, Claude ends its [turn](https://code.claude.com/docs/en/glossary.md#turn) after the hook runs. It doesn't block a `PreToolUse` tool call, so to do that, also return `permissionDecision: "deny"`. When the hook runs inside a subagent, only that subagent stops |
 | `stopReason` | none | Message shown to the user when `continue` is `false`. It stays in the conversation, so Claude sees it if the conversation continues |
 | `suppressOutput` | `false` | Has no effect |
 | `systemMessage` | none | Warning message shown to the user. In [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview.md) and [`--output-format stream-json`](https://code.claude.com/docs/en/headless) output, it can arrive as an [`SDKInformationalMessage`](https://code.claude.com/docs/en/agent-sdk/typescript#sdkinformationalmessage) |
 | `terminalSequence` | none | A terminal escape sequence for Claude Code to emit on your behalf, such as a desktop notification, window title, or bell. Restricted to OSC `0`/`1`/`2`/`9`/`99`/`777` and BEL. If the value contains anything outside the allowlist, the field is ignored. Use this instead of writing to `/dev/tty`, which is unavailable to hooks |
 
-To stop Claude entirely:
+To stop the current turn:
 
 ```json
 { "continue": false, "stopReason": "Build failed, fix errors before continuing" }
@@ -1155,8 +1187,6 @@ seq=$(printf '\033]777;notify;%s;%s\007' "$title" "$body")
 jq -nc --arg seq "$seq" '{terminalSequence: $seq}'
 ```
 
-The `{ "terminalSequence": "..." }` shape is the same from any shell or language.
-
 #### Get terminal notifications inside tmux or GNU screen
 
 When Claude Code runs inside tmux or GNU screen, OSC sequences need the following to reach your terminal application:
@@ -1191,8 +1221,6 @@ When several hooks return `additionalContext` for the same event, Claude receive
 
 If your string contains a `<system-reminder>` or `</system-reminder>` tag, Claude receives the string with that tag's `<` replaced by `&lt;`.
 
-If a value exceeds 10,000 characters, Claude Code writes the text to a file in the session directory and passes Claude the file path with a preview of up to the first 2,000 characters instead. Claude can read the file, but Claude Code doesn't ask it to.
-
 Use `additionalContext` for information Claude should know about the current state of your environment or the operation that just ran:
 
 * **Environment state**: the current branch, deployment target, or active feature flags
@@ -1226,7 +1254,7 @@ This table shows the decision pattern and key fields for each group of events:
 | Elicitation, ElicitationResult | `hookSpecificOutput` or top-level `decision` | `action` (accept/decline/cancel), `content` (form field values). `decision: "block"` also [declines](#other-ways-to-decline-an-elicitation) |
 | MessageDisplay | `hookSpecificOutput` | `displayContent` replaces the displayed text on screen. Display-only: the transcript and what Claude sees keep the original |
 | SessionStart, SubagentStart, PostModelSwitch | Context only | `hookSpecificOutput.additionalContext` adds context for Claude. SessionStart also accepts [`initialUserMessage`, `watchPaths`, `sessionTitle`, and `reloadSkills`](#sessionstart-decision-control). No blocking or decision control |
-| Setup, Notification, SessionEnd, PostCompact, InstructionsLoaded, StopFailure, CwdChanged, DirectoryAdded, FileChanged | None | No decision control. Used for side effects like logging or cleanup |
+| Setup, Notification, SessionEnd, PostCompact, InstructionsLoaded, StopFailure, Interrupt, CwdChanged, DirectoryAdded, FileChanged | None | No decision control. Used for side effects like logging or cleanup |
 
 A few events can also rewrite content rather than only allow or block it:
 
@@ -1352,7 +1380,7 @@ A SessionStart hook can add context for Claude, supply the first user message, s
 | Field | Description |
 | :- | :- |
 | `additionalContext` | String added to Claude's context at the start of the conversation, before the first prompt. See [Add context for Claude](#add-context-for-claude) for how the text is delivered and what to put in it |
-| `initialUserMessage` | String used as the first user message of the session, in [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag. It becomes the first turn even if you pass no prompt. A prompt you do pass follows as the next turn |
+| `initialUserMessage` | String used as the first user message in [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag and in Agent SDK, VS Code extension, and cloud sessions. If you also pass a prompt, your prompt follows as the next turn |
 | `sessionTitle` | Sets the session title, with the same effect as `/rename`. Applies when `source` is `"startup"`, `"resume"`, or `"fork"` |
 | `watchPaths` | Array of absolute paths to watch for [FileChanged](#filechanged) events during this session |
 | `reloadSkills` | Boolean. When `true`, Claude Code re-scans the [skill](https://code.claude.com/docs/en/skills.md) and command directories after the SessionStart hooks complete. See [Reload skills that a hook installs](#reload-skills-that-a-hook-installs) |
@@ -1444,7 +1472,7 @@ If any line is of another kind, such as `export PATH="$PATH:./node_modules/.bin"
 
 ### Setup
 
-Fires only when you launch Claude Code with `--init-only`, or with `--init` or `--maintenance` in [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag. Use it for one-time dependency installation or scheduled cleanup that you trigger explicitly from CI or scripts. For per-session initialization, use [SessionStart](#sessionstart) instead.
+Fires when you launch Claude Code with `--init-only`, or with `--init` or `--maintenance` in [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag. Use it for one-time dependency installation or scheduled cleanup that you trigger explicitly from CI or scripts. For per-session initialization, use [SessionStart](#sessionstart) instead.
 
 The matcher value corresponds to the CLI flag that triggered the hook:
 
@@ -1485,9 +1513,12 @@ Setup hooks have access to `CLAUDE_ENV_FILE`. If your hook writes variables to t
 
 Fires when a `CLAUDE.md` or `.claude/rules/*.md` file is loaded into context. This event fires at session start for eagerly loaded files and again later when files are lazily loaded, for example when Claude accesses a subdirectory that contains a nested `CLAUDE.md` or when conditional rules with `paths:` frontmatter match. The hook doesn't support blocking or decision control. It runs asynchronously for observability purposes.
 
-This event doesn't fire when Claude [reads `AGENTS.md` directly](https://code.claude.com/docs/en/memory#agents-md) through the **Project instructions** setting. It does fire when a `CLAUDE.md` imports your `AGENTS.md`, with `load_reason` set to `include` as for any other imported file, and when `CLAUDE.md` is a symlink to it, as a normal `CLAUDE.md` load.
+On v2.1.346 or later, the `InstructionsLoaded` event also fires when Claude [reads `AGENTS.md` directly](https://code.claude.com/docs/en/memory#agents-md).
 
-The matcher runs against `load_reason`. For example, use `"matcher": "session_start"` to fire only for files loaded at session start, or `"matcher": "path_glob_match|nested_traversal"` to fire only for lazy loads.
+The matcher runs against `load_reason`, as in these examples:
+
+* `"matcher": "session_start"` fires for files loaded at session start
+* `"matcher": "path_glob_match|nested_traversal"` fires only for lazy loads
 
 #### InstructionsLoaded input
 
@@ -1547,7 +1578,7 @@ A hook can block the prompt at the same moment you interrupt. The prompt then st
 
 In addition to the [common input fields](#common-input-fields), UserPromptSubmit hooks receive the `prompt` field containing the submitted text. Pasted content that collapsed to a `[Pasted text #N]` placeholder arrives expanded in place. In sessions where Claude Code [marks pasted text for Claude](https://code.claude.com/docs/en/terminal-config.md#how-claude-treats-pasted-text), that expanded content sits between a `<pasted_content id="…">` line and a `</pasted_content id="…">` line, so account for those lines if your hook parses the prompt.
 
-UserPromptSubmit hooks also receive `session_title` when the session has a custom title, with the same meaning as the [SessionStart `session_title` field](#sessionstart-input).
+UserPromptSubmit hooks also receive `session_title` when the session has a custom title, with the same meaning as the [SessionStart `session_title` field](#sessionstart-input). On v2.1.348 or later, they receive an `attachments` array for images and documents sent with the prompt. Each entry has a `type` of `image` or `document`, and can have a `media_type` and a saved image's `file_path`. Files referenced by path, such as with `@`, aren't listed.
 
 ```json
 {
@@ -1560,7 +1591,9 @@ UserPromptSubmit hooks also receive `session_title` when the session has a custo
 }
 ```
 
-When the prompt is a [skill](https://code.claude.com/docs/en/skills.md) or custom command you typed, such as `/deploy staging`, the hook receives that line as you typed it rather than the expanded skill content. If the hook blocks the prompt, the command doesn't run, so shell commands the skill [injects with `` !`<command>` ``](https://code.claude.com/docs/en/skills#inject-dynamic-context) don't run either. To match on the command's name or arguments instead, use [UserPromptExpansion](#userpromptexpansion).
+When the prompt is a [skill](https://code.claude.com/docs/en/skills.md) or custom command you typed, such as `/deploy staging`, the hook receives that line as you typed it rather than the expanded skill content. In the VS Code extension, the `prompt` field can include [your open file's path or selected text](https://code.claude.com/docs/en/vs-code-guide.md#keep-your-selection-and-open-file-out-of-your-messages) before the command, so a hook checking the start can miss it. To match on the command's name or arguments instead, use [UserPromptExpansion](#userpromptexpansion).
+
+If the hook blocks the prompt, the command doesn't run, so shell commands the skill [injects with `` !`<command>` ``](https://code.claude.com/docs/en/skills#inject-dynamic-context) don't run either.
 
 #### UserPromptSubmit decision control
 
@@ -1736,7 +1769,7 @@ Use MessageDisplay to:
 * strip markdown for a minimal display
 * transform the text an Agent SDK application shows its users
 
-Claude Code holds each batch until your hook returns, so keep the hook fast. If the hook fails or times out, Claude Code displays the original text. The default timeout for this event is 10 seconds; if your hook needs more time, set the `timeout` field in the hook entry.
+In the terminal, Claude Code waits for your hook to return before it displays each batch, so keep the hook fast. If the hook fails or times out, Claude Code displays the original text. The default timeout for this event is 10 seconds; if your hook needs more time, set the `timeout` field in the hook entry.
 
 MessageDisplay is display-only: the replacement text changes only what is rendered on screen. The transcript and what Claude sees keep the original text, so Claude never sees the replacement, and verbose mode shows the original. The hook receives assistant message text only, so tool results and the text you type render unchanged.
 
@@ -2077,18 +2110,22 @@ Presents a plan and asks the user to approve it before Claude leaves [plan mode]
 | :- | :- | :- | :- |
 | `plan` | string | `"## Refactor auth\n1. Extract..."` | Plan content in Markdown. Injected from the plan file on disk |
 | `planFilePath` | string | `"/Users/.../plans/refactor-auth.md"` | Path to the plan file. Injected |
-| `allowedPrompts` | array | `[{"tool": "Bash", "prompt": "run tests"}]` | Deprecated. Claude Code accepts the field but ignores it. Before v2.1.205, it carried prompt-based permissions Claude requested to implement the plan |
+| `allowedPrompts` | array | `[{"tool": "Bash", "prompt": "run tests"}]` | Deprecated. Claude Code accepts the field but ignores it |
 
 In `PostToolUse`, `tool_response` is an object with `plan` and `filePath` fields holding the approved plan, plus internal status flags. Read `tool_response.plan` for the plan content rather than re-reading the file from disk.
 
+When [`/plan` opens a sidebar](https://code.claude.com/docs/en/permission-modes#plan-in-a-sidebar), Claude carries out the plan without calling `ExitPlanMode`. If a hook in a settings file or a plugin's `hooks/hooks.json` has `ExitPlanMode` in its [`matcher`](#matcher-patterns) field when the session starts, `/plan` enters plan mode instead. Turn off the sidebar if you review plans another way, such as a skill's hook, a `*` matcher, or a permission rule on `ExitPlanMode`.
+
 #### PreToolUse decision control
 
-`PreToolUse` hooks can control whether a tool call proceeds. Unlike other hooks that use a top-level `decision` field, PreToolUse returns its decision inside a `hookSpecificOutput` object. This gives it richer control: four outcomes (allow, deny, ask, or defer) plus the ability to modify tool input before execution. To allow or rewrite a Monitor command, see [Match Monitor commands](#match-monitor-commands).
+`PreToolUse` hooks can control whether a tool call proceeds. Unlike other hooks that use a top-level `decision` field, PreToolUse returns its decision inside a `hookSpecificOutput` object. This gives it richer control: four outcomes (allow, deny, ask, or defer) plus the ability to modify tool input before execution.
+
+To allow or rewrite a Monitor command, see [Match Monitor commands](#match-monitor-commands). If your hook is in a skill, command, or subagent, see [Hook approvals in auto mode](https://code.claude.com/docs/en/permissions.md#hook-approvals-in-auto-mode).
 
 | Field | Description |
 | :- | :- |
 | `permissionDecision` | `"allow"` skips the permission prompt, except for [actions no mode auto-approves](https://code.claude.com/docs/en/permission-modes.md#actions-no-mode-auto-approves) and [reads from network paths](https://code.claude.com/docs/en/permissions.md#network-paths). It doesn't skip approval for calls to [tools an Agent SDK app marks `always_ask`](https://code.claude.com/docs/en/agent-sdk/custom-tools#require-approval-for-specific-tools) either, unless the [permission mode approves the call](https://code.claude.com/docs/en/agent-sdk/typescript.md#permission-modes-that-can-approve-an-always_ask-call). `AskUserQuestion` and `ExitPlanMode` need [`updatedInput` paired with `"allow"`](#allow-with-updatedinput). For plan mode, see [Hook approvals in plan mode](https://code.claude.com/docs/en/permissions.md#hook-approvals-in-plan-mode). `"deny"` prevents the tool call. `"ask"` prompts the user to confirm. `"defer"` ends the turn so the tool can be resumed later, and requires [non-interactive mode](#defer-a-tool-call-for-later) with the `-p` flag. [Deny and ask rules](https://code.claude.com/docs/en/permissions.md#manage-permissions) are still evaluated regardless of what the hook returns |
-| `permissionDecisionReason` | For `"ask"`, shown to the user in the permission prompt. When Claude Code [denies the call](https://code.claude.com/docs/en/headless.md#turn-off-permission-prompts-in-unattended-runs) in a `-p` run where no one can answer that prompt, Claude reads the reason in the tool result instead. For `"deny"`, shown to Claude. For `"allow"` and `"defer"`, written to the [debug log](#debug-hooks) only |
+| `permissionDecisionReason` | For `"ask"`, can be shown to the user in the permission prompt. When Claude Code [denies the call](https://code.claude.com/docs/en/headless.md#turn-off-permission-prompts-in-unattended-runs) in a `-p` run where no one can answer that prompt, Claude reads the reason in the tool result instead. For `"deny"`, shown to Claude. For `"allow"` and `"defer"`, written to the [debug log](#debug-hooks) only |
 | `updatedInput` | Modifies the tool's input parameters before execution. Replaces the entire input object, so include unchanged fields alongside modified ones. Claude Code evaluates permission rules and a Bash command's [auto-background eligibility](https://code.claude.com/docs/en/tools-reference.md#foreground-commands-that-move-to-the-background) against the input your hook returns, not the input Claude sent. Combine with `"allow"` to auto-approve, or `"ask"` to show the modified input to the user. For `"defer"`, ignored. With no `permissionDecision`, [auto mode can deny the changed call](#pretooluse-updatedinput-in-auto-mode) |
 | `additionalContext` | String added to Claude's context alongside the tool result. See [Add context for Claude](#add-context-for-claude) |
 
@@ -2137,7 +2174,7 @@ In the sessions that show this text, a [`command` hook](#command-hook-fields) in
 
 In [auto mode](https://code.claude.com/docs/en/permission-modes.md#eliminate-prompts-with-auto-mode), a PreToolUse hook's `"ask"` normally sends the tool call to the permission prompt, and the [classifier](https://code.claude.com/docs/en/permission-modes.md#how-the-classifier-evaluates-actions) doesn't decide it. Some calls take a different path:
 
-* **Calls that Claude Code's own checks flag too**: these include writes to [protected paths](https://code.claude.com/docs/en/permission-modes.md#protected-paths) and commands that ask to [run outside the sandbox](https://code.claude.com/docs/en/sandboxing.md#the-unsandboxed-retry-escape-hatch). The classifier can deny one of these calls before any prompt appears. If it approves, the call normally still goes to the prompt.
+* **Calls that Claude Code's own checks flag too**: these include writes to [protected paths](https://code.claude.com/docs/en/permission-modes.md#protected-paths) and commands that ask to [run outside the sandbox](https://code.claude.com/docs/en/sandbox-setup.md#the-unsandboxed-retry-escape-hatch). The classifier can deny one of these calls before any prompt appears. If it approves, the call normally still goes to the prompt.
 * **`SubagentHandback` calls**: this tool delivers a subagent's report. No prompt appears for it, and the call runs even if the classifier objects.
 
 To stop a `SubagentHandback` call, return `"deny"`. Claude Code then tells the subagent, up to three times, that its report wasn't delivered and to call the tool again. If your hook keeps denying, the subagent ends without delivering a report through this tool, and the conversation waiting on it gets a note saying so.
@@ -2182,10 +2219,7 @@ An MCP tool whose server marks it with [`_meta["anthropic/requiresUserInteractio
 
 `"defer"` is for integrations that run `claude -p` as a subprocess and read its JSON output, such as an Agent SDK app or a custom UI built on top of Claude Code. It lets that calling process pause Claude at a tool call, collect input through its own interface, and resume where it left off.
 
-Claude Code honors `"defer"` only in [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag, and only when Claude makes a single tool call in the turn:
-
-* **In interactive sessions**: it logs a warning and ignores the hook result
-* **Several tool calls at once**: `"defer"` is ignored with a warning and the tool proceeds through the normal permission flow
+If your hook returns `"defer"` for a call in the main conversation of an interactive terminal session, the call goes through the normal permission flow instead.
 
 The `AskUserQuestion` tool is the typical case: Claude wants to ask the user something, but there is no terminal to answer in. A `-p` run offers `AskUserQuestion` only when it has a [permission host](https://code.claude.com/docs/en/headless.md#turn-off-permission-prompts-in-unattended-runs), such as an MCP tool you pass with `--permission-prompt-tool`, so start the run with one. The round trip works like this:
 
@@ -2220,6 +2254,12 @@ If the answer isn't ready when you resume, the hook can return `"defer"` again. 
 > To resume a deferred session in plan mode, pass [`--permission-prompt-tool`](https://code.claude.com/docs/en/cli-reference#cli-flags) along with `--resume` so that Claude Code can present the plan for approval. For the other conditions, see [Resume in plan mode with `-p`](https://code.claude.com/docs/en/sessions#resume-in-plan-mode-with-p). Requires Claude Code v2.1.246 or later.
 >
 > When you resume with `-p`, Claude Code doesn't restore any other stored permission mode. It starts the run in the permission mode a new `claude -p` run would start in, so pass `--permission-mode` or `--dangerously-skip-permissions` again if the deferred session used one.
+
+##### Defer several tool calls in one response
+
+If your hook returns `"defer"` when Claude makes several tool calls in one response, at most one call stays pending. The `deferred_tool_use` field names that call, the first one your hook deferred. Claude Code refuses any other call your hook deferred and tells Claude to make the call again. Your hook runs again on the repeated call. Before v2.1.349, Claude Code kept one deferred call and didn't run the others.
+
+If Claude Code [retries the response without streaming](https://code.claude.com/docs/en/errors.md#streaming-response-ended-before-any-complete-data-was-received), it refuses every call your hook deferred and tells Claude to make each again, so none stays pending. Before v2.1.349, those calls went through the normal permission flow.
 
 ##### Resume when a deferred tool is unavailable
 
@@ -2284,7 +2324,7 @@ PreToolUse hooks run before every tool call, whether or not it needs permission.
 
 | Field | Description |
 | :- | :- |
-| `behavior` | `"allow"` grants the permission, `"deny"` denies it. The hook can't approve what a deny rule refuses, unless a mod overrides the rule: see [Precedence among rules, hooks, and mods](https://code.claude.com/docs/en/permissions.md#precedence-among-rules-hooks-and-mods) |
+| `behavior` | `"allow"` grants the permission, `"deny"` denies it. The hook can't approve what a deny rule refuses, unless a mod overrides the rule: see [Precedence among rules, hooks, and mods](https://code.claude.com/docs/en/permissions.md#precedence-among-rules-hooks-and-mods). For a hook in a skill, command, or subagent, see [Hook approvals in auto mode](https://code.claude.com/docs/en/permissions.md#hook-approvals-in-auto-mode) |
 | `updatedInput` | For `"allow"` only: modifies the tool's input parameters before execution. Replaces the entire input object, so include unchanged fields alongside modified ones. The modified input is re-evaluated against deny and ask rules. `AskUserQuestion` and `ExitPlanMode` [need this field](#allow-with-updatedinput) |
 | `updatedPermissions` | For `"allow"` only: array of [permission update entries](#permission-update-entries) to apply, such as adding an allow rule or changing the session permission mode |
 | `message` | For `"deny"` only: tells Claude why the permission was denied |
@@ -2361,7 +2401,7 @@ Match more broadly when the tool name isn't the right filter:
 
 If a `PostToolUse` hook stops early after you send a message or interrupt during a tool call, check whether you pressed `Ctrl+Enter`, `Enter`, or `Esc`:
 
-* **`Ctrl+Enter`**: if pressing it [ends the turn](https://code.claude.com/docs/en/interactive-mode.md#when-claude-code-sends-what-you-queued) while a tool is running and the tool finishes, your `PostToolUse` hooks run on its result and have 10 seconds to finish. The key acts as `Esc` if you queued a `!` command ahead of your messages or background tasks are disabled, for example with [`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`](https://code.claude.com/docs/en/env-vars#variables).
+* **`Ctrl+Enter`**: if pressing it [ends the turn](https://code.claude.com/docs/en/interactive-mode.md#when-claude-code-sends-what-you-queued) while a tool is running and the tool finishes, your `PostToolUse` hooks run on its result and have 10 seconds to finish. For these hooks, the key acts as `Esc` if you queued a `!` command ahead of your messages or background tasks are disabled, for example with [`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`](https://code.claude.com/docs/en/env-vars#variables).
 * **`Enter`**: a message you queue with `Enter` doesn't interrupt the turn, so the hooks keep their usual `timeout`.
 * **`Esc`**: you cancel the hooks at once, so send the message with `Enter` or `Ctrl+Enter` when the hooks have to run.
 
@@ -2648,8 +2688,8 @@ You receive these hook events even with desktop notifications turned off: the `p
 
 | Matcher | When it fires |
 | :- | :- |
-| `permission_prompt` | Claude needs you to approve a tool use or a sandboxed command's [network request](https://code.claude.com/docs/en/sandboxing.md#network-isolation), and the prompt has waited about six seconds |
-| `idle_prompt` | Claude finished responding about 60 seconds ago and you haven't typed since |
+| `permission_prompt` | Claude needs you to approve a tool use or a sandboxed command's [network request](https://code.claude.com/docs/en/sandbox-setup.md#network-isolation), and the prompt has waited about six seconds |
+| `idle_prompt` | In a terminal or [background session](https://code.claude.com/docs/en/agent-view.md), Claude finished responding about 60 seconds ago and you haven't typed since |
 | `auth_success` | Authentication completes |
 | `auth_storage_failure` | Your sign-in completes, but Claude Code can't save the new credentials to its [credential storage](https://code.claude.com/docs/en/authentication.md#credential-management). Fires in place of `auth_success` |
 | `elicitation_dialog` | An MCP server opens an elicitation form and you haven't typed for about six seconds |
@@ -2932,8 +2972,8 @@ exit 0
 ### Stop
 
 Runs when the main Claude Code agent has finished responding. Does not run if
-the stoppage occurred due to a user interrupt. API errors fire
-[StopFailure](#stopfailure) instead.
+the stoppage occurred due to a user interrupt. For that case, use
+[Interrupt](#interrupt). API errors fire [StopFailure](#stopfailure) instead of Stop.
 
 > [!TIP]
 >
@@ -2954,7 +2994,7 @@ Each entry in `background_tasks` describes one in-flight task and uses these fie
 | Field | Description |
 | :- | :- |
 | `id` | Task identifier |
-| `type` | Friendly task-type label such as `shell`, `subagent`, `monitor`, `workflow`, `teammate`, `cloud session`, or `MCP task`. Each label identifies which Claude Code feature created the task. Falls back to the raw discriminant for unrecognized types |
+| `type` | Friendly task-type label such as `shell`, `subagent`, `monitor`, `workflow`, `teammate`, `cloud session`, or `MCP task`. Falls back to the raw discriminant for unrecognized types |
 | `status` | Current task status |
 | `description` | Free-text description, capped at 1000 characters with an in-string `… [+N chars]` marker when clipped |
 | `command` | Shell command line, capped at 1000 characters. Present only for `shell` tasks and `monitor` tasks that run a command |
@@ -3010,7 +3050,7 @@ This example shows a Stop input with one in-flight shell task and one recurring 
 | Field | Description |
 | :- | :- |
 | `decision` | `"block"` prevents Claude from stopping. Omit to allow Claude to stop |
-| `reason` | Required when `decision` is `"block"`. Tells Claude why it should continue |
+| `reason` | Tells Claude why it should continue |
 | `hookSpecificOutput.additionalContext` | Non-error feedback for Claude. The conversation continues so Claude can act on it |
 
 A hook that blocks by exiting 2 routes the same way as `reason`: Claude receives the stderr message as the explanation for why it should continue.
@@ -3018,7 +3058,7 @@ A hook that blocks by exiting 2 routes the same way as `reason`: Claude receives
 ```json
 {
   "decision": "block",
-  "reason": "Must be provided when Claude is blocked from stopping"
+  "reason": "The tests still fail. Fix them before you stop."
 }
 ```
 
@@ -3034,6 +3074,8 @@ When your `Stop` hook returns the following JSON, you see `Stop hook says: Pleas
   }
 }
 ```
+
+When Claude returns [structured output](https://code.claude.com/docs/en/headless.md#get-structured-output) that matches your JSON schema, the turn ends. Your `Stop` hook runs, but it can't keep Claude working.
 
 ### StopFailure
 
@@ -3062,6 +3104,64 @@ In addition to the [common input fields](#common-input-fields), StopFailure hook
 ```
 
 StopFailure hooks have no decision control.
+
+### Interrupt
+
+Runs when an interrupt ends Claude's turn in the main conversation, such as when you press `Esc`. Use it to log an interrupted turn or clean up after one. Apart from [`terminalSequence`](#emit-terminal-notifications), Claude Code ignores the hook's output and exit code.
+
+Requires Claude Code v2.1.335 or later.
+
+This entry in `.claude/settings.json` uses [`jq`](https://jqlang.org/) to log interrupts whose [`source`](#interrupt-input) is `user`:
+
+```json
+{
+  "hooks": {
+    "Interrupt": [
+      {
+        "matcher": "user",
+        "hooks": [
+          { "type": "command", "command": "jq -c '{source, reason}' >> ~/claude-interrupts.log" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+To test the hook, press `Esc` while Claude is responding. The hook appends `{"source":"user","reason":"stop"}` to `~/claude-interrupts.log`. To log the other sources too, remove `matcher`.
+
+You can send your next prompt while the hook runs. Its default [`timeout`](#timeouts) is 30 seconds. The hook doesn't run while Claude Code is exiting, or when you interrupt the turn by [sending queued messages](https://code.claude.com/docs/en/interactive-mode.md#when-claude-code-sends-what-you-queued) with `Ctrl+Enter`.
+
+#### Interrupt input
+
+In addition to the [common input fields](#common-input-fields), Interrupt hooks receive `source`, `reason`, and optional `via`. To filter, set `matcher` to a `source` value.
+
+| Field | Value | When |
+| :- | :- | :- |
+| `source` | `user` | A person stops the turn, or the request doesn't say who sent it, such as an Agent SDK `interrupt()` call |
+| `source` | `session` | Claude in another session stops the turn |
+| `source` | `system` | A hook, plugin, permission check, or service stops the turn, such as a [`PermissionRequest` hook](#permissionrequest-decision-control) that sets `interrupt` to `true` |
+| `reason` | `stop` | `Esc`, `Ctrl+C`, or a stop request arrives while Claude works |
+| `reason` | `permission_denied` | A denial ends the turn, including `Esc` at a permission prompt |
+| `reason` | `rewind` | You rewind to an earlier message or edit your prompt after Claude declines it |
+| `reason` | `other` | Anything else stops the turn |
+| `via` | `terminal` | The interrupt comes from the session's own terminal |
+| `via` | `client` | The interrupt is a request from an app or service, such as an Agent SDK program |
+
+This example shows the input after you press `Esc` while Claude is responding:
+
+```json
+{
+  "session_id": "abc123",
+  "transcript_path": "/Users/.../.claude/projects/.../00893aaf-19fa-41d2-8238-13269b9b3ca0.jsonl",
+  "cwd": "/Users/...",
+  "permission_mode": "default",
+  "hook_event_name": "Interrupt",
+  "source": "user",
+  "reason": "stop",
+  "via": "terminal"
+}
+```
 
 ### TeammateIdle
 
@@ -3116,8 +3216,6 @@ exit 0
 
 Runs when a configuration file changes during a session. Use this to audit settings changes or [block the reload that follows](#configchange-decision-control).
 
-Claude Code runs ConfigChange hooks when a settings file, a managed policy file, or a skill file changes. For managed policy, it runs them only when `managed-settings.json` or a file in `managed-settings.d/` changes.
-
 The matcher filters on the configuration source:
 
 | Matcher | When it fires |
@@ -3126,7 +3224,7 @@ The matcher filters on the configuration source:
 | `project_settings` | `.claude/settings.json` changes |
 | `local_settings` | `.claude/settings.local.json` changes |
 | `policy_settings` | `managed-settings.json` or a file in `managed-settings.d/` changes |
-| `skills` | A skill file in `.claude/skills/` changes |
+| `skills` | A Markdown file in your user or project `.claude/skills/`, `.claude/commands/`, or `.claude/agents/` folder changes |
 
 Changes such as these take effect without running the hooks:
 
@@ -3367,7 +3465,7 @@ A WorktreeCreate hook doesn't run for a worktree Claude adds through Bash, and a
 
 By default Claude Code creates the isolated working copy with `git worktree`. Configuring a WorktreeCreate hook replaces that default git behavior, letting you use a different version control system like SVN, Perforce, or Mercurial.
 
-Because the hook replaces the default behavior entirely, [`.worktreeinclude`](https://code.claude.com/docs/en/worktrees#copy-gitignored-files-into-worktrees) is not processed. If you need to copy local configuration files like `.env` into the new worktree, do it inside your hook script.
+Because the hook replaces the default behavior, the CLI doesn't process [`.worktreeinclude`](https://code.claude.com/docs/en/worktrees#copy-gitignored-files-into-worktrees). If you need to copy local configuration files like `.env` into the new worktree, do it inside your hook script.
 
 The hook must return the path to the created worktree directory. Claude Code uses this path as the working directory for the isolated session. See [WorktreeCreate output](#worktreecreate-output) for how each hook type returns the path.
 
@@ -3434,7 +3532,9 @@ When a subagent or a workflow agent finishes, Claude Code keeps the worktree you
 
 When `claude remote-control` cleans up a worktree, expect your hook to run without a prompt. If you ask Claude to remove a hook-created worktree, expect `ExitWorktree` to refuse unless Claude passes [`discard_changes: true`](https://code.claude.com/docs/en/agent-sdk/typescript#exitworktree).
 
-Claude Code uses git to look for changed or untracked files, so it finds none in a worktree that isn't a git checkout or inside one, even when the directory holds uncommitted work. Check for that work in your WorktreeRemove hook before it deletes anything.
+> [!WARNING]
+>
+> Before your hook deletes the directory, have it check for uncommitted work and for a disk mounted inside. Claude Code looks for changes with git, so if the worktree isn't in a git checkout, it doesn't see your uncommitted work. `rm -rf` also deletes the files on a mounted disk.
 
 For git-based worktrees, Claude Code handles cleanup automatically with `git worktree remove`. If you configured a WorktreeCreate hook, pair it with a WorktreeRemove hook to control cleanup:
 
@@ -3448,25 +3548,6 @@ For git-based worktrees, Claude Code handles cleanup automatically with `git wor
 Claude Code never deletes a branch belonging to a hook-created worktree, because it only knows the path your WorktreeCreate hook returned. If your WorktreeCreate hook creates a branch, delete it in your WorktreeRemove hook. Claude Code discards a WorktreeRemove hook's [JSON output fields](#json-output), such as `systemMessage` and `continue`.
 
 For a background-session delete, Claude Code verifies the stored worktree path before running the hook, refusing a path that is a symlink or passes through one below the repository root. On that route, the hook runs for a worktree that still contains files only when you confirm the delete in [agent view](https://code.claude.com/docs/en/agent-view.md#what-deleting-a-session-removes). For such a worktree, [`claude rm`](https://code.claude.com/docs/en/agent-view#manage-sessions-from-the-shell) keeps the session and worktree instead.
-
-Claude Code passes the path returned by WorktreeCreate as `worktree_path` in the hook input. This example reads that path and removes the directory:
-
-```json
-{
-  "hooks": {
-    "WorktreeRemove": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash -c 'p=$(jq -er .worktree_path) && rm -rf -- \"$p\"'"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
 
 #### WorktreeRemove input
 
@@ -3569,11 +3650,17 @@ Claude Code compares the matcher against the canonical name of the model the ses
 
 When Claude Code can't determine a canonical name for the target, for example a custom model ID that only your [LLM gateway](https://code.claude.com/docs/en/llm-gateway) knows, it runs every PreModelSwitch hook regardless of matcher. A hook that blocks should therefore check `to_model` from its input rather than rely on the matcher alone.
 
-Write the matcher as an exact name, a `|`-separated list such as `claude-opus-4-6|claude-opus-5`, or a regular expression such as `.*opus.*`. This example uses an exact-name matcher and also checks `to_model` from the hook input, so it refuses a switch to Opus 4.6 by exiting with code 2 and lets any other target through:
+Write the matcher in one of these forms:
+
+* An exact name
+* A `|`-separated list such as `claude-opus-4-6|claude-opus-5`
+* A regular expression such as `.*opus.*`
+
+This example uses an exact-name matcher and also checks `to_model` from the hook input, so it refuses a switch to a model ID that contains `opus-4-6` by exiting with code 2:
 
 > [tab] macOS/Linux
 >
-> The command checks `to_model` with `jq`:
+> The command reads `to_model` with `jq` and blocks the switch if `jq` can't read the input:
 >
 > ```json theme={null}
 > {
@@ -3584,7 +3671,7 @@ Write the matcher as an exact name, a `|`-separated list such as `claude-opus-4-
 >         "hooks": [
 >           {
 >             "type": "command",
->             "command": "jq -e '.to_model | test(\"opus-4-6\")' > /dev/null && { echo 'Opus 4.6 is retired for this project. Use a newer model.' >&2; exit 2; }; exit 0"
+>             "command": "TO_MODEL=$(jq -er '.to_model // \"\"') || { echo \"Blocked: can't read hook input\" >&2; exit 2; }; case \"$TO_MODEL\" in *opus-4-6*) echo 'Opus 4.6 is retired for this project. Use a newer model.' >&2; exit 2;; esac"
 >           }
 >         ]
 >       }
@@ -3625,7 +3712,14 @@ Write the matcher as an exact name, a `|`-separated list such as `claude-opus-4-
 > Save this script to `.claude/hooks/block-opus-46.ps1` in your project:
 >
 > ```powershell theme={null}
-> $hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
+> # Exit 2 if PowerShell can't read the input.
+> $hookInput = $null
+> try { $hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json -ErrorAction Stop } catch {}
+> if ($null -eq $hookInput) {
+>   [Console]::Error.WriteLine("Blocked: can't read hook input")
+>   exit 2
+> }
+>
 > if ($hookInput.to_model -match 'opus-4-6') {
 >   [Console]::Error.WriteLine('Opus 4.6 is retired for this project. Use a newer model.')
 >   exit 2
@@ -3900,14 +3994,20 @@ Your hook can also decline in these ways. The server receives the same `decline`
 
 When several hooks match the same request, a decline from one of them overrides an `accept` or `cancel` from another.
 
-This script declines URL-mode requests and leaves form requests to the dialog:
+This script declines URL-mode requests and any request it can't read, and leaves form requests to the dialog:
 
 ```bash
 #!/bin/bash
-if [ "$(jq -r '.mode')" = "url" ]; then
+# Exit 2 if jq can't read the input.
+# A missing mode becomes an empty string, so the script leaves the request to the dialog.
+MODE=$(jq -er '.mode // ""') || exit 2
+
+if [ "$MODE" = "url" ]; then
   exit 2
 fi
 ```
+
+Install `jq` before you use this script. Without it, the script declines every request it receives.
 
 Neither the user nor the server sees why your hook declined, because Claude Code doesn't show your stderr or your `reason`.
 
@@ -4097,7 +4197,7 @@ Events that support all five hook types (`command`, `http`, `mcp_tool`, `prompt`
 * `UserPromptExpansion`
 * `UserPromptSubmit`
 
-`PermissionRequest` supports `command`, `http`, `mcp_tool`, and `prompt` hooks but not `agent` hooks. If you configure an agent hook on this event, Claude Code skips it and the permission flow proceeds unchanged. To allow or deny from a hook, return the [decision object](#permissionrequest-decision-control) from a command or HTTP hook.
+`PermissionRequest` supports `command`, `http`, `mcp_tool`, and `prompt` hooks. If you configure an agent hook on this event, Claude Code skips it and the permission flow proceeds unchanged. To allow or deny from a hook, return the [decision object](#permissionrequest-decision-control) from a command, HTTP, or MCP tool hook.
 
 Events that support `command`, `http`, and `mcp_tool` hooks but not `prompt` or `agent`:
 
@@ -4108,6 +4208,7 @@ Events that support `command`, `http`, and `mcp_tool` hooks but not `prompt` or 
 * `ElicitationResult`
 * `FileChanged`
 * `InstructionsLoaded`
+* `Interrupt`
 * `MessageDisplay`
 * `Notification`
 * `PostCompact`
@@ -4192,7 +4293,7 @@ What happens on `ok: false` depends on the event:
 * `TaskCompleted` on a `TaskUpdate` call: Claude receives the reason as the tool result and the turn continues, regardless of `continueOnBlock`
 * `TeammateIdle`, and `TaskCompleted` at the end of a teammate's turn: by default the teammate goes idle and the reason appears in its transcript. Set `continueOnBlock: true` to send the reason to the teammate and keep it working
 * `PermissionRequest`: `ok: false` doesn't deny the request. To deny an approval from a hook, use a [command hook](#command-hook-fields) returning `hookSpecificOutput.decision.behavior: "deny"`
-* `PermissionDenied`: `ok: false` has no effect because the denial already happened. The only output this event reads is `hookSpecificOutput.retry`, which prompt and agent hooks can't set. They run on this event, but their output is discarded. Use a [command hook](#command-hook-fields) to return `retry`
+* `PermissionDenied`: `ok: false` has no effect because the denial already happened. The only output this event reads is `hookSpecificOutput.retry`, which prompt and agent hooks can't set. Use a [command hook](#command-hook-fields) to return `retry`
 
 If you need finer control on any event, use a [command hook](#command-hook-fields) with the per-event fields described in [Decision control](#decision-control).
 
@@ -4235,11 +4336,9 @@ When an agent hook fires:
 3. After up to 50 turns, the subagent returns a structured `{ "ok": true/false }` decision
 4. If `ok` is `false`, Claude Code handles the block as it does for a prompt hook with `continueOnBlock: true` on that event, as listed under [Response schema](#response-schema)
 
-Agent hooks are useful when verification requires inspecting actual files or test output, not just evaluating the hook input data alone.
-
 ### Agent hook configuration
 
-Set `type` to `"agent"` and provide a `prompt` string, using `$ARGUMENTS` as a placeholder for the hook input JSON. The configuration fields are the same as [prompt hooks](#prompt-hook-configuration), except that agent hooks have their own [default timeout](#common-fields) and no `continueOnBlock` field.
+Set `type` to `"agent"` and provide a `prompt` string, using `$ARGUMENTS` as a placeholder for the hook input JSON. The configuration fields are the same as [prompt hooks](#prompt-hook-configuration), except that agent hooks have their own [default timeout](#timeouts) and no `continueOnBlock` field.
 
 The response schema is `{ "ok": false, "reason": "..." }` to block the action and `{ "ok": true }` otherwise. On `ok: false`, Claude Code handles an agent hook the way it handles a [prompt hook with `continueOnBlock: true`](#response-schema) on the same event.
 
@@ -4263,15 +4362,17 @@ This `Stop` hook verifies that all unit tests pass before allowing Claude to fin
 }
 ```
 
+Agent hooks run in [`dontAsk` mode](https://code.claude.com/docs/en/permission-modes#allow-only-pre-approved-tools-with-dontask-mode), so Claude Code denies commands that need approval. To let this hook run your tests, add an [allow rule](https://code.claude.com/docs/en/permissions.md#bash) such as `Bash(npm test *)`.
+
 ## Run hooks in the background
 
-By default, hooks block Claude's execution until they complete. For long-running tasks like deployments, test suites, or external API calls, set `"async": true` to run the hook in the background while Claude continues working. Async hooks can't block or control Claude's behavior: response fields like `decision`, `permissionDecision`, and `continue` have no effect, because the action they would have controlled has already completed.
+On most events, hooks block Claude's execution until they complete. For long-running tasks like deployments, test suites, or external API calls, set `"async": true` to run the hook in the background while Claude continues working. Async hooks can't block or control Claude's behavior: response fields like `decision`, `permissionDecision`, and `continue` have no effect, because the action they would have controlled has already completed.
 
 ### Configure an async hook
 
 Add `"async": true` to a command hook's configuration to run it in the background without blocking Claude. This field is only available on `type: "command"` hooks.
 
-This hook runs a test script after every `Write` tool call. Claude continues working immediately while `run-tests.sh` executes. When the script finishes, its output is delivered on the next conversation turn:
+This hook runs a test script after every `Write` tool call. Claude continues working immediately while `run-tests.sh` executes:
 
 ```json
 {
@@ -4369,7 +4470,7 @@ Then add this configuration to `.claude/settings.json` in your project root. The
 
 Async hooks have additional constraints compared to synchronous hooks:
 
-* Hook output is delivered on the next conversation turn. If the session is idle, the response waits until the next user interaction. Exception: an `asyncRewake` hook that exits with code 2 wakes Claude immediately even when the session is idle.
+* If the session is idle, an async hook's JSON response waits until the next user interaction. An `asyncRewake` hook that exits with code 2 wakes an idle session immediately.
 * Each execution creates a separate background process.
 * An async `SessionStart` hook runs every time the event fires. Claude Code skips the hook's output when the `additionalContext` and `systemMessage` text matches what Claude last received from that hook, unless a synchronous `SessionStart` hook has added other text since. Claude Code delivers the text when it changes, and again the next time the hook runs after a compaction or `/clear`. Before v2.1.295, Claude Code added the same text to the conversation again on every resume.
 

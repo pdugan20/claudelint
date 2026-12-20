@@ -8,6 +8,12 @@ describe('mcp-http-empty-url', () => {
   it('should pass validation tests', async () => {
     await ruleTester.run('mcp-http-empty-url', rule, {
       valid: [
+        {
+          content: JSON.stringify({
+            mcpServers: { remote: { type: 'streamable-http', url: 'https://example.com/mcp' } },
+          }),
+          filePath: '.mcp.json',
+        },
         // Valid HTTP URL
         {
           content: JSON.stringify({
@@ -58,6 +64,11 @@ describe('mcp-http-empty-url', () => {
         },
       ],
       invalid: [
+        ...[{ type: 'streamable-http' }, { type: 'streamable-http', url: '  ' }].map((remote) => ({
+          content: JSON.stringify({ mcpServers: { remote } }),
+          filePath: '.mcp.json',
+          errors: [{ message: 'MCP HTTP transport URL cannot be empty' }],
+        })),
         // Empty URL
         {
           content: JSON.stringify({

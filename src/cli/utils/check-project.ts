@@ -7,6 +7,7 @@ import { ConfigError } from '../../utils/config/resolver';
 import { ValidationCache } from '../../utils/cache';
 import { CustomRuleLoader } from '../../utils/rules/loader';
 import { CheckAllOptions } from '../types';
+import { assertCustomRulesLoaded } from './config-loader';
 import { logger } from './logger';
 
 export async function loadProjectRules(
@@ -16,13 +17,7 @@ export async function loadProjectRules(
 ): Promise<boolean> {
   if (options.customRules === false) return false;
   const loaded = await loader.loadCustomRules(projectRoot);
-  const failed = loaded.filter((rule) => !rule.success);
-  if (failed.length) {
-    throw new ConfigError(
-      'Failed to load custom rules:\n' +
-        failed.map((rule) => rule.filePath + ': ' + rule.error).join('\n')
-    );
-  }
+  assertCustomRulesLoaded(loaded);
   if (options.verbose && loaded.length) logger.success(`Loaded ${loaded.length} custom rule(s)`);
   return loaded.length > 0;
 }

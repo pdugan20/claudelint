@@ -80,6 +80,79 @@
     "apiKeyHelper": {
       "type": "string"
     },
+    "customHeadersHelper": {
+      "type": "string"
+    },
+    "inferenceIdpOidc": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "issuer": {
+          "type": "string",
+          "format": "uri"
+        },
+        "authorizationUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "tokenUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "bearerTokenType": {
+          "type": "string",
+          "enum": ["id_token", "access_token"]
+        },
+        "scopes": {
+          "type": "string"
+        },
+        "appendOfflineAccess": {
+          "type": "boolean"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "redirectHost": {
+          "type": "string",
+          "enum": ["127.0.0.1", "localhost"]
+        },
+        "redirectPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": ["clientId"],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": ["issuer"]
+        },
+        {
+          "required": ["authorizationUrl", "tokenUrl"]
+        }
+      ],
+      "if": {
+        "properties": {
+          "bearerTokenType": {
+            "const": "access_token"
+          }
+        },
+        "required": ["bearerTokenType"]
+      },
+      "then": {
+        "required": ["scopes"],
+        "properties": {
+          "scopes": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
     "hooks": {
       "type": "object",
       "properties": {
@@ -1272,6 +1345,105 @@
                       "items": {
                         "type": "string"
                       }
+                    }
+                  },
+                  "required": ["type"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["hooks"],
+            "additionalProperties": false
+          }
+        },
+        "Interrupt": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "matcher": {
+                "type": "string"
+              },
+              "hooks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["command", "http", "mcp_tool"]
+                    },
+                    "if": {
+                      "type": "string"
+                    },
+                    "timeout": {
+                      "type": "number"
+                    },
+                    "statusMessage": {
+                      "type": "string"
+                    },
+                    "once": {
+                      "type": "boolean"
+                    },
+                    "args": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "command": {
+                      "type": "string"
+                    },
+                    "async": {
+                      "type": "boolean"
+                    },
+                    "asyncRewake": {
+                      "type": "boolean"
+                    },
+                    "shell": {
+                      "type": "string",
+                      "enum": ["bash", "powershell"]
+                    },
+                    "onFailure": {
+                      "type": "string",
+                      "enum": ["continue", "block"]
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "allowedEnvVars": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "server": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    },
+                    "input": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "prompt": {
+                      "type": "string"
+                    },
+                    "model": {
+                      "type": "string"
                     }
                   },
                   "required": ["type"],
@@ -3615,6 +3787,10 @@
                 "additionalProperties": false
               }
             },
+            "preset": {
+              "type": "string",
+              "enum": ["standard", "none"]
+            },
             "envVars": {
               "type": "array",
               "items": {
@@ -3759,6 +3935,9 @@
           "type": "boolean"
         },
         "allowAppleEvents": {
+          "type": "boolean"
+        },
+        "allowNewRepositories": {
           "type": "boolean"
         },
         "allowNestedUserNamespaces": {
@@ -4453,6 +4632,12 @@
     "allowManagedPermissionRulesOnly": {
       "type": "boolean"
     },
+    "allowMobileSimulatorToolsOutsideSandbox": {
+      "type": "boolean"
+    },
+    "allowNestedModelAccessUnderForceLogin": {
+      "type": "boolean"
+    },
     "allowedAdminConsoleOrgUUIDs": {
       "anyOf": [
         {
@@ -4581,6 +4766,10 @@
         },
         "additionalProperties": {}
       }
+    },
+    "desktopMcpServersListScope": {
+      "type": "string",
+      "enum": ["code", "all", "off"]
     },
     "disableAgentView": {
       "type": "boolean"
@@ -4712,6 +4901,9 @@
       }
     },
     "idleCompaction": {
+      "type": "boolean"
+    },
+    "precomputeCompactionEnabled": {
       "type": "boolean"
     },
     "includeGitInstructions": {
@@ -5120,7 +5312,7 @@
         "multiplier": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 1
+          "maximum": 10
         },
         "overrides": {
           "type": "object",
@@ -5149,10 +5341,71 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 10000
+              },
+              "cacheWrite5m": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "cacheWrite1h": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "longPrompt": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "output": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "cacheRead": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "abovePromptTokens": {
+                    "type": "number",
+                    "const": 100000
+                  },
+                  "cacheWrite5m": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "cacheWrite1h": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "input",
+                  "output",
+                  "cacheRead",
+                  "abovePromptTokens",
+                  "cacheWrite5m",
+                  "cacheWrite1h"
+                ],
+                "additionalProperties": false
               }
             },
-            "required": ["input", "output", "cacheRead", "cacheWrite"],
-            "additionalProperties": false
+            "required": ["input", "output", "cacheRead"],
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": ["cacheWrite"]
+              },
+              {
+                "required": ["cacheWrite5m", "cacheWrite1h"]
+              }
+            ]
           }
         }
       },
@@ -5298,14 +5551,20 @@
     },
     "sshHostCommands": {
       "type": "array",
+      "uniqueItems": true,
+      "description": "Give each connection a unique id. Run claudelint validate-settings to check IDs across sshHostCommands and sshConfigs.",
       "items": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[^\\r\\n]*$"
           },
           "command": {
             "type": "string"
@@ -5314,7 +5573,8 @@
             "type": "string"
           },
           "startDirectory": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:\\/|~(?:\\/|$))"
           }
         },
         "required": ["id", "name", "command"],

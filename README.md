@@ -5,6 +5,8 @@
 
 claudelint is a linter for Claude Code and Codex project files. Run it locally, in CI or from an agent session.
 
+Upgrading from 0.18.1? See [Upgrade to v1](https://claudelint.com/guide/upgrading-to-v1) for removed flags, configuration changes and fixes.
+
 ## Quick start
 
 From your project root, install claudelint with Node.js 22.13.0 or later.

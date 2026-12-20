@@ -23,7 +23,13 @@ import { join } from 'path';
 import { z } from 'zod';
 import { SCHEMA_REGISTRY } from '../../src/schemas/registry';
 import { AgentFrontmatterSchema } from '../../src/schemas/agent-frontmatter.schema';
-import { HookEvents, HookTypes } from '../../src/schemas/constants';
+import {
+  HookEvents,
+  HookTypes,
+  ModelNames,
+  ToolNames,
+  TransportTypes,
+} from '../../src/schemas/constants';
 import { tableKeys, schemaPaths, keyDifferences } from '../upstream/schema-keys';
 import { SettingsHookSchema, SettingsHookMatcherSchema } from '../../src/validators/schemas';
 import { log } from '../util/logger';
@@ -258,6 +264,9 @@ function checkCentralReference(): void {
 
   type EnumCheck = { label: string; values: string[] };
   const checks: EnumCheck[] = [
+    { label: 'Tool Names', values: enumValues(ToolNames) },
+    { label: 'Model Names', values: enumValues(ModelNames) },
+    { label: 'MCP Transport Types', values: enumValues(TransportTypes) },
     { label: 'Hook Events', values: enumValues(HookEvents) },
     { label: 'Hook Types', values: enumValues(HookTypes) },
     {

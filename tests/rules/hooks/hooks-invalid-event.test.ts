@@ -35,6 +35,13 @@ describe('hooks-invalid-event', () => {
           filePath: '/test/hooks.json',
         },
 
+        {
+          content: hooksJson({
+            Interrupt: [{ matcher: 'user', hooks: [{ type: 'command', command: 'echo stop' }] }],
+          }),
+          filePath: '/test/.claude/settings.json',
+        },
+
         // Valid SessionStart event
         {
           content: hooksJson({
@@ -63,6 +70,12 @@ describe('hooks-invalid-event', () => {
             'before-commit': [{ hooks: [{ type: 'command', command: 'npm test' }] }],
           }),
           filePath: '/test/hooks.json',
+          errors: [{ message: 'Unknown hook event' }],
+        },
+
+        {
+          content: hooksJson({ Interrupted: [] }),
+          filePath: '/test/.claude/settings.json',
           errors: [{ message: 'Unknown hook event' }],
         },
 

@@ -45,11 +45,8 @@ export const rule: Rule = {
         'PreToolUse, PermissionRequest, PostToolUse, PreModelRequest, PostModelRequest, PreCompact, ' +
         'PostCompact, UserPromptSubmit, SubagentStop, Stop and Interrupt. A plugin that ships both a ' +
         'Claude Code and a Codex manifest shares hooks/hooks.json, so an event either agent runs is ' +
-        "accepted there. Claude Code's events include PreToolUse, PostToolUse, PostToolUseFailure, " +
-        'PermissionRequest, UserPromptSubmit, Notification, Stop, StopFailure, SubagentStart, SubagentStop, ' +
-        'PreCompact, PostCompact, ConfigChange, SessionStart, SessionEnd, WorktreeCreate, WorktreeRemove, ' +
-        'TeammateIdle, TaskCompleted, InstructionsLoaded, Elicitation, and ElicitationResult. An unrecognized event ' +
-        'name means the hook will never fire, silently failing to provide the intended automation.',
+        'accepted there. Claude Code also supports Interrupt when an interruption ends the main ' +
+        'turn. See the [Claude Code event list](https://claudelint.com/api/schemas#hook-events).',
       examples: {
         incorrect: [
           {
@@ -67,11 +64,7 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Replace the invalid event name with one of the recognized hook events: PreToolUse, ' +
-        'PostToolUse, PostToolUseFailure, PermissionRequest, UserPromptSubmit, Notification, Stop, ' +
-        'StopFailure, SubagentStart, SubagentStop, PreCompact, PostCompact, ConfigChange, SessionStart, ' +
-        'SessionEnd, WorktreeCreate, WorktreeRemove, TeammateIdle, TaskCompleted, InstructionsLoaded, ' +
-        'Elicitation, or ElicitationResult.',
+        'Check the event spelling and capitalization against the event list for the agent that reads this file.',
       relatedRules: ['hooks-missing-script'],
     },
   },

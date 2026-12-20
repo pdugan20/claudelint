@@ -22,6 +22,7 @@ export const ToolNames = z.enum([
   'Artifact',
   'AskUserQuestion',
   'Bash',
+  'CodeHost',
   'CronCreate',
   'CronDelete',
   'CronList',
@@ -38,6 +39,7 @@ export const ToolNames = z.enum([
   'ListPlugins',
   'ListSkills',
   'LSP',
+  'McpEvents',
   'Monitor',
   'NotebookEdit',
   'PowerShell',
@@ -81,8 +83,7 @@ export const ToolNames = z.enum([
 /**
  * Valid Claude model names
  *
- * docs-baseline/sub-agents.md:290 — "use one of the available aliases: `sonnet`,
- * `opus`, `haiku`, or `fable`". `inherit` is documented alongside them at :273.
+ * See "Choose a model" in docs-baseline/sub-agents.md for aliases and `inherit`.
  */
 export const ModelNames = z.enum(['sonnet', 'opus', 'haiku', 'fable', 'inherit']);
 
@@ -111,6 +112,7 @@ export const HookEvents = z.enum([
   'MessageDisplay',
   'Stop',
   'StopFailure',
+  'Interrupt',
   'Setup',
   'SubagentStart',
   'SubagentStop',

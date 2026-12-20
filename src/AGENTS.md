@@ -24,7 +24,7 @@ export const rule: Rule = {
     name: 'Human Readable Name',
     description: 'One-line summary',
     category: 'CategoryName',
-    severity: 'error' | 'warning',
+    severity: 'error' | 'warn' | 'off',
     fixable: boolean,
     deprecated: boolean,
     since: '0.2.0',                    // Required for built-in rules, optional for custom rules

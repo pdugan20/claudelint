@@ -11,6 +11,11 @@ import { containsEnvVar } from '../patterns';
 import { formatError } from './helpers';
 import { hasProperty, isObject, isString } from '../type-guards';
 
+/** Claude Code treats streamable-http as an alias of http. */
+function matchesTransport(actual: unknown, expected: string): boolean {
+  return actual === expected || (expected === 'http' && actual === 'streamable-http');
+}
+
 /**
  * Iterates MCP servers of a specific transport type, yielding the url string
  * for each one that has a string url field. Handles all the boilerplate:
@@ -39,7 +44,7 @@ export function* mcpServerUrls(
 
   for (const server of Object.values(config.mcpServers)) {
     if (!isObject(server)) continue;
-    if (!hasProperty(server, 'type') || server.type !== transportType) continue;
+    if (!hasProperty(server, 'type') || !matchesTransport(server.type, transportType)) continue;
     if (!hasProperty(server, 'url') || !isString(server.url)) continue;
 
     yield { url: server.url };
@@ -73,7 +78,7 @@ export function* mcpServersMissingUrl(
 
   for (const server of Object.values(config.mcpServers)) {
     if (!isObject(server)) continue;
-    if (!hasProperty(server, 'type') || server.type !== transportType) continue;
+    if (!hasProperty(server, 'type') || !matchesTransport(server.type, transportType)) continue;
 
     if (!hasProperty(server, 'url') || !isString(server.url)) {
       yield;

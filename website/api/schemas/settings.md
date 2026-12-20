@@ -45,7 +45,8 @@ The `settings.json` file configures Claude Code behavior. It can be located at `
 | `allowUnsandboxedCommands`  | boolean  | no       | Allow the `dangerouslyDisableSandbox` escape hatch           |
 | `enableWeakerNestedSandbox` | boolean  | no       | Allow weaker nested sandbox                                  |
 | `filesystem`                | object   | no       | Filesystem read/write allow and deny lists                   |
-| `credentials`               | object   | no       | Credential file and env var protection                       |
+| `credentials` | object | no | File and environment variable protection. User or managed settings can set `preset` to `standard` or `none` |
+| `allowNewRepositories` | boolean | no | Permit new Git repositories in a sandbox on macOS (user or managed settings) |
 | `network`                   | object   | no       | Network restrictions (see below)                             |
 | `allowAppleEvents` | boolean | no | Permit Apple Events on macOS |
 | `allowNestedUserNamespaces` | boolean | no | Let sandboxed commands on Linux and WSL2 create user namespaces (user or managed settings) |
@@ -89,12 +90,22 @@ The `settings.json` file configures Claude Code behavior. It can be located at `
 
 The schema validates setting values across scopes. It does not enforce whether a setting is permitted in a particular file or change runtime policy. Scope restrictions are listed in the [upstream settings reference](https://code.claude.com/docs/en/settings-reference#scopes).
 
+## Managed gateway sign-in
+
+For [`inferenceIdpOidc`](https://code.claude.com/docs/en/settings-reference#inferenceidpoidc), supply `clientId` and either `issuer` or both `authorizationUrl` and `tokenUrl`. If you choose `access_token` for `bearerTokenType`, include a space-separated `scopes` string. The default token type is `id_token`. Optional fields include `appendOfflineAccess`, `resource`, `redirectHost` (`localhost` or `127.0.0.1`), and `redirectPort`.
+
 ## Full field reference
 
-Every top-level key `SettingsSchema` models, generated from the schema itself. Descriptions are abridged from the [official settings reference](https://code.claude.com/docs/en/settings-reference).
+The schema checks the shape of each setting. Claude Code only applies some settings in specific [scopes](https://code.claude.com/docs/en/settings-reference#scopes). A managed setting can pass validation in a project file even though Claude Code ignores it there.
 
 | Field                             | Type    | Required | Description                                                                                          |
 | --------------------------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `allowMobileSimulatorToolsOutsideSandbox` | boolean | no | Managed exception for Claude Desktop simulator tools |
+| `allowNestedModelAccessUnderForceLogin` | boolean | no | Managed setting for nested calls on a self-hosted runner |
+| `customHeadersHelper` | string | no | Command that supplies gateway request headers (user or managed settings) |
+| `desktopMcpServersListScope` | string | no | Managed desktop MCP list scope of `code`, `all`, or `off` |
+| `inferenceIdpOidc` | object | no | [Gateway sign-in](#managed-gateway-sign-in) from device-managed settings |
+| `precomputeCompactionEnabled` | boolean | no | Allow background summaries before compaction |
 | `availableModelsMatch` | string | no | Managed model allowlist matching: `prefix` or `exact` |
 | `deniedModels` | string[] | no | Managed model aliases or IDs to block |
 | `bashEditDiffEnabled` | boolean | no | Record file changes during Bash commands; project settings cannot enable recording |
@@ -238,7 +249,7 @@ Every top-level key `SettingsSchema` models, generated from the schema itself. D
 | `emojiCompletionEnabled` | boolean | no | Enable emoji completion |
 | `enableWorkflows` | boolean | no | Enable workflow support |
 | `fastMode` | boolean | no | Enable fast mode |
-| `feedbackDrafts` | string | no | Feedback drafts: notify, quiet, or off |
+| `feedbackDrafts` | string | no | Legacy option. Claude Code removed feedback drafts in December 2026 |
 | `includeCoAuthoredBy` | boolean | no | Deprecated commit attribution toggle |
 | `isolatePeerMachines` | boolean | no | Isolate peer machines |
 | `keybindingFlavor` | string | no | Keyboard bindings: classic or readline |
@@ -246,18 +257,18 @@ Every top-level key `SettingsSchema` models, generated from the schema itself. D
 | `managedSourcesBehavior` | string | no | Managed settings composition: first-wins or merge |
 | `maxEffortLevel` | string | no | Maximum effort: low, medium, high, xhigh, or max |
 | `modelPicker` | object | no | Model picker options and optional replacement of built-in choices |
-| `modelPricing` | object | no | Pricing multiplier and per-model input, output, cache-read, and cache-write rates |
+| `modelPricing` | object | no | Multiplier above 0 and up to 10. Each override needs `input`, `output`, `cacheRead`, and either `cacheWrite` or both `cacheWrite5m` and `cacheWrite1h`. [Long-prompt rates](https://code.claude.com/docs/en/settings-reference#fields-for-modelpricing) go in `longPrompt` |
 | `modelSettings` | object | no | Per-model effortLevel and maxEffortLevel |
 | `pluginConfigs` | object | no | Non-sensitive plugin options and per-server configuration values |
 | `processWrapper` | string | no | Command prefix used to wrap child processes |
 | `promptCacheTtl` | string | no | Prompt cache TTL: 5m or 1h |
 | `promptSuggestionEnabled` | boolean | no | Enable prompt suggestions |
 | `remote` | object | no | Default cloud environment in defaultEnvironmentId |
-| `skipAutoPermissionPrompt` | boolean | no | Dismiss the auto-permission introduction prompt |
+| `skipAutoPermissionPrompt` | boolean | no | Legacy option. Ignored since Claude Code v2.1.353 |
 | `skipDangerousModePermissionPrompt` | boolean | no | Dismiss the bypass-permissions introduction prompt |
 | `spellcheck` | object | no | Spellcheck enabled state, checker, language, and color |
 | `sshHostAllowlist` | string[] | no | Allowed SSH hosts |
-| `sshHostCommands` | object[] | no | Desktop SSH connections whose host comes from a command: `id`, `name`, `command`, optional `sshIdentityFile` and `startDirectory` |
+| `sshHostCommands` | object[] | no | Each [connection](https://code.claude.com/docs/en/settings-reference#sshhostcommands) needs a unique `id`, a one-line `name`, and a `command`. Run `claudelint validate-settings` to check IDs across this list and `sshConfigs`. Optional fields include `sshIdentityFile` and `startDirectory` (absolute or home-relative) |
 | `subagentPromptCacheTtl` | string | no | Subagent prompt cache TTL: 5m or 1h |
 | `switchModelsOnFlag` | boolean | no | Allow model switching on feature flag changes |
 | `syncClaudeAiSkills` | boolean | no | Sync skills from claude.ai |

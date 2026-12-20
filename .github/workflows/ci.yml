@@ -309,6 +309,7 @@ jobs:
         run: npm run test:skills:structure
 
       - name: Verify CLI commands exist
+        timeout-minutes: 1
         run: npm run test:skills:cli
 
       - name: Check metadata consistency

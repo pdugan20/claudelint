@@ -7,6 +7,8 @@ outline: 2
 
 Run claudelint from your project root. You'll need Node.js 22.13.0 or later. If your project already has claudelint installed and configured, go to [Choose your agents](/guide/getting-started#choose-your-agents).
 
+Moving from 0.18.1 to v1? Follow the [upgrade guide](/guide/upgrading-to-v1) to update your scripts and check the results.
+
 ## Install claudelint {#manual-setup}
 
 ```bash

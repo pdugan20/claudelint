@@ -8,6 +8,12 @@ describe('mcp-http-invalid-url', () => {
   it('should pass validation tests', async () => {
     await ruleTester.run('mcp-http-invalid-url', rule, {
       valid: [
+        {
+          content: JSON.stringify({
+            mcpServers: { remote: { type: 'streamable-http', url: '${MCP_BASE_URL}/mcp' } },
+          }),
+          filePath: '.mcp.json',
+        },
         // Valid HTTP URL
         {
           content: JSON.stringify({
@@ -106,6 +112,13 @@ describe('mcp-http-invalid-url', () => {
         },
       ],
       invalid: [
+        {
+          content: JSON.stringify({
+            mcpServers: { remote: { type: 'streamable-http', url: 'invalid url' } },
+          }),
+          filePath: '.mcp.json',
+          errors: [{ message: 'Invalid URL in HTTP transport' }],
+        },
         // Invalid URL format
         {
           content: JSON.stringify({

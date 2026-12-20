@@ -12,6 +12,6 @@
  * "Scope in v1"), so do NOT seed this with schema-field entries - an entry no consumer
  * reads is worse than no entry, because it implies a guard that does not exist.
  *
- * Empty today: all 30 modeled hook events are documented upstream.
+ * Empty today: all modeled hook events are documented upstream.
  */
 export const KNOWN_EXTENSIONS: Record<string, string> = {};

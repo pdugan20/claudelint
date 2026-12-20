@@ -24,9 +24,8 @@ export const rule: Rule = {
       rationale:
         'A blank URL prevents Claude Code from connecting to the MCP server, causing silent failures at runtime.',
       details:
-        'This rule checks that MCP servers configured with type "http" include a url field that is ' +
-        'present and non-empty. A missing or blank URL means Claude Code cannot connect to the remote ' +
-        'MCP server, resulting in silent failures or confusing runtime errors.',
+        'Servers with type "http" or "streamable-http" need a non-empty url field. Claude Code ' +
+        'uses that URL to connect to the remote MCP server.',
       examples: {
         incorrect: [
           {

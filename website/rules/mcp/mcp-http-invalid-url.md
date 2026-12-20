@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule checks that the url field of MCP servers with type "http" is a valid URL by attempting to parse it with the URL constructor. URLs containing variable expansions (${ or $) are skipped since they are resolved at runtime. An invalid URL will prevent Claude Code from connecting to the remote MCP server, causing silent failures or error messages at runtime.
+This rule parses the url field for "http" and "streamable-http" servers. It skips URLs with environment variables because Claude Code expands them at runtime.
 
 ### Incorrect
 

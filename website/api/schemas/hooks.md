@@ -52,6 +52,8 @@ Each event maps to an array of matcher objects:
 | `shell` | string | no | Shell form: `bash` or `powershell` |
 | `onFailure` | string | no | `continue` or `block`: whether the triggering action goes ahead when a `command`, `http`, or `mcp_tool` hook fails |
 
+The [`Interrupt` event](https://code.claude.com/docs/en/hooks#interrupt) accepts `command`, `http` and `mcp_tool` handlers. Its default timeout is 30 seconds. Claude Code ignores `async` and `asyncRewake` for this event. Omit `matcher` to handle all interruption sources.
+
 ## Example
 
 ```json
@@ -64,17 +66,18 @@ Each event maps to an array of matcher objects:
           {
             "type": "command",
             "command": "echo 'Bash tool invoked'",
-            "timeout": 5000
+            "timeout": 5
           }
         ]
       }
     ],
-    "SessionStart": [
+    "Interrupt": [
       {
+        "matcher": "user",
         "hooks": [
           {
-            "type": "prompt",
-            "prompt": "Review the project README before starting work."
+            "type": "command",
+            "command": "echo 'User interrupted the turn'"
           }
         ]
       }

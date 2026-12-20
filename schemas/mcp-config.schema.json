@@ -42,7 +42,8 @@
                 }
               },
               "timeout": {
-                "type": "number"
+                "type": "number",
+                "minimum": 1000
               },
               "alwaysLoad": {
                 "type": "boolean"
@@ -57,12 +58,19 @@
             "properties": {
               "type": {
                 "type": "string",
-                "const": "http"
+                "enum": ["http", "streamable-http"]
               },
               "url": {
                 "type": "string",
                 "description": "HTTP endpoint URL",
-                "format": "uri"
+                "anyOf": [
+                  {
+                    "format": "uri"
+                  },
+                  {
+                    "$ref": "#/$defs/urlWithVariable"
+                  }
+                ]
               },
               "headers": {
                 "type": "object",
@@ -79,9 +87,13 @@
                 }
               },
               "timeout": {
-                "type": "number"
+                "type": "number",
+                "minimum": 1000
               },
               "alwaysLoad": {
+                "type": "boolean"
+              },
+              "discoveryCache": {
                 "type": "boolean"
               },
               "headersHelper": {
@@ -119,7 +131,14 @@
               "url": {
                 "type": "string",
                 "description": "SSE endpoint URL",
-                "format": "uri"
+                "anyOf": [
+                  {
+                    "format": "uri"
+                  },
+                  {
+                    "$ref": "#/$defs/urlWithVariable"
+                  }
+                ]
               },
               "headers": {
                 "type": "object",
@@ -136,9 +155,13 @@
                 }
               },
               "timeout": {
-                "type": "number"
+                "type": "number",
+                "minimum": 1000
               },
               "alwaysLoad": {
+                "type": "boolean"
+              },
+              "discoveryCache": {
                 "type": "boolean"
               },
               "headersHelper": {
@@ -171,13 +194,26 @@
             "properties": {
               "type": {
                 "type": "string",
-                "const": "websocket"
+                "const": "ws"
               },
               "url": {
                 "type": "string",
                 "description": "WebSocket URL (ws:// or wss://)",
-                "format": "uri",
-                "pattern": "^wss?://"
+                "anyOf": [
+                  {
+                    "format": "uri",
+                    "pattern": "^wss?://"
+                  },
+                  {
+                    "$ref": "#/$defs/urlWithVariable"
+                  }
+                ]
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
               },
               "env": {
                 "type": "object",
@@ -187,7 +223,8 @@
                 }
               },
               "timeout": {
-                "type": "number"
+                "type": "number",
+                "minimum": 1000
               },
               "alwaysLoad": {
                 "type": "boolean"
@@ -195,27 +232,17 @@
               "headersHelper": {
                 "type": "string"
               },
-              "oauth": {
-                "type": "object",
-                "properties": {
-                  "clientId": {
-                    "type": "string"
-                  },
-                  "callbackPort": {
-                    "type": "number"
-                  },
-                  "authServerMetadataUrl": {
-                    "type": "string"
-                  },
-                  "scopes": {
-                    "type": "string"
-                  }
-                }
-              }
+              "oauth": false
             }
           }
         ]
       }
+    }
+  },
+  "$defs": {
+    "urlWithVariable": {
+      "description": "Claude Code expands environment variables in MCP server URLs at runtime.",
+      "pattern": "\\$\\{[A-Z_][A-Z0-9_]*(?::-[^}]*)?\\}|\\$[A-Z_][A-Z0-9_]*\\b"
     }
   }
 }
