@@ -2,10 +2,14 @@
  * Tests for config inheritance (extends) functionality
  */
 
-import { mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { mkdirSync, symlinkSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { resolveConfigPath, loadConfigWithExtends } from '../../src/utils/config/extends';
+import {
+  createConfigLoader,
+  resolveConfigPath,
+  loadConfigWithExtends,
+} from '../../src/utils/config/extends';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
 import * as configFiles from '../../src/utils/config/types';
 import { ConfigError } from '../../src/utils/config/resolver';
@@ -132,6 +136,30 @@ describe('loadConfigWithExtends', () => {
     writeFileSync(path, JSON.stringify(config, null, 2));
     return path;
   }
+
+  it('lets the filesystem resolve .. after a directory symlink in an explicit path', () => {
+    mkdirSync(join(tempDir, 'project/configs'), { recursive: true });
+    symlinkSync(join(tempDir, 'project/configs'), join(tempDir, 'linked'), 'dir');
+    createConfig('base.json', { maxWarnings: 10 });
+    createConfig('project/base.json', { maxWarnings: 2 });
+    createConfig('lint.json', { extends: './base.json' });
+    const input = join(tempDir, 'linked') + '/../lint.json';
+    expect(() => loadConfigWithExtends(input)).toThrow(/ENOENT/);
+    createConfig('project/lint.json', { extends: './base.json' });
+    expect(loadConfigWithExtends(input).maxWarnings).toBe(2);
+  });
+
+  it('keeps per-package mutations away from a reused config and refreshes the next run', () => {
+    const file = createConfig('shared.json', {
+      overrides: [{ files: ['CLAUDE.md'], rules: { 'claude-md-size': 'warn' } }],
+    });
+    const load = createConfigLoader();
+    const first = load(file);
+    first.overrides![0].rules['claude-md-size'] = 'off';
+    expect(load(file).overrides![0].rules['claude-md-size']).toBe('warn');
+    createConfig('shared.json', { maxWarnings: 4 });
+    expect(createConfigLoader()(file).maxWarnings).toBe(4);
+  });
 
   it('reads a shared config once per load and preserves the last override precedence', () => {
     const first = { files: ['CLAUDE.md'], rules: { 'claude-md-size': 'error' as const } };

@@ -11,6 +11,8 @@ import { loadProjectRules, validateProject } from '../utils/check-project';
 import { writeFileSync } from 'fs';
 import { Reporter } from '../../utils/reporting/reporting';
 import type { ClaudeLintConfig } from '../../utils/config/types';
+import { ImportDocuments } from '../../utils/filesystem/imports';
+import { createConfigLoader } from '../../utils/config/extends';
 import { ConfigError } from '../../utils/config/resolver';
 import { loadConfig, validateLoadedConfig } from '../utils/config-loader';
 import { buildReporterOptions } from '../utils/reporter-options';
@@ -69,6 +71,7 @@ async function runChecks(
   options: CheckAllOptions,
   projects: Projects,
   config: ClaudeLintConfig,
+  readConfig: ReturnType<typeof createConfigLoader>,
   changedFiles?: string[]
 ) {
   const { root, packages, workspaceRoot } = projects;
@@ -80,7 +83,7 @@ async function runChecks(
   const workspacePackages = packages ?? projects.workspacePackages;
   const workspaceConfig =
     workspaceRoot && workspaceRoot !== root
-      ? loadConfig({ ...options, projectRoot: workspaceRoot })
+      ? loadConfig({ ...options, projectRoot: workspaceRoot }, readConfig)
       : config;
   // An explicit config can refer to rules declared by the package itself.
   if (!packages?.length || !options.config) {
@@ -104,7 +107,7 @@ async function runChecks(
       let packageRules = false;
       if (packages && projectRoot !== root) {
         packageRules = await loadProjectRules(projectRoot, options);
-        projectConfig = loadConfig({ ...options, projectRoot });
+        projectConfig = loadConfig({ ...options, projectRoot }, readConfig);
       }
       if (packages) validateLoadedConfig(projectConfig, options);
       const checks = await validateProject({
@@ -187,7 +190,8 @@ export function registerCheckAllCommand(program: Command): void {
     try {
       const projects = await selectProjects(options);
       // Keep the requested output format available if file selection or a package fails.
-      config = loadConfig({ ...options, projectRoot: projects.root });
+      const readConfig = createConfigLoader();
+      config = loadConfig({ ...options, projectRoot: projects.root }, readConfig);
       // Resolve VCS-aware file selection (--changed, --since)
       let changedFiles: string[] | undefined;
       if (options.changed || options.since) {
@@ -205,11 +209,9 @@ export function registerCheckAllCommand(program: Command): void {
 
         if (!changedFiles.length) logger.success('No changed files to check.');
       }
-      const { reporter, results, failedPackages } = await runChecks(
-        options,
-        projects,
-        config,
-        changedFiles
+      const activeConfig = config;
+      const { reporter, results, failedPackages } = await new ImportDocuments().run(() =>
+        runChecks(options, projects, activeConfig, readConfig, changedFiles)
       );
       let totalErrors = 0;
       let totalWarnings = 0;

@@ -5,8 +5,9 @@
  * allowing configs to inherit from other configs (similar to ESLint).
  */
 
-import { existsSync } from 'fs';
-import { resolve, dirname, join } from 'path';
+import { existsSync, realpathSync } from 'fs';
+import { resolve, dirname, join, basename } from 'path';
+import { setConfigDirectory, getConfigDirectory } from './overrides';
 import { ClaudeLintConfig, loadConfig, mergeConfig } from './types';
 import { ConfigError } from './resolver';
 import { trackInput } from '../filesystem/inputs';
@@ -113,39 +114,53 @@ export function loadConfigWithExtends(
   configPath: string,
   visited: Set<string> = new Set()
 ): ClaudeLintConfig {
-  const active = new Set(visited);
+  return createConfigLoader()(configPath, visited);
+}
+
+/** A check of multiple packages can share immutable parents. Each caller
+ * receives its own copy because CLI rule overrides modify the result. */
+export function createConfigLoader() {
   const resolved = new Map<string, ClaudeLintConfig>();
+  return (configPath: string, visited: Set<string> = new Set()): ClaudeLintConfig => {
+    const active = new Set(visited);
 
-  function visit(path: string): ClaudeLintConfig {
-    const normalized = resolve(path);
-    const prior = resolved.get(normalized);
-    if (prior) return prior;
-    if (active.has(normalized)) {
-      const chain = [...active, normalized];
-      throw new ConfigError(
-        `Circular dependency detected in config extends:\n` +
-          chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
-      );
-    }
-
-    active.add(normalized);
-    trackInput(normalized);
-    const config = loadConfig(normalized);
-    let result = config;
-    if (config.extends) {
-      const entries = Array.isArray(config.extends) ? config.extends : [config.extends];
-      let base: ClaudeLintConfig | undefined;
-      for (const entry of entries) {
-        const parent = visit(resolveConfigPath(entry, dirname(normalized)));
-        // Later parents win. mergeConfig gives priority to its first argument.
-        base = base ? mergeConfig(parent, base) : parent;
+    function visit(path: string): ClaudeLintConfig {
+      // Resolving ".." lexically can skip a directory symlink and select
+      // an unrelated config. Preserve the original path for the file read.
+      const directory = dirname(path);
+      const normalized = directory.split(/[\\/]/).includes('..')
+        ? join(realpathSync.native(directory), basename(path))
+        : resolve(path);
+      const prior = resolved.get(normalized);
+      if (prior) return prior;
+      if (active.has(normalized)) {
+        const chain = [...active, normalized];
+        throw new ConfigError(
+          `Circular dependency detected in config extends:\n` +
+            chain.map((p, i) => `  ${i + 1}. ${p}`).join('\n')
+        );
       }
-      result = mergeConfig(config, base ?? {});
-    }
-    active.delete(normalized);
-    resolved.set(normalized, result);
-    return result;
-  }
 
-  return visit(configPath);
+      active.add(normalized);
+      trackInput(normalized);
+      const config = setConfigDirectory(loadConfig(path), dirname(normalized));
+      let result = config;
+      if (config.extends) {
+        const entries = Array.isArray(config.extends) ? config.extends : [config.extends];
+        let base: ClaudeLintConfig | undefined;
+        for (const entry of entries) {
+          const parent = visit(resolveConfigPath(entry, dirname(normalized)));
+          // Later parents win. mergeConfig gives priority to its first argument.
+          base = base ? mergeConfig(parent, base) : parent;
+        }
+        result = mergeConfig(config, base ?? {});
+      }
+      active.delete(normalized);
+      resolved.set(normalized, result);
+      return result;
+    }
+
+    const loaded = visit(configPath);
+    return setConfigDirectory(structuredClone(loaded), getConfigDirectory(loaded));
+  };
 }

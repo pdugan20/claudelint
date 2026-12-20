@@ -1,3 +1,6 @@
+import { AsyncLocalStorage } from 'async_hooks';
+import { CacheSnapshot } from '../cache';
+import { trackInput } from './inputs';
 import { stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, relative, resolve, sep } from 'path';
@@ -32,10 +35,57 @@ interface WalkOptions {
 
 interface Document {
   imports: Import[];
+  source: string;
   error?: NodeJS.ErrnoException;
 }
 
-/** Keep file reads local to a check. Each root import has its own suppression line. */
+const current = new AsyncLocalStorage<ImportDocuments>();
+
+/** Share only reads and parsing. Each walk still owns its ancestors, depth
+ * and suppression locations. A later run (including watch) starts fresh. */
+export class ImportDocuments {
+  private readonly files = new Map<
+    string,
+    { snapshot: CacheSnapshot; result: Promise<Document> }
+  >();
+  private readonly parsed = new Map<string, Import[]>();
+
+  static current(): ImportDocuments {
+    return current.getStore() ?? new ImportDocuments();
+  }
+
+  run<T>(check: () => T): T {
+    return current.run(this, check);
+  }
+
+  parse(source: string): Import[] {
+    let imports = this.parsed.get(source);
+    if (!imports) {
+      imports = extractImportsWithLineNumbers(source);
+      this.parsed.set(source, imports);
+    }
+    return imports;
+  }
+
+  read(path: string): Promise<Document> {
+    const file = resolve(path);
+    // Even on a hit, register this path with the current validator. A
+    // different package may be validating the same input after an edit.
+    trackInput(file);
+    const prior = this.files.get(file);
+    if (prior?.snapshot.unchanged()) return prior.result;
+    const snapshot = new CacheSnapshot();
+    snapshot.observe(file);
+    const result = readFileContent(file).then(
+      (source) => ({ source, imports: this.parse(source) }),
+      (error: NodeJS.ErrnoException) => ({ source: '', imports: [], error })
+    );
+    this.files.set(file, { snapshot, result });
+    return result;
+  }
+}
+
+/** Each root import has its own suppression line. */
 export async function walkImports(
   context: RuleContext,
   visit: (edge: ImportEdge) => void | Promise<void>,
@@ -43,19 +93,14 @@ export async function walkImports(
 ): Promise<void> {
   const root = resolve(context.filePath);
   const active = new Set<string>();
-  const documents = new Map<string, Document>([
-    [root, { imports: extractImportsWithLineNumbers(context.fileContent) }],
-  ]);
-
+  const documents = ImportDocuments.current();
+  const rootDocument = {
+    source: context.fileContent,
+    imports: documents.parse(context.fileContent),
+  };
+  // Virtual content belongs only to this traversal.
   async function read(file: string): Promise<Document> {
-    const previous = documents.get(file);
-    if (previous) return previous;
-    const document = await readFileContent(file).then(
-      (content) => ({ imports: extractImportsWithLineNumbers(content) }),
-      (error: NodeJS.ErrnoException) => ({ imports: [], error })
-    );
-    documents.set(file, document);
-    return document;
+    return file === root ? rootDocument : documents.read(file);
   }
 
   const finished = new Map<string, number>();

@@ -1,4 +1,6 @@
 import os from 'os';
+import * as files from '../../src/utils/filesystem/files';
+import * as markdown from '../../src/utils/formats/markdown';
 import { ClaudeMdValidator } from '../../src/validators/claude-md';
 import { ClaudeLintConfig } from '../../src/utils/config/types';
 import { writeFile, mkdir, symlink, realpath } from 'fs/promises';
@@ -7,6 +9,35 @@ import { setupTestDir } from '../helpers/test-utils';
 
 describe('ClaudeMdValidator', () => {
   const { getTestDir } = setupTestDir();
+
+  it('reads and parses one shared document across discovery, rule checks and roots', async () => {
+    const root = getTestDir();
+    const shared = join(root, 'shared.md');
+    await writeFile(shared, '@missing.md');
+    await writeFile(join(root, 'CLAUDE.md'), '@shared.md');
+    await writeFile(join(root, 'CLAUDE.local.md'), '# Second\n@shared.md');
+    const read = jest.spyOn(files, 'readFileContent');
+    const parse = jest.spyOn(markdown, 'extractImportsWithLineNumbers');
+    try {
+      const validator = new ClaudeMdValidator({ projectRoot: root });
+      await validator.discoverFiles();
+      const result = await validator.validate();
+      expect(
+        result.errors
+          .filter((e) => e.ruleId === 'claude-md-import-missing')
+          .map((e) => e.line)
+          .sort()
+      ).toEqual([1, 2]);
+      expect(read.mock.calls.filter(([path]) => path === shared)).toHaveLength(1);
+      expect(parse.mock.calls.filter(([s]) => s === '@missing.md')).toHaveLength(1);
+      await writeFile(shared, '# Updated');
+      expect((await new ClaudeMdValidator({ projectRoot: root }).validate()).errors).toEqual([]);
+      expect(read.mock.calls.filter(([path]) => path === shared)).toHaveLength(2);
+    } finally {
+      read.mockRestore();
+      parse.mockRestore();
+    }
+  });
 
   describe('Orchestration', () => {
     it('should validate valid CLAUDE.md file', async () => {

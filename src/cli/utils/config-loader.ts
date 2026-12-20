@@ -49,7 +49,10 @@ interface ConfigLoaderOptions {
  * @param options - Command options (config, verbose, debugConfig)
  * @returns Loaded config object (empty if --no-config)
  */
-export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
+export function loadConfig(
+  options: ConfigLoaderOptions,
+  read: (path: string) => ClaudeLintConfig = loadConfigWithExtends
+): ClaudeLintConfig {
   // Skip config loading if --no-config flag is set (Commander sets config to false)
   if (options.config === false) {
     if (options.verbose || options.debugConfig) {
@@ -70,7 +73,7 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
     if (options.verbose || options.debugConfig) {
       logger.info(`No config file found, using claudelint:${presetName} preset`);
     }
-    return loadConfigWithExtends(presetPath);
+    return read(presetPath);
   }
 
   if (options.debugConfig) {
@@ -80,7 +83,7 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   }
   let config: ClaudeLintConfig;
   try {
-    config = loadConfigWithExtends(configPath);
+    config = read(configPath);
   } catch (error: unknown) {
     throw new ConfigError(
       `Error loading config file: ${configPath}\n${error instanceof Error ? error.message : String(error)}`

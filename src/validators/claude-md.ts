@@ -14,8 +14,7 @@ import { stat } from 'fs/promises';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'path';
 import { filterIgnored, withIgnoreOptions } from '../utils/config/ignore';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
-import { MAX_IMPORT_HOPS, resolveImportPath } from '../utils/filesystem/imports';
-import { extractImportsWithLineNumbers } from '../utils/formats/markdown';
+import { ImportDocuments, MAX_IMPORT_HOPS, resolveImportPath } from '../utils/filesystem/imports';
 
 // Auto-register all rules
 import '../rules';
@@ -31,7 +30,13 @@ export type ClaudeMdValidatorOptions = BaseValidatorOptions;
  * for size, format, and structure
  */
 export class ClaudeMdValidator extends FileValidator {
+  private readonly documents = ImportDocuments.current();
+
   async validate(): Promise<ValidationResult> {
+    return this.documents.run(() => this.validateInstructions());
+  }
+
+  private async validateInstructions(): Promise<ValidationResult> {
     // Handle stdin mode
     const virtualFile = this.getVirtualFile();
     if (virtualFile) {
@@ -167,13 +172,11 @@ export class ClaudeMdValidator extends FileValidator {
         if (visited.has(file)) continue;
         visited.add(file);
         this.trackDependency(file);
-        let content: string;
-        try {
-          content = await this.readContent(file);
-        } catch {
-          continue;
-        }
-        for (const entry of extractImportsWithLineNumbers(content)) {
+        const imports =
+          virtual?.path === file
+            ? this.documents.parse(virtual.content)
+            : (await this.documents.read(file)).imports;
+        for (const entry of imports) {
           const imported = resolveImportPath(file, entry.path);
           readers.get(await realpathOrSelf(imported))?.add('claude-code');
           if (
@@ -203,8 +206,9 @@ export class ClaudeMdValidator extends FileValidator {
     }
 
     // Read content
-    const content = await this.readContent(filePath);
-    await this.validateFileContent(filePath, content);
+    const { source, error } = await this.documents.read(filePath);
+    if (error) throw error;
+    await this.validateFileContent(filePath, source);
   }
 
   private async validateFileContent(filePath: string, content: string): Promise<void> {

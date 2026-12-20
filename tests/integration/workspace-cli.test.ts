@@ -113,6 +113,55 @@ describe('Workspace CLI Integration', () => {
     writeFileSync(join(tempDir, 'packages', 'app-2', 'CLAUDE.md'), '# Test\n\nValid content.');
   }
 
+  it('reads shared settings and imported Markdown once for all packages', () => {
+    createPnpmWorkspace();
+    writeFileSync(join(tempDir, 'base-config.json'), JSON.stringify({ maxWarnings: 5 }));
+    writeFileSync(join(tempDir, 'shared.md'), '# Shared');
+    for (const name of ['app-1', 'app-2', 'shared']) {
+      const dir = join(tempDir, 'packages', name);
+      writeFileSync(
+        join(dir, '.claudelintrc.json'),
+        JSON.stringify({ extends: '../../base-config.json' })
+      );
+      writeFileSync(join(dir, 'CLAUDE.md'), '@../../shared.md');
+    }
+    // Count actual file reads in the compiled CLI without changing the results.
+    const counter = join(tempDir, 'count-reads.cjs');
+    writeFileSync(
+      counter,
+      `
+      const {basename}=require('node:path');
+      for(const [api,method] of [[require('node:fs'),'readFileSync'],[require('node:fs/promises'),'readFile']]){
+        const read=api[method];
+        api[method]=function(file,...args){
+          if (typeof file==='string' && ['base-config.json','shared.md'].includes(basename(file))) {
+            console.error('Read: '+basename(file));
+          }
+          return read.call(this,file,...args);
+        }
+      }
+    `
+    );
+    const child = spawnSync(
+      process.execPath,
+      [
+        '--require',
+        counter,
+        claudelintBin,
+        'check-all',
+        '--workspaces',
+        '--no-cache',
+        '--format',
+        'json',
+      ],
+      { cwd: tempDir, encoding: 'utf8', env: { ...process.env, NO_UPDATE_NOTIFIER: '1' } }
+    );
+    if (child.error) throw child.error;
+    expect(child.status).toBe(0);
+    expect(child.stderr.match(/Read: base-config\.json/g)).toHaveLength(1);
+    expect(child.stderr.match(/Read: shared\.md/g)).toHaveLength(1);
+  });
+
   describe('--workspace flag', () => {
     it('validates specific package by name', () => {
       createPnpmWorkspace();

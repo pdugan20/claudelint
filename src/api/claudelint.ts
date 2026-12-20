@@ -51,6 +51,7 @@ import { configIgnoreFilter } from '../utils/config/ignore';
 import { ConfigError, validateAllRuleOptions } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
+import { ImportDocuments } from '../utils/filesystem/imports';
 import { splitGlobPatterns } from '../utils/filesystem/patterns';
 import { applyEdits } from '../utils/rules/edits';
 import packageJson from '../../package.json';
@@ -209,6 +210,10 @@ export class ClaudeLint {
    * ```
    */
   async lintFiles(patterns: string[]): Promise<LintResult[]> {
+    return new ImportDocuments().run(() => this.lintFilesInRun(patterns));
+  }
+
+  private async lintFilesInRun(patterns: string[]): Promise<LintResult[]> {
     // Task 1.4.1: File discovery
     const files = await this.discoverFiles(patterns);
 

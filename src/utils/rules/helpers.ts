@@ -227,11 +227,10 @@ export interface LineMatch {
 export function findLinesMatching(content: string, pattern: RegExp): LineMatch[] {
   const lines = content.split('\n');
   const matches: LineMatch[] = [];
-  const regex = new RegExp(pattern);
+  const regex = new RegExp(pattern.source, pattern.global ? pattern.flags : pattern.flags + 'g');
 
   for (let i = 0; i < lines.length; i++) {
-    regex.lastIndex = 0;
-    const match = regex.exec(lines[i]);
+    const [match] = lines[i].matchAll(regex);
     if (match) {
       matches.push({
         line: i + 1,
