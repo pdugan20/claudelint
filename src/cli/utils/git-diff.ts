@@ -15,76 +15,73 @@
  *    change intentionally removed.
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
+import { existsSync } from 'fs';
 import { resolve } from 'path';
 
-/** Absolute path of the git root, or null when not in a git repository. */
+function git(args: string[], cwd = process.cwd()): string {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 32 * 1024 * 1024,
+  });
+}
+
 function gitRoot(): string | null {
   try {
-    return execSync('git rev-parse --show-toplevel', {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim();
-  } catch {
-    return null;
+    return git(['rev-parse', '--show-toplevel']).replace(/\r?\n$/, '');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+      throw new Error('Git is required to select changed files.', { cause: error });
+    if (/not a git repository/i.test(String(error))) return null;
+    throw error;
   }
 }
 
-/** Split git output into absolute paths, dropping blanks. */
-function toAbsolutePaths(output: string, root: string): string[] {
-  return output
-    .split('\n')
-    .map((f) => f.trim())
+function paths(root: string, args: string[]): string[] {
+  return git(args, root)
+    .split('\0')
     .filter(Boolean)
-    .map((f) => resolve(root, f));
+    .map((file) => resolve(root, file));
 }
 
-/**
- * Get files with uncommitted changes (staged + unstaged + untracked)
- *
- * @returns Absolute paths of changed files, or null if not in a git repo
- */
+function commit(root: string, ref: string): string | undefined {
+  try {
+    return git(
+      ['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'],
+      root
+    ).trim();
+  } catch (error) {
+    if ((error as { status?: number }).status === 1) return undefined;
+    throw error;
+  }
+}
+
+/** Files changed on disk since HEAD, including untracked files and the initial working tree. */
 export function getChangedFiles(): string[] | null {
   const root = gitRoot();
-  if (root === null) return null;
-
-  try {
-    // --diff-filter=d drops deletions. Untracked files are additions by definition.
-    const tracked = execSync('git diff --name-only --diff-filter=d HEAD', {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    const untracked = execSync('git ls-files --others --exclude-standard', {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-
-    return [...new Set([...toAbsolutePaths(tracked, root), ...toAbsolutePaths(untracked, root)])];
-  } catch {
-    return null;
-  }
+  if (!root) return null;
+  const tracked = commit(root, 'HEAD')
+    ? paths(root, ['diff', '--name-only', '--diff-filter=d', '-z', 'HEAD', '--'])
+    : paths(root, ['ls-files', '--cached', '--full-name', '-z']).filter((file) => existsSync(file));
+  const untracked = paths(root, [
+    'ls-files',
+    '--others',
+    '--exclude-standard',
+    '--full-name',
+    '-z',
+  ]);
+  return [...new Set([...tracked, ...untracked])];
 }
 
-/**
- * Get files changed since a git ref (branch, tag, or commit)
- *
- * Uses `ref...HEAD` (three dots) so the diff is taken against the merge base, which is what
- * "changed in this branch" means for a PR -- not "differs from the tip of main".
- *
- * @param ref - Git ref to diff against (e.g., 'main', 'v1.0.0', 'HEAD~5')
- * @returns Absolute paths of changed files, or null if not in a git repo
- */
+/** Files changed from the merge base to HEAD. An invalid revision is a usage error. */
 export function getFilesSince(ref: string): string[] | null {
   const root = gitRoot();
-  if (root === null) return null;
-
-  try {
-    const output = execSync(`git diff --name-only --diff-filter=d ${ref}...HEAD`, {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    return toAbsolutePaths(output, root);
-  } catch {
-    return null;
-  }
+  if (!root) return null;
+  if (!commit(root, 'HEAD'))
+    throw new Error('Git has no HEAD commit. Create an initial commit before using --since.');
+  const base = commit(root, ref);
+  if (!base) throw new Error(`Invalid Git revision for --since: ${ref}`);
+  return paths(root, ['diff', '--name-only', '--diff-filter=d', '-z', base + '...HEAD', '--']);
 }

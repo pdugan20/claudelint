@@ -142,7 +142,7 @@ export class ClaudeLint {
    */
   constructor(options: ClaudeLintOptions = {}) {
     // Set working directory
-    this.cwd = options.cwd || process.cwd();
+    this.cwd = resolve(options.cwd || process.cwd());
 
     // Set default options
     this.options = {
@@ -711,6 +711,7 @@ export class ClaudeLint {
           return await ValidatorRegistry.create(id, {
             config: this.config,
             verbose: false,
+            projectRoot: this.cwd,
             mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,
             stdinFilename: filePath,

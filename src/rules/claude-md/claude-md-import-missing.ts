@@ -79,7 +79,7 @@ export const rule: Rule = {
       context.dependsOn?.(resolvedPath);
       const exists = await fileExists(resolvedPath);
       if (!exists) {
-        const relPath = relative(process.cwd(), resolvedPath);
+        const relPath = relative(context.projectRoot ?? process.cwd(), resolvedPath);
         context.report({
           message: `Imported file not found: ${importInfo.path}`,
           line: importInfo.line,

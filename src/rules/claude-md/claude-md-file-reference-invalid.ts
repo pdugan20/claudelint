@@ -186,7 +186,7 @@ export const rule: Rule = {
     if (!filePath.endsWith('.md')) return;
 
     const baseDir = dirname(filePath);
-    const projectRoot = process.cwd();
+    const projectRoot = context.projectRoot ?? process.cwd();
     const refs = extractFileReferences(fileContent);
 
     for (const ref of refs) {

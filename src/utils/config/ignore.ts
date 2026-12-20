@@ -10,7 +10,13 @@ import ignore, { Ignore } from 'ignore';
  */
 export const DEFAULT_IGNORES = ['node_modules', '.git', 'dist', 'build', 'coverage'];
 
+export interface WorkspaceIgnore {
+  root: string;
+  ignorePatterns?: string[];
+}
+
 interface IgnoreOptions {
+  workspaceIgnore?: WorkspaceIgnore;
   ignore?: boolean;
   ignorePattern?: string[];
   config?: { ignorePatterns?: string[] };
@@ -87,13 +93,30 @@ export function isIgnored(filePath: string, baseDir: string): boolean {
 export function filterIgnored(
   absolutePaths: string[],
   baseDir: string,
-  options?: IgnoreOptions
+  options: IgnoreOptions | undefined = discovery.getStore(),
+  directory = false
 ): string[] {
   if (!absolutePaths.length) return [];
+  // Root patterns and package patterns use separate relative paths. Both must admit the file.
+  if (options?.workspaceIgnore && options.workspaceIgnore.root !== baseDir) {
+    const { workspaceIgnore, ...local } = options;
+    absolutePaths = filterIgnored(
+      absolutePaths,
+      workspaceIgnore.root,
+      { ...local, config: workspaceIgnore },
+      directory
+    );
+    if (!absolutePaths.length) return [];
+  }
   const ig = createIgnoreFilter(baseDir, options);
   const excluded = (base: string, file: string) => {
     const path = relative(base, file);
-    return !!path && path !== '..' && !/^\.\.[/\\]/.test(path) && ig.ignores(path);
+    return (
+      !!path &&
+      path !== '..' &&
+      !/^\.\.[/\\]/.test(path) &&
+      ig.ignores(directory ? path + '/' : path)
+    );
   };
   const root = canonical(baseDir);
   return absolutePaths.filter(

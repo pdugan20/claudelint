@@ -3,7 +3,7 @@
  */
 
 import { spawnSync } from 'child_process';
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 
@@ -25,14 +25,16 @@ describe('Workspace CLI Integration', () => {
    * Returns combined stdout+stderr as 'stdout' for backwards compatibility,
    * plus separate streams for targeted assertions.
    */
-  function runCLI(args: string, expectError = false): { stdout: string; stderr: string; code: number } {
+  function runCLI(args: string, expectError = false, cwd = tempDir) {
     const argList = args.split(' ');
     const result = spawnSync(claudelintBin, argList, {
-      cwd: tempDir,
+      cwd,
       encoding: 'utf-8',
     });
 
-    const code = result.status ?? 1;
+    if (result.error) throw result.error;
+    if (result.status === null) throw new Error(`CLI exited on ${result.signal}`);
+    const code = result.status;
 
     if (!expectError && code !== 0) {
       throw new Error(
@@ -42,7 +44,8 @@ describe('Workspace CLI Integration', () => {
 
     // Combine stdout+stderr for backwards-compatible assertions
     return {
-      stdout: (result.stdout || '') + (result.stderr || ''),
+      stdout: result.stdout + result.stderr,
+      raw: result.stdout,
       stderr: result.stderr || '',
       code,
     };
@@ -53,10 +56,7 @@ describe('Workspace CLI Integration', () => {
    */
   function createPnpmWorkspace() {
     // Root workspace config
-    writeFileSync(
-      join(tempDir, 'pnpm-workspace.yaml'),
-      'packages:\n  - "packages/*"\n'
-    );
+    writeFileSync(join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n');
 
     // Root config
     writeFileSync(
@@ -107,16 +107,10 @@ describe('Workspace CLI Integration', () => {
 
     // Add CLAUDE.md to app-1 that's too large (will error)
     const largeContent = 'a'.repeat(100000); // 100KB (over 50KB limit)
-    writeFileSync(
-      join(tempDir, 'packages', 'app-1', 'CLAUDE.md'),
-      largeContent
-    );
+    writeFileSync(join(tempDir, 'packages', 'app-1', 'CLAUDE.md'), largeContent);
 
     // Add valid CLAUDE.md to app-2
-    writeFileSync(
-      join(tempDir, 'packages', 'app-2', 'CLAUDE.md'),
-      '# Test\n\nValid content.'
-    );
+    writeFileSync(join(tempDir, 'packages', 'app-2', 'CLAUDE.md'), '# Test\n\nValid content.');
   }
 
   describe('--workspace flag', () => {
@@ -151,7 +145,9 @@ describe('Workspace CLI Integration', () => {
       expect(result.stdout).toContain('Available packages:');
       // Should list all 3 packages
       const lines = result.stdout.split('\n');
-      const packageLines = lines.filter(l => l.includes('app-1') || l.includes('app-2') || l.includes('shared'));
+      const packageLines = lines.filter(
+        (l) => l.includes('app-1') || l.includes('app-2') || l.includes('shared')
+      );
       expect(packageLines.length).toBeGreaterThanOrEqual(3);
     });
 
@@ -251,6 +247,134 @@ describe('Workspace CLI Integration', () => {
     });
   });
 
+  describe('package configuration and scope', () => {
+    const pkg = (name: string, file: string) => join(tempDir, 'packages', name, file);
+    const setConfig = (name: string, config: object) =>
+      writeFileSync(pkg(name, '.claudelintrc.json'), JSON.stringify(config));
+
+    it.each(['--workspace app-1', '--workspaces'])(
+      'applies the selected package config with %s',
+      (selection) => {
+        createWorkspaceWithErrors();
+        setConfig('app-1', {
+          extends: '../../.claudelintrc.json',
+          rules: { 'claude-md-size': 'off' },
+        });
+        const result = runCLI('check-all ' + selection);
+        expect(result.code).toBe(0);
+        expect(result.stdout).not.toContain('claude-md-size');
+      }
+    );
+
+    it('returns one JSON document, counts warnings across packages and honors each gate', () => {
+      createPnpmWorkspace();
+      for (const name of ['app-1', 'app-2']) {
+        setConfig(name, {
+          rules: { 'claude-md-size': { severity: 'warn', options: { maxSize: 3 } } },
+        });
+        writeFileSync(pkg(name, 'CLAUDE.md'), '# Project\n');
+      }
+      const check = (flag: string) => runCLI('check-all --workspaces --format json ' + flag, true);
+      const report = check('--max-warnings 2');
+      expect(report.code).toBe(0);
+      expect(JSON.parse(report.raw)).toMatchObject({ errorCount: 0, warningCount: 2 });
+      for (const gate of ['--strict', '--warnings-as-errors', '--max-warnings 1']) {
+        const failed = check(gate);
+        expect(failed.code).toBe(1);
+        expect(JSON.parse(failed.raw)).toMatchObject({ errorCount: 0, warningCount: 2 });
+      }
+    });
+
+    it.each(['--workspaces', '--workspace app-1'])(
+      'honors workspace-root exclusions before writing with %s',
+      (selection) => {
+        createPnpmWorkspace();
+        const root = (skill: string) => 'packages/app-1/skills/' + skill + '/';
+        const names = ['by-git', 'by-lint', 'by-config', 'by-cli', 'included'];
+        const paths = names.map((name) => {
+          mkdirSync(join(tempDir, root(name)), { recursive: true });
+          const path = join(tempDir, root(name), 'SKILL.md');
+          writeFileSync(
+            path,
+            '---\nname: wrong\ndescription: Deploys to the app preview environment\n---\n\n# Deploy\n'
+          );
+          return path;
+        });
+        writeFileSync(join(tempDir, '.gitignore'), root('by-git') + '\n');
+        writeFileSync(join(tempDir, '.claudelintignore'), root('by-lint') + '\n');
+        writeFileSync(
+          join(tempDir, '.claudelintrc.json'),
+          JSON.stringify({ ignorePatterns: [root('by-config')] })
+        );
+        const args = 'check-all ' + selection + ' --fix --ignore-pattern ' + root('by-cli');
+        runCLI(args, true);
+        expect(readFileSync(paths[4], 'utf8')).toContain('name: included');
+        for (const path of paths.slice(0, 4))
+          expect(readFileSync(path, 'utf8')).toContain('name: wrong');
+        runCLI(args + ' --no-ignore', true);
+        for (const [i, path] of paths.entries())
+          expect(readFileSync(path, 'utf8')).toContain('name: ' + names[i]);
+      }
+    );
+
+    it('applies workspace fixes in the correct package and leaves previews unchanged', () => {
+      createPnpmWorkspace();
+      const path = pkg('app-1', 'skills/deploy');
+      mkdirSync(path, { recursive: true });
+      const file = join(path, 'SKILL.md');
+      const original =
+        '---\nname: other\ndescription: Deploys a project to preview\n---\n\n# Deploy\n';
+      writeFileSync(file, original);
+      setConfig('app-1', { rules: { 'skill-name-directory-mismatch': 'warn' } });
+      const preview = runCLI('check-all --workspaces --fix-dry-run', true);
+      expect(preview.stdout).toContain('name: deploy');
+      expect(readFileSync(file, 'utf8')).toBe(original);
+      runCLI('check-all --workspaces --fix', true);
+      expect(readFileSync(file, 'utf8')).toBe(original.replace('name: other', 'name: deploy'));
+    });
+
+    it('keeps each package’s rule modules local to that package', () => {
+      createPnpmWorkspace();
+      for (const name of ['app-1', 'app-2']) {
+        setConfig(name, { rules: { 'local-check': 'error' } });
+        mkdirSync(pkg(name, '.claudelint/rules'), { recursive: true });
+        writeFileSync(pkg(name, 'CLAUDE.md'), '# Instructions\n');
+        writeFileSync(
+          pkg(name, '.claudelint/rules/check.js'),
+          `exports.rule = {
+            meta: { id:'local-check', name:'Local check', description:'Checks package content', category:'CLAUDE.md', severity:'error',fixable:false,deprecated:false },
+            validate(ctx) {ctx.report({message: 'Loaded from ${name}'})}
+          };`
+        );
+      }
+      writeFileSync(pkg('shared', 'CLAUDE.md'), '# Instructions\n');
+      const result = runCLI('check-all --workspaces --format json', true);
+      expect(result.code).toBe(1);
+      const data = JSON.parse(result.raw);
+      expect(data.errorCount).toBe(2);
+      for (const name of ['app-1', 'app-2']) {
+        expect(result.raw).toContain('Loaded from ' + name);
+      }
+    });
+
+    it('checks references relative to each package, independent of the order of validation', () => {
+      createPnpmWorkspace();
+      for (const name of ['app-1', 'app-2']) {
+        mkdirSync(pkg(name, 'src'));
+        mkdirSync(pkg(name, 'docs'));
+        writeFileSync(pkg(name, 'src/' + name + '.ts'), '');
+        writeFileSync(pkg(name, 'docs/CLAUDE.md'), 'See `src/' + name + '.ts`.\n');
+        setConfig(name, { rules: { 'claude-md-file-reference-invalid': 'error' } });
+      }
+      expect(runCLI('check-all --workspaces').code).toBe(0);
+      rmSync(pkg('app-2', 'src/app-2.ts'));
+      const failed = runCLI('check-all --workspaces', true);
+      expect(failed.code).toBe(1);
+      expect(failed.stdout).toContain('src/app-2.ts');
+      expect(failed.stdout).not.toContain('src/app-1.ts');
+    });
+  });
+
   describe('npm workspaces', () => {
     it('detects npm workspaces from package.json', () => {
       // Create npm workspace
@@ -264,10 +388,7 @@ describe('Workspace CLI Integration', () => {
 
       mkdirSync(join(tempDir, 'packages'));
       mkdirSync(join(tempDir, 'packages', 'lib-1'));
-      writeFileSync(
-        join(tempDir, 'packages', 'lib-1', '.claudelintrc.json'),
-        '{}'
-      );
+      writeFileSync(join(tempDir, 'packages', 'lib-1', '.claudelintrc.json'), '{}');
 
       const result = runCLI('check-all --workspaces');
 
@@ -278,63 +399,28 @@ describe('Workspace CLI Integration', () => {
   });
 
   describe('workspace root auto-detection', () => {
-    it('works from nested package directory with --workspace', () => {
-      createPnpmWorkspace();
-
-      // Change to nested package directory
-      const nestedDir = join(tempDir, 'packages', 'app-1');
-      mkdirSync(nestedDir, { recursive: true });
-
-      const result = runCLI(`check-all --workspace app-1`, false);
-
-      expect(result.code).toBe(0);
+    it('checks the selected package from a sibling directory', () => {
+      createWorkspaceWithErrors();
+      const nested = join(tempDir, 'packages', 'app-2');
+      const result = runCLI('check-all --workspace app-1', true, nested);
+      expect(result.code).toBe(1);
       expect(result.stdout).toContain('app-1');
+      expect(result.stdout).toContain('claude-md-size');
     });
 
-    it('works from nested package directory with --workspaces', () => {
-      createPnpmWorkspace();
-
-      // Change to nested package directory
-      const nestedDir = join(tempDir, 'packages', 'app-2');
-      mkdirSync(nestedDir, { recursive: true });
-
-      // Run from nested directory
-      const result = spawnSync(
-        join(__dirname, '../..', 'bin/claudelint'),
-        ['check-all', '--workspaces'],
-        { cwd: nestedDir, encoding: 'utf-8' }
-      );
-
-      const output = (result.stdout || '') + (result.stderr || '');
-
-      if (result.status === 0) {
-        expect(output).toContain('Validating 3 workspace packages');
-        expect(output).toContain('app-1');
-        expect(output).toContain('app-2');
-        expect(output).toContain('shared');
-      } else {
-        // If command fails, check if it at least found the workspace
-        expect(output).toContain('workspace');
+    it.each(['packages/app-2', 'packages/app-1/src/components'])(
+      'checks all packages from %s',
+      (relative) => {
+        createPnpmWorkspace();
+        const cwd = join(tempDir, relative);
+        mkdirSync(cwd, { recursive: true });
+        const result = runCLI('check-all --workspaces', false, cwd);
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain('Validating 3 workspace packages');
+        for (const name of ['app-1', 'app-2', 'shared']) expect(result.stdout).toContain(name);
+        expect(result.stdout).toContain('Failed packages: 0');
       }
-    });
-
-    it('works from deeply nested directory', () => {
-      createPnpmWorkspace();
-
-      // Create deeply nested directory
-      const deeplyNested = join(tempDir, 'packages', 'app-1', 'src', 'components');
-      mkdirSync(deeplyNested, { recursive: true });
-
-      // Run from deeply nested directory
-      const result = spawnSync(
-        join(__dirname, '../..', 'bin/claudelint'),
-        ['check-all', '--workspaces'],
-        { cwd: deeplyNested, encoding: 'utf-8' }
-      );
-
-      const output = (result.stdout || '') + (result.stderr || '');
-      expect(output).toContain('workspace');
-    });
+    );
 
     it('shows error when run from non-workspace directory', () => {
       // No workspace config
@@ -348,10 +434,7 @@ describe('Workspace CLI Integration', () => {
 
   describe('edge cases', () => {
     it('handles empty workspace (no packages)', () => {
-      writeFileSync(
-        join(tempDir, 'pnpm-workspace.yaml'),
-        'packages:\n  - "packages/*"\n'
-      );
+      writeFileSync(join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n');
 
       // Create packages dir but no packages
       mkdirSync(join(tempDir, 'packages'));
@@ -362,10 +445,7 @@ describe('Workspace CLI Integration', () => {
     });
 
     it('handles package with no config', () => {
-      writeFileSync(
-        join(tempDir, 'pnpm-workspace.yaml'),
-        'packages:\n  - "packages/*"\n'
-      );
+      writeFileSync(join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n');
 
       mkdirSync(join(tempDir, 'packages'));
       mkdirSync(join(tempDir, 'packages', 'app-1'));

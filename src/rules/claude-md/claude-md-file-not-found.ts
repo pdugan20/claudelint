@@ -55,6 +55,7 @@ export const rule: Rule = {
   },
 
   validate: async (context) => {
+    if (context.isVirtual) return;
     const { filePath } = context;
 
     // Check if the file exists

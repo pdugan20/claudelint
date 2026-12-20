@@ -16,13 +16,6 @@ export type ApprovalsValidatorOptions = BaseValidatorOptions;
  * Validates Claude Approvals policy files and classifier definitions (YAML)
  */
 export class ApprovalsValidator extends FileValidator {
-  private basePath: string;
-
-  constructor(options: ApprovalsValidatorOptions = {}) {
-    super(options);
-    this.basePath = options.path || process.cwd();
-  }
-
   async validate(): Promise<ValidationResult> {
     const virtualFile = this.getVirtualFile();
     if (virtualFile) {

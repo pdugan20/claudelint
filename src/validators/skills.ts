@@ -24,13 +24,11 @@ export interface SkillsValidatorOptions extends BaseValidatorOptions {
  * Validates Claude Code skills for structure and frontmatter
  */
 export class SkillsValidator extends FileValidator {
-  private basePath: string;
   private explicitPath: boolean;
   private specificSkill?: string;
 
   constructor(options: SkillsValidatorOptions = {}) {
     super(options);
-    this.basePath = options.path || process.cwd();
     this.explicitPath = Boolean(options.path);
     this.specificSkill = options.skill;
   }

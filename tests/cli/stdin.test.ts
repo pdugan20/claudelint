@@ -51,11 +51,13 @@ describe('stdin support', () => {
         }
       );
 
-      // Output should contain JSON
-      const output = result.stdout;
-      if (output.trim()) {
-        expect(() => JSON.parse(output)).not.toThrow();
-      }
+      // A virtual file need not exist in the working directory.
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        valid: true,
+        errorCount: 0,
+        validators: [{ name: 'CLAUDE.md Validator' }],
+      });
     });
   });
 

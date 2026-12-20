@@ -168,6 +168,12 @@ export interface RuleIssue<Id extends string = RuleId> {
  * lazy-computed on first access to avoid unnecessary work.
  */
 export interface RuleContext<Id extends string = RuleId> {
+  /** Absolute root of this API client, package or CLI invocation. */
+  readonly projectRoot?: string;
+
+  /** True when the caller supplied the content instead of discovering the file on disk. */
+  readonly isVirtual?: boolean;
+
   /** Absolute path to file being validated */
   filePath: string;
 
