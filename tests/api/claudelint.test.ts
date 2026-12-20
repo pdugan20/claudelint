@@ -7,7 +7,7 @@
 import * as files from '../../src/utils/filesystem/files';
 import { ClaudeLint } from '../../src/api/claudelint';
 import { LintResult } from '../../src/api/types';
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
 import { tmpdir } from 'os';
@@ -30,6 +30,31 @@ describe('ClaudeLint', () => {
         // Ignore cleanup errors
       }
     }
+  });
+
+  it('validates prefixed skill fields on disk and in memory without shifting fixes', async () => {
+    const filePath = 'skills/demo/SKILL.md';
+    const path = join(tempDir, filePath);
+    const source = '\uFEFF---\r\n"name": "other"\r\n"description": Bad\r\n---\r\n\r\n# Demo\r\n';
+    mkdirSync(join(tempDir, 'skills/demo'), { recursive: true });
+    writeFileSync(path, source);
+    const api = new ClaudeLint({
+      cwd: tempDir,
+      config: { rules: { 'skill-name-directory-mismatch': 'warn', 'skill-description': 'error' } },
+      fix: true,
+    });
+    const [disk] = await api.lintFiles([filePath]);
+    const [text] = await api.lintText(source, { filePath });
+    const expected = source.replace('"other"', '"demo"');
+    for (const result of [disk, text]) {
+      expect(result.messages).toContainEqual(
+        expect.objectContaining({ ruleId: 'skill-description', line: 3 })
+      );
+      expect(result.source).toBe(source);
+      expect(result.output).toBe(expected);
+    }
+    await ClaudeLint.outputFixes([disk]);
+    expect(readFileSync(path, 'utf8')).toBe(expected);
   });
 
   it('preserves a failing fix predicate in disk and text validation', async () => {
@@ -836,6 +861,89 @@ describe('ClaudeLint', () => {
   });
 
   describe('auto-fix support', () => {
+    describe('multiple results for one path', () => {
+      it('rejects conflicting fixes in either order before any writes', async () => {
+        const name = 'skills/deploy/scripts/run.sh';
+        const path = join(tempDir, name);
+        const source = 'echo "example"\n';
+        mkdirSync(join(tempDir, 'skills/deploy/scripts'), { recursive: true });
+        writeFileSync(path, source);
+        const results: LintResult[] = [];
+        for (const ruleId of ['skill-missing-shebang', 'skill-shell-script-no-error-handling']) {
+          const api = new ClaudeLint({
+            cwd: tempDir,
+            config: {
+              rules: {
+                'skill-missing-shebang': 'warn',
+                'skill-shell-script-no-error-handling': 'warn',
+              },
+            },
+            fix: (message) => message.ruleId === ruleId,
+          });
+          results.push(...(await api.lintFiles([name])));
+        }
+        expect(results).toHaveLength(2);
+        expect(results[0].output).toBeDefined();
+        expect(results[1].output).toBeDefined();
+        expect(results[0].output).not.toBe(results[1].output);
+        for (const pair of [results, [...results].reverse()]) {
+          expect(() => ClaudeLint.getFixedContent(pair)).toThrow(/Conflicting edits.*run\.sh/);
+          await expect(ClaudeLint.outputFixes(pair)).rejects.toThrow(/Conflicting edits.*run\.sh/);
+          expect(readFileSync(path, 'utf8')).toBe(source);
+        }
+      });
+
+      it('requires matching sources for equal outputs and ignores unchanged results', async () => {
+        const filePath = join(tempDir, 'CLAUDE.md');
+        const source = '# Guide\n';
+        const api = new ClaudeLint({ cwd: tempDir });
+        const [base] = await api.lintText(source, { filePath });
+        const edit = { ...base, output: '' };
+        const conflicts = [edit, { ...edit, source: 'earlier version' }];
+        expect(() => ClaudeLint.getFixedContent(conflicts)).toThrow(/Conflicting edits/);
+        writeFileSync(filePath, source);
+        await expect(ClaudeLint.outputFixes(conflicts)).rejects.toThrow(/Conflicting edits/);
+        expect(readFileSync(filePath, 'utf8')).toBe(source);
+        const results = [base, edit, { ...base, output: source }, { ...edit }];
+        expect(ClaudeLint.getFixedContent(results)).toEqual(new Map([[filePath, '']]));
+        await ClaudeLint.outputFixes(results);
+        expect(readFileSync(filePath, 'utf8')).toBe('');
+      });
+
+      it('checks path aliases before saving any files in the batch', async () => {
+        const filePath = join(tempDir, 'CLAUDE.md');
+        const link = join(tempDir, 'linked.md');
+        const other = join(tempDir, 'other.md');
+        const source = '# Original\n';
+        writeFileSync(filePath, source);
+        writeFileSync(other, source);
+        symlinkSync(filePath, link);
+        const [base] = await new ClaudeLint({ cwd: tempDir }).lintText(source, { filePath });
+        const first = { ...base, output: 'one' };
+        const second = { ...base, filePath: link, output: 'two' };
+        for (const pair of [
+          [first, second],
+          [second, first],
+        ]) {
+          // Preview works with path strings. Writing also resolves symlinks.
+          expect(ClaudeLint.getFixedContent(pair).size).toBe(2);
+          await expect(
+            ClaudeLint.outputFixes([{ ...first, filePath: other }, ...pair])
+          ).rejects.toThrow(/Conflicting edits/);
+          expect(readFileSync(filePath, 'utf8')).toBe(source);
+          expect(readFileSync(other, 'utf8')).toBe(source);
+        }
+      });
+
+      it('previews virtual results without a disk file and requires source to write', async () => {
+        const filePath = join(tempDir, 'CLAUDE.md');
+        const [base] = await new ClaudeLint({ cwd: tempDir }).lintText('Text', { filePath });
+        const edit = { ...base, source: undefined, output: 'Edited' };
+        expect(ClaudeLint.getFixedContent([edit, edit])).toEqual(new Map([[filePath, 'Edited']]));
+        await expect(ClaudeLint.outputFixes([edit])).rejects.toThrow(/Missing original source/);
+      });
+    });
+
     describe('outputFixes', () => {
       it('previews and writes a fix that removes the entire file contents', async () => {
         const filePath = join(tempDir, 'empty.md');

@@ -3,6 +3,7 @@ import {
   extractFrontmatter,
   countLines,
   extractBodyContent,
+  extractBodyWithOffset,
   hasMarkdownSection,
   extractImports,
   extractImportsWithLineNumbers,
@@ -13,6 +14,38 @@ import {
 } from '../../src/utils/formats/markdown';
 
 describe('Markdown utilities', () => {
+  it.each(['\n', '\r\n'])(
+    'keeps body lines and quoted key positions after a UTF-8 BOM with %j',
+    (newline) => {
+      const source = [
+        '\uFEFF---',
+        'metadata:',
+        '  name: example',
+        "'name': 'skill'",
+        '---',
+        '',
+        '# Demo',
+        '',
+      ].join(newline);
+      expect(extractFrontmatter(source)).toEqual({
+        frontmatter: { metadata: { name: 'example' }, name: 'skill' },
+        content: '# Demo\n',
+        hasFrontmatter: true,
+      });
+      expect(getFrontmatterFieldLine(source, 'name')).toBe(4);
+      expect(extractBodyWithOffset(source)).toEqual({ body: '\n# Demo\n', offset: 5 });
+    }
+  );
+
+  it('checks malformed YAML after a BOM without treating later delimiters as frontmatter', () => {
+    expect(() => extractFrontmatter('\uFEFF---\nname: [bad\n---\n')).toThrow(
+      /Failed to parse YAML/
+    );
+    for (const prefix of [' ', '\n', '\uFEFF\uFEFF', 'intro\n\uFEFF']) {
+      expect(extractFrontmatter(prefix + '---\nname: valid\n---\n').hasFrontmatter).toBe(false);
+    }
+  });
+
   it.each(['', '\n', '\r\n'])('reads a final frontmatter delimiter with ending %j', (ending) => {
     const source = '---\r\nname: old-name\r\n---' + ending;
     expect(extractFrontmatter(source)).toEqual({

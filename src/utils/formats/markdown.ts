@@ -9,7 +9,13 @@ import { isObject } from '../type-guards';
 import { loadYamlDocument, yamlKeyOffset, yamlScalarEdit } from './yaml';
 import { isImportPath } from '../patterns';
 
-const FRONTMATTER_HEADER = /^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+// Keep the optional BOM in the opening group so edits use original source offsets.
+const FRONTMATTER_HEADER = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+
+/** Whether a byte-order mark directly precedes a frontmatter block. */
+export function hasFrontmatterBom(content: string): boolean {
+  return content.startsWith('\uFEFF') && FRONTMATTER_HEADER.test(content);
+}
 
 export interface FrontmatterResult<T = Record<string, unknown>> {
   frontmatter: T | null;

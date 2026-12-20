@@ -7,6 +7,8 @@ import { readdir } from 'fs/promises';
 import type { Dirent } from 'fs';
 import { ValidatorRegistry } from '../utils/validators/factory';
 import { filterIgnored } from '../utils/config/ignore';
+import { resolveTargets } from '../utils/config/types';
+import { hasFrontmatterBom } from '../utils/formats/markdown';
 import { VALIDATOR_FILE_PATTERNS } from '../utils/filesystem/patterns';
 
 // Auto-register all rules
@@ -109,6 +111,15 @@ export class SkillsValidator extends FileValidator {
 
     // Read content
     const content = await this.readContent(skillMdPath);
+    // Codex expects the opening delimiter at byte zero. Still check the fields
+    // for Claude Code and keep the original source for any edits.
+    if (hasFrontmatterBom(content) && resolveTargets(this.options.config).includes('codex')) {
+      this.report(
+        'Codex cannot read skill frontmatter after a UTF-8 byte-order mark. Save SKILL.md as UTF-8 without the mark.',
+        skillMdPath,
+        1
+      );
+    }
 
     await this.validateMarkdown(
       'Skills',

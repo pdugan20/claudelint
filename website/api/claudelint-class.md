@@ -210,7 +210,7 @@ console.log(`Total rules: ${allRules.size}`);
 
 Writes a result when `output` is defined and differs from `source`. Each result applies only to its own file. Include skill scripts in the input globs to fix them alongside `SKILL.md`.
 
-The method checks the original `source` against the file on disk before applying changes. If a source is missing, changed or read-only, it rejects the operation. Run lint again on the current files before retrying.
+The method checks the original `source` against the file on disk before applying changes. It also rejects conflicting edits when different paths resolve to the same path on disk. If a source is missing, changed or read-only, it rejects the operation. Run lint again on the current files before retrying.
 
 Each replacement is atomic, but the filesystem offers no lock between the last comparison and replacement. Avoid simultaneous saves. If a later file changes during a batch, the error lists any files already saved.
 
@@ -235,6 +235,10 @@ await ClaudeLint.outputFixes(results);
 ### getFixedContent()
 
 Previews each change without writing to disk. A fix that removes all content maps the file path to an empty string. A result without `output` or with unchanged content has no entry.
+
+If you combine results from several lint runs, both methods accept repeated changes to the same `filePath` only when `source` and `output` match. If either differs, `getFixedContent` throws and `outputFixes` rejects before writing. Run the desired fixes together on the current source to resolve the conflict.
+
+The preview uses the supplied paths without reading the filesystem. You can preview an in-memory result without a `source`. Writing still requires the original source.
 
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 - **Returns:** `Map<string, string>` - Map of file path to fixed content
