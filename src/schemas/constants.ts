@@ -13,9 +13,8 @@ import { z } from 'zod';
  * list had drifted 18 documented tools behind, and every one was a false positive: a user
  * writing `Artifact` or `TodoWrite` in `permissions.allow` was told it was invalid (#122).
  *
- * `Task` and `SlashCommand` are deliberate back-compat entries, not documented tools. Both
- * carry their reason in KNOWN_TOOL_EXTENSIONS (scripts/upstream/tool-names.ts); the gate
- * fails on any other undocumented name.
+ * KNOWN_TOOL_EXTENSIONS (scripts/upstream/tool-names.ts) records the evidence for
+ * runtime tools missing from the table and the reasons for retaining older aliases.
  */
 export const ToolNames = z.enum([
   'Agent',
@@ -74,6 +73,10 @@ export const ToolNames = z.enum([
   'WebSearch',
   'Workflow',
   'Write',
+
+  // Claude Code 2.1.353 reports these in its init event and honors them in permissions.
+  'McpTaskCheck',
+  'SavePlugin',
 
   // Back-compat aliases. Not in the documented tool table; see KNOWN_TOOL_EXTENSIONS.
   'Task', // renamed to Agent in v2.1.63; the live CLI still exposes it
