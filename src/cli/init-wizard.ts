@@ -5,7 +5,7 @@
  */
 
 import inquirer from 'inquirer';
-import { existsSync, lstatSync, mkdirSync, readFileSync } from 'fs';
+import { existsSync, lstatSync, readFileSync } from 'fs';
 import { FileChange, writeChanges } from '../utils/filesystem/write';
 import { join } from 'path';
 import chalk from 'chalk';
@@ -482,8 +482,8 @@ export class InitWizard {
 
     hooks.SessionStart = [...groups, { hooks: [{ type: 'command', command }] }];
     settings.hooks = hooks;
-    mkdirSync(dir, { recursive: true });
     changes.push({
+      createParent: true,
       path,
       source,
       output: JSON.stringify(settings, null, 2) + '\n',

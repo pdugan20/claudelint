@@ -6,6 +6,8 @@ import {
   openSync,
   linkSync,
   lstatSync,
+  mkdirSync,
+  rmdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -22,6 +24,7 @@ export interface FileChange {
   source: string | null;
   output: string;
   mode?: number;
+  createParent?: boolean;
 }
 
 function checkSource(change: FileChange, target: string): void {
@@ -43,9 +46,23 @@ function checkSource(change: FileChange, target: string): void {
 export function writeChanges(changes: FileChange[]): void {
   const staged: { change: FileChange; target: string; temporary: string }[] = [];
   const saved: string[] = [];
+  const targets = new Map<string, FileChange>();
+  const createdDirs: string[] = [];
   try {
     for (const change of changes) {
       const target = change.source === null ? change.path : realpathSync(change.path);
+      const previous = targets.get(target);
+      if (previous) {
+        if (previous.source !== change.source || previous.output !== change.output) {
+          throw new Error(`Conflicting edits for ${change.path} and ${previous.path}`);
+        }
+        continue;
+      }
+      targets.set(target, change);
+      if (change.createParent && !lstatSync(dirname(target), { throwIfNoEntry: false })) {
+        mkdirSync(dirname(target));
+        createdDirs.push(dirname(target));
+      }
       let mode = change.mode;
       if (change.source !== null) {
         const stat = statSync(target);
@@ -82,5 +99,14 @@ export function writeChanges(changes: FileChange[]): void {
     });
   } finally {
     for (const { temporary } of staged) rmSync(temporary, { force: true });
+    for (const dir of createdDirs) {
+      // Remove only a directory we created that is still empty after a failure.
+      if (saved.some((file) => dirname(file) === dir)) continue;
+      try {
+        rmdirSync(dir);
+      } catch {
+        // Another process may have populated or removed it. Preserve the original write error.
+      }
+    }
   }
 }

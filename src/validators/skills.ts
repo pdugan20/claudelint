@@ -77,6 +77,9 @@ export class SkillsValidator extends FileValidator {
   }
 
   private async findSkillDirs(): Promise<string[]> {
+    // Ignore files can change script and metadata selection without changing the SKILL.md list.
+    this.trackDependency(join(this.basePath, '.gitignore'));
+    this.trackDependency(join(this.basePath, '.claudelintignore'));
     const allSkillDirs = await findSkillDirectories(this.basePath, {
       explicitPath: this.explicitPath,
     });

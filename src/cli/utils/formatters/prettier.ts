@@ -8,7 +8,6 @@
 import * as prettier from 'prettier';
 import { readFileSync } from 'fs';
 import { writeChanges } from '../../../utils/filesystem/write';
-import { glob } from 'glob';
 
 export interface PrettierResult {
   passed: boolean;
@@ -27,21 +26,13 @@ async function resolveOptions(file: string): Promise<prettier.Options> {
 /**
  * Check if files are formatted with Prettier
  *
- * @param patterns - File glob patterns
+ * @param files - Literal paths selected by discovery
  * @returns Result with passed status and lists of unformatted/formatted files
  */
-export async function checkPrettier(patterns: string[]): Promise<PrettierResult> {
+export async function checkPrettier(files: string[]): Promise<PrettierResult> {
   const errors: string[] = [];
   const formatted: string[] = [];
 
-  // Expand glob patterns to file list
-  const files: string[] = [];
-  for (const pattern of patterns) {
-    const matches = await glob(pattern, { ignore: ['node_modules/**'] });
-    files.push(...matches);
-  }
-
-  // Remove duplicates
   const uniqueFiles = [...new Set(files)];
 
   for (const file of uniqueFiles) {
@@ -56,9 +47,7 @@ export async function checkPrettier(patterns: string[]): Promise<PrettierResult>
         errors.push(file);
       }
     } catch {
-      // Skip files that Prettier can't parse
-      // (e.g., binary files, unsupported formats)
-      continue;
+      errors.push(file);
     }
   }
 
@@ -72,21 +61,13 @@ export async function checkPrettier(patterns: string[]): Promise<PrettierResult>
 /**
  * Format files with Prettier
  *
- * @param patterns - File glob patterns
+ * @param files - Literal paths selected by discovery
  * @returns Result with passed status and lists of files
  */
-export async function formatPrettier(patterns: string[]): Promise<PrettierResult> {
+export async function formatPrettier(files: string[]): Promise<PrettierResult> {
   const errors: string[] = [];
   const formatted: string[] = [];
 
-  // Expand glob patterns to file list
-  const files: string[] = [];
-  for (const pattern of patterns) {
-    const matches = await glob(pattern, { ignore: ['node_modules/**'] });
-    files.push(...matches);
-  }
-
-  // Remove duplicates
   const uniqueFiles = [...new Set(files)];
 
   for (const file of uniqueFiles) {

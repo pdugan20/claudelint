@@ -14,7 +14,8 @@ import { dirname } from 'path';
 
 // Matches relative markdown links: [text](./file.md) or [text](file.md)
 // Excludes URLs, anchors, absolute paths, and mailto links
-const MARKDOWN_LINK_REGEX = /\[([^\]]+)\]\((?!https?:\/\/|#|\/|mailto:)(?:\.\/)?([^)]+)\)/g;
+const MARKDOWN_LINK_REGEX =
+  /\[((?:\\.|[^\]\\\n])+)\]\((?!https?:\/\/|#|\/|mailto:)(?:\.\/)?([^)]+)\)/g;
 
 export const rule: Rule = {
   meta: {

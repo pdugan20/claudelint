@@ -40,7 +40,9 @@ describe('concurrent edits while formatting', () => {
   });
 
   it('reports a Markdownlint conflict and leaves the newer version in place', async () => {
-    await expect(fixMarkdownlint([file])).rejects.toThrow(/changed/);
+    const result = await fixMarkdownlint([file]);
+    expect(result).toMatchObject({ passed: false, filesWithErrors: [file], filesFixed: [] });
+    expect(result.errors[file][0]).toMatch(/changed/);
     expect(readFileSync(file, 'utf8')).toBe('editor version');
   });
 });

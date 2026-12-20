@@ -96,8 +96,9 @@ export function registerFormatCommand(program: Command): void {
             logger.error(`Markdownlint found issues in ${result.filesWithErrors.length} file(s)`);
             logger.newline();
           }
-        } catch {
-          logger.warn('Markdownlint check failed');
+        } catch (error) {
+          hasErrors = true;
+          logger.error(`Markdownlint check failed: ${String(error)}`);
           logger.newline();
         }
 
@@ -141,8 +142,9 @@ export function registerFormatCommand(program: Command): void {
             logger.error(`Prettier found issues in ${result.errors.length} file(s)`);
             logger.newline();
           }
-        } catch {
-          logger.warn('Prettier check failed');
+        } catch (error) {
+          hasErrors = true;
+          logger.error(`Prettier check failed: ${String(error)}`);
           logger.newline();
         }
 
@@ -202,9 +204,9 @@ export function registerFormatCommand(program: Command): void {
           `${summary.checked} files checked, ${summary.formatted} formatted, ${summary.errors} with errors`
         );
 
-        if (isCheck && summary.errorFiles.length > 0) {
+        if (summary.errorFiles.length > 0) {
           logger.newline();
-          logger.info('Files needing formatting:');
+          logger.info('Files with formatting errors:');
           const unique = [...new Set(summary.errorFiles)];
           unique.forEach((file) => logger.detail(`  ${file}`));
         }

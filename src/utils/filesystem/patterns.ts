@@ -195,6 +195,7 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
   ],
   skills: SKILL_PATTERNS.flatMap((pattern) => [
     pattern,
+    pattern.replace('SKILL.md', 'agents/openai.yaml'),
     pattern.replace('SKILL.md', '*.{sh,bash,py,js}'),
     pattern.replace('SKILL.md', 'scripts/**/*.{sh,bash,py,js}'),
   ]),

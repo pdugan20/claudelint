@@ -3,7 +3,7 @@
  */
 
 import { isDeepStrictEqual } from 'util';
-import { loadYamlDocument } from './yaml';
+import { loadYamlDocument, yamlScalarEdit } from './yaml';
 import { escapeRegExp, isImportPath } from '../patterns';
 
 export interface FrontmatterResult<T = Record<string, unknown>> {
@@ -59,31 +59,20 @@ export function frontmatterStringEdit(
   key: string,
   value: string
 ): { range: [number, number]; text: string } | undefined {
-  const current = data[key];
-  if (typeof current !== 'string' || /[\r\n]/.test(current)) return;
-  const unquoted = /^[a-zA-Z0-9_-]+$/.test(current);
-  const variants = [
-    [JSON.stringify(current), JSON.stringify(value)],
-    ["'" + current.replace(/'/g, "''") + "'", "'" + value.replace(/'/g, "''") + "'"],
-  ];
-  if (unquoted) variants.push([current, value], [current, JSON.stringify(value)]);
-  const header = content.match(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*\r?$/m);
-  if (!header || header.index !== 0) return;
-  const field = new RegExp('^' + escapeRegExp(key) + '[ \\t]*:[ \\t]+', 'm').exec(header[0]);
-  if (!field) return;
-  const start = field.index + field[0].length;
-  for (const [original, text] of variants) {
-    if (!content.startsWith(original, start)) continue;
-    const end = start + original.length;
-    if (!/^(?:[ \t]+#[^\r\n]*|[ \t]*)\r?\n/.test(content.slice(end))) continue;
-    try {
-      const updated = content.slice(0, start) + text + content.slice(end);
-      if (isDeepStrictEqual(extractFrontmatter(updated).frontmatter, { ...data, [key]: value })) {
-        return { range: [start, end], text };
-      }
-    } catch {
-      // A value that isn't legal as a plain scalar may still work quoted.
+  const header = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  if (!header || typeof data[key] !== 'string') return;
+  try {
+    const edit = yamlScalarEdit(header[2], key, value);
+    if (!edit) return;
+    const start = header[1].length + edit.start;
+    const end = header[1].length + edit.end;
+    const updated = content.slice(0, start) + edit.text + content.slice(end);
+    if (isDeepStrictEqual(extractFrontmatter(updated).frontmatter, { ...data, [key]: value })) {
+      return { range: [start, end], text: edit.text };
     }
+  } catch {
+    // Retain the diagnostic without a fix when the replacement would break YAML.
+    return;
   }
   return;
 }

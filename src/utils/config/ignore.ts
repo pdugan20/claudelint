@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'async_hooks';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, realpathSync } from 'fs';
 import { join, relative } from 'path';
 import ignore, { Ignore } from 'ignore';
 
@@ -89,12 +89,23 @@ export function filterIgnored(
   baseDir: string,
   options?: IgnoreOptions
 ): string[] {
+  if (!absolutePaths.length) return [];
   const ig = createIgnoreFilter(baseDir, options);
+  const excluded = (base: string, file: string) => {
+    const path = relative(base, file);
+    return !!path && path !== '..' && !/^\.\.[/\\]/.test(path) && ig.ignores(path);
+  };
+  const root = canonical(baseDir);
+  return absolutePaths.filter(
+    (file) => !excluded(baseDir, file) && !excluded(root, canonical(file))
+  );
+}
 
-  return absolutePaths.filter((absPath) => {
-    const relPath = relative(baseDir, absPath);
-    // Paths outside baseDir won't match ignore rules — keep them
-    if (!relPath || relPath === '..' || /^\.\.[/\\]/.test(relPath)) return true;
-    return !ig.ignores(relPath);
-  });
+function canonical(file: string): string {
+  try {
+    return realpathSync.native(file);
+  } catch {
+    // Also support virtual paths and dangling links.
+    return file;
+  }
 }

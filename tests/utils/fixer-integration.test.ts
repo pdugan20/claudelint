@@ -1,4 +1,13 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs';
+import { execFileSync } from 'child_process';
+import {
+  symlinkSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs';
 import { join } from 'path';
 import { ClaudeLint } from '../../src/api/claudelint';
 import { Fixer } from '../../src/utils/rules/fixer';
@@ -89,11 +98,8 @@ describe('skill autofix', () => {
       writeFileSync(script, content);
       const fixer = await prepare();
       expect(fixer.applyFixes().fixesApplied).toBe(1);
-      const eol = content.includes('\r\n') ? '\r\n' : '\n';
-      expect(readFileSync(script, 'utf8')).toBe(
-        ['#!/bin/bash', 'set -euo pipefail', ...content.split(eol).slice(1)].join(eol) +
-          (content.includes('\n') ? '' : eol)
-      );
+      const rest = content.includes('\n') ? content.slice(content.indexOf('\n') + 1) : '';
+      expect(readFileSync(script, 'utf8')).toBe('#!/bin/bash\nset -euo pipefail\n' + rest);
     }
   );
 
@@ -113,6 +119,70 @@ describe('skill autofix', () => {
       expect(await collect()).toEqual([]);
     }
   );
+
+  it('generates executable shell control lines on CRLF inputs', async () => {
+    writeFileSync(script, '# comment\r\n', { mode: 0o755 });
+    const fixer = await prepare();
+    expect(fixer.applyFixes().fixesApplied).toBe(2);
+    expect(readFileSync(script, 'utf8')).toBe(
+      '#!/usr/bin/env bash\nset -euo pipefail\n# comment\r\n'
+    );
+    if (process.platform !== 'win32') {
+      execFileSync(script);
+      execFileSync('bash', [script]);
+    }
+  });
+
+  it('edits a YAML scalar even when the key is quoted and the value contains escapes', async () => {
+    writeFileSync(skill, source.replace('name: deploy-app', '"name": "old\\x2dname"'));
+    const fixer = await prepare();
+    expect(fixer.applyFixes().fixesApplied).toBe(1);
+    expect(readFileSync(skill, 'utf8')).toBe(
+      source.replace('name: deploy-app', '"name": "deploy-app"')
+    );
+  });
+
+  it('deduplicates identical writes through aliases and rejects conflicts before writing', async () => {
+    const alias = join(getTestDir(), 'alias.md');
+    symlinkSync(skill, alias);
+    writeFileSync(skill, source.replace('deploy-app', 'old-name'));
+    const [file] = await api.lintFiles([skill]);
+    const same = { ...file, filePath: alias };
+    await expect(
+      ClaudeLint.outputFixes([file, { ...same, output: 'conflicting' }])
+    ).rejects.toThrow(/conflict/i);
+    expect(readFileSync(skill, 'utf8')).toBe(file.source);
+    await ClaudeLint.outputFixes([file, same]);
+    expect(readFileSync(alias, 'utf8')).toBe(source);
+  });
+
+  it('reports invalid metadata against the explicitly selected YAML file', async () => {
+    mkdirSync(join(getTestDir(), 'skills/deploy-app/agents'));
+    const yaml = join(getTestDir(), 'skills/deploy-app/agents/openai.yaml');
+    writeFileSync(yaml, 'interface: [broken');
+    const results = await api.lintFiles([skill, yaml]);
+    expect(results.find((item) => item.filePath === yaml)?.messages.map((m) => m.ruleId)).toContain(
+      'skill-openai-yaml-invalid'
+    );
+    expect(
+      results.find((item) => item.filePath === skill)?.messages.map((m) => m.ruleId)
+    ).not.toContain('skill-openai-yaml-invalid');
+  });
+
+  it('escapes Markdown label delimiters and detects a subsequently removed file', async () => {
+    const file = join(getTestDir(), 'skills/deploy-app/references/guide].md');
+    mkdirSync(join(getTestDir(), 'skills/deploy-app/references'));
+    writeFileSync(file, '# Guide\n');
+    writeFileSync(skill, source + 'See `references/guide].md`.\n');
+    const fixer = await prepare();
+    expect(fixer.applyFixes().fixesApplied).toBe(1);
+    expect(readFileSync(skill, 'utf8')).toContain(
+      '[references/guide\\].md](./references/guide%5D.md)'
+    );
+    unlinkSync(file);
+    const [result] = await api.lintFiles([skill]);
+    expect(result.messages.map((m) => m.ruleId)).toContain('skill-referenced-file-not-found');
+  });
 
   it('does not edit body examples when YAML cannot be replaced safely', async () => {
     writeFileSync(

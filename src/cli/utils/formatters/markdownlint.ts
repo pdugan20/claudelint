@@ -5,7 +5,6 @@
  * Faster than execSync and better error handling.
  */
 
-import { glob } from 'glob';
 import { readFileSync, existsSync } from 'fs';
 import { writeChanges } from '../../../utils/filesystem/write';
 import { join } from 'path';
@@ -60,32 +59,20 @@ function loadConfig(): Record<string, unknown> {
 }
 
 /**
- * Expand glob patterns to a unique file list.
- */
-async function expandPatterns(patterns: string[]): Promise<string[]> {
-  const files: string[] = [];
-  for (const pattern of patterns) {
-    const matches = await glob(pattern, { ignore: ['node_modules/**'] });
-    files.push(...matches);
-  }
-  return [...new Set(files)];
-}
-
-/**
  * Check markdown files with markdownlint (report only, no writes).
  */
 export async function checkMarkdownlint(
-  patterns: string[],
+  files: string[],
   fix: boolean = false
 ): Promise<MarkdownlintResult> {
   if (fix) {
-    return fixMarkdownlint(patterns);
+    return fixMarkdownlint(files);
   }
 
   // Dynamic import -- markdownlint 0.40+ is ESM-only
   const mdlintSync = (await import('markdownlint/sync')) as { lint: LintFn };
 
-  const uniqueFiles = await expandPatterns(patterns);
+  const uniqueFiles = [...new Set(files)];
 
   if (uniqueFiles.length === 0) {
     return { passed: true, errors: {}, filesWithErrors: [], filesFixed: [] };
@@ -116,13 +103,13 @@ export async function checkMarkdownlint(
  * markdownlint's applyFixes(), writes the result, then re-lints to
  * report any remaining unfixable violations.
  */
-export async function fixMarkdownlint(patterns: string[]): Promise<MarkdownlintResult> {
+export async function fixMarkdownlint(files: string[]): Promise<MarkdownlintResult> {
   // Dynamic imports -- markdownlint 0.40+ is ESM-only
   const mdlintSync = (await import('markdownlint/sync')) as { lint: LintFn };
   // @ts-expect-error -- ESM dynamic import type mismatch
   const mdlintMain = (await import('markdownlint')) as { applyFixes: ApplyFixesFn };
 
-  const uniqueFiles = await expandPatterns(patterns);
+  const uniqueFiles = [...new Set(files)];
 
   if (uniqueFiles.length === 0) {
     return { passed: true, errors: {}, filesWithErrors: [], filesFixed: [] };
@@ -130,6 +117,7 @@ export async function fixMarkdownlint(patterns: string[]): Promise<MarkdownlintR
 
   const config = loadConfig();
   const filesFixed: string[] = [];
+  const errors: Record<string, string[]> = {};
 
   // First pass: lint with fixInfo, apply fixes, write back
   for (const file of uniqueFiles) {
@@ -146,8 +134,12 @@ export async function fixMarkdownlint(patterns: string[]): Promise<MarkdownlintR
     if (hasFixable) {
       const fixed = mdlintMain.applyFixes(content, violations);
       if (fixed !== content) {
-        writeChanges([{ path: file, source: content, output: fixed }]);
-        filesFixed.push(file);
+        try {
+          writeChanges([{ path: file, source: content, output: fixed }]);
+          filesFixed.push(file);
+        } catch (error) {
+          errors[file] = [error instanceof Error ? error.message : String(error)];
+        }
       }
     }
   }
@@ -155,17 +147,14 @@ export async function fixMarkdownlint(patterns: string[]): Promise<MarkdownlintR
   // Second pass: re-lint to find remaining unfixable issues
   const finalResults = mdlintSync.lint({ files: uniqueFiles, config });
 
-  const errors: Record<string, string[]> = {};
-  const filesWithErrors: string[] = [];
-
   for (const [file, violations] of Object.entries(finalResults)) {
     if (violations.length > 0) {
-      filesWithErrors.push(file);
-      errors[file] = violations.map(
-        (v) => `${v.lineNumber}:${v.ruleNames[0]} ${v.ruleDescription}`
-      );
+      errors[file] = [
+        ...(errors[file] ?? []),
+        ...violations.map((v) => `${v.lineNumber}:${v.ruleNames[0]} ${v.ruleDescription}`),
+      ];
     }
   }
-
+  const filesWithErrors = Object.keys(errors);
   return { passed: filesWithErrors.length === 0, errors, filesWithErrors, filesFixed };
 }

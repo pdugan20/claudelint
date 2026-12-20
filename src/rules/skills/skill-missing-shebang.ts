@@ -81,7 +81,7 @@ export const rule: Rule = {
           description: 'Add #!/usr/bin/env bash shebang line',
           filePath,
           range: [0, 0],
-          text: fileContent.includes('\r\n') ? '#!/usr/bin/env bash\r\n' : '#!/usr/bin/env bash\n',
+          text: '#!/usr/bin/env bash\n',
         },
       });
     }

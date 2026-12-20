@@ -208,6 +208,8 @@ Writes a result when `output` is defined and differs from `source`. Each result 
 
 The method checks the original `source` against the file on disk before applying changes. If a source is missing, changed or read-only, it rejects the operation. Run lint again on the current files before retrying.
 
+Each replacement is atomic, but the filesystem offers no lock between the last comparison and replacement. Avoid simultaneous saves. If a later file changes during a batch, the error lists any files already saved.
+
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 
 ::: code-group

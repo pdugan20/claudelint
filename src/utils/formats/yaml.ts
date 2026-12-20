@@ -110,3 +110,41 @@ export function reusesYamlNode(value: unknown, seen: Set<object> = new Set()): b
   seen.add(value);
   return Object.values(value).some((child) => reusesYamlNode(child, seen));
 }
+
+/** The source span of a simple, top-level mapping value, excluding any quote delimiters. */
+export function yamlScalarEdit(source: string, field: string, replacement: string) {
+  const events = yaml.parseEvents(source, {});
+  if (events[1]?.type !== yaml.EVENT_MAPPING) return;
+  let depth = 0;
+  let key = true;
+  let match = false;
+  for (const event of events) {
+    if (event.type === yaml.EVENT_POP) {
+      depth--;
+      continue;
+    }
+    // The document and root mapping are the only two enclosing nodes of a field.
+    if (depth === 2) {
+      if (key) {
+        match = event.type === yaml.EVENT_SCALAR && yaml.getScalarValue(source, event) === field;
+      } else if (match && event.type === yaml.EVENT_SCALAR && event.anchorStart < 0) {
+        const { valueStart: start, valueEnd: end, style } = event;
+        if (style === yaml.SCALAR_STYLE_DOUBLE_QUOTED) {
+          return { start, end, text: JSON.stringify(replacement).slice(1, -1) };
+        }
+        if (style === yaml.SCALAR_STYLE_SINGLE_QUOTED) {
+          return { start, end, text: replacement.replace(/'/g, "''") };
+        }
+        if (style === yaml.SCALAR_STYLE_PLAIN) {
+          const plain =
+            /^[a-zA-Z0-9_-]+$/.test(replacement) && loadYamlDocument(replacement) === replacement;
+          return { start, end, text: plain ? replacement : JSON.stringify(replacement) };
+        }
+        return;
+      }
+      key = !key;
+    }
+    if (event.type !== yaml.EVENT_SCALAR && event.type !== yaml.EVENT_ALIAS) depth++;
+  }
+  return;
+}
