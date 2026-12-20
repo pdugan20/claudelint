@@ -11,6 +11,33 @@ import { tmpdir } from 'os';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('claude-md-file-reference-invalid', () => {
+  it.each([
+    ['> ', '> '],
+    ['> ', '>'],
+    ['> > ', '> > '],
+    ['10. > ', '\t> '],
+    ['> - ', '>\t'],
+  ])('ignores shell comments in %j and checks adjacent commands under %j', async (open, prefix) => {
+    const filePath = join(testDir, 'CLAUDE.md');
+    const content = (command: string) =>
+      [
+        open + '~~~bash',
+        prefix + '# Example: ./scripts/comment.sh',
+        prefix + command,
+        prefix + '~~~',
+      ].join('\n');
+    await ruleTester.run('claude-md-file-reference-invalid', rule, {
+      valid: [{ filePath, content: content('./scripts/build.sh') }],
+      invalid: [
+        {
+          filePath,
+          content: content('./scripts/missing.sh'),
+          errors: [{ message: 'missing.sh', line: 3 }],
+        },
+      ],
+    });
+  });
+
   it('checks shell paths inside long fences and inline paths after the closing fence', async () => {
     const content = [
       '~~~~bash',

@@ -60,17 +60,17 @@ interface FileRef {
  */
 function extractFileReferences(content: string): FileRef[] {
   const refs: FileRef[] = [];
-  for (const { text, number, kind, language } of markdownLines(content)) {
+  for (const { text, number, kind, language, code } of markdownLines(content)) {
     if (kind === 'code' && (language === 'bash' || language === 'sh' || language === 'shell')) {
-      if (text.trimStart().startsWith('#')) continue;
-      for (const match of text.matchAll(FILE_PATH_REGEX)) {
-        refs.push({ path: match[0], line: number, sourceText: text });
+      if (code.trimStart().startsWith('#')) continue;
+      for (const match of code.matchAll(FILE_PATH_REGEX)) {
+        refs.push({ path: match[0], line: number, sourceText: code });
       }
     } else if (kind === 'text') {
       for (const inlineMatch of text.matchAll(/`([^`]+)`/g)) {
-        const code = inlineMatch[1];
-        for (const pathMatch of code.matchAll(FILE_PATH_REGEX)) {
-          refs.push({ path: pathMatch[0], line: number, sourceText: code });
+        const inlineCode = inlineMatch[1];
+        for (const pathMatch of inlineCode.matchAll(FILE_PATH_REGEX)) {
+          refs.push({ path: pathMatch[0], line: number, sourceText: inlineCode });
         }
       }
     }

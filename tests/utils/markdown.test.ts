@@ -8,6 +8,7 @@ import {
   extractImportsWithLineNumbers,
   getFrontmatterFieldLine,
   stripCodeBlocks,
+  stripFencedCodeBlocks,
   linkDestinationToPath,
 } from '../../src/utils/formats/markdown';
 
@@ -162,6 +163,38 @@ describe('Markdown utilities', () => {
       '@real.md',
     ].join('\n');
     expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 6 }]);
+  });
+
+  it.each([
+    ['- Item', '  ', '\t'],
+    ['- Item', '\t', ' \t'],
+    ['1. Item', '   ', '\t'],
+    ['10. Item', '\t', '\t'],
+    ['123. Item', '     ', '\t '],
+    ['-\tItem', '    ', '\t'],
+    ['> - Item', '>   ', '>\t'],
+    ['10. - Item', '\t  ', '\t\t'],
+  ])('counts tab stops in a fence under %s with prefixes %j and %j', (marker, start, pad) => {
+    const lines = [
+      marker,
+      start.trimEnd(),
+      start + '~~~md',
+      pad + '@example.md',
+      start + '~~~',
+      '',
+      '@real.md',
+    ];
+    const text = lines.join('\r\n');
+    expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 7 }]);
+    expect(extractImportsWithLineNumbers(text, 'code')).toEqual([{ path: 'example.md', line: 4 }]);
+    const masked = stripFencedCodeBlocks(text);
+    expect(masked.indexOf('@real.md')).toEqual(text.indexOf('@real.md'));
+  });
+
+  it('recognizes a quoted example without a space after the marker', () => {
+    const text = ['>~~~md', '>@example.md', '>~~~', '@real.md'].join('\n');
+    expect(extractImportsWithLineNumbers(text, 'code')).toEqual([{ path: 'example.md', line: 2 }]);
+    expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 4 }]);
   });
 
   it('skips fenced imports in nested list items and imports in multiline spans', () => {

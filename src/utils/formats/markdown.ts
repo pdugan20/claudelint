@@ -113,7 +113,7 @@ export function extractImportsWithLineNumbers(
   const lines =
     scope === 'text'
       ? withoutCodeSpans(stripFencedCodeBlocks(content), true).split('\n')
-      : Array.from(markdownLines(content), ({ kind, text }) => (kind === 'code' ? text : ''));
+      : Array.from(markdownLines(content), ({ code }) => code ?? '');
   for (const [index, line] of lines.entries()) {
     for (const match of line.matchAll(/(?:^|\s)@(\S+)/g)) {
       if (isImportPath(match[1])) imports.push({ path: match[1], line: index + 1 });
@@ -416,31 +416,40 @@ export function stripCodeBlocks(content: string): string {
     .join('\n');
 }
 
-interface MarkdownLine {
-  text: string;
-  number: number;
-  kind: 'text' | 'open' | 'code' | 'close';
-  language?: string;
+type MarkdownLine = { text: string; number: number } & (
+  | { kind: 'text' | 'open' | 'close'; language?: never; code?: never }
+  | { kind: 'code'; language: string; code: string }
+);
+
+// Markdown uses four-column tab stops. Measure a separate copy so masking
+// still preserves the exact source characters and offsets.
+function expandTabs(text: string): string {
+  if (!text.includes('\t')) return text;
+  const parts = text.split('\t');
+  let result = parts[0];
+  for (let i = 1; i < parts.length; i++) {
+    result += ' '.repeat(4 - (result.length % 4)) + parts[i];
+  }
+  return result;
 }
 
 // Track indentation relative to each enclosing item. A quote has to
 // repeat its marker on every line of a fenced block.
 type Container = number | '>';
+const QUOTE_PREFIX = /^ {0,3}> ?/;
 
 function continueContainers(line: string, parents: Container[]): string {
   for (const [depth, parent] of parents.entries()) {
     if (parent === '>') {
-      const quote = line.match(/^ {0,3}>[ \t]?/);
+      const quote = line.match(QUOTE_PREFIX);
       if (quote) {
         line = line.slice(quote[0].length);
         continue;
       }
-    } else {
-      const indent = line.search(/\S/);
-      if (indent === -1 || indent >= parent) {
-        line = line.slice(parent);
-        continue;
-      }
+    } else if (!/[^ \r]/.test(line.slice(0, parent))) {
+      // A blank line can stay in a list without the full indentation.
+      line = line.slice(parent);
+      continue;
     }
     // End only the containers that no longer match this line.
     parents.length = depth;
@@ -451,15 +460,15 @@ function continueContainers(line: string, parents: Container[]): string {
 
 function openContainers(line: string, parents: Container[]): string {
   while (line) {
-    const quote = line.match(/^ {0,3}>[ \t]?/);
+    const quote = line.match(QUOTE_PREFIX);
     if (quote) {
       parents.push('>');
       line = line.slice(quote[0].length);
       continue;
     }
-    const marker = line.match(/^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]{1,4}(?![ \t])|[ \t]|(?=\r?$))/);
+    const marker = line.match(/^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ ]{1,4}(?! )| |(?=\r?$))/);
     if (!marker) break;
-    const width = marker[0].length + (/[ \t]$/.test(marker[0]) ? 0 : 1);
+    const width = marker[0].length + (/ $/.test(marker[0]) ? 0 : 1);
     parents.push(width);
     line = line.slice(width);
   }
@@ -475,7 +484,7 @@ export function* markdownLines(content: string): Generator<MarkdownLine> {
   for (const [index, text] of lines.entries()) {
     const number = index + 1;
     const depth = parents.length;
-    let inner = continueContainers(text, parents);
+    let inner = continueContainers(expandTabs(text), parents);
     if (parents.length < depth) opening = '';
     // New list or quote markers within a fence belong to the code.
     if (!opening) inner = openContainers(inner, parents);
@@ -485,7 +494,7 @@ export function* markdownLines(content: string): Generator<MarkdownLine> {
         opening = '';
         yield { text, number, kind: 'close' };
       } else {
-        yield { text, number, kind: 'code', language };
+        yield { text, number, kind: 'code', language, code: inner };
       }
     } else if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
       opening = fence[1];
