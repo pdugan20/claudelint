@@ -66,6 +66,25 @@ describe('custom-rule-helpers', () => {
   });
 
   describe('countOccurrences', () => {
+    it('counts zero empty substrings without looping', () => {
+      // Bound a regression so a non-advancing search cannot hang the test process.
+      const original = String.prototype.indexOf;
+      let calls = 0;
+      const spy = jest.spyOn(String.prototype, 'indexOf').mockImplementation(function (
+        this: string,
+        needle: string,
+        position?: number
+      ) {
+        if (needle === '' && ++calls > 2) throw new Error('Search did not advance');
+        return original.call(this, needle, position);
+      });
+      try {
+        expect(countOccurrences('text', '')).toBe(0);
+        expect(countOccurrences('', '')).toBe(0);
+      } finally {
+        spy.mockRestore();
+      }
+    });
     it('should count string occurrences', () => {
       const content = 'foo bar foo baz foo';
       expect(countOccurrences(content, 'foo')).toBe(3);

@@ -6,6 +6,7 @@ import { Command } from 'commander';
 import { execFileSync } from 'child_process';
 import { logger } from '../utils/logger';
 import { checkPrettier, formatPrettier } from '../utils/formatters/prettier';
+import { withIgnoreOptions } from '../../utils/config/ignore';
 import { checkMarkdownlint, fixMarkdownlint } from '../utils/formatters/markdownlint';
 import { isShellCheckAvailable, getShellCheckInstallMessage } from '../utils/system-tools';
 import { findAllFormattableFiles } from '../../utils/filesystem/files';
@@ -52,10 +53,8 @@ export function registerFormatCommand(program: Command): void {
         // Discover files using centralized patterns. The config's instructionFiles and targets
         // options decide which AGENTS.md files are formatted, matching what the validator checks.
         const config = loadConfig({ config: options.config, verbose });
-        const claudeFiles = await findAllFormattableFiles(
-          process.cwd(),
-          config.instructionFiles,
-          resolveTargets(config)
+        const claudeFiles = await withIgnoreOptions({ config }, () =>
+          findAllFormattableFiles(process.cwd(), config.instructionFiles, resolveTargets(config))
         );
 
         const summary: FormatSummary = { checked: 0, formatted: 0, errors: 0, errorFiles: [] };
@@ -97,8 +96,9 @@ export function registerFormatCommand(program: Command): void {
             logger.error(`Markdownlint found issues in ${result.filesWithErrors.length} file(s)`);
             logger.newline();
           }
-        } catch {
-          logger.warn('Markdownlint check failed');
+        } catch (error) {
+          hasErrors = true;
+          logger.error(`Markdownlint check failed: ${String(error)}`);
           logger.newline();
         }
 
@@ -142,8 +142,9 @@ export function registerFormatCommand(program: Command): void {
             logger.error(`Prettier found issues in ${result.errors.length} file(s)`);
             logger.newline();
           }
-        } catch {
-          logger.warn('Prettier check failed');
+        } catch (error) {
+          hasErrors = true;
+          logger.error(`Prettier check failed: ${String(error)}`);
           logger.newline();
         }
 
@@ -203,9 +204,9 @@ export function registerFormatCommand(program: Command): void {
           `${summary.checked} files checked, ${summary.formatted} formatted, ${summary.errors} with errors`
         );
 
-        if (isCheck && summary.errorFiles.length > 0) {
+        if (summary.errorFiles.length > 0) {
           logger.newline();
-          logger.info('Files needing formatting:');
+          logger.info('Files with formatting errors:');
           const unique = [...new Set(summary.errorFiles)];
           unique.forEach((file) => logger.detail(`  ${file}`));
         }

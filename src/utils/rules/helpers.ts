@@ -115,6 +115,8 @@ export function matchesPattern(content: string, pattern: RegExp): boolean {
  */
 export function countOccurrences(content: string, search: string | RegExp): number {
   if (typeof search === 'string') {
+    // Only non-empty substrings count. An empty search cannot advance the cursor.
+    if (search.length === 0) return 0;
     let count = 0;
     let pos = 0;
     while ((pos = content.indexOf(search, pos)) !== -1) {

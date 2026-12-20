@@ -4,7 +4,9 @@
  * Applies automatic fixes to resolve validation issues.
  */
 
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync } from 'fs';
+import { writeChanges } from '../filesystem/write';
+import { applyEdits } from './edits';
 import { createTwoFilesPatch } from 'diff';
 import { AutoFix } from '../../validators/file-validator';
 
@@ -67,68 +69,22 @@ export class Fixer {
     const diffs: string[] = [];
 
     for (const [filePath, fileFixes] of this.fixes.entries()) {
+      let pending = fileFixes;
       try {
-        // Read current file content (empty string if file doesn't exist)
-        const fileExists = existsSync(filePath);
-        const originalContent = fileExists ? readFileSync(filePath, 'utf-8') : '';
+        const source = readFileSync(filePath, 'utf8');
+        const { output, applied, failed } = applyEdits(filePath, source, fileFixes);
+        result.failedFixes.push(...failed);
+        if (output === source) continue;
+        pending = applied;
+        const diff = createTwoFilesPatch(filePath, filePath, source, output, 'original', 'fixed');
+        if (!this.options.dryRun) writeChanges([{ path: filePath, source, output }]);
 
-        // Sort fixes by range start, then by range end for ties
-        const sorted = [...fileFixes].sort(
-          (a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1]
-        );
-
-        // Apply fixes via linear scan, skipping overlaps
-        let output = '';
-        let lastPos = 0;
-
-        for (const fix of sorted) {
-          const [start, end] = fix.range;
-
-          if (start < lastPos || start > end) {
-            // Overlapping or invalid range — skip this fix
-            result.failedFixes.push({
-              fix,
-              error:
-                start < lastPos
-                  ? `Fix overlaps with a previously applied fix (start ${start} < lastPos ${lastPos})`
-                  : `Invalid range: start (${start}) > end (${end})`,
-            });
-            continue;
-          }
-
-          output += originalContent.slice(lastPos, start);
-          output += fix.text;
-          lastPos = end;
-          result.fixesApplied++;
-        }
-
-        // Append remaining content after last fix
-        output += originalContent.slice(lastPos);
-
-        // Check if content actually changed
-        if (output !== originalContent) {
-          // Generate unified diff
-          const diff = createTwoFilesPatch(
-            filePath,
-            filePath,
-            originalContent,
-            output,
-            'original',
-            'fixed'
-          );
-          diffs.push(diff);
-
-          // Apply fix if not dry-run
-          if (!this.options.dryRun) {
-            writeFileSync(filePath, output, 'utf-8');
-          }
-
-          result.filesFixed++;
-          result.modifiedFiles.push(filePath);
-        }
+        diffs.push(diff);
+        result.fixesApplied += applied.length;
+        result.filesFixed++;
+        result.modifiedFiles.push(filePath);
       } catch (error) {
-        // Mark all fixes for this file as failed
-        for (const fix of fileFixes) {
+        for (const fix of pending) {
           result.failedFixes.push({
             fix,
             error: `Failed to process file: ${error instanceof Error ? error.message : String(error)}`,

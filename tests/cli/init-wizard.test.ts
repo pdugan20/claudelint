@@ -20,7 +20,7 @@ chalkMock.default = chalkProxy;
 chalkMock.__esModule = true;
 jest.mock('chalk', () => chalkMock);
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import fs, { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { InitWizard } from '../../src/cli/init-wizard';
@@ -164,6 +164,71 @@ describe('InitWizard', () => {
       expect(config.extends).toBe('claudelint:recommended');
     });
   });
+
+  it('preflights hook settings before overwriting any project files', async () => {
+    mkdirSync(join(testDir, '.claude'));
+    writeFileSync(join(testDir, '.claude/settings.json'), '{"hooks":null}');
+    const config = join(testDir, '.claudelintrc.json');
+    writeFileSync(config, '{}');
+    writeFileSync(join(testDir, 'package.json'), '{}');
+    await expect(
+      new InitWizard(testDir).run({
+        yes: true,
+        hooks: true,
+        preset: 'strict',
+        force: true,
+      })
+    ).rejects.toThrow();
+    expect(readFileSync(config, 'utf8')).toBe('{}');
+    expect(existsSync(join(testDir, '.claudelintignore'))).toBe(false);
+    expect(readFileSync(join(testDir, 'package.json'), 'utf8')).toBe('{}');
+  });
+
+  it.each(['{', '[]', '{"scripts":[]}'])(
+    'fails without creating files for invalid package.json %s',
+    async (content) => {
+      const pkg = join(testDir, 'package.json');
+      writeFileSync(pkg, content);
+      await expect(new InitWizard(testDir).run({ yes: true })).rejects.toThrow(/package.json/);
+      expect(readFileSync(pkg, 'utf8')).toBe(content);
+      expect(existsSync(join(testDir, '.claudelintrc.json'))).toBe(false);
+      expect(existsSync(join(testDir, '.claudelintignore'))).toBe(false);
+    }
+  );
+
+  it.each(['package.json', '.claude/settings.json'])(
+    'retains concurrent edits to %s',
+    async (file) => {
+      mkdirSync(join(testDir, '.claude'));
+      const path = join(testDir, file);
+      writeFileSync(path, '{}');
+      const read = fs.readFileSync;
+      let edited = false;
+      const spy = jest
+        .spyOn(fs, 'readFileSync')
+        .mockImplementation((...args: Parameters<typeof read>) => {
+          const contents = read(...args);
+          if (args[0] === path && !edited) {
+            edited = true;
+            writeFileSync(path, '{"edited":true}');
+          }
+          return contents;
+        });
+      try {
+        await expect(
+          new InitWizard(testDir).run({
+            yes: true,
+            hooks: true,
+            preset: 'strict',
+          })
+        ).rejects.toThrow(/changed/);
+        expect(readFileSync(path, 'utf8')).toBe('{"edited":true}');
+        expect(existsSync(join(testDir, '.claudelintrc.json'))).toBe(false);
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  );
 
   describe('--hooks flag', () => {
     it('leaves hooks and scripts untouched when the user declines the optional steps', async () => {

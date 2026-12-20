@@ -2,7 +2,8 @@
  * Utilities for parsing and validating markdown files
  */
 
-import { loadYamlDocument } from './yaml';
+import { isDeepStrictEqual } from 'util';
+import { loadYamlDocument, yamlScalarEdit } from './yaml';
 import { escapeRegExp, isImportPath } from '../patterns';
 
 export interface FrontmatterResult<T = Record<string, unknown>> {
@@ -46,6 +47,34 @@ export function extractFrontmatter<T = Record<string, unknown>>(
       { cause: error }
     );
   }
+}
+
+/**
+ * Replace a single top-level string without reserializing comments, spacing or newlines.
+ * Decline ambiguous styles (aliases, block scalars, etc.) and require a lossless round trip.
+ */
+export function frontmatterStringEdit(
+  content: string,
+  data: Record<string, unknown>,
+  key: string,
+  value: string
+): { range: [number, number]; text: string } | undefined {
+  const header = content.match(/^(---[ \t]*\r?\n)([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  if (!header || typeof data[key] !== 'string') return;
+  try {
+    const edit = yamlScalarEdit(header[2], key, value);
+    if (!edit) return;
+    const start = header[1].length + edit.start;
+    const end = header[1].length + edit.end;
+    const updated = content.slice(0, start) + edit.text + content.slice(end);
+    if (isDeepStrictEqual(extractFrontmatter(updated).frontmatter, { ...data, [key]: value })) {
+      return { range: [start, end], text: edit.text };
+    }
+  } catch {
+    // Retain the diagnostic without a fix when the replacement would break YAML.
+    return;
+  }
+  return;
 }
 
 /**

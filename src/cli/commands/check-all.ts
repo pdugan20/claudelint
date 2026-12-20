@@ -380,6 +380,8 @@ export function registerCheckAllCommand(program: Command): void {
       // A built-in-only run must not reuse or populate a full run's cache.
       const cache =
         options.cache !== false &&
+        options.ignore !== false &&
+        !options.ignorePattern?.length &&
         options.customRules !== false &&
         !options.fix &&
         !options.fixDryRun
@@ -526,6 +528,7 @@ export function registerCheckAllCommand(program: Command): void {
       reporter.reportParallelResults(enrichedResults);
 
       // Apply fixes if requested
+      let fixesFailed = false;
       if (options.fix || options.fixDryRun) {
         const fixer = new Fixer({
           dryRun: options.fixDryRun || false,
@@ -566,6 +569,7 @@ export function registerCheckAllCommand(program: Command): void {
           );
 
           if (fixResult.failedFixes.length > 0) {
+            fixesFailed = true;
             logger.newline();
             logger.error(`${fixResult.failedFixes.length} fixes failed:`);
             for (const { fix, error } of fixResult.failedFixes) {
@@ -684,14 +688,16 @@ export function registerCheckAllCommand(program: Command): void {
       }
 
       // Set exit code (use process.exitCode instead of process.exit to allow stdout to drain)
-      process.exitCode = resolveExitCode({
-        totalErrors,
-        totalWarnings,
-        hasDeprecatedRules,
-        maxWarnings,
-        strict: options.strict,
-        warningsAsErrors: options.warningsAsErrors,
-      });
+      process.exitCode = fixesFailed
+        ? 1
+        : resolveExitCode({
+            totalErrors,
+            totalWarnings,
+            hasDeprecatedRules,
+            maxWarnings,
+            strict: options.strict,
+            warningsAsErrors: options.warningsAsErrors,
+          });
     } catch (error: unknown) {
       // Handle configuration errors (invalid rule options)
       if (error instanceof ConfigError) {

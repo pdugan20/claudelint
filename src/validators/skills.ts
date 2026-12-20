@@ -45,7 +45,11 @@ export class SkillsValidator extends FileValidator {
     if (virtualFile) {
       this.trackValidatedFiles([virtualFile.path]);
       this.markScanned([virtualFile.path]);
-      await this.validateSkill(dirname(virtualFile.path));
+      if (basename(virtualFile.path) === 'SKILL.md') {
+        await this.validateSkill(dirname(virtualFile.path));
+      } else {
+        await this.executeRulesForCategory('Skills', virtualFile.path, virtualFile.content);
+      }
       return this.getResult();
     }
 
@@ -73,6 +77,9 @@ export class SkillsValidator extends FileValidator {
   }
 
   private async findSkillDirs(): Promise<string[]> {
+    // Ignore files can change script and metadata selection without changing the SKILL.md list.
+    this.trackDependency(join(this.basePath, '.gitignore'));
+    this.trackDependency(join(this.basePath, '.claudelintignore'));
     const allSkillDirs = await findSkillDirectories(this.basePath, {
       explicitPath: this.explicitPath,
     });
@@ -113,11 +120,11 @@ export class SkillsValidator extends FileValidator {
     // This includes: string substitutions, referenced files, and all other validations
     await this.executeRulesForCategory('Skills', skillMdPath, content);
 
-    // Check script files (best practices + security/safety in a single pass)
-    await this.checkScriptFiles(skillDir);
-
-    // Check agents/openai.yaml, which ChatGPT and Codex read
-    await this.checkCodexMetadata(skillDir);
+    // A virtual result belongs to exactly one input. Sibling edits have their own offsets.
+    if (!this.isStdinMode()) {
+      await this.checkScriptFiles(skillDir);
+      await this.checkCodexMetadata(skillDir);
+    }
 
     // Report unused disable directives if configured
     if (this.options.config?.reportUnusedDisableDirectives) {
@@ -155,7 +162,7 @@ export class SkillsValidator extends FileValidator {
       )),
     ];
 
-    for (const scriptPath of filterIgnored(scriptPaths, this.basePath)) {
+    for (const scriptPath of filterIgnored(scriptPaths, this.basePath, this.options)) {
       this.trackDependency(scriptPath);
       let content: string;
       try {
@@ -181,9 +188,6 @@ export class SkillsValidator extends FileValidator {
    * Codex read the file, so its presence is enough to check it, whatever the targets.
    */
   private async checkCodexMetadata(skillDir: string): Promise<void> {
-    if (this.isStdinMode()) {
-      return;
-    }
     const metadataPath = join(skillDir, 'agents', 'openai.yaml');
     // Adding or removing the file after a cached run changes what's checked.
     this.trackDependency(metadataPath);
@@ -191,7 +195,7 @@ export class SkillsValidator extends FileValidator {
       return;
     }
     // The path is built here rather than discovered, so apply .claudelintignore to it directly.
-    if (filterIgnored([metadataPath], this.basePath).length === 0) {
+    if (filterIgnored([metadataPath], this.basePath, this.options).length === 0) {
       return;
     }
     this.trackValidatedFiles([metadataPath]);

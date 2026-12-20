@@ -185,6 +185,7 @@ jobs:
           name: dist
 
       - name: Run tests
+        timeout-minutes: 6
         run: npm test -- --coverage
 
       - name: Upload coverage to Codecov

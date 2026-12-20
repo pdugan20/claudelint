@@ -91,6 +91,10 @@ export const rule: Rule = {
     if (!hasSetE && !hasSetEuo && !hasPipefail && !hasTrap) {
       const scriptName = filePath.split('/').pop() || filePath;
 
+      // Bash treats a carriage return in the interpreter or pipefail argument literally.
+      const shebang = /^#![^\r\n]*/.exec(fileContent)?.[0];
+      const start = shebang?.length ?? 0;
+      const end = shebang ? start + (/^\r?\n/.exec(fileContent.slice(start))?.[0].length ?? 0) : 0;
       context.report({
         message: `Missing error handling in "${scriptName}"`,
         fix: 'Add set -euo pipefail after the shebang line',
@@ -98,10 +102,8 @@ export const rule: Rule = {
           ruleId: 'skill-shell-script-no-error-handling',
           description: 'Add set -euo pipefail after shebang',
           filePath,
-          range: fileContent.startsWith('#!')
-            ? [fileContent.indexOf('\n') + 1, fileContent.indexOf('\n') + 1]
-            : [0, 0],
-          text: 'set -euo pipefail\n',
+          range: [start, end],
+          text: (shebang ? '\n' : '') + 'set -euo pipefail\n',
         },
       });
     }

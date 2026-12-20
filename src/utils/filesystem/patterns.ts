@@ -193,7 +193,12 @@ export const VALIDATOR_FILE_PATTERNS: Record<string, string[]> = {
     '**/.claude/rules/*.md',
     '**/.claude/rules/**/*.md',
   ],
-  skills: ['**/.agents/skills/*/SKILL.md', '**/.claude/skills/*/SKILL.md', 'skills/*/SKILL.md'],
+  skills: SKILL_PATTERNS.flatMap((pattern) => [
+    pattern,
+    pattern.replace('SKILL.md', 'agents/openai.yaml'),
+    pattern.replace('SKILL.md', '*.{sh,bash,py,js}'),
+    pattern.replace('SKILL.md', 'scripts/**/*.{sh,bash,py,js}'),
+  ]),
   hooks: ['hooks/hooks.json', '**/.codex/hooks.json', '**/.codex/config.toml'],
   mcp: ['**/.mcp.json', '**/.codex/config.toml'],
   settings: ['**/.claude/settings.json', '**/.claude/settings.local.json'],
@@ -237,3 +242,14 @@ export const INIT_DETECTION_PATHS = {
   claudeMd: 'CLAUDE.md',
   packageJson: 'package.json',
 } as const;
+
+/** Glob handles exclusions through its ignore option. Leave negative extglobs intact. */
+export function splitGlobPatterns(patterns: string[]): { include: string[]; exclude: string[] } {
+  const include: string[] = [];
+  const exclude: string[] = [];
+  for (const pattern of patterns) {
+    if (pattern.startsWith('!') && !pattern.startsWith('!(')) exclude.push(pattern.slice(1));
+    else include.push(pattern);
+  }
+  return { include, exclude };
+}
