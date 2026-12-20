@@ -6,6 +6,8 @@ description: Use the ClaudeLint class for shared configuration, progress trackin
 
 The `ClaudeLint` class is the primary interface for programmatic linting. Use it when you need shared configuration, progress tracking, selective auto-fix, or multiple operations on the same instance.
 
+The constructor rejects unknown rule IDs, invalid severities and invalid rule options. It does not load project rule modules. For projects with custom rules, use the CLI or supply an explicit `config` with built-in rules.
+
 For simple one-off operations, see the [Functional API](./functional-api.md).
 
 ## Constructor

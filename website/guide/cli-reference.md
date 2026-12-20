@@ -215,6 +215,7 @@ claudelint resolve-config <file> [options]
 |--------|-------------|---------|
 | `--format <format>` | Output format: `json` or `table` | `json` |
 | `--config <path>` | Path to config file | Auto-detect |
+| `--custom-rules` | Load project rule modules from the config directory. Use only with trusted projects | `false` |
 
 **Examples:**
 
@@ -244,6 +245,7 @@ claudelint validate-config [options]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--config <path>` | Path to config file to validate | Auto-detect |
+| `--custom-rules` | Load project rule modules from the config directory. Use only with trusted projects | `false` |
 
 **Examples:**
 
@@ -468,7 +470,7 @@ claudelint cache-clear --cache-location /tmp/my-cache
 
 ## Individual Validators
 
-Run `claudelint validate-<type> [options]` to check one kind of file. These commands follow the same [warning limits](#exit-codes) as `check-all`. For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
+Run `claudelint validate-<type> [options]` to check one kind of file. These commands [fail on warnings by default](#exit-codes). For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
 
 **Shared Options** (available on all validators):
 
@@ -670,7 +672,7 @@ claudelint checks the npm registry for newer versions once every 24 hours and di
 
 ## Exit codes
 
-`check-all` and individual validators allow warnings by default. With one warning and no errors, `--max-warnings 1` passes and `--max-warnings 0` fails. `--warnings-as-errors` fails on the first warning even if the limit allows more.
+Without a configured warning limit, `check-all` allows warnings and individual validators fail on the first warning. For both commands, `--max-warnings` overrides the configured limit. Use `-1` to allow any number of warnings. `--warnings-as-errors` fails on the first warning even when the limit allows more.
 
 - **0** means the command passed its threshold. `check-all` can succeed with warnings or zero files checked. Read the summary to confirm coverage. `--allow-empty-input` suppresses the empty-input message.
 - **1** indicates a lint error or a warning that fails the run. A validator also returns 1 when an explicit `--path` or `--skill` matches nothing.

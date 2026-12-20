@@ -83,7 +83,7 @@ export class SkillsValidator extends FileValidator {
       explicitPath: this.explicitPath,
     });
 
-    if (this.specificSkill) {
+    if (this.specificSkill !== undefined) {
       // Filter to specific skill
       return allSkillDirs.filter((dir) => basename(dir) === this.specificSkill);
     }

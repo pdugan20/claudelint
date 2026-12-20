@@ -56,6 +56,15 @@ describe('frontmatter validation', () => {
     ).toEqual([]);
   });
 
+  it('reports malformed YAML even when the closing delimiter ends the file', async () => {
+    const messages = await lint(skill, '---\nname: [broken\n---');
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ severity: 'error', message: expect.stringMatching(/YAML/) }),
+      ])
+    );
+  });
+
   it('keeps a single rule diagnostic with the field location and honors disabled rules', async () => {
     const invalid = '---\nname: Bad_Name\ndescription: Reviews project files\n---\n# Test\n';
     const messages = await lint(agent, invalid);

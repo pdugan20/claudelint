@@ -146,13 +146,13 @@ export function findConfigFile(startDir: string): string | null {
   return null;
 }
 
-function configObject(value: unknown): boolean {
+function configObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 // Check containers before merging extends. Spreading an array or a string can
 // turn an invalid value into a valid-looking object and hide the original error.
-function readConfig(value: unknown, path: string): ClaudeLintConfig {
+export function prepareConfig(value: unknown, directory: string): ClaudeLintConfig {
   if (!configObject(value)) throw new Error('Configuration must be an object');
   const config = value as ClaudeLintConfig;
   if (config.rules !== undefined && !configObject(config.rules)) {
@@ -172,25 +172,29 @@ function readConfig(value: unknown, path: string): ClaudeLintConfig {
   if (config.ignorePatterns !== undefined && !Array.isArray(config.ignorePatterns)) {
     throw new Error('ignorePatterns must be an array of strings');
   }
-  return setConfigDirectory(config, dirname(resolve(path)));
+  return setConfigDirectory({ ...config }, directory);
 }
 
-/**
- * Load configuration from file
- */
+/** Read a config from the same snapshot that a migration or validation will use. */
+export function parseConfig(content: string, configPath: string): ClaudeLintConfig {
+  const data: unknown = JSON.parse(content);
+  const value =
+    configPath.endsWith('package.json') && configObject(data)
+      ? Object.hasOwn(data, 'claudelint')
+        ? data.claudelint
+        : {}
+      : data;
+  return prepareConfig(value, dirname(resolve(configPath)));
+}
+
+/** Load configuration from file. */
 export function loadConfig(configPath: string): ClaudeLintConfig {
-  const ext = configPath.split('.').pop();
-
-  if (configPath.endsWith('package.json')) {
-    const pkg = JSON.parse(readFileSync(configPath, 'utf-8')) as Record<string, unknown>;
-    return readConfig(Object.hasOwn(pkg, 'claudelint') ? pkg.claudelint : {}, configPath);
+  if (!configPath.endsWith('.json')) {
+    throw new Error(
+      `Unsupported config file format: ${configPath}. Use .claudelintrc.json instead.`
+    );
   }
-
-  if (ext === 'json') {
-    return readConfig(JSON.parse(readFileSync(configPath, 'utf-8')), configPath);
-  }
-
-  throw new Error(`Unsupported config file format: ${configPath}. Use .claudelintrc.json instead.`);
+  return parseConfig(readFileSync(configPath, 'utf-8'), configPath);
 }
 
 /**

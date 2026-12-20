@@ -32,8 +32,12 @@ describe('ClaudeLint', () => {
 
   describe('constructor', () => {
     it('should create instance with default options', () => {
-      const linter = new ClaudeLint();
-      expect(linter).toBeInstanceOf(ClaudeLint);
+      const cwd = jest.spyOn(process, 'cwd').mockReturnValue(tempDir);
+      try {
+        expect(new ClaudeLint()).toBeInstanceOf(ClaudeLint);
+      } finally {
+        cwd.mockRestore();
+      }
     });
 
     it('should accept custom cwd option', () => {
@@ -42,12 +46,13 @@ describe('ClaudeLint', () => {
     });
 
     it('should accept fix option', () => {
-      const linter = new ClaudeLint({ fix: true });
+      const linter = new ClaudeLint({ cwd: tempDir, fix: true });
       expect(linter).toBeInstanceOf(ClaudeLint);
     });
 
     it('should accept cache options', () => {
       const linter = new ClaudeLint({
+        cwd: tempDir,
         cache: true,
         cacheLocation: '.custom-cache',
       });
@@ -58,7 +63,7 @@ describe('ClaudeLint', () => {
       const linter = new ClaudeLint({
         config: {
           rules: {
-            'claude-md-size-limit': 'error',
+            'claude-md-size': 'error',
           },
         },
       });
@@ -71,6 +76,7 @@ describe('ClaudeLint', () => {
       const onComplete = jest.fn();
 
       const linter = new ClaudeLint({
+        cwd: tempDir,
         onStart,
         onProgress,
         onComplete,
@@ -81,6 +87,14 @@ describe('ClaudeLint', () => {
   });
 
   describe('configuration loading', () => {
+    it('rejects unknown rule IDs and invalid output settings in the public API', () => {
+      expect(() => new ClaudeLint({ config: { rules: { 'not-a-rule': 'warn' } } })).toThrow(
+        /not-a-rule/
+      );
+      writeFileSync(join(tempDir, '.claudelintrc.json'), '{"output":{"format":"jsn"}}');
+      expect(() => new ClaudeLint({ cwd: tempDir })).toThrow(/format.*jsn/);
+    });
+
     it('rejects invalid severities before they can hide diagnostics', () => {
       const configPath = join(tempDir, '.claudelintrc.json');
       writeFileSync(configPath, '{"rules":{"claude-md-size":"erorr"}}');
@@ -89,7 +103,7 @@ describe('ClaudeLint', () => {
     it('should use provided config when specified', () => {
       const config = {
         rules: {
-          'claude-md-size-limit': 'warn' as const,
+          'claude-md-size': 'warn' as const,
         },
       };
 
@@ -104,7 +118,7 @@ describe('ClaudeLint', () => {
         configPath,
         JSON.stringify({
           rules: {
-            'claude-md-size-limit': 'error',
+            'claude-md-size': 'error',
           },
         })
       );
@@ -226,7 +240,7 @@ describe('ClaudeLint', () => {
 
   describe('loadFormatter', () => {
     it('should load built-in stylish formatter', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
       const formatter = await linter.loadFormatter('stylish');
 
       expect(formatter).toBeDefined();
@@ -234,7 +248,7 @@ describe('ClaudeLint', () => {
     });
 
     it('should load built-in json formatter', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
       const formatter = await linter.loadFormatter('json');
 
       expect(formatter).toBeDefined();
@@ -242,7 +256,7 @@ describe('ClaudeLint', () => {
     });
 
     it('should load built-in compact formatter', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
       const formatter = await linter.loadFormatter('compact');
 
       expect(formatter).toBeDefined();
@@ -250,7 +264,7 @@ describe('ClaudeLint', () => {
     });
 
     it('should load built-in sarif formatter', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
       const formatter = await linter.loadFormatter('sarif');
 
       expect(formatter).toBeDefined();
@@ -281,7 +295,7 @@ describe('ClaudeLint', () => {
     });
 
     it('should load built-in github formatter', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
       const formatter = await linter.loadFormatter('github');
 
       expect(formatter).toBeDefined();
@@ -289,7 +303,7 @@ describe('ClaudeLint', () => {
     });
 
     it('should cache loaded formatters', async () => {
-      const linter = new ClaudeLint();
+      const linter = new ClaudeLint({ cwd: tempDir });
 
       const formatter1 = await linter.loadFormatter('stylish');
       const formatter2 = await linter.loadFormatter('stylish');
@@ -545,7 +559,7 @@ describe('ClaudeLint', () => {
           cwd: tempDir,
           config: {
             rules: {
-              'claude-md-size-limit': 'error' as const,
+              'claude-md-size': 'error' as const,
             },
           },
         });
@@ -553,7 +567,7 @@ describe('ClaudeLint', () => {
         const config = await linter.calculateConfigForFile('test.md');
 
         expect(config.rules).toEqual({
-          'claude-md-size-limit': 'error',
+          'claude-md-size': 'error',
         });
       });
 
@@ -562,7 +576,7 @@ describe('ClaudeLint', () => {
           cwd: tempDir,
           config: {
             rules: {
-              'claude-md-size-limit': 'error' as const,
+              'claude-md-size': 'error' as const,
             },
             overrides: [
               {
@@ -578,7 +592,7 @@ describe('ClaudeLint', () => {
         const config = await linter.calculateConfigForFile('skills/test/SKILL.md');
 
         expect(config.rules).toEqual({
-          'claude-md-size-limit': 'error',
+          'claude-md-size': 'error',
           'skill-missing-shebang': 'warn',
         });
       });
@@ -588,7 +602,7 @@ describe('ClaudeLint', () => {
           cwd: tempDir,
           config: {
             rules: {
-              'claude-md-size-limit': 'error' as const,
+              'claude-md-size': 'error' as const,
             },
             overrides: [
               {
@@ -604,7 +618,7 @@ describe('ClaudeLint', () => {
         const config = await linter.calculateConfigForFile('CLAUDE.md');
 
         expect(config.rules).toEqual({
-          'claude-md-size-limit': 'error',
+          'claude-md-size': 'error',
         });
       });
     });

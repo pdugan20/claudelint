@@ -51,6 +51,38 @@ describe('CLI validation contracts', () => {
     expect(check('off').output).not.toContain('claude-md-size');
   });
 
+  it('keeps project rule loading opt-in during configuration inspection', () => {
+    write('CLAUDE.md', '# Documentation\n');
+    write(
+      '.claudelint/rules/fixture.js',
+      "console.error('loaded project rule'); exports.rule = { meta: { id: 'fixture', name: 'Fixture', description: 'Test rule', category: 'Skills', severity: 'warning', fixable: false }, validate() {} };"
+    );
+    config({ rules: { 'claude-md-size': 'warn' } });
+    for (const args of [['validate-config'], ['resolve-config', 'CLAUDE.md']]) {
+      const inspection = run(...args);
+      expect(inspection.status).toBe(0);
+      expect(inspection.output).not.toContain('loaded project rule');
+      const requested = run(...args, '--custom-rules');
+      expect(requested.status).toBe(0);
+      expect(requested.output).toContain('loaded project rule');
+    }
+  });
+
+  it('resolves a file outside the configured project against its own defaults', () => {
+    write('other/CLAUDE.md', '# Documentation\n');
+    write('app/.claudelintrc.json', '{"rules":{"claude-md-size":"off"}}');
+    const result = spawnSync(
+      process.execPath,
+      [join(__dirname, '../../bin/claudelint'), 'resolve-config', '../other/CLAUDE.md'],
+      {
+        cwd: join(getTestDir(), 'app'),
+        encoding: 'utf8',
+      }
+    );
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).rules['claude-md-size']).toBe('warn');
+  });
+
   it('shows the active recommended preset without a config file', () => {
     write('CLAUDE.md', '# Quick start\n');
     const data = JSON.parse(run('resolve-config', 'CLAUDE.md', '--format', 'json').stdout);
@@ -103,17 +135,36 @@ describe('CLI validation contracts', () => {
     );
     write('skills/deploy/references/guide.md', '# Guide\n');
     const args = ['validate-skills', '--max-warnings', '100'];
-    expect(run('validate-skills').status).toBe(0);
+    expect(run('validate-skills').status).toBe(1);
+    expect(run('validate-skills', '--max-warnings', '-1').status).toBe(0);
     expect(run(...args).status).toBe(0);
     expect(run('validate-skills', '--max-warnings', '0').status).toBe(1);
     expect(run(...args, '--warnings-as-errors').status).toBe(1);
   });
 
-  it('fails a malformed migration regardless of output format', () => {
-    write('.claudelintrc.json', '{');
-    const text = run('migrate');
-    expect(text.status).toBe(2);
-    expect(text.output).not.toContain('No deprecated rules');
-    expect(JSON.parse(run('migrate', '--format', 'json').stdout).success).toBe(false);
+  it('rejects an empty skill name even when other skills exist', () => {
+    write('skills/deploy/SKILL.md', '# Deploy\n');
+    const result = run('validate-skills', '--skill', '', '--max-warnings', '10');
+    expect(result.status).toBe(1);
+    expect(result.output).toMatch(/No Skills files found/);
   });
+
+  it('reports an unreadable Markdownlint configuration', () => {
+    write('CLAUDE.md', '# Guide\n');
+    write('.markdownlint.json', '{');
+    const result = run('format', '--check');
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('.markdownlint.json');
+  });
+
+  it.each(['{', '{"rules":[]}'])(
+    'fails a malformed migration regardless of output format (%s)',
+    (content) => {
+      write('.claudelintrc.json', content);
+      const text = run('migrate');
+      expect(text.status).toBe(2);
+      expect(text.output).not.toContain('No deprecated rules');
+      expect(JSON.parse(run('migrate', '--format', 'json').stdout).success).toBe(false);
+    }
+  );
 });

@@ -61,19 +61,27 @@ export function registerConfigCommands(program: Command): void {
       new Option('--format <format>', 'Output format').choices(['json', 'table']).default('json')
     )
     .option('--config <path>', 'Path to config file')
-    .action((file: string, options: { format?: 'json' | 'table'; config?: string }) => {
-      ConfigDebugger.resolveConfigForFile(file, {
-        format: options.format,
-        configPath: options.config,
-      });
-    });
+    .option('--custom-rules', 'Load project rule modules when inspecting a trusted project')
+    .action(
+      (
+        file: string,
+        options: { format?: 'json' | 'table'; config?: string; customRules?: boolean }
+      ) => {
+        ConfigDebugger.resolveConfigForFile(file, {
+          customRules: options.customRules,
+          format: options.format,
+          configPath: options.config,
+        });
+      }
+    );
 
   // validate-config command
   program
     .command('validate-config')
     .description('Validate configuration file')
     .option('--config <path>', 'Path to config file')
-    .action((options: { config?: string }) => {
-      ConfigDebugger.validateConfig(options.config);
+    .option('--custom-rules', 'Load project rule modules when inspecting a trusted project')
+    .action((options: { config?: string; customRules?: boolean }) => {
+      ConfigDebugger.validateConfig(options.config, options.customRules);
     });
 }

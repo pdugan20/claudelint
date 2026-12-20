@@ -105,8 +105,8 @@ export function createValidatorCommand(
       reporter.report(result, metadata.displayName);
       reporter.reportMachineResults();
 
-      const maxWarnings = options.maxWarnings ?? config.maxWarnings ?? -1;
-      if (maxWarnings >= 0 && result.warnings.length > maxWarnings) {
+      const maxWarnings = options.maxWarnings ?? config.maxWarnings;
+      if (maxWarnings !== undefined && maxWarnings >= 0 && result.warnings.length > maxWarnings) {
         logger.newline();
         logger.error(`Warning limit exceeded: ${result.warnings.length} > ${maxWarnings}`);
       }
@@ -114,7 +114,8 @@ export function createValidatorCommand(
         totalErrors: result.errors.length,
         totalWarnings: result.warnings.length,
         maxWarnings,
-        warningsAsErrors: options.warningsAsErrors,
+        // Standalone validators fail on warnings unless a budget was selected.
+        warningsAsErrors: options.warningsAsErrors || maxWarnings === undefined,
       });
     } catch (error) {
       logger.newline();

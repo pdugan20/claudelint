@@ -6,7 +6,7 @@ import { readFileSync } from 'fs';
 import { writeChanges } from '../filesystem/write';
 import { RuleRegistry } from '../rules/registry';
 import { isRuleDeprecated, getDeprecationInfo, getReplacementRuleIds } from '../../types/rule';
-import type { ClaudeLintConfig } from '../config/types';
+import { parseConfig } from '../config/types';
 
 export interface MigrationResult {
   configPath: string;
@@ -42,15 +42,7 @@ export function migrateConfig(configPath: string, dryRun = false): MigrationResu
   try {
     // Read config file
     const configContent = readFileSync(configPath, 'utf-8');
-    let config: ClaudeLintConfig;
-
-    // Parse JSON (support for package.json with claudelint field)
-    if (configPath.endsWith('package.json')) {
-      const pkg = JSON.parse(configContent) as Record<string, unknown>;
-      config = (pkg.claudelint as ClaudeLintConfig) || {};
-    } else {
-      config = JSON.parse(configContent) as ClaudeLintConfig;
-    }
+    const config = parseConfig(configContent, configPath);
 
     if (!config.rules || Object.keys(config.rules).length === 0) {
       result.warnings.push('No rules found in config file');

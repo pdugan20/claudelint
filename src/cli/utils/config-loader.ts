@@ -17,7 +17,7 @@ import { logger } from './logger';
  * Uses the synchronous load path since jiti (the TypeScript loader) is synchronous.
  */
 let customRulesLoaded = false;
-export function ensureCustomRulesLoaded(): void {
+export function ensureCustomRulesLoaded(root = process.cwd()): void {
   if (customRulesLoaded) return;
   customRulesLoaded = true;
 
@@ -26,10 +26,12 @@ export function ensureCustomRulesLoaded(): void {
     enableCustomRules: true,
   });
 
-  loader.loadCustomRulesSync(process.cwd());
+  loader.loadCustomRulesSync(root);
 }
 
 interface ConfigLoaderOptions {
+  projectRoot?: string;
+  inspecting?: boolean;
   customRules?: boolean;
   rule?: string[];
   config?: string | false; // Commander sets config to false when --no-config is used
@@ -57,6 +59,7 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   }
 
   let config: ClaudeLintConfig = {};
+  const projectRoot = options.projectRoot ?? process.cwd();
 
   // Load from explicit path or auto-discover
   if (options.config) {
@@ -79,9 +82,9 @@ export function loadConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
     }
   } else {
     if (options.debugConfig) {
-      logger.info(`[Config Debug] Searching for config file from: ${process.cwd()}`);
+      logger.info(`[Config Debug] Searching for config file from: ${projectRoot}`);
     }
-    const configPath = findConfigFile(process.cwd());
+    const configPath = findConfigFile(projectRoot);
     if (configPath) {
       if (options.debugConfig) {
         logger.info(`[Config Debug] Found config file: ${configPath}`);
@@ -139,7 +142,11 @@ export function validateLoadedConfig(
     if (hasErrors) {
       logger.newline();
       if (options.customRules === false && configErrors.some((error) => error.ruleId)) {
-        logger.error('With --no-custom-rules, use --config <path> with built-in rules only.');
+        logger.error(
+          options.inspecting
+            ? 'Pass --custom-rules to load project rules from a trusted project.'
+            : 'With --no-custom-rules, use --config <path> with built-in rules only.'
+        );
       }
       logger.error('Please fix configuration errors before continuing.');
       process.exit(2);
@@ -211,7 +218,7 @@ export function validateLoadedConfig(
  */
 export function loadAndValidateConfig(options: ConfigLoaderOptions): ClaudeLintConfig {
   const config = loadConfig(options);
-  if (options.customRules !== false) ensureCustomRulesLoaded();
+  if (options.customRules !== false) ensureCustomRulesLoaded(options.projectRoot);
   validateLoadedConfig(config, options);
   return config;
 }

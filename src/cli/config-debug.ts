@@ -20,6 +20,7 @@ import { logger } from './utils/logger';
 export interface ConfigDebugOptions {
   format?: 'json' | 'table';
   configPath?: string;
+  customRules?: boolean;
 }
 
 export class ConfigDebugger {
@@ -151,7 +152,12 @@ export class ConfigDebugger {
     const configPath = options.configPath || findConfigFile(fileDir);
 
     const config = applyOverrides(
-      loadAndValidateConfig({ config: configPath ?? undefined }),
+      loadAndValidateConfig({
+        config: configPath ?? undefined,
+        projectRoot: configPath ? dirname(resolve(configPath)) : fileDir,
+        customRules: options.customRules === true,
+        inspecting: true,
+      }),
       absolutePath
     );
     const source = configPath ?? 'claudelint:recommended';
@@ -164,8 +170,14 @@ export class ConfigDebugger {
   /**
    * Validate configuration and show helpful errors
    */
-  static validateConfig(configPath?: string): void {
-    const config = loadAndValidateConfig({ config: configPath });
+  static validateConfig(configPath?: string, customRules = false): void {
+    const path = configPath || findConfigFile(process.cwd());
+    const config = loadAndValidateConfig({
+      config: path ?? undefined,
+      projectRoot: path ? dirname(resolve(path)) : process.cwd(),
+      customRules,
+      inspecting: true,
+    });
     const enabled = Object.values(config.rules ?? {}).filter(
       (entry) => (typeof entry === 'string' ? entry : entry.severity) !== 'off'
     );
