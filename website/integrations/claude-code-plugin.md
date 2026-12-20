@@ -17,7 +17,9 @@ npm install --save-dev claude-code-lint
 npm ls claude-code-lint
 ```
 
-Look for `claude-code-lint` and its version. The plugin runs the CLI from the installed package, including a copy at the workspace root. If the project has no copy, the plugin can use a global npm installation. Check that with `npm ls -g claude-code-lint`. You can leave `PATH` unchanged. Install the plugin in each agent you use.
+Look for `claude-code-lint` and its version. The plugin finds the project install, including a copy at the workspace root. If the project has no copy, it checks for a global npm installation. You can inspect that with `npm ls -g claude-code-lint`. You can leave `PATH` unchanged.
+
+The skill can look up the CLI path and version automatically. Before approving execution, confirm that the path points to the package you installed from a trusted source. A project's own files can claim any package name and version. If you cannot verify the install, decline the command. The skill will report that validation did not run.
 
 ### In Claude Code
 

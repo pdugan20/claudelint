@@ -1,6 +1,6 @@
 # CLAUDE.md Quality Criteria
 
-Manual review checklist for evaluating CLAUDE.md quality. Use after running `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md` to catch issues that automated validation cannot detect.
+Manual review checklist for evaluating CLAUDE.md quality. Use after running `node "<verified-cli>" validate-claude-md` to catch issues that automated validation cannot detect.
 
 ## How to Use
 
@@ -93,4 +93,4 @@ The following are already handled by claudelint programmatic validation:
 - Section count (`claude-md-content-too-many-sections`)
 - Glob patterns (`claude-md-glob-pattern-too-broad`, `claude-md-glob-pattern-backslash`)
 
-Run `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md` for these automated checks.
+Run `node "<verified-cli>" validate-claude-md` for these automated checks.

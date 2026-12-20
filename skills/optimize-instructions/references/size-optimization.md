@@ -104,7 +104,7 @@ The generic advice is removed. The frontend and database sections load only for 
 ## Verify After Changes
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md --verbose
+node "<verified-cli>" validate-claude-md --verbose
 wc -l -m CLAUDE.md .claude/rules/*.md
 ```
 

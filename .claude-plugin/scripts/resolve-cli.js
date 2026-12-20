@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// The standalone ZIP has no npm dependencies. Use the same package lookup for
-// SessionStart and the skills, without running project code during startup.
-const { execSync, spawnSync } = require('node:child_process');
+// The hook and skills may discover a package before the user approves it.
+// Never load the package or execute its CLI from this script.
+const { execSync } = require('node:child_process');
 const { existsSync, readFileSync, realpathSync, statSync } = require('node:fs');
 const { dirname, isAbsolute, join } = require('node:path');
 const { SEMVER_RE } = require('./semver');
@@ -50,7 +50,12 @@ function getInstalledCli() {
   }
 }
 
-function main() {
+function main(args) {
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--json')) {
+    process.stderr.write('Usage: node resolve-cli.js [--json]\n');
+    process.exitCode = 2;
+    return;
+  }
   const cli = getInstalledCli();
   if (!cli) {
     process.stderr.write(
@@ -59,13 +64,8 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const child = spawnSync(process.execPath, [cli.bin, ...process.argv.slice(2)], {
-    stdio: 'inherit',
-  });
-  if (child.error) throw child.error;
-  if (child.signal) process.kill(process.pid, child.signal);
-  process.exitCode = child.status ?? 1;
+  process.stdout.write((args.length ? JSON.stringify(cli) : cli.bin) + '\n');
 }
 
 module.exports = { getInstalledCli };
-if (require.main === module) main();
+if (require.main === module) main(process.argv.slice(2));

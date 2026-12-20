@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
@@ -7,7 +7,6 @@ describe('SessionStart hook command', () => {
   describe('installed package selection', () => {
     let root: string;
     const scripts = join(__dirname, '../../.claude-plugin/scripts');
-    const args = ['check-all', '--path', 'docs with spaces'];
     const local = () => join(root, 'node_modules', 'claude-code-lint');
     const globalPkg = () =>
       join(
@@ -28,11 +27,8 @@ describe('SessionStart hook command', () => {
           bin: { claudelint: 'bin/claudelint' },
         })
       );
-      // A valid install works without a generated .bin link or a PATH entry.
-      writeFileSync(
-        join(dir, 'bin/claudelint'),
-        "process.stdout.write(JSON.stringify([require('../package.json').version, ...process.argv.slice(2)])); process.exitCode = 1;"
-      );
+      // Discovery reads metadata only. No generated command shortcut is required.
+      writeFileSync(join(dir, 'bin/claudelint'), "throw Error('Discovery ran the CLI')");
     }
 
     function options() {
@@ -58,8 +54,8 @@ describe('SessionStart hook command', () => {
       );
     }
 
-    function launch() {
-      return spawnSync(process.execPath, [join(scripts, 'claudelint.js'), ...args], options());
+    function locate(args = ['--json']) {
+      return spawnSync(process.execPath, [join(scripts, 'resolve-cli.js'), ...args], options());
     }
 
     beforeEach(() => {
@@ -68,25 +64,39 @@ describe('SessionStart hook command', () => {
     });
     afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-    it('uses the same hoisted package for startup and execution, preserving arguments and exit status', () => {
+    it('locates a hoisted install without executing its entry point', () => {
       install(globalPkg(), '0.9.0');
       install(local(), '1.2.3');
       expect(detect()).toMatchObject({ version: '1.2.3', isGlobal: false });
-      const result = launch();
+      const result = locate();
       expect(result.stderr).toBe('');
-      expect(result.status).toBe(1);
-      expect(JSON.parse(result.stdout)).toEqual(['1.2.3', ...args]);
+      expect(result.status).toBe(0);
+      const bin = realpathSync(join(local(), 'bin/claudelint'));
+      expect(JSON.parse(result.stdout)).toEqual({ version: '1.2.3', isGlobal: false, bin });
+      expect(locate([]).stdout.trim()).toBe(bin);
+    });
+
+    it('never forwards arguments to the CLI from the metadata command', () => {
+      install(local(), '1.2.3');
+      const result = locate(['--json', 'check-all']);
+      expect(result.status).toBe(2);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain('Usage:');
     });
 
     it('uses the global npm package when the project has none', () => {
       install(globalPkg(), '0.9.0');
       expect(detect()).toMatchObject({ version: '0.9.0', isGlobal: true });
-      expect(JSON.parse(launch().stdout)).toEqual(['0.9.0', ...args]);
+      expect(JSON.parse(locate().stdout)).toEqual({
+        version: '0.9.0',
+        isGlobal: true,
+        bin: realpathSync(join(globalPkg(), 'bin/claudelint')),
+      });
     });
 
     it('reports a missing package without installing anything', () => {
       expect(detect()).toBeNull();
-      const result = launch();
+      const result = locate();
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('npm install --save-dev claude-code-lint');
     });
@@ -104,7 +114,7 @@ describe('SessionStart hook command', () => {
       if (changes) writeFileSync(manifest, JSON.stringify({ ...data, ...changes }));
       else rmSync(join(local(), 'bin/claudelint'));
       expect(detect()).toBeNull();
-      const result = launch();
+      const result = locate();
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
       expect(result.stderr).toContain('claude-code-lint');

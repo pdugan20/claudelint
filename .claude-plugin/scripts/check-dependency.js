@@ -2,7 +2,7 @@
 'use strict';
 
 const { execSync } = require('child_process');
-const { getInstalledCli } = require('./claudelint');
+const { getInstalledCli } = require('./resolve-cli');
 const { compareSemver, SEMVER_RE } = require('./semver');
 
 const PLUGIN_VERSION = '1.0.1'; // Updated by sync-versions

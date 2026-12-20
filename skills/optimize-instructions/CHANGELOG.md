@@ -9,7 +9,7 @@ and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ### Fixed
 
-- The skill runs the project’s installed CLI even when `claudelint` is missing from the shell’s search path.
+- The skill finds the project’s installed CLI even when it is missing from `PATH`. It asks you to verify and approve the installation before running it.
 
 ## [3.0.1] - 2026-12-19
 

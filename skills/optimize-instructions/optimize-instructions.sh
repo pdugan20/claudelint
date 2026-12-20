@@ -4,8 +4,7 @@ set -e
 
 skill_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 plugin_root="${skill_dir%/skills/*}"
-launcher="$plugin_root/.claude-plugin/scripts/claudelint.js"
-node "$launcher" --version > /dev/null
+node "$plugin_root/.claude-plugin/scripts/resolve-cli.js" > /dev/null
 
 # This is an interactive skill - the script acknowledges invocation
 # The actual work is done by Claude following SKILL.md instructions

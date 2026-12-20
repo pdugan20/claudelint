@@ -11,7 +11,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | Project root, `.claude/CLAUDE.md`, `CLAUDE.local.md`, subdirectories, `~/.claude/CLAUDE.md` |
 | **Format** | Markdown with optional `@path` imports |
 | **Purpose** | Project instructions and conventions for Claude |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md` |
+| **Validated by** | `node "<verified-cli>" validate-claude-md` |
 
 **Loading:**
 
@@ -32,7 +32,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/settings.json` (shared), `.claude/settings.local.json` (personal) |
 | **Format** | JSON |
 | **Purpose** | Permissions, environment variables, hooks, MCP servers |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-settings` |
+| **Validated by** | `node "<verified-cli>" validate-settings` |
 
 **Key sections:**
 
@@ -48,7 +48,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | Project root |
 | **Format** | JSON |
 | **Purpose** | Model Context Protocol server definitions |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-mcp` |
+| **Validated by** | `node "<verified-cli>" validate-mcp` |
 
 **Server types:** stdio, sse, http, websocket
 
@@ -61,7 +61,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/skills/<name>/SKILL.md` or `skills/<name>/SKILL.md` |
 | **Format** | Markdown with YAML frontmatter |
 | **Purpose** | Define reusable skill with instructions for Claude |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-skills` |
+| **Validated by** | `node "<verified-cli>" validate-skills` |
 
 **Required frontmatter:** `name`, `description`
 **Optional frontmatter:** `version`, `tags`, `dependencies`, `allowed-tools`, `model`, `context`, `agent`
@@ -90,7 +90,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/agents/<name>.md` or `agents/<name>.md` in a plugin |
 | **Format** | Markdown with YAML frontmatter |
 | **Purpose** | Define autonomous agent with system prompt and tool access |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-agents` |
+| **Validated by** | `node "<verified-cli>" validate-agents` |
 
 **Required frontmatter:** `name`, `description`
 **Optional frontmatter:** `model`, `tools`, `skills`, `hooks`
@@ -104,7 +104,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/output-styles/<name>.md` or `output-styles/<name>.md` in a plugin |
 | **Format** | Markdown with YAML frontmatter |
 | **Purpose** | Custom output formatting rules for Claude responses |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-output-styles` |
+| **Validated by** | `node "<verified-cli>" validate-output-styles` |
 
 ## Plugin
 
@@ -115,7 +115,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude-plugin/plugin.json` at the plugin root |
 | **Format** | JSON |
 | **Purpose** | Declare plugin components for Claude Code plugin system |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-plugin` |
+| **Validated by** | `node "<verified-cli>" validate-plugin` |
 
 **Declares:** skills, agents, hooks, commands, MCP servers
 
@@ -126,7 +126,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/commands/<name>.md` (deprecated) |
 | **Format** | Markdown |
 | **Purpose** | Legacy slash commands (migrate to skills) |
-| **Validated by** | `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-commands` |
+| **Validated by** | `node "<verified-cli>" validate-commands` |
 
 ## Rules Files
 
@@ -137,7 +137,7 @@ Complete reference for all configuration files in the Claude Code ecosystem. Use
 | **Location** | `.claude/rules/`, including subfolders, and `~/.claude/rules/` |
 | **Format** | Markdown with optional `paths` frontmatter |
 | **Purpose** | Topic-specific instructions that Claude Code loads on its own, without an import |
-| **Validated by** | Part of `node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js" validate-claude-md` |
+| **Validated by** | Part of `node "<verified-cli>" validate-claude-md` |
 
 **Frontmatter example:**
 

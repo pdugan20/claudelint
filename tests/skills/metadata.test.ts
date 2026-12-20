@@ -33,7 +33,7 @@ function parseFrontmatter(content: string): Record<string, any> {
 
   lines.forEach((line) => {
     // Check if this is a key-value line
-    const keyValueMatch = line.match(/^(\w+):\s*(.*)$/);
+    const keyValueMatch = line.match(/^([\w-]+):\s*(.*)$/);
 
     if (keyValueMatch) {
       // If we were building an array, save it
@@ -219,20 +219,19 @@ describe('Skill Metadata Consistency', () => {
   });
 
   describe('Standard Fields', () => {
-    it.each(getSkillDirs())(
-      'runs the installed CLI from %s without a global PATH entry',
-      (name) => {
-        const dir = join(SKILLS_DIR, name);
-        const skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
-        const script = readFileSync(join(dir, name + '.sh'), 'utf8');
-        const launcher = 'node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/claudelint.js"';
-        expect(skill).toContain(`Bash(${launcher} *)`);
-        expect(skill).toContain('\n' + launcher + ' ');
-        expect(skill).not.toMatch(/^(?:claudelint |npx |npm exec )/m);
-        expect(script).toContain('/.claude-plugin/scripts/claudelint.js');
-        expect(script).not.toMatch(/\bnpx\b|npm exec/);
-      }
-    );
+    it.each(getSkillDirs())('allows only package discovery before approval in %s', (name) => {
+      const dir = join(SKILLS_DIR, name);
+      const skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+      const script = readFileSync(join(dir, name + '.sh'), 'utf8');
+      const lookup = 'node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/resolve-cli.js" --json';
+      const grants: string[] = parseFrontmatter(skill)['allowed-tools'];
+      expect(grants.filter((tool) => tool.startsWith('Bash'))).toEqual([`Bash(${lookup})`]);
+      expect(skill).toContain('\n' + lookup + '\n');
+      expect(skill).toContain('\nnode "<verified-cli>" ');
+      expect(skill).not.toMatch(/^(?:claudelint |npx |npm exec )/m);
+      expect(script).toContain('/.claude-plugin/scripts/resolve-cli.js');
+      expect(script).not.toMatch(/\bnpx\b|npm exec/);
+    });
 
     it.each(getSkillDirs())(
       'skill %s should not have disable-model-invocation: true (allows Claude auto-discovery)',
