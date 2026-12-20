@@ -3,15 +3,14 @@
  * Enables extending claudelint with custom validation rules
  */
 
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { createJiti } from 'jiti';
 import { RuleRegistry } from './registry';
 import type { Rule, RuleCategory, RuleSeverity } from '../../types/rule';
 import { isRule } from '../../types/rule';
 import { validateSemver } from './helpers';
-
-const jiti = createJiti(__filename);
+import { trackInput } from '../filesystem/inputs';
 
 /** Valid severity values */
 const VALID_SEVERITIES: ReadonlySet<string> = new Set<RuleSeverity>(['off', 'warn', 'error']);
@@ -85,6 +84,8 @@ export interface CustomRuleLoaderOptions {
   customRulesPath?: string;
   /** Enable custom rules loading (default: true) */
   enableCustomRules?: boolean;
+  /** Expose transpiled helper modules in Node's cache for the watcher to track and clear. */
+  moduleCache?: boolean;
 }
 
 /**
@@ -92,13 +93,16 @@ export interface CustomRuleLoaderOptions {
  */
 export class CustomRuleLoader {
   private options: Required<CustomRuleLoaderOptions>;
+  private readonly jiti: ReturnType<typeof createJiti>;
   private loadedRules = new Map<string, Rule>();
 
   constructor(options: CustomRuleLoaderOptions = {}) {
     this.options = {
       customRulesPath: options.customRulesPath || '.claudelint/rules',
       enableCustomRules: options.enableCustomRules ?? true,
+      moduleCache: options.moduleCache ?? false,
     };
+    this.jiti = createJiti(__filename, { moduleCache: this.options.moduleCache });
   }
 
   /**
@@ -130,6 +134,7 @@ export class CustomRuleLoader {
 
     const rulesDir = resolve(basePath, this.options.customRulesPath);
 
+    trackInput(rulesDir);
     if (!existsSync(rulesDir)) {
       return results;
     }
@@ -154,8 +159,14 @@ export class CustomRuleLoader {
    */
   private loadRuleSync(filePath: string): CustomRuleLoadResult {
     try {
-      // Import the rule file (jiti handles both .js and .ts transparently)
-      const ruleModule = jiti(filePath) as { rule?: Rule; default?: { rule?: Rule } };
+      trackInput(filePath);
+      // Plain CommonJS would fall back to Node's require cache even with
+      // moduleCache disabled. Compile this rule's current source on each load.
+      const ruleModule = this.jiti.evalModule(readFileSync(filePath, 'utf8'), {
+        filename: filePath,
+        async: false,
+        forceTranspile: true,
+      }) as { rule?: Rule; default?: { rule?: Rule } };
 
       // Handle both CJS and ESM exports
       const rule = ruleModule.rule ?? ruleModule.default?.rule;

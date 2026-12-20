@@ -6,8 +6,7 @@
  * - claudelint version (including build fingerprint)
  * - Validator name
  * - Configuration (rules, options)
- * - Validated file modification times (tracked per-entry)
- * - Whether each path a rule depends on exists, and its modification time (tracked per-entry)
+ * - File and dependency fingerprints, including paths that did not exist
  */
 
 import { createHash } from 'crypto';
@@ -20,9 +19,13 @@ import {
   unlinkSync,
   readdirSync,
   statSync,
+  lstatSync,
+  readlinkSync,
+  realpathSync,
 } from 'fs';
 import { join, resolve as resolvePath } from 'path';
-import { ValidationResult } from '../validators/file-validator';
+import type { ValidationResult } from '../validators/file-validator';
+import { getConfigDirectory } from './config/overrides';
 import { DiagnosticCollector } from './diagnostics';
 
 export interface CacheOptions {
@@ -30,7 +33,7 @@ export interface CacheOptions {
   enabled: boolean;
   /** Cache directory location */
   location: string;
-  /** Both accepted values currently use file modification times for validation. */
+  /** Hash file bytes or compare file metadata. Directories always use metadata. */
   strategy: 'content' | 'mtime';
   /**
    * Identifies the FILE SCOPE this run validated (--changed / --since), or undefined for a
@@ -56,10 +59,12 @@ interface CacheEntry {
   timestamp: number;
   /** Filename of the cached result JSON */
   resultFile: string;
-  /** File paths and their mtimes at cache time (for invalidation) */
+  /** Tie the result to this index entry even when two processes share the same key. */
+  resultDigest: string;
+  /** Fingerprints of the files actually validated. */
   fileFingerprints: Record<string, string>;
   /**
-   * Paths rules depended on, such as files they checked exist, with their mtimes or
+   * Paths rules depended on, such as files they checked exist, with their fingerprints or
    * ABSENT when they didn't exist at cache time (for invalidation)
    */
   dependencyFingerprints?: Record<string, string>;
@@ -74,6 +79,7 @@ interface CacheEntry {
 export interface CacheFileOptions {
   /** The files the validator's discovery finds now (see FileValidator.discoverFiles) */
   discoveredFiles?: string[];
+  snapshot?: CacheSnapshot;
 }
 
 /** A discovered file list in a stable form for comparison */
@@ -83,6 +89,66 @@ function normalizeFileList(files: string[]): string[] {
 
 /** Fingerprint of a dependency path that didn't exist when the result was cached */
 const ABSENT = 'absent';
+
+function digest(content: string | Buffer): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+/** An inaccessible or special file can't be compared safely. A missing input can. */
+function fingerprint(file: string, strategy: CacheOptions['strategy']): string | undefined {
+  let link = '';
+  try {
+    const entry = lstatSync(file, { bigint: true });
+    if (entry.isSymbolicLink()) {
+      // The chain itself affects the symlink and path rules, even for byte-identical targets.
+      link = JSON.stringify([readlinkSync(file), String(entry.ino), String(entry.ctimeNs)]);
+    }
+    const stat = link ? statSync(file, { bigint: true }) : entry;
+    if (!stat.isDirectory() && !stat.isFile()) return undefined;
+    if (strategy === 'content' && stat.isFile()) {
+      return JSON.stringify([
+        link,
+        realpathSync.native(file),
+        String(stat.mode),
+        digest(readFileSync(file)),
+      ]);
+    }
+    return [link, stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? link + ABSENT : undefined;
+  }
+}
+
+/** Record the first observation, before discovery or validation reads an input.
+ * Recheck metadata after collecting the cache fingerprints to avoid storing
+ * an old verdict under the new file's fingerprint.
+ */
+export class CacheSnapshot {
+  private readonly initial = new Map<string, string | undefined>();
+
+  observe = (file: string): void => {
+    if (!this.initial.has(file)) this.initial.set(file, fingerprint(file, 'mtime'));
+  };
+
+  paths(): IterableIterator<string> {
+    return this.initial.keys();
+  }
+
+  unchanged(required: string[] = []): boolean {
+    // A dependency reported only after validation has no before value to compare.
+    if (required.some((file) => !this.initial.has(file))) return false;
+    return ![...this.initial.values()].includes(undefined) && this.changedPath() === undefined;
+  }
+
+  /** An unreadable input blocks caching, but must not start an endless watch loop. */
+  changedPath(): string | undefined {
+    for (const [file, before] of this.initial) {
+      if (fingerprint(file, 'mtime') !== before) return file;
+    }
+    return undefined;
+  }
+}
 
 export class ValidationCache {
   private options: CacheOptions;
@@ -190,100 +256,37 @@ export class ValidationCache {
     }
   }
 
-  /**
-   * Generate cache key for a validator (identifies which entry to look up)
-   *
-   * File mtimes are NOT included in the key — they are verified separately
-   * via fileFingerprints stored in the cache entry.
-   */
+  /** Relative overrides depend on the config directory, which isn't part of the JSON. */
   getCacheKey(validatorName: string, config?: unknown): string {
-    const hash = createHash('sha256');
-
-    // Include claudelint version
-    hash.update(this.version);
-
-    // Include validator name
-    hash.update(validatorName);
-
-    // Include config in hash (critical for cache invalidation when config changes)
-    if (config) {
-      hash.update(JSON.stringify(config));
-    }
-
-    // Include the file scope: a --since run and a full run must never share an entry.
-    hash.update(this.options.scope ?? 'full');
-
-    return hash.digest('hex');
+    const directory = config && typeof config === 'object' ? getConfigDirectory(config) : undefined;
+    return digest(
+      JSON.stringify([
+        this.version,
+        validatorName,
+        config,
+        directory,
+        this.options.strategy,
+        this.options.scope,
+      ])
+    );
   }
 
-  /**
-   * Compute file fingerprints (path -> mtime) for a list of files
-   */
-  private computeFileFingerprints(files: string[]): Record<string, string> {
-    const fingerprints: Record<string, string> = {};
-    for (const file of files.sort()) {
-      try {
-        if (existsSync(file)) {
-          const stats = statSync(file);
-          fingerprints[file] = stats.mtime.toISOString();
-        }
-      } catch {
-        // File inaccessible — skip (will cause cache miss on next get)
-      }
+  private fingerprints(
+    files: Iterable<string>,
+    allowMissing: boolean
+  ): Record<string, string> | undefined {
+    const stored: Record<string, string> = {};
+    for (const file of files) {
+      const value = fingerprint(file, this.options.strategy);
+      if (value === undefined || (!allowMissing && value === ABSENT)) return undefined;
+      stored[file] = value;
     }
-    return fingerprints;
+    return stored;
   }
 
-  /**
-   * Check if stored file fingerprints still match current file state
-   */
-  private areFingerprintsValid(stored: Record<string, string>): boolean {
-    const storedFiles = Object.keys(stored);
-
-    // No files tracked — re-run discovery to detect newly added files
-    if (storedFiles.length === 0) {
-      return false;
-    }
-
-    for (const file of storedFiles) {
-      try {
-        if (!existsSync(file)) {
-          // File was deleted since cache was created
-          return false;
-        }
-        const stats = statSync(file);
-        if (stats.mtime.toISOString() !== stored[file]) {
-          // File was modified since cache was created
-          return false;
-        }
-      } catch {
-        // Can't stat file — treat as changed
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  /**
-   * The current fingerprint of a path a rule depended on: its mtime, or ABSENT when it
-   * doesn't exist. A folder's mtime changes when an entry is added or removed.
-   */
-  private dependencyFingerprint(path: string): string {
-    try {
-      return statSync(path).mtime.toISOString();
-    } catch {
-      return ABSENT;
-    }
-  }
-
-  /**
-   * Check that every dependency still exists or is still missing as it was at cache time,
-   * and hasn't changed since
-   */
-  private areDependenciesUnchanged(stored: Record<string, string>): boolean {
+  private unchanged(stored: Record<string, string>): boolean {
     return Object.entries(stored).every(
-      ([path, fingerprint]) => this.dependencyFingerprint(path) === fingerprint
+      ([file, previous]) => fingerprint(file, this.options.strategy) === previous
     );
   }
 
@@ -323,12 +326,12 @@ export class ValidationCache {
     }
 
     // Verify file fingerprints — the core invalidation check
-    if (!this.areFingerprintsValid(entry.fileFingerprints)) {
+    if (!Object.keys(entry.fileFingerprints).length || !this.unchanged(entry.fileFingerprints)) {
       return null;
     }
 
     // A referenced file that was created, deleted or changed can change the result
-    if (!this.areDependenciesUnchanged(entry.dependencyFingerprints ?? {})) {
+    if (!this.unchanged(entry.dependencyFingerprints ?? {})) {
       return null;
     }
 
@@ -350,8 +353,13 @@ export class ValidationCache {
     }
 
     try {
-      const cached = JSON.parse(readFileSync(resultPath, 'utf-8')) as ValidationResult;
-      return cached;
+      const contents = readFileSync(resultPath, 'utf-8');
+      if (
+        digest(contents) !== entry.resultDigest ||
+        (options?.snapshot && !options.snapshot.unchanged())
+      )
+        return null;
+      return JSON.parse(contents) as ValidationResult;
     } catch {
       return null;
     }
@@ -397,34 +405,35 @@ export class ValidationCache {
       const cacheKey = this.getCacheKey(validatorName, config);
       const resultFileName = `${cacheKey}.json`;
       const resultPath = join(this.filesDir, resultFileName);
+      const files = normalizeFileList(this.extractFilesFromResult(result));
+      const inputs = new Set([
+        ...(options?.snapshot?.paths() ?? []),
+        ...normalizeFileList(result.dependencies ?? []),
+      ]);
+      for (const file of files) inputs.delete(file);
+      const fileFingerprints = this.fingerprints(files, false);
+      const dependencyFingerprints = this.fingerprints(inputs, true);
+      if (
+        !fileFingerprints ||
+        !dependencyFingerprints ||
+        (options?.snapshot && !options.snapshot.unchanged([...files, ...inputs]))
+      )
+        return;
 
-      // Clean up old result file if entry exists with different hash
       this.cleanupEntryFile(validatorName);
-
-      // Ensure directories exist
-      if (!existsSync(this.filesDir)) {
-        mkdirSync(this.filesDir, { recursive: true });
-      }
-
-      // Extract files to fingerprint from result
-      const filesToTrack = this.extractFilesFromResult(result);
-      const fileFingerprints = this.computeFileFingerprints(filesToTrack);
-      const dependencyFingerprints: Record<string, string> = {};
-      for (const path of [...(result.dependencies ?? [])].sort()) {
-        dependencyFingerprints[path] = this.dependencyFingerprint(path);
-      }
-
-      // Write result file (strip tracked paths to save space — we have fingerprints)
+      mkdirSync(this.filesDir, { recursive: true });
       const storedResult = { ...result };
       delete storedResult.validatedFiles;
       delete storedResult.dependencies;
-      writeFileSync(resultPath, JSON.stringify(storedResult, null, 2), 'utf-8');
+      const contents = JSON.stringify(storedResult, null, 2);
+      writeFileSync(resultPath, contents, 'utf-8');
 
       // Update index
       this.index.entries[validatorName] = {
         hash: cacheKey,
         timestamp: Date.now(),
         resultFile: resultFileName,
+        resultDigest: digest(contents),
         fileFingerprints,
         dependencyFingerprints,
         discoveredFiles: options?.discoveredFiles

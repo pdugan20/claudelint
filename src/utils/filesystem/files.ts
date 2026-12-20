@@ -1,4 +1,5 @@
 import { glob } from 'glob';
+import { trackInput } from './inputs';
 import { readdir, readFile, realpath, stat } from 'fs/promises';
 import { homedir } from 'os';
 import { basename, dirname, join, relative, resolve, sep } from 'path';
@@ -48,6 +49,7 @@ export async function findFiles(pattern: string, cwd: string = process.cwd()): P
  * Read file contents as string
  */
 export async function readFileContent(filePath: string): Promise<string> {
+  trackInput(filePath);
   return readFile(filePath, 'utf-8');
 }
 
@@ -480,7 +482,7 @@ export async function findHooksFiles(
   // A Codex config.toml counts as a hooks file only when it declares hooks inline.
   for (const file of await findFiles('**/.codex/config.toml', basePath)) {
     try {
-      if (codexInlineHooksFile(await readFile(file, 'utf8'), true) !== undefined)
+      if (codexInlineHooksFile(await readFileContent(file), true) !== undefined)
         allFiles.push(file);
     } catch {
       // A standalone hooks run must report unreadable and malformed files itself.

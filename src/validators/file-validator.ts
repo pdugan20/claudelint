@@ -1,6 +1,7 @@
 // Base validator class that all validators extend
 
 import * as path from 'path';
+import { trackInput } from '../utils/filesystem/inputs';
 import type { z } from 'zod';
 import { validateFrontmatterWithSchema } from '../utils/formats/schema';
 import { filterIgnored, withIgnoreOptions, WorkspaceIgnore } from '../utils/config/ignore';
@@ -573,6 +574,7 @@ export abstract class FileValidator {
    * @param files - File paths that were validated
    */
   protected trackValidatedFiles(files: string[]): void {
+    files.forEach(trackInput);
     this.validatedFiles.push(...files);
   }
 
@@ -606,6 +608,7 @@ export abstract class FileValidator {
    * @param dependencyPath - File or folder path, which may not exist
    */
   protected trackDependency(dependencyPath: string): void {
+    trackInput(dependencyPath);
     this.dependencies.add(path.resolve(dependencyPath));
   }
 

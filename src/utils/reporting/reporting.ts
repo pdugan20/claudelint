@@ -1,6 +1,6 @@
 import chalk from 'chalk';
 import { stripVTControlCharacters } from 'util';
-import { relative } from 'path';
+import { relative, resolve } from 'path';
 import table from 'text-table';
 import {
   ValidationError,
@@ -9,7 +9,8 @@ import {
   DeprecatedRuleUsage,
 } from '../../validators/file-validator';
 import { ProgressIndicator } from './progress';
-import { ValidationCache } from '../cache';
+import { CacheSnapshot, ValidationCache } from '../cache';
+import { withInputTracking } from '../filesystem/inputs';
 import { ConfigError } from '../config/resolver';
 import { toSarif } from './sarif';
 import { toGitHub } from './github';
@@ -157,10 +158,13 @@ export class Reporter {
 
     // The files discovery finds now, so a cached result for a different set isn't reused.
     // A discovery error is left for the validator to report when it runs.
+    const snapshot = cache ? new CacheSnapshot() : undefined;
+    const run = <T>(fn: () => T) => (snapshot ? withInputTracking(snapshot.observe, fn) : fn());
     let discoveredFiles: string[] | undefined;
     if (cache && discoverFn) {
       try {
-        discoveredFiles = await discoverFn();
+        discoveredFiles = await run(discoverFn);
+        discoveredFiles.forEach((file) => snapshot?.observe(resolve(file)));
       } catch {
         discoveredFiles = undefined;
       }
@@ -168,8 +172,9 @@ export class Reporter {
 
     // Try cache first (if provided)
     // Without a discovery list the files can't be compared, so the cache isn't used.
-    if (cache && (discoveredFiles || !discoverFn)) {
-      const cached = cache.get(name, config, { discoveredFiles });
+    const usableCache = discoverFn && !discoveredFiles ? null : cache;
+    if (usableCache) {
+      const cached = usableCache.get(name, config, { discoveredFiles, snapshot });
       if (cached) {
         const duration = Date.now() - startTime;
         return { name, result: cached, duration };
@@ -178,13 +183,10 @@ export class Reporter {
 
     // Run validation with exception handling
     try {
-      const result = await validatorFn();
+      const result = await run(validatorFn);
       const duration = Date.now() - startTime;
 
-      // Store in cache (if provided) — file fingerprints come from result.validatedFiles
-      if (cache) {
-        cache.set(name, result, config, { discoveredFiles });
-      }
+      usableCache?.set(name, result, config, { discoveredFiles, snapshot });
 
       return { name, result, duration };
     } catch (error) {

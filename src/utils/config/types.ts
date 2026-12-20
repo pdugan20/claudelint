@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'fs';
 import { join, dirname, resolve } from 'path';
+import { trackInput } from '../filesystem/inputs';
 import { getConfigDirectory, setConfigDirectory } from './overrides';
 import { RuleRegistry } from '../rules/registry';
 import { isRuleDeprecated, getReplacementRuleIds } from '../../types/rule';
@@ -118,6 +119,7 @@ export function findConfigFile(startDir: string): string | null {
   while (currentDir !== root) {
     for (const configName of configNames) {
       const configPath = join(currentDir, configName);
+      trackInput(configPath);
       if (existsSync(configPath)) {
         // If package.json, check if it has claudelint config
         if (configName === 'package.json') {

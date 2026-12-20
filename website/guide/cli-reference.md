@@ -81,7 +81,7 @@ claudelint check-all [options]
 | `--ignore-pattern <pattern>` | Additional pattern to ignore (repeatable) | - |
 | `--no-ignore` | Disable ignore file and pattern processing | `false` |
 | `--rule <rule:severity>` | Override rule severity from CLI (repeatable) | - |
-| `--cache-strategy <strategy>` | Accepts `metadata` or `content`. Both currently [compare modification times](/development/internals#caching). Use `--no-cache` when timestamps may be preserved | `metadata` |
+| `--cache-strategy <strategy>` | Compare file metadata or [hash file contents](/development/internals#caching) with `content` | `metadata` |
 | `--changed` | Only check files with uncommitted git changes | `false` |
 | `--since <ref>` | Only check files changed since a git ref (branch, tag, or SHA) | - |
 | `--stats` | Include per-rule statistics in output | `false` |
@@ -581,7 +581,7 @@ See [File Discovery](/guide/file-discovery) for the full list of file patterns d
 
 ### watch
 
-Watch for file changes and automatically re-validate. Runs an initial full validation, then monitors the working directory and triggers only the relevant validators when files change.
+Watch the working directory from the start of the first check. After a relevant edit, claudelint checks the whole project. If you edit a file during a check, the watcher waits for that check to finish and reports only the latest result.
 
 **Usage:**
 
@@ -599,20 +599,9 @@ claudelint watch [options]
 | `--no-config` | Disable configuration file loading | - |
 | `--debounce <ms>` | Debounce interval in milliseconds | `300` |
 
-**File triggers:**
+The watcher responds to Markdown, JSON, shell scripts, skill scripts, supported YAML files, `.codex/config.toml`, ignore files and project rules in `.claudelint/rules/`. It also tracks files that validators read or look for, including missing imports. It follows the selected config and its `extends` chain outside the working directory and reloads local JavaScript and TypeScript helpers used by project rules. It skips `.git/`, `node_modules/` and `.claudelint-cache/`.
 
-Changes to specific files trigger only the relevant validator:
-
-| File Pattern | Validator Triggered |
-|-------------|-------------------|
-| `CLAUDE.md` | CLAUDE.md validator |
-| `SKILL.md`, `*.sh` | Skills validator |
-| `settings.json` | Settings validator |
-| `hooks.json` | Hooks validator |
-| `.mcp.json` | MCP validator |
-| `plugin.json` | Plugin validator |
-
-Changes to other `.md`, `.json`, or `.sh` files trigger all validators. Files in `node_modules/` and `.claudelint-cache/` are ignored.
+The watcher reloads configuration and project rules on each check. If the configuration is invalid, correct it and save the file to run the check again. With `--warnings-as-errors`, the summary marks a check with warnings as failed and the watcher keeps running.
 
 **Examples:**
 
