@@ -227,8 +227,7 @@ export class Reporter {
   ): void {
     // Report each validator's results
     for (const { name, id, result, duration } of results) {
-      // Store results for JSON output
-      this.allResults.push({ validator: name, result });
+      this.allResults.push({ result, validator: name });
 
       if (!this.isMachineFormat()) {
         // In quiet mode, only errors count as issues (warnings are suppressed)
@@ -267,17 +266,17 @@ export class Reporter {
    * Report a validation result to the console
    */
   report(result: ValidationResult, validatorName: string): void {
-    // Store results for later formatting (e.g., JSON output at the end)
-    this.allResults.push({ validator: validatorName, result });
+    this.allResults.push({ result, validator: validatorName });
+    this.reportResult(result, validatorName);
+  }
 
-    const format = this.options.format || 'stylish';
-
-    if (format === 'stylish') {
-      this.reportStylish(result, validatorName);
-    } else if (format === 'compact') {
-      this.reportCompact(result, validatorName);
-    }
-    // JSON format is handled in reportAllJSON() at the end
+  /** Hide the details without changing totals, exit codes, or the original results. */
+  private get visibleResults() {
+    if (!this.options.quiet) return this.allResults;
+    return this.allResults.map(({ validator, result }) => ({
+      validator,
+      result: { ...result, warnings: [] },
+    }));
   }
 
   /** Write the requested aggregate report. Human formats are printed as results arrive. */
@@ -301,32 +300,36 @@ export class Reporter {
    * Report all results in JSON format (call this at the end)
    */
   reportAllJSON(): void {
+    console.log(this.formatJSON());
+  }
+
+  private formatJSON(): string {
     const output = {
       valid: this.allResults.every((r) => r.result.valid),
       errorCount: this.allResults.reduce((sum, r) => sum + r.result.errors.length, 0),
       warningCount: this.allResults.reduce((sum, r) => sum + r.result.warnings.length, 0),
-      validators: this.allResults.map((r) => ({
+      validators: this.visibleResults.map((r) => ({
         name: r.validator,
         valid: r.result.valid,
         errors: r.result.errors,
         warnings: r.result.warnings,
       })),
     };
-    console.log(JSON.stringify(output, null, 2));
+    return JSON.stringify(output, null, 2);
   }
 
   /**
    * Report all results in SARIF format (call this at the end)
    */
   reportAllSARIF(version?: string): void {
-    console.log(toSarif(this.allResults, version));
+    console.log(toSarif(this.visibleResults, version));
   }
 
   /**
    * Report all results in GitHub Actions annotation format (call this at the end)
    */
   reportAllGitHub(): void {
-    const output = toGitHub(this.allResults);
+    const output = toGitHub(this.visibleResults);
     if (output) {
       console.log(output);
     }
@@ -339,25 +342,12 @@ export class Reporter {
    */
   getFormattedOutputString(): string | null {
     const format = this.options.format || 'stylish';
-    if (format === 'json') {
-      const output = {
-        valid: this.allResults.every((r) => r.result.valid),
-        errorCount: this.allResults.reduce((sum, r) => sum + r.result.errors.length, 0),
-        warningCount: this.allResults.reduce((sum, r) => sum + r.result.warnings.length, 0),
-        validators: this.allResults.map((r) => ({
-          name: r.validator,
-          valid: r.result.valid,
-          errors: r.result.errors,
-          warnings: r.result.warnings,
-        })),
-      };
-      return JSON.stringify(output, null, 2);
-    }
+    if (format === 'json') return this.formatJSON();
     if (format === 'sarif') {
-      return toSarif(this.allResults);
+      return toSarif(this.visibleResults);
     }
     if (format === 'github') {
-      return toGitHub(this.allResults) || '';
+      return toGitHub(this.visibleResults) || '';
     }
     return this.options.captureOutput ? this.textLines.join('\n') : null;
   }

@@ -8,6 +8,20 @@ import { rule } from '../../../src/rules/skills/skill-description-max-length';
 const ruleTester = new ClaudeLintRuleTester();
 
 describe('skill-description-max-length', () => {
+  it('counts one character for each Unicode code point at the boundary', async () => {
+    const glyph = '\u{1F4CA}';
+    const filePath = 'SKILL.md';
+    const sample = (n: number) => ({
+      filePath,
+      options: { maxLength: 10 },
+      content: '---\nname: demo\ndescription: ' + glyph.repeat(n) + '\n---\n# Demo',
+    });
+    await ruleTester.run('skill-description-max-length', rule, {
+      valid: [sample(10)],
+      invalid: [{ ...sample(11), errors: [{ message: '11/10 characters' }] }],
+    });
+  });
+
   it('should pass for short descriptions', async () => {
     await ruleTester.run('skill-description-max-length', rule, {
       valid: [

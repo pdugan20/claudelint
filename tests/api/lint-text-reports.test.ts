@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
-import { lint, lintText } from '../../src/api/functions';
+import { formatResults, lint, lintText } from '../../src/api/functions';
 import { SarifFormatter } from '../../src/api/formatters/sarif';
 import { setupTestDir } from '../helpers/test-utils';
 
@@ -73,6 +73,46 @@ const KNOWN_BAD: Array<{ what: string; filePath: string; code: string; expect: R
 
 describe('lintText reports real problems', () => {
   const { getTestDir } = setupTestDir();
+  it('keeps a virtual finding when its path cannot be encoded', async () => {
+    const results = await lintText('@missing.md', { filePath: 'docs\uD800/CLAUDE.md' });
+    const report = await formatResults(results, 'sarif');
+    const [issue] = JSON.parse(report).runs[0].results;
+    expect(issue.ruleId).toBe('claude-md-import-missing');
+    expect(issue.locations).toBeUndefined();
+  });
+
+  it.each([
+    ['nested\\doc #1.md', 'file:///C:/work/repo/nested/doc%20%231.md'],
+    ['//server/share/doc #1.md', 'file://server/share/doc%20%231.md'],
+  ])('recognizes Windows paths in SARIF for %s', async (filePath, uri) => {
+    const [result] = await lintText('@missing.md', { filePath: 'CLAUDE.md' });
+    const report = await formatResults([{ ...result, filePath }], 'sarif', {
+      cwd: 'C:\\work\\repo',
+    });
+    const [issue] = JSON.parse(report).runs[0].results;
+    expect(issue.locations[0].physicalLocation.artifactLocation.uri).toBe(uri);
+  });
+
+  it('keeps the package prefix for primary and related files within the workspace', async () => {
+    const root = getTestDir();
+    const cwd = join(root, 'packages', 'docs');
+    jest.replaceProperty(process, 'env', { ...process.env, GITHUB_WORKSPACE: root });
+    mkdirSync(cwd, { recursive: true });
+    const [result] = await lintText('@missing.md', { filePath: join(cwd, 'CLAUDE.md') });
+    const message = { ...result.messages[0], importLocation: { file: 'child #1.md', line: 3 } };
+    const results = [{ ...result, messages: [message] }];
+    const github = await formatResults(results, 'github', { cwd });
+    expect(github).toContain('file=' + join('packages', 'docs', 'CLAUDE.md') + ',');
+    const sarif = await formatResults(results, 'sarif', { cwd });
+    const [issue] = JSON.parse(sarif).runs[0].results;
+    expect(issue.locations[0].physicalLocation.artifactLocation.uri).toBe(
+      'packages/docs/CLAUDE.md'
+    );
+    expect(issue.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe(
+      'packages/docs/child%20%231.md'
+    );
+  });
+
   it('preserves the nested import location and the root line in lintText', async () => {
     const filePath = join(getTestDir(), 'CLAUDE.md');
     const file = join(getTestDir(), 'child.md');

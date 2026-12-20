@@ -88,8 +88,7 @@ export function addOutputOptions(cmd: Command): Command {
     .option('--explain', 'Show detailed explanations and fix suggestions')
     .option('--no-collapse', 'Show all issues without collapsing repeated rules')
     .option('--timing', 'Show per-validator timing breakdown')
-    .option('--show-docs-url', 'Show documentation URLs for rules')
-    .option('--stats', 'Include per-rule statistics in output');
+    .option('--show-docs-url', 'Show documentation URLs for rules');
 }
 
 /**

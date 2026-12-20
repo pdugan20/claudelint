@@ -3,6 +3,7 @@
  * These refinements can be composed with Zod schemas to create validation rules
  */
 import { z } from 'zod';
+import { SEMVER_RE } from '../utils/patterns';
 
 /**
  * Validates no XML tags in string
@@ -52,12 +53,7 @@ export function lowercaseHyphens() {
  * Used by: plugin-version-invalid
  */
 export function semver() {
-  return z
-    .string()
-    .regex(
-      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/,
-      'Invalid semantic version format'
-    );
+  return z.string().regex(SEMVER_RE, 'Invalid semantic version format');
 }
 
 /**

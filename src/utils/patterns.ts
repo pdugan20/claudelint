@@ -8,6 +8,8 @@
  * The rule-patterns check script enforces this.
  */
 
+import { SEMVER_RE as VERSION_PATTERN } from '../../.claude-plugin/scripts/semver';
+
 /**
  * Match environment variable placeholders: ${VAR_NAME}, ${VAR_NAME:-default}, or $VAR_NAME
  *
@@ -29,8 +31,7 @@ export const ENV_VAR_PLACEHOLDER_RE = /\$\{[A-Z_][A-Z0-9_]*(?::-[^}]*)?\}|\$[A-Z
  *
  * Use `isValidSemver()` for boolean checks.
  */
-export const SEMVER_RE =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+export const SEMVER_RE = VERSION_PATTERN;
 
 /**
  * Markdown heading at any level (1-6)

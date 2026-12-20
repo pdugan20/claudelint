@@ -8,6 +8,7 @@
  */
 
 import { Formatter, FormatterOptions, LoadFormatterOptions, LintResult } from './types';
+import { reportPath } from '../utils/filesystem/paths';
 import { existsSync } from 'fs';
 import { resolve, isAbsolute } from 'path';
 import { pathToFileURL } from 'url';
@@ -50,7 +51,7 @@ export async function loadFormatter(
 
   // Check if it's a built-in formatter
   if (isBuiltinFormatter(nameOrPath)) {
-    return loadBuiltinFormatter(nameOrPath);
+    return loadBuiltinFormatter(nameOrPath, cwd);
   }
 
   // Try to load as custom formatter from path
@@ -60,11 +61,11 @@ export async function loadFormatter(
 /**
  * Load a built-in formatter
  */
-async function loadBuiltinFormatter(name: BuiltinFormatterName): Promise<Formatter> {
+async function loadBuiltinFormatter(name: BuiltinFormatterName, cwd: string): Promise<Formatter> {
   switch (name) {
     case 'stylish': {
       const { StylishFormatter } = await import('./formatters/stylish.js');
-      return new StylishFormatter();
+      return new StylishFormatter({ cwd });
     }
 
     case 'json': {
@@ -79,12 +80,12 @@ async function loadBuiltinFormatter(name: BuiltinFormatterName): Promise<Formatt
 
     case 'sarif': {
       const { SarifFormatter } = await import('./formatters/sarif.js');
-      return new SarifFormatter();
+      return new SarifFormatter({ cwd });
     }
 
     case 'github': {
       const { GitHubFormatter } = await import('./formatters/github.js');
-      return new GitHubFormatter();
+      return new GitHubFormatter({ cwd });
     }
 
     default:
@@ -157,8 +158,7 @@ export abstract class BaseFormatter implements Formatter {
    * Get relative path for display
    */
   protected getRelativePath(filePath: string): string {
-    const cwd = this.options.cwd || process.cwd();
-    return filePath.startsWith(cwd) ? filePath.slice(cwd.length + 1) : filePath;
+    return reportPath(filePath, this.options.cwd);
   }
 
   /**

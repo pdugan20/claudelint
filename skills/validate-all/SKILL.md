@@ -30,9 +30,8 @@ Available flags:
 - `--verbose` - Show detailed validation output
 - `--warnings-as-errors` - Treat warnings as errors
 - `--explain` - Show detailed explanations and fix suggestions
-- `--format <format>` - Output format: stylish, json, compact (default: stylish)
+- `--format <format>` - Choose stylish (the default), json, compact, sarif, or github
 - `--config <path>` - Path to custom config file
-- `--fast` - Fast mode: skip expensive checks
 - `--color` / `--no-color` - Control color output
 
 ## Examples

@@ -110,9 +110,10 @@ export const rule: Rule = {
 
     // Check each server name (servers are top-level keys)
     for (const serverName of Object.keys(config)) {
-      if (serverName.length < minLength) {
+      const length = Array.from(serverName).length;
+      if (length < minLength) {
         context.report({
-          message: `Server name too short (${serverName.length}/${minLength} characters): "${serverName}"`,
+          message: `Server name too short (${length}/${minLength} characters): "${serverName}"`,
         });
       }
     }

@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import https from 'https';
+import { compareSemver } from '../../../.claude-plugin/scripts/semver';
 
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -50,7 +51,7 @@ export function checkForUpdate(currentVersion: string): string | null {
 
       // If cache is fresh and we have a version, compare
       if (age < CHECK_INTERVAL_MS && cache.latestVersion) {
-        if (isNewer(cache.latestVersion, currentVersion)) {
+        if (compareSemver(cache.latestVersion, currentVersion) > 0) {
           return formatMessage(currentVersion, cache.latestVersion);
         }
         return null;
@@ -127,22 +128,6 @@ async function fetchLatestVersion(): Promise<void> {
   });
 
   writeCache({ lastCheck: Date.now(), latestVersion: version });
-}
-
-/**
- * Compare semver versions (basic: major.minor.patch)
- */
-function isNewer(latest: string, current: string): boolean {
-  const latestParts = latest.replace(/^v/, '').split('-')[0].split('.').map(Number);
-  const currentParts = current.replace(/^v/, '').split('-')[0].split('.').map(Number);
-
-  for (let i = 0; i < 3; i++) {
-    const l = latestParts[i] || 0;
-    const c = currentParts[i] || 0;
-    if (l > c) return true;
-    if (l < c) return false;
-  }
-  return false;
 }
 
 function formatMessage(current: string, latest: string): string {

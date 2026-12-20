@@ -2,65 +2,9 @@
 'use strict';
 
 const { execSync } = require('child_process');
+const { compareSemver, SEMVER_RE } = require('./semver');
 
 const PLUGIN_VERSION = '0.18.1'; // Updated by sync-versions
-
-/**
- * Compare two semver strings.
- * Returns -1 if a < b, 0 if a === b, 1 if a > b.
- * Handles X.Y.Z and X.Y.Z-pre.N formats.
- */
-function compareSemver(a, b) {
-  if (a === b) return 0;
-
-  const [coreA, preA] = a.split('-');
-  const [coreB, preB] = b.split('-');
-
-  const partsA = coreA.split('.').map(Number);
-  const partsB = coreB.split('.').map(Number);
-
-  // Compare major.minor.patch
-  for (let i = 0; i < 3; i++) {
-    const va = partsA[i] || 0;
-    const vb = partsB[i] || 0;
-    if (va > vb) return 1;
-    if (va < vb) return -1;
-  }
-
-  // Core versions equal — compare pre-release
-  // No pre-release > has pre-release (1.0.0 > 1.0.0-beta.1)
-  if (!preA && preB) return 1;
-  if (preA && !preB) return -1;
-  if (!preA && !preB) return 0;
-
-  // Both have pre-release — compare segments
-  const segsA = preA.split('.');
-  const segsB = preB.split('.');
-  const len = Math.max(segsA.length, segsB.length);
-
-  for (let i = 0; i < len; i++) {
-    const sa = segsA[i];
-    const sb = segsB[i];
-    if (sa === undefined) return -1;
-    if (sb === undefined) return 1;
-
-    const na = Number(sa);
-    const nb = Number(sb);
-    const aIsNum = !isNaN(na);
-    const bIsNum = !isNaN(nb);
-
-    if (aIsNum && bIsNum) {
-      if (na > nb) return 1;
-      if (na < nb) return -1;
-    } else {
-      // Lexicographic comparison for non-numeric segments
-      if (sa > sb) return 1;
-      if (sa < sb) return -1;
-    }
-  }
-
-  return 0;
-}
 
 /**
  * Determine what action(s) to recommend based on version comparison.
@@ -129,7 +73,7 @@ function fetchLatestNpmVersion(timeoutMs) {
       timeout: timeoutMs,
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
-    if (/^\d+\.\d+\.\d+/.test(output)) {
+    if (SEMVER_RE.test(output)) {
       return output;
     }
     return null;

@@ -11,6 +11,14 @@ import { LSPConfigSchema } from '../../src/schemas/lsp-config.schema';
 import { OutputStyleFrontmatterSchema } from '../../src/schemas/output-style-frontmatter.schema';
 
 describe('current documented configuration', () => {
+  it('measures the skill compatibility limit in code points', () => {
+    const compatibility = '\u{1F4CA}'.repeat(500);
+    expect(SkillFrontmatterSchema.safeParse({ compatibility }).success).toBe(true);
+    expect(SkillFrontmatterSchema.safeParse({ compatibility: compatibility + 'a' }).success).toBe(
+      false
+    );
+  });
+
   it('preserves optional skill metadata and full model identifiers', () => {
     const skill = {
       model: 'claude-opus-4-6',

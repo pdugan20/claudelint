@@ -9,12 +9,11 @@
  * @see https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
  */
 
+import { posix, win32 } from 'path';
+import { pathToFileURL } from 'url';
+import { artifactPath, usesWindowsPaths } from '../filesystem/paths';
 import packageJson from '../../../package.json';
-import {
-  ValidationError,
-  ValidationWarning,
-  ValidationResult,
-} from '../../validators/file-validator';
+import type { ValidationResult } from '../../validators/file-validator';
 
 /**
  * SARIF severity levels
@@ -32,7 +31,7 @@ interface SarifResult {
   locations?: Array<{
     physicalLocation: {
       artifactLocation: { uri: string };
-      region?: { startLine: number };
+      region?: { startLine: number; startColumn?: number };
     };
   }>;
 }
@@ -73,24 +72,18 @@ export function toSarif(
   results: Array<{ validator: string; result: ValidationResult }>,
   version: string = packageJson.version
 ): string {
-  const ruleMap = new Map<string, SarifRule>();
   const sarifResults: SarifResult[] = [];
-
   for (const { result } of results) {
-    // Process errors
-    for (const error of result.errors) {
-      const ruleId = error.ruleId || 'unknown';
-      ensureRule(ruleMap, ruleId, 'error');
-      sarifResults.push(issueToResult(error, 'error'));
-    }
-
-    // Process warnings
-    for (const warning of result.warnings) {
-      const ruleId = warning.ruleId || 'unknown';
-      ensureRule(ruleMap, ruleId, 'warning');
-      sarifResults.push(issueToResult(warning, 'warning'));
-    }
+    for (const error of result.errors) sarifResults.push(sarifResult(error, 'error'));
+    for (const warning of result.warnings) sarifResults.push(sarifResult(warning, 'warning'));
   }
+  return serializeSarif(sarifResults, version);
+}
+
+/** Share the same rule metadata and result format between the CLI and API. */
+export function serializeSarif(sarifResults: SarifResult[], version = packageJson.version): string {
+  const ruleMap = new Map<string, SarifRule>();
+  for (const { ruleId, level } of sarifResults) ensureRule(ruleMap, ruleId, level);
 
   const sarif: SarifLog = {
     $schema:
@@ -126,50 +119,60 @@ function ensureRule(ruleMap: Map<string, SarifRule>, ruleId: string, level: Sari
   }
 }
 
-/**
- * Convert a validation error or warning to a SARIF result
- */
-function issueToResult(issue: ValidationError | ValidationWarning, level: SarifLevel): SarifResult {
-  const result: SarifResult = {
+interface SourceLocation {
+  file?: string;
+  line?: number;
+  column?: number;
+}
+
+interface SarifIssue extends SourceLocation {
+  ruleId?: string | null;
+  message: string;
+  importLocation?: SourceLocation;
+}
+
+export function sarifResult(issue: SarifIssue, level: SarifLevel, cwd?: string): SarifResult {
+  return {
     ruleId: issue.ruleId || 'unknown',
     level,
     message: { text: issue.message },
+    locations: locations(issue, cwd),
+    relatedLocations: locations(issue.importLocation, cwd),
   };
-
-  if (issue.file) {
-    result.locations = [
-      {
-        physicalLocation: {
-          artifactLocation: { uri: normalizeUri(issue.file) },
-          ...(issue.line ? { region: { startLine: issue.line } } : {}),
-        },
-      },
-    ];
-  }
-
-  if (issue.importLocation) {
-    const { file, line } = issue.importLocation;
-    result.relatedLocations = [
-      {
-        physicalLocation: {
-          artifactLocation: { uri: normalizeUri(file) },
-          region: { startLine: line },
-        },
-      },
-    ];
-  }
-
-  return result;
 }
 
-/**
- * Normalize file path to a relative URI for SARIF
- */
-export function normalizeUri(filePath: string): string {
-  // Convert absolute paths to relative (from cwd)
-  const cwd = process.cwd();
-  if (filePath.startsWith(cwd)) {
-    return filePath.slice(cwd.length + 1);
+function locations(source?: SourceLocation, cwd?: string): SarifResult['locations'] {
+  if (!source?.file) return undefined;
+  const uri = normalizeUri(source.file, cwd);
+  if (!uri) return undefined;
+  const { line, column } = source;
+  const region = line ? { startLine: line, ...(column ? { startColumn: column } : {}) } : undefined;
+  return [{ physicalLocation: { artifactLocation: { uri }, region } }];
+}
+
+/** Encode filenames once. A virtual path may contain an unpaired surrogate
+ * or an invalid UNC host. Keep the result even when that location has no URI. */
+function normalizeUri(filePath: string, cwd?: string): string | undefined {
+  const file = artifactPath(filePath, cwd);
+  const windows = usesWindowsPaths(filePath, cwd);
+  const paths = windows ? win32 : posix;
+  if (/[\uD800-\uDFFF]/u.test(file)) return undefined;
+  if (windows && /^[\\/]{2}/.test(file)) {
+    // Some versions of Node abort on invalid UNC hosts in pathToFileURL.
+    // Parse the authority as part of the URL so invalid hosts are recoverable.
+    const [host, ...segments] = file.slice(2).split(/[\\/]/);
+    if (!host || !segments[0]) return undefined;
+    try {
+      return new URL(
+        'file://' + encodeURIComponent(host) + '/' + segments.map(encodeURIComponent).join('/')
+      ).href;
+    } catch {
+      return undefined;
+    }
   }
-  return filePath;
+  if (paths.isAbsolute(file)) return pathToFileURL(file, { windows }).href;
+  return file
+    .split(windows ? /[\\/]/ : '/')
+    .map(encodeURIComponent)
+    .join('/');
 }

@@ -1,6 +1,6 @@
 import { spawnSync } from 'child_process';
 import { join } from 'path';
-import { writeFileSync, readFileSync, utimesSync } from 'fs';
+import { mkdirSync, realpathSync, writeFileSync, readFileSync, utimesSync } from 'fs';
 import { setupTestDir } from '../helpers/test-utils';
 
 const bin = join(__dirname, '../../bin/claudelint');
@@ -22,6 +22,65 @@ describe('CLI flags', () => {
     writeFileSync(path, content);
     return path;
   }
+
+  it.each(['--fast', '--stats'])('rejects the unsupported %s option', (flag) => {
+    write('CLAUDE.md', '# Project');
+    const result = run(flag);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("unknown option '" + flag + "'");
+  });
+
+  it.each(['json', 'sarif', 'github'])(
+    'applies --quiet to %s stdout and saved output while enforcing the warning limit',
+    (format) => {
+      write('CLAUDE.md', '@missing.md');
+      const result = run(
+        '--rule',
+        'claude-md-import-missing:warn',
+        '--quiet',
+        '--max-warnings',
+        '0',
+        '--format',
+        format,
+        '--output-file',
+        'report.txt'
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Warning limit exceeded: 1 > 0');
+      expect(result.stdout).not.toContain('claude-md-import-missing');
+      expect(readFileSync(join(getTestDir(), 'report.txt'), 'utf8')).toEqual(result.stdout);
+      if (format === 'github') expect(result.stdout).toBe('');
+      if (format === 'json')
+        expect(JSON.parse(result.stdout)).toMatchObject({ warningCount: 1, errorCount: 0 });
+      if (format === 'sarif') expect(JSON.parse(result.stdout).runs[0].results).toEqual([]);
+    }
+  );
+
+  it.each(['github', 'sarif'])('anchors %s output to the workspace with --cwd', (format) => {
+    const cwd = realpathSync(getTestDir());
+    const dir = join('packages', 'docs');
+    mkdirSync(join(cwd, dir), { recursive: true });
+    write(join(dir, 'CLAUDE.md'), '@missing.md');
+    const result = spawnSync(
+      process.execPath,
+      [bin, 'check-all', '--cwd', dir, '--format', format],
+      {
+        cwd,
+        env: { ...process.env, GITHUB_WORKSPACE: cwd },
+        encoding: 'utf8',
+        timeout: 10000,
+      }
+    );
+    expect(result.status).toBe(1);
+    if (format === 'github') {
+      expect(result.stdout).toContain('file=' + join(dir, 'CLAUDE.md') + ',');
+    } else {
+      const [issue] = JSON.parse(result.stdout).runs[0].results;
+      expect(issue.locations[0].physicalLocation.artifactLocation.uri).toBe(
+        'packages/docs/CLAUDE.md'
+      );
+    }
+  });
 
   it('skips an invalid config with --no-config', () => {
     write('CLAUDE.md', '# Project');

@@ -53,6 +53,44 @@ describe('Reporter', () => {
       }
     );
 
+    it.each(['json', 'sarif', 'github'] as const)(
+      'suppresses warnings in the %s output and file for both reporting paths without changing the verdict',
+      (format) => {
+        const warning = {
+          message: 'Large file',
+          severity: 'warning' as const,
+          ruleId: 'claude-md-size' as const,
+          file: 'CLAUDE.md',
+        };
+        const mixed = { ...result, warnings: [warning] };
+        const warningOnly = { valid: true, errors: [], warnings: [warning] };
+        reporter = new Reporter({ format, quiet: true, warningsAsErrors: true });
+        reporter.report(mixed, 'direct');
+        reporter.reportParallelResults([{ name: 'parallel', result: warningOnly, duration: 1 }]);
+        expect(reporter.reportMachineResults()).toBe(true);
+        expect(consoleLogSpy).toHaveBeenCalledTimes(1);
+        const output = consoleLogSpy.mock.calls[0][0];
+        expect(output).toBe(reporter.getFormattedOutputString());
+        expect(output).toContain('Missing import');
+        expect(output).not.toContain('Large file');
+        expect(output).not.toContain('claude-md-size');
+        if (format === 'json') {
+          expect(JSON.parse(output)).toMatchObject({
+            errorCount: 1,
+            warningCount: 2,
+            valid: false,
+            validators: [
+              { name: 'direct', warnings: [] },
+              { name: 'parallel', warnings: [] },
+            ],
+          });
+        }
+        expect(mixed.warnings).toEqual([warning]);
+        expect(warningOnly.warnings).toEqual([warning]);
+        expect(reporter.getExitCode(warningOnly)).toBe(1);
+      }
+    );
+
     it('does not fall back to a human summary for a clean GitHub run', () => {
       reporter = new Reporter({ format: 'github' });
       reporter.report({ valid: true, errors: [], warnings: [] }, 'claude-md');

@@ -65,6 +65,67 @@ describe('skill-time-sensitive-content', () => {
     });
   });
 
+  const header = '---\nname: docs\n---\n';
+  it.each([
+    '2099-01-01 followed by 2001-01-05',
+    'January 1, 2099 or January 1, 2001',
+    'January 1, 2099 or 2001-02-01',
+    'April 31, 2001 then 2000-02-29',
+    '2000-02-29 and January 1, 2001 and 2020-10-01',
+    'February 29, 2000',
+    'Revised in 1999-12-01',
+    'January 1, 1998',
+  ])('reports the line once if any date is stale in %j', async (content) => {
+    await ruleTester.run('skill-time-sensitive-content', rule, {
+      valid: [],
+      invalid: [
+        {
+          filePath: 'SKILL.md',
+          content: header + content,
+          errors: [{ message: content, line: 4 }],
+        },
+      ],
+    });
+  });
+
+  it('rejects impossible dates before comparing age', async () => {
+    await ruleTester.run('skill-time-sensitive-content', rule, {
+      valid: [
+        'January 0, 2000',
+        'January 32, 2000',
+        '2001-02-29',
+        '2001-02-30',
+        'April 31, 2001',
+        'February 29 1900',
+        'February 29, 2001',
+        '2000-04-31',
+        'April 31, 2001 and 2099-01-01',
+      ].map((content) => ({ filePath: 'SKILL.md', content: header + content })),
+      invalid: [],
+    });
+  });
+
+  it('counts whole calendar days at the configured threshold', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(2024, 2, 1, 18, 30));
+    try {
+      await ruleTester.run('skill-time-sensitive-content', rule, {
+        valid: [
+          { filePath: 'SKILL.md', content: header + '2024-02-29', options: { maxAgeDays: 1 } },
+        ],
+        invalid: [
+          {
+            filePath: 'SKILL.md',
+            content: header + '2024-02-28',
+            options: { maxAgeDays: 1 },
+            errors: [{ message: '2024-02-28', line: 4 }],
+          },
+        ],
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('should pass validation tests', async () => {
     await ruleTester.run('skill-time-sensitive-content', rule, {
       valid: [

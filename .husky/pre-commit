@@ -191,10 +191,10 @@ if [ "$RUN_BUILD" = "1" ]; then
   echo ""
 fi
 
-# 11b. Dogfood claudelint on itself (fast mode, changed files only)
+# 11b. Dogfood claudelint on itself (changed files only)
 if [ "$RUN_BUILD" = "1" ]; then
   run_check "Running claudelint on itself (dogfooding)"
-  node bin/claudelint check-all --fast --changed --quiet || fail_check "claudelint dogfooding failed. Please fix validation errors."
+  node bin/claudelint check-all --changed --quiet || fail_check "claudelint dogfooding failed. Please fix validation errors."
   echo ""
 fi
 

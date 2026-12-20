@@ -9,6 +9,7 @@ import { ClaudeLint } from '../../src/api/claudelint';
 import { LintResult } from '../../src/api/types';
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
 import { join } from 'path';
+import { pathToFileURL } from 'url';
 import { tmpdir } from 'os';
 
 describe('ClaudeLint', () => {
@@ -333,6 +334,52 @@ describe('ClaudeLint', () => {
       expect(formatter).toBeDefined();
       expect(typeof formatter.format).toBe('function');
     });
+
+    it.each(['stylish', 'github', 'sarif'])(
+      'respects the configured cwd without shortening sibling paths for %s',
+      async (name) => {
+        const formatter = await new ClaudeLint({ cwd: tempDir + '/' }).loadFormatter(name);
+        const sibling = join(tempDir + '2', 'CLAUDE.md');
+        const paths = [join(tempDir, 'docs #1', 'CLAUDE.md'), sibling];
+        const results: LintResult[] = paths.map((filePath) => ({
+          filePath,
+          messages: [
+            {
+              ruleId: 'claude-md-import-missing',
+              message: 'missing',
+              line: 2,
+              severity: 'error',
+              importLocation: { file: join(tempDir, 'notes %.md'), line: 4 },
+            },
+          ],
+          suppressedMessages: [],
+          errorCount: 1,
+          warningCount: 0,
+          fixableErrorCount: 0,
+          fixableWarningCount: 0,
+        }));
+        const output = formatter.format(results);
+        if (name === 'sarif') {
+          const [child, other] = JSON.parse(output).runs[0].results;
+          expect(child.locations[0].physicalLocation.artifactLocation.uri).toBe(
+            pathToFileURL(paths[0]).href
+          );
+          expect(child.relatedLocations[0].physicalLocation.artifactLocation.uri).toBe(
+            pathToFileURL(join(tempDir, 'notes %.md')).href
+          );
+          expect(other.locations[0].physicalLocation.artifactLocation.uri).toBe(
+            pathToFileURL(sibling).href
+          );
+        } else {
+          expect(output).toContain(
+            name === 'github'
+              ? 'file=' + paths[0].replace(/:/g, '%3A')
+              : '\n' + join('docs #1', 'CLAUDE.md')
+          );
+          expect(output).toContain(name === 'github' ? sibling.replace(/:/g, '%3A') : sibling);
+        }
+      }
+    );
 
     it('should load built-in sarif formatter', async () => {
       const linter = new ClaudeLint({ cwd: tempDir });
