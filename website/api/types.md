@@ -169,7 +169,7 @@ interface ClaudeLintOptions {
 #### Finding files
 
 - `cwd` sets the working directory. It defaults to `process.cwd()`.
-- `ignorePatterns` excludes glob matches from `lintFiles`. Set `ignore: false` to skip this filter. [`isPathIgnored`](/api/claudelint-class#ispathignored) uses `config.ignorePatterns`.
+- `ignorePatterns` excludes glob matches from `lintFiles`. Both `lintFiles` and `lintText` also skip paths matched by `config.ignorePatterns`, which [`isPathIgnored`](/api/claudelint-class#ispathignored) checks. Set `ignore: false` to disable both filters.
 - `errorOnUnmatchedPattern` defaults to `true`. A nonempty set of patterns that matches no files throws an error.
 
 #### Progress
@@ -200,7 +200,7 @@ interface LintTextOptions {
 ```
 
 - `filePath` - Use a recognized filename to select validators. The default is a generated `temp-….md` path that may match none. No temporary file is written.
-- `warnIgnored` - Warn if the file path would be ignored
+- `warnIgnored` returns one warning for an ignored file. By default, `lintText` returns `[]` for that file.
 
 ### ConfigOptions, FileInfoOptions, LoadFormatterOptions
 
@@ -419,7 +419,7 @@ interface FileInfo {
 ```
 
 - `ignored` - Whether the file matches ignore patterns
-- `validators` - Names of all registered validators. This list does not establish which files they check.
+- `validators` - Names of enabled validators that match the supplied filename, before applying ignores.
 
 ## Utility Functions
 

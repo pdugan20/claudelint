@@ -8,7 +8,7 @@ Practical examples for claudelint integration scenarios that go beyond basic API
 
 ## Configuration Inspector
 
-Inspect the resolved configuration and ignore status. `getFileInfo` lists all registered validators. For which files they check, see [file discovery](/guide/file-discovery).
+Inspect the resolved configuration and ignore status. `getFileInfo` lists the validators that match the path. For the full set of patterns, see [file discovery](/guide/file-discovery).
 
 ```typescript
 import { resolveConfig, getFileInfo } from 'claude-code-lint';
@@ -16,7 +16,7 @@ import { resolveConfig, getFileInfo } from 'claude-code-lint';
 const path = 'CLAUDE.md';
 const [config, info] = await Promise.all([resolveConfig(path), getFileInfo(path)]);
 console.log('Ignored:', info.ignored);
-console.log('Registered validators:', info.validators);
+console.log('Matching validators:', info.validators);
 console.log('Configured rules:', config.rules ?? {});
 ```
 

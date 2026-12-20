@@ -357,7 +357,7 @@ export abstract class FileValidator {
   protected getVirtualFile(): VirtualFile | null {
     if (this.options.stdinContent !== undefined && this.options.stdinFilename) {
       return {
-        path: this.options.stdinFilename,
+        path: path.resolve(this.projectRoot, this.options.stdinFilename),
         content: this.options.stdinContent,
       };
     }
@@ -379,7 +379,7 @@ export abstract class FileValidator {
   protected async readContent(filePath: string): Promise<string> {
     const virtual = this.getVirtualFile();
 
-    if (virtual && virtual.path === filePath) {
+    if (virtual && virtual.path === path.resolve(this.projectRoot, filePath)) {
       return virtual.content;
     }
 

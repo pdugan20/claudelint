@@ -41,13 +41,13 @@ import {
   prepareConfig,
   validateConfig,
 } from '../utils/config/types';
-import { applyOverrides } from '../utils/config/overrides';
+import { applyOverrides, getConfigDirectory } from '../utils/config/overrides';
 import { loadConfigWithExtends as loadConfig } from '../utils/config/extends';
 import { getBuiltinPresetPath } from '../utils/config/extends';
 import { loadFormatter as loadFormatterUtil } from './formatter';
 import { existsSync } from 'fs';
-import { resolve } from 'path';
-import { minimatch } from 'minimatch';
+import { isAbsolute, relative, resolve, sep } from 'path';
+import { configIgnoreFilter } from '../utils/config/ignore';
 import { ConfigError, validateAllRuleOptions } from '../utils/config/resolver';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
@@ -79,6 +79,7 @@ export class ClaudeLint {
    * Configuration object for this linter instance
    */
   private config: ClaudeLintConfig;
+  private readonly ignoredPaths: ReturnType<typeof configIgnoreFilter>;
 
   /**
    * Working directory for this linter instance
@@ -181,6 +182,10 @@ export class ClaudeLint {
     const errors = validateConfig(this.config).filter((issue) => issue.severity === 'error');
     if (errors.length) throw new ConfigError(errors.map((issue) => issue.message).join('\n'));
     validateAllRuleOptions(this.config);
+    this.ignoredPaths = configIgnoreFilter(
+      getConfigDirectory(this.config),
+      this.config.ignorePatterns
+    );
 
     // Result caching is reserved for future use.
     this.initializeCache();
@@ -258,7 +263,8 @@ export class ClaudeLint {
     const effectivePath = resolve(this.cwd, fileName);
 
     // Check if the path would be ignored
-    if (options.warnIgnored && this.isPathIgnored(effectivePath)) {
+    if (this.isPathIgnored(effectivePath)) {
+      if (!options.warnIgnored) return [];
       const { buildLintResult } = await import('./result-builder.js');
 
       return [
@@ -321,15 +327,10 @@ export class ClaudeLint {
    * ```
    */
   isPathIgnored(filePath: string): boolean {
-    // No ignore patterns configured
-    if (!this.config.ignorePatterns || this.config.ignorePatterns.length === 0) {
-      return false;
-    }
-
-    // Check if file matches any ignore pattern
-    return this.config.ignorePatterns.some((pattern) =>
-      minimatch(filePath, pattern, { dot: true })
-    );
+    if (!this.options.ignore) return false;
+    const path = relative(getConfigDirectory(this.config), resolve(this.cwd, filePath));
+    if (!path || isAbsolute(path) || path === '..' || path.startsWith('..' + sep)) return false;
+    return this.ignoredPaths.ignores(path.split(sep).join('/'));
   }
 
   /**
@@ -599,7 +600,7 @@ export class ClaudeLint {
     // No config found — default to recommended preset
     const presetPath = getBuiltinPresetPath('recommended');
     if (!presetPath) throw new Error('Missing recommended preset');
-    return loadConfig(presetPath);
+    return prepareConfig(loadConfig(presetPath), this.cwd);
   }
 
   /**
@@ -644,7 +645,7 @@ export class ClaudeLint {
       throw new Error(`No files matching patterns: ${patterns.join(', ')}`);
     }
 
-    return files;
+    return files.filter((file) => !this.isPathIgnored(file));
   }
 
   /**
@@ -699,7 +700,7 @@ export class ClaudeLint {
     const { ValidatorRegistry } = await import('../utils/validators/factory.js');
     const { buildLintResult, buildCleanResult } = await import('./result-builder.js');
 
-    const applicable = await this.getApplicableValidatorIds(filePath);
+    const applicable = ValidatorRegistry.forFile(filePath, this.cwd).map((meta) => meta.id);
 
     if (applicable.length === 0) {
       return buildCleanResult(filePath, source, Date.now() - startTime);
@@ -712,6 +713,7 @@ export class ClaudeLint {
             config: this.config,
             verbose: false,
             projectRoot: this.cwd,
+            ignore: this.options.ignore,
             mcpChecksToml: applicable.includes('mcp'),
             stdinContent: source,
             stdinFilename: filePath,
@@ -740,50 +742,6 @@ export class ClaudeLint {
     }
 
     return buildLintResult(filePath, mergedResult, source, output, Date.now() - startTime);
-  }
-
-  /**
-   * Determine which validators should run for a given file.
-   *
-   * This returned every validator unconditionally, ignoring its `_filePath` argument -- with
-   * a comment calling that an unmade optimization. It was not: filtering is load-bearing.
-   * A validator handed a virtual file does not re-check that the file is its kind, so
-   * without this, settings.json would be dragged through the skill validator and reported on
-   * as a malformed SKILL.md.
-   *
-   * `{ dot: true }` is required: minimatch's `**` will not cross a dot-directory without it,
-   * so `**\/plugin.json` would never match `.claude-plugin/plugin.json`.
-   */
-  private async getApplicableValidatorIds(filePath: string): Promise<string[]> {
-    const { ValidatorRegistry } = await import('../utils/validators/factory.js');
-    const { minimatch } = await import('minimatch');
-    const nodePath = await import('path');
-
-    // Match on the absolute path AND the cwd-relative one. Registered patterns are written
-    // both ways across the codebase (`**/.claude/settings.json`, `.claude-plugin/plugin.json`),
-    // and a caller may pass either form.
-    const candidates = new Set<string>([filePath]);
-    if (nodePath.isAbsolute(filePath)) {
-      candidates.add(nodePath.relative(this.cwd, filePath));
-    }
-
-    const ids = ValidatorRegistry.getAllMetadata()
-      .filter((meta) => meta.enabled)
-      .filter((meta) =>
-        meta.filePatterns.some((pattern) =>
-          [...candidates].some((candidate) => minimatch(candidate, pattern, { dot: true }))
-        )
-      )
-      .map((meta) => meta.id);
-
-    // A plugin's Codex settings can name hooks files anywhere in the plugin, under any name.
-    if (!ids.includes('hooks')) {
-      const { isCodexPluginHookFile } = await import('../utils/formats/hook-readers.js');
-      if (isCodexPluginHookFile(nodePath.resolve(this.cwd, filePath))) {
-        ids.push('hooks');
-      }
-    }
-    return ids;
   }
 
   /**

@@ -3,6 +3,9 @@
  * Provides centralized validator registration and discovery
  */
 
+import { relative, resolve, sep } from 'path';
+import { minimatch } from 'minimatch';
+import { isCodexPluginHookFile } from '../formats/hook-readers';
 import { FileValidator, BaseValidatorOptions } from '../../validators/file-validator';
 
 /**
@@ -107,6 +110,20 @@ export class ValidatorRegistry {
    */
   static getAllMetadata(): ValidatorMetadata[] {
     return Array.from(this.validators.values()).map((reg) => reg.metadata);
+  }
+
+  /** Share one path match for stdin, API validation and file information. */
+  static forFile(filePath: string, projectRoot = process.cwd()): ValidatorMetadata[] {
+    const absolute = resolve(projectRoot, filePath);
+    const names = [relative(projectRoot, absolute), absolute].map((p) => p.split(sep).join('/'));
+    return this.getAllMetadata().filter(
+      (meta) =>
+        meta.enabled &&
+        (meta.filePatterns.some((pattern) =>
+          names.some((name) => minimatch(name, pattern, { dot: true }))
+        ) ||
+          (meta.id === 'hooks' && isCodexPluginHookFile(absolute)))
+    );
   }
 
   /**

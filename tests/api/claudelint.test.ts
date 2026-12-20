@@ -496,11 +496,14 @@ describe('ClaudeLint', () => {
 
         const meta = linter.getRulesMetaForResults(results);
 
-        // Map will contain metadata for rules that exist in the registry
-        expect(meta).toBeInstanceOf(Map);
-        // If rules are registered, they should be in the map
-        // If not registered, map will be empty (which is fine for this test)
-        expect(meta.size).toBeGreaterThanOrEqual(0);
+        expect([...meta.keys()]).toEqual(['claude-md-size']);
+        expect(meta.get('claude-md-size')).toMatchObject({
+          ruleId: 'claude-md-size',
+          category: 'CLAUDE.md',
+          severity: 'warning',
+          fixable: false,
+          description: expect.any(String),
+        });
       });
 
       it('should return empty map for results without rule IDs', () => {
@@ -545,29 +548,26 @@ describe('ClaudeLint', () => {
         const rules = linter.getRules();
 
         expect(rules).toBeInstanceOf(Map);
-        // Rules will be registered when the validators run
-        // In test environment, registry may be empty or populated
-        expect(rules.size).toBeGreaterThanOrEqual(0);
-
-        // If there are rules, verify public API shape
-        if (rules.size > 0) {
-          for (const [ruleId, metadata] of rules) {
-            expect(typeof ruleId).toBe('string');
-            // Public RuleMetadata uses ruleId, not id
-            expect(metadata).toHaveProperty('ruleId');
-            expect(metadata).toHaveProperty('description');
-            expect(metadata).toHaveProperty('category');
-            expect(metadata).toHaveProperty('severity');
-            expect(metadata).toHaveProperty('fixable');
-            // Severity must be 'error' or 'warning' (not 'warn' or 'off')
-            expect(['error', 'warning']).toContain(metadata.severity);
-            // Should NOT expose internal fields
-            expect(metadata).not.toHaveProperty('id');
-            expect(metadata).not.toHaveProperty('name');
-            expect(metadata).not.toHaveProperty('since');
-            expect(metadata).not.toHaveProperty('schema');
-            expect(metadata).not.toHaveProperty('defaultOptions');
-          }
+        expect(rules.get('claude-md-size')).toMatchObject({
+          ruleId: 'claude-md-size',
+          category: 'CLAUDE.md',
+        });
+        for (const [ruleId, metadata] of rules) {
+          expect(typeof ruleId).toBe('string');
+          // Public RuleMetadata uses ruleId, not id
+          expect(metadata).toHaveProperty('ruleId');
+          expect(metadata).toHaveProperty('description');
+          expect(metadata).toHaveProperty('category');
+          expect(metadata).toHaveProperty('severity');
+          expect(metadata).toHaveProperty('fixable');
+          // Severity must be 'error' or 'warning' (not 'warn' or 'off')
+          expect(['error', 'warning']).toContain(metadata.severity);
+          // Should NOT expose internal fields
+          expect(metadata).not.toHaveProperty('id');
+          expect(metadata).not.toHaveProperty('name');
+          expect(metadata).not.toHaveProperty('since');
+          expect(metadata).not.toHaveProperty('schema');
+          expect(metadata).not.toHaveProperty('defaultOptions');
         }
       });
     });
@@ -900,18 +900,91 @@ describe('ClaudeLint', () => {
       expect(results[0].source).toBe('');
     });
 
-    it('should support warnIgnored option', async () => {
-      const linter = new ClaudeLint({ cwd: tempDir });
-      const code = '# Test content';
+    it('reports bad config entries before creating the path matcher', () => {
+      const config = { ignorePatterns: [null as unknown as string] };
+      expect(() => new ClaudeLint({ cwd: tempDir, config })).toThrow(
+        'ignorePatterns must be an array of strings'
+      );
+    });
 
-      // Since isPathIgnored returns false for now, this shouldn't produce a warning
-      const results = await linter.lintText(code, {
-        filePath: 'test.md',
+    it('uses the same path for ignored files, queries and warning messages', async () => {
+      const config = { ignorePatterns: ['CLAUDE.md'] };
+      const linter = new ClaudeLint({ cwd: tempDir, config });
+      const source = '@missing.md\n';
+      const file = join(tempDir, 'CLAUDE.md');
+      writeFileSync(file, source);
+      for (const filePath of ['CLAUDE.md', './CLAUDE.md', file]) {
+        expect(linter.isPathIgnored(filePath)).toBe(true);
+        const warned = await linter.lintText(source, { filePath, warnIgnored: true });
+        expect(warned).toEqual([
+          expect.objectContaining({
+            filePath: file,
+            errorCount: 0,
+            warningCount: 1,
+            source,
+            messages: [
+              expect.objectContaining({
+                severity: 'warning',
+                message: 'File ignored due to configuration',
+              }),
+            ],
+          }),
+        ]);
+        expect(await linter.lintText(source, { filePath })).toEqual([]);
+      }
+      expect(await linter.lintFiles(['CLAUDE.md'])).toEqual([]);
+      expect(linter.isPathIgnored('nested/CLAUDE.md')).toBe(true);
+      const unfiltered = new ClaudeLint({ cwd: tempDir, config, ignore: false });
+      expect(
+        (await unfiltered.lintText(source, { filePath: file, warnIgnored: true }))[0].errorCount
+      ).toBe(1);
+      expect((await unfiltered.lintFiles([file]))[0].errorCount).toBe(1);
+    });
+
+    it('shares nested directory, anchored, absolute and negated ignore semantics with discovery', async () => {
+      const config = {
+        ignorePatterns: [
+          'cache/',
+          '/CLAUDE.md',
+          join(tempDir, 'specific.md'),
+          '**/*.log',
+          '!keep.log',
+        ],
+      };
+      const api = new ClaudeLint({ cwd: tempDir, config });
+      for (const path of ['fixtures/cache/CLAUDE.md', 'CLAUDE.md', 'specific.md', 'temp.log']) {
+        expect(api.isPathIgnored(path)).toBe(true);
+        expect(api.isPathIgnored(join(tempDir, path))).toBe(true);
+      }
+      for (const path of ['keep.log', 'sub/CLAUDE.md', 'sub/specific.md'])
+        expect(api.isPathIgnored(path)).toBe(false);
+    });
+
+    it('forwards ignore false to the import reader lookup', async () => {
+      writeFileSync(join(tempDir, 'CLAUDE.md'), '@AGENTS.md\n');
+      const config = { ignorePatterns: ['AGENTS.md'] };
+      const linter = new ClaudeLint({ cwd: tempDir, config, ignore: false });
+      const [result] = await linter.lintText('@missing.md\n', { filePath: 'AGENTS.md' });
+      expect(result.messages.map((m) => m.ruleId)).toContain('claude-md-import-missing');
+    });
+
+    it('matches relative ignore globs from the containing configuration directory', async () => {
+      const nested = join(tempDir, 'child');
+      mkdirSync(nested);
+      writeFileSync(
+        join(tempDir, '.claudelintrc.json'),
+        JSON.stringify({ ignorePatterns: ['child/*.md', '!child/keep.md'] })
+      );
+      const linter = new ClaudeLint({ cwd: nested });
+      expect(linter.isPathIgnored('CLAUDE.md')).toBe(true);
+      expect(linter.isPathIgnored(join(nested, 'CLAUDE.md'))).toBe(true);
+      expect(linter.isPathIgnored('keep.md')).toBe(false);
+      expect(linter.isPathIgnored('../CLAUDE.md')).toBe(false);
+      const fromText = await linter.lintText('# Ignored', {
+        filePath: 'CLAUDE.md',
         warnIgnored: true,
       });
-
-      expect(results.length).toBe(1);
-      // When isPathIgnored is properly implemented, this test will verify warning behavior
+      expect(fromText[0].warningCount).toBe(1);
     });
   });
 });
