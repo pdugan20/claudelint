@@ -125,6 +125,45 @@ describe('Markdown utilities', () => {
     expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 4 }]);
   });
 
+  it.each([
+    ['10. Parent', '    - Child', '    '],
+    ['100. Parent', '     1. Child', '     '],
+    ['10. Parent', '    - Child\n      - Leaf', '    '],
+    ['- Parent', '  - Child\n    + Leaf', '    '],
+    ['> 10. Parent', '>     - Child', '>     '],
+    ['10. Parent', '    > Child', '    '],
+    ['10. Parent', '    - ~~~\n      unfinished', '    '],
+    ['10. Parent', '    - - Leaf', '    '],
+  ])('restores the fence indentation in %s after %s', (parent, child, pad) => {
+    const source = [
+      parent,
+      child,
+      pad.trimEnd(),
+      pad + '~~~markdown',
+      pad.trimEnd(),
+      pad + '@example.md [Example](missing.md)',
+      pad.trimEnd(),
+      pad + '~~~',
+      '',
+      '@real.md [Guide](guide.md)',
+    ].join('\r\n');
+    const line = source.split('\n').length;
+    expect(extractImportsWithLineNumbers(source)).toEqual([{ path: 'real.md', line }]);
+    expect([...markdownFileLinks(source)]).toEqual([{ path: 'guide.md', line }]);
+  });
+
+  it('does not carry the previous list indentation into another item', () => {
+    const text = [
+      '10. Parent',
+      '    - Child',
+      '- New item',
+      '  ~~~',
+      '  @example.md',
+      '@real.md',
+    ].join('\n');
+    expect(extractImportsWithLineNumbers(text)).toEqual([{ path: 'real.md', line: 6 }]);
+  });
+
   it('skips fenced imports in nested list items and imports in multiline spans', () => {
     const content = [
       '- Parent',

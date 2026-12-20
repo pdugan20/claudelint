@@ -423,37 +423,62 @@ interface MarkdownLine {
   language?: string;
 }
 
+// Track indentation relative to each enclosing item. A quote has to
+// repeat its marker on every line of a fenced block.
+type Container = number | '>';
+
+function continueContainers(line: string, parents: Container[]): string {
+  for (const [depth, parent] of parents.entries()) {
+    if (parent === '>') {
+      const quote = line.match(/^ {0,3}>[ \t]?/);
+      if (quote) {
+        line = line.slice(quote[0].length);
+        continue;
+      }
+    } else {
+      const indent = line.search(/\S/);
+      if (indent === -1 || indent >= parent) {
+        line = line.slice(parent);
+        continue;
+      }
+    }
+    // End only the containers that no longer match this line.
+    parents.length = depth;
+    break;
+  }
+  return line;
+}
+
+function openContainers(line: string, parents: Container[]): string {
+  while (line) {
+    const quote = line.match(/^ {0,3}>[ \t]?/);
+    if (quote) {
+      parents.push('>');
+      line = line.slice(quote[0].length);
+      continue;
+    }
+    const marker = line.match(/^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]{1,4}(?![ \t])|[ \t]|(?=\r?$))/);
+    if (!marker) break;
+    const width = marker[0].length + (/[ \t]$/.test(marker[0]) ? 0 : 1);
+    parents.push(width);
+    line = line.slice(width);
+  }
+  return line;
+}
+
 /** The closing fence must match the opening character and be at least as long. */
 export function* markdownLines(content: string): Generator<MarkdownLine> {
   let opening = '';
-  let listIndent = 0;
-  let quoteDepth = 0;
+  const parents: Container[] = [];
   let language = '';
   const lines = content.split('\n');
   for (const [index, text] of lines.entries()) {
     const number = index + 1;
-    // Interpret indentation within a list or block quote before applying the three-space limit.
-    let inner = text;
-    let quotes = 0;
-    // A leading '>' inside a fence may be literal code. Only consume the
-    // block quote markers that surrounded the opening fence.
-    while (!opening || quotes < quoteDepth) {
-      const quote = inner.match(/^[ \t]*>[ \t]?/);
-      if (!quote) break;
-      inner = inner.slice(quote[0].length);
-      quotes++;
-    }
-    const indent = inner.search(/\S/);
-    if (quotes !== quoteDepth || (indent !== -1 && indent < listIndent)) {
-      opening = '';
-      listIndent = 0;
-    }
-    quoteDepth = quotes;
-    if (!opening) {
-      const marker = inner.match(/^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]+/);
-      if (marker) listIndent = marker[0].length;
-    }
-    inner = inner.slice(listIndent);
+    const depth = parents.length;
+    let inner = continueContainers(text, parents);
+    if (parents.length < depth) opening = '';
+    // New list or quote markers within a fence belong to the code.
+    if (!opening) inner = openContainers(inner, parents);
     const fence = inner.match(/^ {0,3}(`{3,}|~{3,})(.*)\r?$/);
     if (opening) {
       if (fence && fence[1].startsWith(opening) && !fence[2].trim()) {
