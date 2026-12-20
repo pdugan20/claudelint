@@ -17,7 +17,7 @@ npm install --save-dev claude-code-lint
 npm exec --no -- claudelint --version
 ```
 
-Look for `claudelint` followed by a version number. The skills use `npm exec --no -- claudelint` from the project directory, so you do not need a global install or a change to `PATH`. Install the plugin in each agent you use.
+Look for `claudelint` followed by a version number. The skills use `npm exec --no -- claudelint` from the project directory. This picks the project's CLI first and can use a global npm install when the project has none. You do not need to change `PATH`. Install the plugin in each agent you use.
 
 ### In Claude Code
 

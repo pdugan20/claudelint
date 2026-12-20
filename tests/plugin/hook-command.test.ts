@@ -4,7 +4,7 @@ import { tmpdir } from 'os';
 import { delimiter, join } from 'path';
 
 describe('SessionStart hook command', () => {
-  it('prefers the workspace install to a different CLI on PATH', () => {
+  it('prefers the workspace install and falls back to a global CLI when absent', () => {
     const root = mkdtempSync(join(tmpdir(), 'claudelint workspace '));
     try {
       const cwd = join(root, 'packages', 'app');
@@ -17,12 +17,21 @@ describe('SessionStart hook command', () => {
       });
       writeFileSync(join(root, 'claudelint.cmd'), '@echo claudelint v0.9.0\r\n');
       const hook = join(__dirname, '../../.claude-plugin/scripts/check-dependency.js');
-      const output = execFileSync(
-        process.execPath,
-        ['-p', 'JSON.stringify(require(process.argv[1]).getInstalledCliVersion())', hook],
-        { cwd, encoding: 'utf8', env: { ...process.env, PATH: root + delimiter + process.env.PATH } }
-      );
-      expect(JSON.parse(output)).toEqual({ version: '1.2.3', isGlobal: false });
+      const detect = () =>
+        JSON.parse(
+          execFileSync(
+            process.execPath,
+            ['-p', 'JSON.stringify(require(process.argv[1]).getInstalledCliVersion())', hook],
+            {
+              cwd,
+              encoding: 'utf8',
+              env: { ...process.env, PATH: root + delimiter + process.env.PATH },
+            }
+          )
+        );
+      expect(detect()).toEqual({ version: '1.2.3', isGlobal: false });
+      rmSync(pkg, { recursive: true });
+      expect(detect()).toEqual({ version: '0.9.0', isGlobal: true });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
