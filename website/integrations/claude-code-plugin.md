@@ -17,7 +17,7 @@ npm install --save-dev claude-code-lint
 npm exec --no -- claudelint --version
 ```
 
-Look for `claudelint` followed by a version number. Install the plugin in each agent you use.
+Look for `claudelint` followed by a version number. The skills use `npm exec --no -- claudelint` from the project directory, so you do not need a global install or a change to `PATH`. Install the plugin in each agent you use.
 
 ### In Claude Code
 
@@ -103,7 +103,7 @@ The plugin's dependency check looks for an installed or outdated CLI. To run a p
 ## Troubleshooting
 
 - **No skills appear.** Check `/plugin` or `codex plugin list`. Start a fresh session in the project after installing the plugin.
-- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works, ask the agent to run `npm exec --no -- claudelint check-all` there. To use `claudelint` across projects, install it with `npm install -g claude-code-lint`.
+- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works but the skill tries to run bare `claudelint`, [update the plugin](#keeping-up-to-date) and start a fresh session.
 - **Results differ from CI.** Compare the working directory, CLI version, [configuration](/guide/configuration) and targets. See [Troubleshooting](/guide/troubleshooting).
 
 ## Keeping up to date

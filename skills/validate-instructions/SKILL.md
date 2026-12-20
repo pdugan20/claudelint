@@ -1,15 +1,15 @@
 ---
 name: validate-instructions
 description: Validates agent instruction files (CLAUDE.md, AGENTS.md, AGENTS.override.md and .claude/rules/ files) for size, imports, and structure. Use when user asks to "check my CLAUDE.md", "check my AGENTS.md", "why are my instructions too long", "validate imports", or "fix CLAUDE.md errors". Checks Claude Code's per-file size limit, Codex's combined size limit, @path imports, paths frontmatter in .claude/rules/, and section organization.
-version: 2.0.0
+version: 2.0.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
 ---
 
 # Validate Instruction Files
 
-Runs `claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules/` files and AGENTS.md files, including:
+Runs `npm exec --no -- claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules/` files and AGENTS.md files, including:
 
 - File size against Claude Code's per-file limit (40,000 characters by default)
 - `@path` imports: missing files, cycles and chains deeper than four hops
@@ -19,14 +19,16 @@ Runs `claudelint validate-claude-md` to validate CLAUDE.md files, `.claude/rules
 
 ## Before You Run It
 
-Check the instruction readers with `claudelint print-config --format table` when the project has a config. Without a config the default is Claude Code. To check Codex's instruction budget, `targets` must include `"codex"`. For a mixed project the value is `["claude-code", "codex"]`. Explain any gap and offer to update the existing config. Do not change it during a check.
+Check the instruction readers with `npm exec --no -- claudelint print-config --format table` when the project has a config. Without a config the default is Claude Code. To check Codex's instruction budget, `targets` must include `"codex"`. For a mixed project the value is `["claude-code", "codex"]`. Explain any gap and offer to update the existing config. Do not change it during a check.
 
 Finding Codex hooks, MCP servers, plugin manifests or skill metadata does not prove that Codex instruction checks ran. Report the files checked, findings and any missing coverage, including zero files checked.
 
 ## Usage
 
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+
 ```bash
-claudelint validate-claude-md $ARGUMENTS
+npm exec --no -- claudelint validate-claude-md $ARGUMENTS
 ```
 
 ## Options
@@ -43,7 +45,7 @@ claudelint validate-claude-md $ARGUMENTS
 **User says**: "Claude Code says my instructions are over the recommended length"
 **What happens**:
 
-1. Skill runs `claudelint validate-claude-md`
+1. Skill runs `npm exec --no -- claudelint validate-claude-md`
 2. `claude-md-size` reports CLAUDE.md at 52,000 characters
 3. Identifies the largest sections: API conventions (18,000 characters, only relevant under `src/api/`), git workflow (12,000) and testing guide (8,000)
 4. Suggests moving the API section into `.claude/rules/api.md` with `paths: "src/api/**"` frontmatter, so it loads only when Claude works on API files
@@ -77,19 +79,19 @@ claudelint validate-claude-md $ARGUMENTS
 Validate all CLAUDE.md files:
 
 ```bash
-claudelint validate-claude-md
+npm exec --no -- claudelint validate-claude-md
 ```
 
 Validate specific file:
 
 ```bash
-claudelint validate-claude-md --path /path/to/CLAUDE.md
+npm exec --no -- claudelint validate-claude-md --path /path/to/CLAUDE.md
 ```
 
 Verbose output with explanations:
 
 ```bash
-claudelint validate-claude-md --verbose --explain
+npm exec --no -- claudelint validate-claude-md --verbose --explain
 ```
 
 ## What Gets Validated

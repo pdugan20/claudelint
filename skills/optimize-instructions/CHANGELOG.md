@@ -5,6 +5,12 @@ All notable changes to the optimize-instructions skill will be documented in thi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this skill adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-20
+
+### Fixed
+
+- The skill runs the project’s installed CLI even when `claudelint` is missing from the shell’s search path.
+
 ## [3.0.1] - 2026-12-19
 
 ### Fixed

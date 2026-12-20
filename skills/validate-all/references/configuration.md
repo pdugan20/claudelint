@@ -47,5 +47,5 @@ Add to pre-commit hooks:
 
 ```bash
 #!/bin/sh
-claudelint check-all --warnings-as-errors
+npm exec --no -- claudelint check-all --warnings-as-errors
 ```

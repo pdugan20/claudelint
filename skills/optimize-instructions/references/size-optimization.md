@@ -104,7 +104,7 @@ The generic advice is removed. The frontend and database sections load only for 
 ## Verify After Changes
 
 ```bash
-npx claude-code-lint validate-claude-md --verbose
+npm exec --no -- claudelint validate-claude-md --verbose
 wc -l -m CLAUDE.md .claude/rules/*.md
 ```
 

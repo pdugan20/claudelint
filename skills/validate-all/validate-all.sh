@@ -3,17 +3,17 @@
 set -e
 
 # Check dependencies
-if ! command -v npx &> /dev/null; then
-    echo "Error: npx not found"
+if ! command -v npm &> /dev/null; then
+    echo "Error: npm not found"
     echo "Install Node.js from: https://nodejs.org"
     exit 1
 fi
 
-if ! npx --no-install claude-code-lint --version &> /dev/null; then
+if ! npm exec --no -- claudelint --version &> /dev/null; then
     echo "Error: claude-code-lint not installed"
     echo "Install: npm install --save-dev claude-code-lint"
     exit 1
 fi
 
 # Run claudelint check-all
-npx claude-code-lint check-all "$@"
+npm exec --no -- claudelint check-all "$@"

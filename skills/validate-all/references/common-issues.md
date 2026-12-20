@@ -14,11 +14,11 @@ npm install --save-dev claude-code-lint
 **Cause**: Various validation issues across different file types
 **Solution**: Run individual validators for detailed errors
 
-- `claudelint validate-skills` for skill issues
-- `claudelint validate-claude-md` for CLAUDE.md issues
-- `claudelint validate-mcp` for MCP config issues
-- `claudelint validate-settings` for settings issues
-- `claudelint validate-hooks` for hooks issues
+- `npm exec --no -- claudelint validate-skills` for skill issues
+- `npm exec --no -- claudelint validate-claude-md` for CLAUDE.md issues
+- `npm exec --no -- claudelint validate-mcp` for MCP config issues
+- `npm exec --no -- claudelint validate-settings` for settings issues
+- `npm exec --no -- claudelint validate-hooks` for hooks issues
 
 ## When to use validate-all vs individual validators?
 

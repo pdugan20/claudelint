@@ -208,6 +208,18 @@ describe('Skill Metadata Consistency', () => {
   });
 
   describe('Standard Fields', () => {
+    it.each(getSkillDirs())('runs the installed CLI from %s without a global PATH entry', (name) => {
+      const dir = join(SKILLS_DIR, name);
+      const skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+      const script = readFileSync(join(dir, name + '.sh'), 'utf8');
+      const launcher = 'npm exec --no -- claudelint';
+      expect(skill).toContain(`Bash(${launcher}:*)`);
+      expect(skill).toContain('\n' + launcher + ' ');
+      expect(skill).not.toMatch(/^(?:claudelint|npx (?:claude-code-lint|claudelint)) /m);
+      expect(script).toContain(launcher);
+      expect(script).not.toMatch(/\bnpx\b/);
+    });
+
     it.each(getSkillDirs())(
       'skill %s should not have disable-model-invocation: true (allows Claude auto-discovery)',
       (skillName) => {

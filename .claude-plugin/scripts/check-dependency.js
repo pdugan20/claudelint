@@ -2,6 +2,9 @@
 'use strict';
 
 const { execSync } = require('child_process');
+const { readFileSync } = require('fs');
+const { createRequire } = require('module');
+const { join } = require('path');
 const { compareSemver, SEMVER_RE } = require('./semver');
 
 const PLUGIN_VERSION = '1.0.1'; // Updated by sync-versions
@@ -87,7 +90,19 @@ function fetchLatestNpmVersion(timeoutMs) {
  * Returns { version, isGlobal } or null if not installed.
  */
 function getInstalledCliVersion() {
-  // Try global install first
+  // Match the skills' npm exec lookup, including packages hoisted to a workspace
+  // root. Resolve from the project, never from the cached plugin directory.
+  try {
+    const project = createRequire(join(process.cwd(), 'package.json'));
+    const manifest = project.resolve('claude-code-lint/package.json');
+    const { version } = JSON.parse(readFileSync(manifest, 'utf8'));
+    if (typeof version === 'string' && SEMVER_RE.test(version)) {
+      return { version, isGlobal: false };
+    }
+  } catch (_e) {
+    // No local package. A global installation may still be available.
+  }
+
   try {
     const output = execSync('claudelint --version', {
       encoding: 'utf-8',
@@ -95,26 +110,11 @@ function getInstalledCliVersion() {
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
     const version = output.replace(/^claudelint v/, '');
-    if (version && version !== 'unknown') {
+    if (SEMVER_RE.test(version)) {
       return { version, isGlobal: true };
     }
   } catch (_e) {
     // Not installed globally
-  }
-
-  // Try local install
-  try {
-    const output = execSync('npx --no-install claudelint --version', {
-      encoding: 'utf-8',
-      timeout: 5000,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    }).trim();
-    const version = output.replace(/^claudelint v/, '');
-    if (version && version !== 'unknown') {
-      return { version, isGlobal: false };
-    }
-  } catch (_e) {
-    // Not installed locally
   }
 
   return null;

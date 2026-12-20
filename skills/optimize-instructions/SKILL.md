@@ -1,10 +1,10 @@
 ---
 name: optimize-instructions
 description: Interactively helps users shorten and reorganize their CLAUDE.md files. Use when user asks to "optimize my CLAUDE.md", "my CLAUDE.md is too long", "improve organization", or "split my CLAUDE.md". Runs validation, explains issues conversationally, and moves area-specific instructions into path-scoped rules files so less loads in every session.
-version: 3.0.1
+version: 3.0.2
 argument-hint: "[path]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
   - Read
   - Edit
   - Write
@@ -50,10 +50,10 @@ Run automated validation and read the file to understand its current state.
 
 ### Step 1: Run Validation
 
-Use the Bash tool to run claudelint validation with verbose output:
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
 
 ```bash
-npx claude-code-lint validate-claude-md --verbose
+npm exec --no -- claudelint validate-claude-md --verbose
 ```
 
 This identifies CLAUDE.md issues including:
@@ -191,7 +191,7 @@ Edit(
 Run validation again to confirm fixes:
 
 ```bash
-npx claude-code-lint validate-claude-md --verbose
+npm exec --no -- claudelint validate-claude-md --verbose
 wc -l -m CLAUDE.md .claude/rules/*.md
 ```
 
@@ -220,7 +220,7 @@ Quick reference:
 **Phase A** - Run validation and read the file:
 
 ```bash
-npx claude-code-lint validate-claude-md --verbose
+npm exec --no -- claudelint validate-claude-md --verbose
 wc -l -m CLAUDE.md
 ```
 

@@ -1,20 +1,22 @@
 ---
 name: validate-settings
 description: Validates Claude Code settings.json files for schema, permissions, and security. Use when user asks to "check my settings", "validate settings.json", "permission errors", "environment variable issues", or "settings syntax errors". Validates model names, permission rules, hooks configuration, and environment variables.
-version: 1.0.0
+version: 1.0.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
 ---
 
 # Validate Settings
 
-Runs `claudelint validate-settings` to validate `.claude/settings.json` and `.claude/settings.local.json` files.
+Runs `npm exec --no -- claudelint validate-settings` to validate `.claude/settings.json` and `.claude/settings.local.json` files.
 
 ## Usage
 
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+
 ```bash
-claudelint validate-settings $ARGUMENTS
+npm exec --no -- claudelint validate-settings $ARGUMENTS
 ```
 
 ## Options
@@ -34,8 +36,8 @@ claudelint validate-settings $ARGUMENTS
 ## Examples
 
 ```bash
-claudelint validate-settings
-claudelint validate-settings --path /path/to/settings.json
+npm exec --no -- claudelint validate-settings
+npm exec --no -- claudelint validate-settings --path /path/to/settings.json
 ```
 
 ## See Also

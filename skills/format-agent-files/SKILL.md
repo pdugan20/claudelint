@@ -1,20 +1,22 @@
 ---
 name: format-agent-files
 description: Formats agent project files with markdownlint, prettier, and shellcheck. Use when user asks to "format my files", "fix markdown formatting", "clean up CLAUDE.md or AGENTS.md", or "check shell scripts". Auto-fixes markdown, JSON, YAML formatting and analyzes shell script quality.
-version: 2.0.1
+version: 2.0.2
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
 ---
 
 # Format Agent Files
 
-Run `claudelint format` from the project root. It uses markdownlint and Prettier for formatting and can check shell scripts with ShellCheck.
+Run `npm exec --no -- claudelint format` from the project root. It uses markdownlint and Prettier for formatting and can check shell scripts with ShellCheck.
 
 ## Usage
 
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+
 ```bash
-claudelint format $ARGUMENTS
+npm exec --no -- claudelint format $ARGUMENTS
 ```
 
 ## Modes
@@ -26,7 +28,7 @@ claudelint format $ARGUMENTS
 
 ## What Gets Formatted
 
-Paths start at the project root. Ignore files and the project's `ignorePatterns` apply. Preview formatting problems with `claudelint format --fix-dry-run --verbose` before writing changes.
+Paths start at the project root. Ignore files and the project's `ignorePatterns` apply. Preview formatting problems with `npm exec --no -- claudelint format --fix-dry-run --verbose` before writing changes.
 
 ### Markdown Files
 
@@ -87,19 +89,19 @@ ShellCheck analyzes these scripts when installed. It leaves their contents uncha
 Format the selected files.
 
 ```bash
-claudelint format --fix
+npm exec --no -- claudelint format --fix
 ```
 
 Check formatting in CI.
 
 ```bash
-claudelint format --check
+npm exec --no -- claudelint format --check
 ```
 
 Preview problems by file.
 
 ```bash
-claudelint format --fix-dry-run --verbose
+npm exec --no -- claudelint format --fix-dry-run --verbose
 ```
 
 ## Configuration
@@ -125,7 +127,7 @@ Create `.markdownlint.json` in your project root:
 }
 ```
 
-`claudelint format` will automatically use this configuration.
+`npm exec --no -- claudelint format` will automatically use this configuration.
 
 ### Customizing Prettier
 
@@ -144,7 +146,7 @@ Create `.prettierrc.json` in your project root:
 }
 ```
 
-`claudelint format` will automatically use this configuration.
+`npm exec --no -- claudelint format` will automatically use this configuration.
 
 ## Integration
 
@@ -164,8 +166,8 @@ Add to pre-commit hooks:
 
 ```bash
 #!/bin/sh
-claudelint format --check
-claudelint check-all
+npm exec --no -- claudelint format --check
+npm exec --no -- claudelint check-all
 ```
 
 ## Exit Codes

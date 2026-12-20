@@ -1,20 +1,22 @@
 ---
 name: validate-mcp
 description: Validates MCP server configuration in .mcp.json and Codex's .codex/config.toml. Use when user asks to "check my .mcp.json", "why isn't my MCP working", "MCP config errors", "validate MCP servers", or "MCP connection failed". Validates transport types (stdio, sse, http, websocket), server names, URLs, and environment variables.
-version: 1.1.0
+version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
 ---
 
 # Validate MCP Servers
 
-Runs `claudelint validate-mcp` to validate `.mcp.json` configuration files.
+Runs `npm exec --no -- claudelint validate-mcp` to validate `.mcp.json` configuration files.
 
 ## Usage
 
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+
 ```bash
-claudelint validate-mcp $ARGUMENTS
+npm exec --no -- claudelint validate-mcp $ARGUMENTS
 ```
 
 ## Options
@@ -36,8 +38,8 @@ claudelint validate-mcp $ARGUMENTS
 ## Examples
 
 ```bash
-claudelint validate-mcp
-claudelint validate-mcp --path /path/to/.mcp.json
+npm exec --no -- claudelint validate-mcp
+npm exec --no -- claudelint validate-mcp --path /path/to/.mcp.json
 ```
 
 ## See Also

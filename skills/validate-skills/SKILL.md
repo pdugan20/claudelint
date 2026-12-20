@@ -1,21 +1,23 @@
 ---
 name: validate-skills
 description: Validates Agent Skills for Claude Code and Codex for schema, naming, documentation, and security. Use when user asks to "check my skill", "validate skill syntax", "why isn't my skill loading", "skill errors", or "dangerous command detected". Validates SKILL.md frontmatter, agents/openai.yaml, allowed-tools, file references, directory organization, and the scripts beside SKILL.md and in scripts/.
-version: 1.1.0
+version: 1.1.1
 argument-hint: "[flags]"
 allowed-tools:
-  - Bash(claudelint:*)
+  - Bash(npm exec --no -- claudelint:*)
   - Read
 ---
 
 # Validate Claude Code Skills
 
-Runs `claudelint validate-skills` to validate Claude Code skill directories.
+Runs `npm exec --no -- claudelint validate-skills` to validate Claude Code skill directories.
 
 ## Usage
 
+Run this command from the project directory. Keep the `npm exec --no --` prefix. Do not append `echo $?` or chain other commands. Ask before installing a missing CLI.
+
 ```bash
-claudelint validate-skills $ARGUMENTS
+npm exec --no -- claudelint validate-skills $ARGUMENTS
 ```
 
 ## Options
@@ -68,13 +70,13 @@ claudelint validate-skills $ARGUMENTS
 Validate all skills:
 
 ```bash
-claudelint validate-skills
+npm exec --no -- claudelint validate-skills
 ```
 
 Validate specific skill:
 
 ```bash
-claudelint validate-skills --skill my-skill
+npm exec --no -- claudelint validate-skills --skill my-skill
 ```
 
 ## What Gets Validated

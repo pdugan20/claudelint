@@ -1,9 +1,33 @@
 import { execFileSync } from 'child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { delimiter, join } from 'path';
 
 describe('SessionStart hook command', () => {
+  it('prefers the workspace install to a different CLI on PATH', () => {
+    const root = mkdtempSync(join(tmpdir(), 'claudelint workspace '));
+    try {
+      const cwd = join(root, 'packages', 'app');
+      const pkg = join(root, 'node_modules', 'claude-code-lint');
+      mkdirSync(cwd, { recursive: true });
+      mkdirSync(pkg, { recursive: true });
+      writeFileSync(join(pkg, 'package.json'), '{"name":"claude-code-lint","version":"1.2.3"}');
+      writeFileSync(join(root, 'claudelint'), '#!/bin/sh\necho "claudelint v0.9.0"\n', {
+        mode: 0o755,
+      });
+      writeFileSync(join(root, 'claudelint.cmd'), '@echo claudelint v0.9.0\r\n');
+      const hook = join(__dirname, '../../.claude-plugin/scripts/check-dependency.js');
+      const output = execFileSync(
+        process.execPath,
+        ['-p', 'JSON.stringify(require(process.argv[1]).getInstalledCliVersion())', hook],
+        { cwd, encoding: 'utf8', env: { ...process.env, PATH: root + delimiter + process.env.PATH } }
+      );
+      expect(JSON.parse(output)).toEqual({ version: '1.2.3', isGlobal: false });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it.each(['plain-plugin', 'plugin with spaces', 'Türkçe eklenti'])(
     'passes the complete script path for %s',
     (directory) => {
