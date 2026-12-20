@@ -9,6 +9,7 @@ import { existsSync } from 'fs';
 import { resolve, dirname, join } from 'path';
 import { ClaudeLintConfig, loadConfig, mergeConfig } from './types';
 import { ConfigError } from './resolver';
+import { trackInput } from '../filesystem/inputs';
 
 /**
  * Built-in preset mappings
@@ -67,6 +68,7 @@ export function resolveConfigPath(extendsValue: string, fromDir: string): string
   if (extendsValue.startsWith('./') || extendsValue.startsWith('../')) {
     const resolved = resolve(fromDir, extendsValue);
 
+    trackInput(resolved);
     if (!existsSync(resolved)) {
       throw new ConfigError(
         `Extended config not found: ${extendsValue}\n` +
@@ -113,6 +115,7 @@ export function loadConfigWithExtends(
 ): ClaudeLintConfig {
   // Normalize path for comparison
   const normalizedPath = resolve(configPath);
+  trackInput(normalizedPath);
 
   // Detect circular dependencies
   if (visited.has(normalizedPath)) {

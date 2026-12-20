@@ -20,7 +20,7 @@ On a normal project run, the reporter asks each validator to discover files befo
 - The discovered file list still matches. Adding or removing a file can change which rules should run.
 - File and dependency fingerprints still match. Changing an ignore file, adding a plugin manifest or creating a missing import can all change the result.
 
-The default `metadata` strategy compares file identity, mode, size and timestamps. `--cache-strategy content` hashes file contents and checks the file mode. Both strategies use metadata for directories.
+The default `metadata` strategy compares file identity, mode, size and timestamps. `--cache-strategy content` hashes file contents and checks the file mode and resolved path. Both strategies check symlink metadata and use metadata for directories.
 
 The reporter tracks inputs from discovery through validation. It skips the cache write if discovery fails or an input changes during the check. A digest ties each saved report to its index entry, so a concurrent write can cause a cache miss. Fixes, fix previews and checks with project rules bypass the cache. See [caching in CI](/integrations/ci#caching) and [Node.js option support](/api/types#claudelintoptions).
 

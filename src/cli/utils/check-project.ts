@@ -11,10 +11,11 @@ import { logger } from './logger';
 
 export async function loadProjectRules(
   projectRoot: string,
-  options: CheckAllOptions
+  options: CheckAllOptions,
+  loader = new CustomRuleLoader()
 ): Promise<boolean> {
   if (options.customRules === false) return false;
-  const loaded = await new CustomRuleLoader().loadCustomRules(projectRoot);
+  const loaded = await loader.loadCustomRules(projectRoot);
   const failed = loaded.filter((rule) => !rule.success);
   if (failed.length) {
     throw new ConfigError(

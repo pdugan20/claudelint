@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync, unlinkSync } from 'fs';
+import { mkdirSync, writeFileSync, existsSync, symlinkSync, unlinkSync } from 'fs';
 import { join, dirname } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 import { loadProjectRules, validateProject } from '../../src/cli/utils/check-project';
@@ -48,6 +48,66 @@ describe('project checks', () => {
     expect(fromRoot.flatMap((r) => r.result.errors).map((e) => e.ruleId)).toContain(
       'claude-md-size'
     );
+  });
+
+  it.each(['file', 'directory'])(
+    'rechecks a retargeted %s symlink with byte-identical plugin inputs',
+    async (kind) => {
+      write(
+        'app/.codex-plugin/plugin.json',
+        JSON.stringify({ name: 'sample', version: '1.0.0', hooks: './selected/commands.json' })
+      );
+      const inside = write('app/inside/commands.json', '{"hooks":{}}');
+      const outside = write('outside/commands.json', '{"hooks":{}}');
+      const link = join(getTestDir(), 'app', 'selected');
+      if (kind === 'file') mkdirSync(link);
+      const pointer = kind === 'file' ? join(link, 'commands.json') : link;
+      const target = (file: string) =>
+        symlinkSync(
+          kind === 'file' ? file : dirname(file),
+          pointer,
+          kind === 'file' ? 'file' : 'dir'
+        );
+      target(inside);
+      const issues = async (cache: boolean) =>
+        (await check({ options: { cacheStrategy: 'content', cache } }))
+          .find((r) => r.id === 'plugin')!
+          .result.errors.map((e) => e.message);
+      expect(await issues(true)).toEqual([]);
+      unlinkSync(pointer);
+      target(outside);
+      const cached = await issues(true);
+      const fresh = await issues(false);
+      expect(fresh).toContain('hooks resolves outside the plugin root: ./selected/commands.json');
+      expect(cached).toEqual(fresh);
+    }
+  );
+
+  it('checks symlink depth if a file becomes a symlink to identical content', async () => {
+    write('app/CLAUDE.md', '@guide.md');
+    const file = write('app/guide.md', '# Guide');
+    write('app/actual.md', '# Guide');
+    const issues = async () =>
+      (
+        await check({
+          options: { cacheStrategy: 'content' },
+          config: {
+            rules: {
+              'claude-md-rules-circular-symlink': {
+                severity: 'error',
+                options: { maxSymlinkDepth: 1 },
+              },
+            },
+          },
+        })
+      )
+        .flatMap((r) => r.result.errors)
+        .map((e) => e.message);
+    expect(await issues()).toEqual([]);
+    unlinkSync(file);
+    symlinkSync('actual.md', join(dirname(file), 'middle.md'));
+    symlinkSync('middle.md', file);
+    expect(await issues()).toContain('Symlink depth exceeds 1: guide.md');
   });
 
   it('reloads the hook readers when the plugin overlay appears and disappears', async () => {

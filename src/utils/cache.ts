@@ -19,6 +19,9 @@ import {
   unlinkSync,
   readdirSync,
   statSync,
+  lstatSync,
+  readlinkSync,
+  realpathSync,
 } from 'fs';
 import { join, resolve as resolvePath } from 'path';
 import type { ValidationResult } from '../validators/file-validator';
@@ -93,16 +96,27 @@ function digest(content: string | Buffer): string {
 
 /** An inaccessible or special file can't be compared safely. A missing input can. */
 function fingerprint(file: string, strategy: CacheOptions['strategy']): string | undefined {
+  let link = '';
   try {
-    const stat = statSync(file, { bigint: true });
+    const entry = lstatSync(file, { bigint: true });
+    if (entry.isSymbolicLink()) {
+      // The chain itself affects the symlink and path rules, even for byte-identical targets.
+      link = JSON.stringify([readlinkSync(file), String(entry.ino), String(entry.ctimeNs)]);
+    }
+    const stat = link ? statSync(file, { bigint: true }) : entry;
     if (!stat.isDirectory() && !stat.isFile()) return undefined;
     if (strategy === 'content' && stat.isFile()) {
-      return [stat.mode, digest(readFileSync(file))].join(':');
+      return JSON.stringify([
+        link,
+        realpathSync.native(file),
+        String(stat.mode),
+        digest(readFileSync(file)),
+      ]);
     }
-    return [stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
+    return [link, stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
-    return code === 'ENOENT' || code === 'ENOTDIR' ? ABSENT : undefined;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? link + ABSENT : undefined;
   }
 }
 
@@ -124,10 +138,15 @@ export class CacheSnapshot {
   unchanged(required: string[] = []): boolean {
     // A dependency reported only after validation has no before value to compare.
     if (required.some((file) => !this.initial.has(file))) return false;
+    return ![...this.initial.values()].includes(undefined) && this.changedPath() === undefined;
+  }
+
+  /** An unreadable input blocks caching, but must not start an endless watch loop. */
+  changedPath(): string | undefined {
     for (const [file, before] of this.initial) {
-      if (before === undefined || fingerprint(file, 'mtime') !== before) return false;
+      if (fingerprint(file, 'mtime') !== before) return file;
     }
-    return true;
+    return undefined;
   }
 }
 

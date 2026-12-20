@@ -599,7 +599,7 @@ claudelint watch [options]
 | `--no-config` | Disable configuration file loading | - |
 | `--debounce <ms>` | Debounce interval in milliseconds | `300` |
 
-The watcher responds to Markdown, JSON, shell scripts, skill scripts, supported YAML files, `.codex/config.toml`, ignore files and project rules in `.claudelint/rules/`. It also tracks files that validators read or look for in the working directory, including missing imports. It skips `.git/`, `node_modules/` and `.claudelint-cache/`.
+The watcher responds to Markdown, JSON, shell scripts, skill scripts, supported YAML files, `.codex/config.toml`, ignore files and project rules in `.claudelint/rules/`. It also tracks files that validators read or look for, including missing imports. It follows the selected config and its `extends` chain outside the working directory and reloads local JavaScript and TypeScript helpers used by project rules. It skips `.git/`, `node_modules/` and `.claudelint-cache/`.
 
 The watcher reloads configuration and project rules on each check. If the configuration is invalid, correct it and save the file to run the check again. With `--warnings-as-errors`, the summary marks a check with warnings as failed and the watcher keeps running.
 
