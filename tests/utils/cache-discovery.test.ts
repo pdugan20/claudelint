@@ -52,6 +52,90 @@ describe('cache invalidation for added files', () => {
     );
   }
 
+  it.each(['mtime', 'content'] as const)(
+    'refuses to cache a source edited during %s validation',
+    async (strategy) => {
+      writeSkill('notes', 'notes');
+      const cache = new ValidationCache({ location: join(root, '.cache'), strategy });
+      const validator = ValidatorRegistry.create('skills', {});
+      const result = await new Reporter({ color: false }).runValidator(
+        'skills',
+        async () => {
+          const previous = await validator.validate();
+          writeSkill('notes', 'wrong-name');
+          return previous;
+        },
+        cache,
+        undefined,
+        () => validator.discoverFiles()
+      );
+      expect(result.result.valid).toBe(true);
+      expect(cache.get('skills')).toBeNull();
+      expect(await runCached('skills', cache)).toContain('skill-name-directory-mismatch');
+    }
+  );
+
+  it('refuses to cache a dependency that was missing during the check', async () => {
+    writeFileSync(join(root, 'CLAUDE.md'), '@guide.md');
+    const cache = new ValidationCache({ location: join(root, '.cache') });
+    const validator = ValidatorRegistry.create('claude-md', {});
+    const result = await new Reporter({ color: false }).runValidator(
+      'claude-md',
+      async () => {
+        const previous = await validator.validate();
+        writeFileSync(join(root, 'guide.md'), '# Present');
+        return previous;
+      },
+      cache,
+      undefined,
+      () => validator.discoverFiles()
+    );
+    expect(result.result.errors.map((e) => e.ruleId)).toContain('claude-md-import-missing');
+    expect(cache.get('claude-md')).toBeNull();
+    expect(await runCached('claude-md', cache)).toEqual([]);
+  });
+
+  it('skips cache writes if a validator first declares a dependency in its result', async () => {
+    const cache = new ValidationCache({ location: join(root, '.cache') });
+    const file = join(root, 'CLAUDE.md');
+    const dep = join(root, 'extra.md');
+    writeFileSync(file, '@extra.md');
+    writeFileSync(dep, 'ok');
+    await new Reporter().runValidator(
+      'late',
+      async () => {
+        writeFileSync(dep, '@missing.md');
+        return {
+          valid: true,
+          errors: [],
+          warnings: [],
+          validatedFiles: [file],
+          dependencies: [dep],
+        };
+      },
+      cache,
+      undefined,
+      () => Promise.resolve([file])
+    );
+    expect(cache.get('late')).toBeNull();
+  });
+
+  it('does not cache a validation when discovery failed', async () => {
+    writeSkill('notes', 'notes');
+    const cache = new ValidationCache({ location: join(root, '.cache') });
+    const validator = ValidatorRegistry.create('skills', {});
+    await new Reporter({ color: false }).runValidator(
+      'skills',
+      () => validator.validate(),
+      cache,
+      undefined,
+      async () => {
+        throw new Error('Discovery failed');
+      }
+    );
+    expect(cache.get('skills')).toBeNull();
+  });
+
   it('checks a skill added after the result was cached', async () => {
     writeSkill('notes', 'notes');
     const cache = new ValidationCache({ location: join(root, '.cache') });

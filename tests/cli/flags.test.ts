@@ -1,135 +1,73 @@
-/**
- * Tests for CLI flags
- */
-
 import { spawnSync } from 'child_process';
 import { join } from 'path';
-import { mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'fs';
-import { tmpdir } from 'os';
+import { writeFileSync, readFileSync, utimesSync } from 'fs';
+import { setupTestDir } from '../helpers/test-utils';
 
-const projectRoot = join(__dirname, '../..');
-const claudelintBin = join(projectRoot, 'bin/claudelint');
+const bin = join(__dirname, '../../bin/claudelint');
 
-function runCLI(
-  args: string[],
-  cwd: string
-): { stdout: string; stderr: string; exitCode: number } {
-  const result = spawnSync(claudelintBin, args, { cwd, encoding: 'utf-8' });
-  return {
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-    exitCode: result.status ?? 1,
-  };
-}
-
+// The Git fixture in integration/changed-file-scoping exercises --changed and --since.
 describe('CLI flags', () => {
-  let testDir: string;
+  const { getTestDir } = setupTestDir();
+  function run(...args: string[]) {
+    const result = spawnSync(process.execPath, [bin, 'check-all', ...args], {
+      cwd: getTestDir(),
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    if (result.error) throw result.error;
+    return result;
+  }
+  function write(file: string, content: string) {
+    const path = join(getTestDir(), file);
+    writeFileSync(path, content);
+    return path;
+  }
 
-  beforeEach(() => {
-    testDir = join(tmpdir(), `claudelint-flags-test-${Date.now()}`);
-    mkdirSync(testDir, { recursive: true });
+  it('skips an invalid config with --no-config', () => {
+    write('CLAUDE.md', '# Project');
+    write('.claudelintrc.json', '{"rules":{"unknown-rule":"error"}}');
+    expect(run().status).toBe(2);
+    expect(run('--no-config').status).toBe(0);
   });
 
-  afterEach(() => {
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
+  it('writes the reported issue to --output-file on a nonzero exit', () => {
+    write('CLAUDE.md', '@missing.md');
+    expect(run('--output-file', 'report.json', '--format', 'json').status).toBe(1);
+    const output = readFileSync(join(getTestDir(), 'report.json'), 'utf8');
+    expect(JSON.parse(output)).toMatchObject({ valid: false, errorCount: 1 });
+    expect(output).toContain('claude-md-import-missing');
   });
 
-  describe('--no-config', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--no-config');
-    });
+  it('applies --rule, --ignore-pattern and --no-ignore to the same document', () => {
+    write('CLAUDE.md', '@missing.md');
+    expect(run().status).toBe(1);
+    expect(run('--rule', 'claude-md-import-missing:off').status).toBe(0);
+    expect(run('--ignore-pattern', 'CLAUDE.md', '--allow-empty-input').status).toBe(0);
+    write('.claudelintignore', 'CLAUDE.md');
+    expect(run('--allow-empty-input').status).toBe(0);
+    expect(run('--no-ignore').status).toBe(1);
+  }, 15000);
 
-    it('skips config file loading on check-all', () => {
-      // Create a config file that would cause an error if loaded
-      writeFileSync(
-        join(testDir, '.claudelintrc.json'),
-        JSON.stringify({
-          rules: { 'nonexistent-rule-that-should-error': 'error' },
-        }),
-        'utf-8'
-      );
-
-      // Without --no-config, this would fail due to invalid rule
-      const result = runCLI(['check-all', '--no-config'], testDir);
-      // Should not exit with code 2 (config error)
-      expect(result.exitCode).not.toBe(2);
-    });
-  });
-
-  describe('--output-file', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--output-file');
-    });
-
-    it('writes JSON output to file', () => {
-      const outputPath = join(testDir, 'report.json');
-
-      // Create minimal project
-      mkdirSync(join(testDir, '.claude'), { recursive: true });
-      writeFileSync(join(testDir, 'CLAUDE.md'), '# Test\n\nMinimal content.\n', 'utf-8');
-
-      runCLI(
-        ['check-all', '--no-config', '--format', 'json', '--output-file', outputPath],
-        testDir
-      );
-
-      expect(existsSync(outputPath)).toBe(true);
-      const content = readFileSync(outputPath, 'utf-8');
-      // Should be valid JSON
-      expect(() => JSON.parse(content)).not.toThrow();
-    });
-  });
-
-  describe('--ignore-pattern', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--ignore-pattern');
-    });
-  });
-
-  describe('--rule', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--rule');
-    });
-  });
-
-  describe('--cache-strategy', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--cache-strategy');
-    });
-  });
-
-  describe('--changed', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--changed');
-    });
-  });
-
-  describe('--since', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--since');
-    });
-  });
-
-  describe('--no-ignore', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--no-ignore');
-    });
-  });
-
-  describe('--stats', () => {
-    it('appears in check-all --help', () => {
-      const { stdout } = runCLI(['check-all', '--help'], testDir);
-      expect(stdout).toContain('--stats');
-    });
-  });
+  it('selects the content cache and detects an edit with the original timestamp', () => {
+    const path = write('CLAUDE.md', 'No problems');
+    const check = () => run('--cache-strategy', 'content');
+    const stamp = () => {
+      const date = new Date('2024-01-01T00:00:00Z');
+      utimesSync(path, date, date);
+    };
+    const entry = () =>
+      JSON.parse(readFileSync(join(getTestDir(), '.claudelint-cache', 'index.json'), 'utf8'))
+        .entries['CLAUDE.md Validator'] as { timestamp: number };
+    stamp();
+    expect(check().status).toBe(0);
+    const before = entry();
+    const now = new Date();
+    utimesSync(path, now, now);
+    expect(check().status).toBe(0);
+    expect(entry().timestamp).toBe(before.timestamp);
+    write('CLAUDE.md', '@missing.md');
+    stamp();
+    expect(check().status).toBe(1);
+    expect(run('--cache-strategy', 'unknown').status).toBe(2);
+  }, 15000);
 });

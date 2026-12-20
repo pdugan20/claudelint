@@ -5,7 +5,15 @@
  * corrupt cache recovery, cache stats, and backwards compatibility.
  */
 
-import { mkdtempSync, writeFileSync, rmSync, existsSync, mkdirSync, readFileSync } from 'fs';
+import {
+  mkdtempSync,
+  utimesSync,
+  writeFileSync,
+  rmSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+} from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { ValidationCache } from '../../src/utils/cache';
@@ -106,6 +114,36 @@ describe('ValidationCache', () => {
   });
 
   describe('file change invalidation', () => {
+    it('hashes the contents of files and dependencies even when size and mtime are preserved', () => {
+      const cache = createCache({ strategy: 'content' });
+      const file = createTrackedFile('CLAUDE.md', '@a.md');
+      const dependency = createTrackedFile('a.md', 'Hello');
+      const when = new Date('2024-01-01T00:00:00Z');
+      const stamp = (path: string) => utimesSync(path, when, when);
+      stamp(file);
+      stamp(dependency);
+      const result = createResult({ validatedFiles: [file], dependencies: [dependency] });
+      cache.set('doc', result);
+      expect(cache.get('doc')).not.toBeNull();
+      expect(createCache().get('doc')).toBeNull();
+      writeFileSync(dependency, 'Other');
+      stamp(dependency);
+      expect(cache.get('doc')).toBeNull();
+      cache.set('doc', result);
+      writeFileSync(file, '@b.md');
+      stamp(file);
+      expect(cache.get('doc')).toBeNull();
+    });
+
+    it('uses content fingerprints for files with identical bytes and a different timestamp', () => {
+      const cache = createCache({ strategy: 'content' });
+      const file = createTrackedFile('CLAUDE.md');
+      cache.set('doc', createResult({ validatedFiles: [file] }));
+      const when = new Date('2023-01-01T00:00:00Z');
+      utimesSync(file, when, when);
+      expect(cache.get('doc')).not.toBeNull();
+    });
+
     it('invalidates when discovery finds a different set of files', () => {
       const first = createTrackedFile('a.md');
       const second = createTrackedFile('b.md');
@@ -278,6 +316,25 @@ describe('ValidationCache', () => {
   });
 
   describe('stale file cleanup', () => {
+    it('never pairs a previous index with a concurrent run’s output', () => {
+      const file = createTrackedFile('CLAUDE.md');
+      const config = {};
+      const first = createCache();
+      first.set('doc', createResult({ validatedFiles: [file] }), config);
+      const second = createCache();
+      second.set(
+        'doc',
+        createResult({
+          validatedFiles: [file],
+          valid: false,
+          errors: [{ file, message: 'Later result', severity: 'error' }],
+        }),
+        config
+      );
+      expect(first.get('doc', config)).toBeNull();
+      expect(second.get('doc', config)?.errors).toHaveLength(1);
+    });
+
     it('removes old result file when overwriting cache entry', () => {
       const cache = createCache();
 

@@ -3,6 +3,14 @@ import { getTriggeredValidators, isWatchedFile } from '../../src/cli/commands/wa
 describe('isWatchedFile', () => {
   it.each([
     'CLAUDE.md',
+    '.gitignore',
+    '.claudelintignore',
+    'sub/.claudelintignore',
+    '.claudelint/rules/local.js',
+    '.claudelint/rules/nested/local.ts',
+    '.agents/skills/my-skill/scripts/task.py',
+    'skills/my-skill/bin.bash',
+    'skills/my-skill/scripts/check.js',
     '.claude/settings.json',
     '.claude/hooks/lint.sh',
     '.claude/approvals.yml',
@@ -21,6 +29,12 @@ describe('isWatchedFile', () => {
 });
 
 describe('getTriggeredValidators', () => {
+  it('includes readers of imported Markdown and hooks loaded from a plugin', () => {
+    expect(getTriggeredValidators('.claude/rules/note.md')).toContain('claude-md');
+    expect(getTriggeredValidators('references/notes.md')).toContain('skills');
+    expect(getTriggeredValidators('.codex-plugin/plugin.json')).toContain('hooks');
+  });
+
   // A classifier's prompt.md decides whether def.yml needs a prompt key
   it('revalidates approvals when a classifier prompt changes', () => {
     expect(getTriggeredValidators('.claude/classifiers/change_risk/prompt.md')).toContain(

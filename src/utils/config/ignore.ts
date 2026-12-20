@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'async_hooks';
+import { trackInput } from '../filesystem/inputs';
 import { readFileSync, existsSync, realpathSync } from 'fs';
 import { isAbsolute, join, relative, sep } from 'path';
 import ignore, { Ignore } from 'ignore';
@@ -39,6 +40,7 @@ export function withIgnoreOptions<T>(options: IgnoreOptions, find: () => T): T {
  * blank lines are skipped.
  */
 export function parseIgnoreFile(ignoreFilePath: string): string[] {
+  trackInput(ignoreFilePath);
   if (!existsSync(ignoreFilePath)) {
     return [];
   }

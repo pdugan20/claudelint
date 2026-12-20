@@ -11,6 +11,7 @@
  */
 
 import { existsSync, readFileSync } from 'fs';
+import { trackInput } from '../filesystem/inputs';
 import { dirname, join, resolve } from 'path';
 import { parse as parseToml } from 'smol-toml';
 import type { TargetAgent } from '../config/types';
@@ -105,9 +106,11 @@ function readIfExists(path: string): string | undefined {
 
 /** Describe the plugin rooted at a folder, or undefined when no manifest is there. */
 function pluginAt(root: string): PluginRoot | undefined {
-  const claude = existsSync(join(root, '.claude-plugin', 'plugin.json'));
+  const claudePath = join(root, '.claude-plugin', 'plugin.json');
   const portablePath = join(root, 'plugin.json');
   const overlayPath = join(root, '.codex-plugin', 'plugin.json');
+  [claudePath, portablePath, overlayPath].forEach(trackInput);
+  const claude = existsSync(claudePath);
   const portable = readIfExists(portablePath);
   const overlay = readIfExists(overlayPath);
   const inline = portable ? codexPluginSettingsOf(portablePath, portable) : undefined;
@@ -249,6 +252,7 @@ export function codexPluginHookFiles(pluginRoots: string[]): string[] {
     if (!plugin?.codex) continue;
     for (const path of codexHooksPathsOf(root, plugin.codex)) {
       // A manifest can name a hooks file with any extension.
+      trackInput(path);
       if (existsSync(path)) {
         found.add(path);
       }

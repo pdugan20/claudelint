@@ -3,7 +3,7 @@
  * Enables extending claudelint with custom validation rules
  */
 
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { createJiti } from 'jiti';
 import { RuleRegistry } from './registry';
@@ -11,7 +11,8 @@ import type { Rule, RuleCategory, RuleSeverity } from '../../types/rule';
 import { isRule } from '../../types/rule';
 import { validateSemver } from './helpers';
 
-const jiti = createJiti(__filename);
+// Each load owns a fresh project registry, including repeat checks in watch mode.
+const jiti = createJiti(__filename, { moduleCache: false });
 
 /** Valid severity values */
 const VALID_SEVERITIES: ReadonlySet<string> = new Set<RuleSeverity>(['off', 'warn', 'error']);
@@ -154,8 +155,13 @@ export class CustomRuleLoader {
    */
   private loadRuleSync(filePath: string): CustomRuleLoadResult {
     try {
-      // Import the rule file (jiti handles both .js and .ts transparently)
-      const ruleModule = jiti(filePath) as { rule?: Rule; default?: { rule?: Rule } };
+      // Plain CommonJS would fall back to Node's require cache even with
+      // moduleCache disabled. Compile this rule's current source on each load.
+      const ruleModule = jiti.evalModule(readFileSync(filePath, 'utf8'), {
+        filename: filePath,
+        async: false,
+        forceTranspile: true,
+      }) as { rule?: Rule; default?: { rule?: Rule } };
 
       // Handle both CJS and ESM exports
       const rule = ruleModule.rule ?? ruleModule.default?.rule;

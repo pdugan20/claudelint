@@ -146,13 +146,9 @@ The cache stores results keyed by version and build fingerprint. In rare cases (
 
 **Problem:** You edited a file but claudelint still reports old results.
 
-Cache invalidation is mtime-based. If a file's modification time didn't change (e.g., `git checkout` restoring a file), the cache considers it unchanged.
+Run `claudelint check-all --no-cache` to compare the result with a fresh check. If the results differ, clear the cache with `claudelint cache-clear`.
 
-**Solution:**
-
-1. Clear the cache: `claudelint cache-clear`
-2. Bypass for one run: `claudelint check-all --no-cache`
-3. Touch the file: `touch CLAUDE.md`
+By default, claudelint compares file metadata. If your editor or build preserves timestamps, run `claudelint check-all --cache-strategy content` to compare file contents.
 
 ### Auto-fix not applying
 

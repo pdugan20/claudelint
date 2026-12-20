@@ -89,7 +89,7 @@ Zod schemas in [`src/schemas/`](https://github.com/pdugan20/claudelint/tree/main
 
 ### Caching
 
-The [`ValidationCache`](/development/internals#caching) caches results keyed by validator name. Cache entries are invalidated when the claudelint version or configuration changes, when a validated file's modification time changes, when discovery finds a different set of files, or when a file a rule depends on is created, deleted or changed. Use `--no-cache` for a fresh project check.
+The [`ValidationCache`](/development/internals#caching) caches results keyed by validator name. Cache entries are invalidated when the claudelint version or configuration changes, when a validated file's fingerprint changes, when discovery finds a different set of files, or when a file a rule depends on is created, deleted or changed. Use `--no-cache` for a fresh project check.
 
 ### Diagnostic Collection
 

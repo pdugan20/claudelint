@@ -16,11 +16,13 @@ The summary counts files and categories from each active validator’s scan meta
 
 On a normal project run, the reporter asks each validator to discover files before it checks the [validation cache](https://github.com/pdugan20/claudelint/blob/main/src/utils/cache.ts). A usable entry must match all of the following.
 
-- The CLI version, validator name, configuration and file scope match the cache key. A check limited to changed files has a different scope from a full run.
+- The CLI version, validator name, configuration, config directory, cache strategy and file scope match the cache key. A check limited to changed files has a different scope from a full run.
 - The discovered file list still matches. Adding or removing a file can change which rules should run.
-- The recorded modification times for validated files and dependencies still match. Creating a previously missing import also invalidates the result.
+- File and dependency fingerprints still match. Changing an ignore file, adding a plugin manifest or creating a missing import can all change the result.
 
-The CLI accepts `metadata` and `content` for `--cache-strategy`. Both currently compare modification times for validated files. If an editor or build preserves timestamps, use `npx claudelint check-all --no-cache` for a fresh result. Fixes and fix previews already bypass this cache. See [caching in CI](/integrations/ci#caching) and [Node.js option support](/api/types#claudelintoptions).
+The default `metadata` strategy compares file identity, mode, size and timestamps. `--cache-strategy content` hashes file contents and checks the file mode. Both strategies use metadata for directories.
+
+The reporter tracks inputs from discovery through validation. It skips the cache write if discovery fails or an input changes during the check. A digest ties each saved report to its index entry, so a concurrent write can cause a cache miss. Fixes, fix previews and checks with project rules bypass the cache. See [caching in CI](/integrations/ci#caching) and [Node.js option support](/api/types#claudelintoptions).
 
 ## CLI implementation
 

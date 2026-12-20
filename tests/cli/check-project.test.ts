@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync, existsSync } from 'fs';
+import { mkdirSync, writeFileSync, existsSync, unlinkSync } from 'fs';
 import { join, dirname } from 'path';
 import { setupTestDir } from '../helpers/test-utils';
 import { loadProjectRules, validateProject } from '../../src/cli/utils/check-project';
 import { Reporter } from '../../src/utils/reporting/reporting';
 import { RuleRegistry } from '../../src/utils/rules/registry';
+import { setConfigDirectory } from '../../src/utils/config/overrides';
 import '../../src/validators';
 
 describe('project checks', () => {
@@ -25,6 +26,72 @@ describe('project checks', () => {
       ...options,
     });
   }
+
+  it('separates equal configurations with different override roots', async () => {
+    const file = write('app/CLAUDE.md', 'A long instruction');
+    const config = (dir: string) =>
+      setConfigDirectory(
+        {
+          overrides: [
+            {
+              files: ['CLAUDE.md'],
+              rules: { 'claude-md-size': { severity: 'error', options: { maxSize: 3 } } },
+            },
+          ],
+        },
+        dir
+      );
+    const app = dirname(file);
+    const fromConfig = await check({ config: config(join(app, 'config')) });
+    expect(fromConfig.flatMap((r) => r.result.errors)).toHaveLength(0);
+    const fromRoot = await check({ config: config(app) });
+    expect(fromRoot.flatMap((r) => r.result.errors).map((e) => e.ruleId)).toContain(
+      'claude-md-size'
+    );
+  });
+
+  it('reloads the hook readers when the plugin overlay appears and disappears', async () => {
+    write(
+      'app/hooks/hooks.json',
+      JSON.stringify({
+        hooks: { Notification: [{ hooks: [{ type: 'command', command: 'echo hi' }] }] },
+      })
+    );
+    const events = async () => {
+      const hooks = (await check()).find((r) => r.id === 'hooks')!.result;
+      return [...hooks.errors, ...hooks.warnings].map((e) => e.ruleId);
+    };
+    expect(await events()).not.toContain('hooks-invalid-event');
+    const manifest = write(
+      'app/.codex-plugin/plugin.json',
+      JSON.stringify({ name: 'test', version: '1.0.0' })
+    );
+    expect(await events()).toContain('hooks-invalid-event');
+    unlinkSync(manifest);
+    expect(await events()).not.toContain('hooks-invalid-event');
+  });
+
+  it.each(['.gitignore', '.claudelintignore'])(
+    'respects edits to %s even when the same skill is discovered',
+    async (ignoreFile) => {
+      write(
+        'app/skills/notes/SKILL.md',
+        '---\nname: notes\ndescription: Print notes\n---\n# Notes'
+      );
+      const script = 'skills/notes/scripts/start.sh';
+      write('app/' + script, 'echo hello');
+      write('app/' + ignoreFile, script + '\n');
+      const problems = async () => {
+        const result = (
+          await check({ config: { rules: { 'skill-shell-script-no-error-handling': 'error' } } })
+        ).find((r) => r.id === 'skills')!.result;
+        return result.errors.map((e) => e.ruleId);
+      };
+      expect(await problems()).not.toContain('skill-shell-script-no-error-handling');
+      write('app/' + ignoreFile, '');
+      expect(await problems()).toContain('skill-shell-script-no-error-handling');
+    }
+  );
 
   it('separates changed-file selections and enforces both package boundaries and root ignores', async () => {
     const root = getTestDir();
