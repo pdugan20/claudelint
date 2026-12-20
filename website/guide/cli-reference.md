@@ -37,6 +37,8 @@ Run these commands from the project root. For a project-local installation, use 
 
 Run all validators on your Claude Code or Codex project. Running `claudelint` with no arguments is equivalent to `claudelint check-all`.
 
+The summary counts each path once. For example, a `.codex/config.toml` file checked by both the hooks and MCP validators counts as one file across two categories.
+
 **Usage:**
 
 ```bash
@@ -535,11 +537,9 @@ claudelint validate-mcp --warnings-as-errors --max-warnings 0
 
 ### format
 
-Format Claude Code files using a three-tier formatting pipeline:
+Format agent instructions and configuration files with markdownlint and Prettier. Markdown files go through both tools. Prettier also handles JSON and YAML. The summary counts a path once in each total, even if both tools change it or report problems.
 
-1. **markdownlint** - CLAUDE.md and skill markdown files
-2. **prettier** - Markdown, JSON, and YAML files
-3. **shellcheck** - Shell scripts (optional, requires system install)
+If ShellCheck is installed, `format` checks shell scripts without editing them. It reports the path, line, column and rule code for each diagnostic. Several diagnostics in one script count as one file with errors. Script issues return exit code 1. A ShellCheck execution failure or unreadable response returns exit code 2.
 
 **Usage:**
 

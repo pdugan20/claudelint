@@ -1,21 +1,17 @@
-import { execSync, spawnSync } from 'child_process';
+import { spawnSync } from 'child_process';
 import { join } from 'path';
-import { readFileSync, unlinkSync } from 'fs';
-import { tmpdir } from 'os';
+import { readFileSync, statSync } from 'fs';
 
-/** Run CLI and return combined stdout+stderr output with exit code */
-function runCLI(
-  bin: string,
-  args: string[],
-  cwd: string
-): { output: string; stdout: string; stderr: string; exitCode: number } {
-  const result = spawnSync(bin, args, { cwd, encoding: 'utf-8' });
-  return {
-    output: (result.stdout || '') + (result.stderr || ''),
-    stdout: result.stdout || '',
-    stderr: result.stderr || '',
-    exitCode: result.status ?? 1,
-  };
+/** A healthy plugin must validate its own project without any CLI errors. */
+function runCLI(bin: string, args: string[], cwd: string) {
+  const { error, status, stdout, stderr } = spawnSync(bin, args, {
+    cwd,
+    encoding: 'utf-8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (error) throw error;
+  expect(status).toBe(0);
+  return { output: stdout + stderr, stdout };
 }
 
 describe('Plugin Integration Tests', () => {
@@ -83,9 +79,7 @@ describe('Plugin Integration Tests', () => {
 
         it('should have executable shell script', () => {
           const scriptPath = join(skillPath, `${skillName}.sh`);
-          expect(() => {
-            readFileSync(scriptPath, 'utf-8');
-          }).not.toThrow();
+          expect(statSync(scriptPath).mode & 0o111).not.toBe(0);
         });
 
         it('should have shebang in shell script', () => {
@@ -129,78 +123,42 @@ describe('Plugin Integration Tests', () => {
 
   describe('CLI Commands', () => {
     it('should run check-all successfully', () => {
-      try {
-        const result = execSync(`${claudelintBin} check-all --format compact`, {
-          cwd: projectRoot,
-          encoding: 'utf-8',
-          stdio: 'pipe',
-        }).toString();
-
-        // Should complete without crashing
-        expect(result).toBeDefined();
-      } catch (error: any) {
-        // Exit code 1 or 2 is OK (warnings/errors found), just not crash
-        expect(error.status).toBeLessThan(3);
-        expect(error.stdout || error.stderr).toBeDefined();
-      }
+      const { output } = runCLI(
+        claudelintBin,
+        ['check-all', '--no-cache', '--format', 'compact'],
+        projectRoot
+      );
+      expect(output).toMatch(/Checked [1-9]\d* files? across [1-9]\d* categories/);
+      expect(output).toContain('No problems found');
     });
 
-    it('should run validate commands', () => {
-      const commands = [
-        'validate-claude-md',
-        'validate-skills',
-        'validate-settings',
-        'validate-hooks',
-        'validate-mcp',
-        'validate-plugin',
-      ];
-
-      for (const cmd of commands) {
-        try {
-          execSync(`${claudelintBin} ${cmd}`, {
-            cwd: projectRoot,
-            encoding: 'utf-8',
-            stdio: 'pipe',
-          });
-        } catch (error: any) {
-          // Exit code 1 or 2 is OK (warnings/errors found), just not crash
-          expect(error.status).toBeLessThan(3);
-          expect(error.stdout || error.stderr).toBeDefined();
-        }
-      }
+    it.each([
+      'validate-claude-md',
+      'validate-skills',
+      'validate-settings',
+      'validate-hooks',
+      'validate-mcp',
+      'validate-plugin',
+    ])('should run validate commands with %s', (command) => {
+      const { output } = runCLI(claudelintBin, [command], projectRoot);
+      expect(output).toContain('All checks passed');
     });
 
     it('should support --format json', () => {
-      // Write output to a temp file to avoid buffer size limits
-      const tempFile = join(tmpdir(), 'claudelint-test-output.json');
-
-      try {
-        // Run command and redirect stdout only to file (stderr has status messages)
-        execSync(`${claudelintBin} check-all --format json > "${tempFile}" 2>/dev/null || true`, {
-          cwd: projectRoot,
-          encoding: 'utf-8',
-        });
-
-        // Read the full output from file
-        const output = readFileSync(tempFile, 'utf-8');
-
-        expect(() => {
-          JSON.parse(output);
-        }).not.toThrow();
-      } finally {
-        // Clean up temp file
-        try {
-          unlinkSync(tempFile);
-        } catch (e) {
-          // Ignore cleanup errors
-        }
-      }
+      const { stdout } = runCLI(
+        claudelintBin,
+        ['check-all', '--no-cache', '--format', 'json'],
+        projectRoot
+      );
+      expect(JSON.parse(stdout)).toMatchObject({ valid: true, validators: expect.any(Array) });
     });
 
     it('should support --verbose flag', () => {
-      const { output } = runCLI(claudelintBin, ['check-all', '--verbose'], projectRoot);
-
-      // Even with errors, verbose should show timing
+      const { output } = runCLI(
+        claudelintBin,
+        ['check-all', '--no-cache', '--verbose'],
+        projectRoot
+      );
       expect(output).toContain('Timing:');
     });
   });

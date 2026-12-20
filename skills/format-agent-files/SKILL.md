@@ -1,142 +1,110 @@
 ---
 name: format-agent-files
 description: Formats agent project files with markdownlint, prettier, and shellcheck. Use when user asks to "format my files", "fix markdown formatting", "clean up CLAUDE.md or AGENTS.md", or "check shell scripts". Auto-fixes markdown, JSON, YAML formatting and analyzes shell script quality.
-version: 2.0.0
+version: 2.0.1
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(claudelint:*)
 ---
 
-# Format Claude Code Files
+# Format Agent Files
 
-Runs `claudelint format` to format Claude Code project files using industry-standard tools:
-
-- **markdownlint** - Markdown structure and formatting
-- **prettier** - Code formatting for markdown, JSON, YAML
-- **shellcheck** - Shell script analysis
+Run `claudelint format` from the project root. It uses markdownlint and Prettier for formatting and can check shell scripts with ShellCheck.
 
 ## Usage
 
 ```bash
-claudelint format --fix $ARGUMENTS
+claudelint format $ARGUMENTS
 ```
 
 ## Modes
 
-### Fix Mode (default)
-
-Auto-fix formatting issues:
-
-```bash
-claudelint format --fix
-```
-
-Or simply:
-
-```bash
-claudelint format
-```
-
-### Check Mode
-
-Check formatting without making changes:
-
-```bash
-claudelint format --check
-```
-
-Useful for CI/CD to verify formatting.
-
-## Options
-
-- `--check` - Check formatting without making changes
-- `--fix` - Fix formatting issues (default)
-- `--verbose` - Show detailed command output
+- `--fix` writes formatting changes. This is the default.
+- `--check` reports problems without writing to files.
+- `--fix-dry-run` previews formatting problems without writing to files.
+- `--verbose` shows details for individual files.
 
 ## What Gets Formatted
 
+Paths start at the project root. Ignore files and the project's `ignorePatterns` apply. Preview formatting problems with `claudelint format --fix-dry-run --verbose` before writing changes.
+
 ### Markdown Files
 
-- `CLAUDE.md`
-- `.claude/**/*.md`
+Markdownlint checks structure. Prettier formats the same Markdown files.
 
-Tools:
+The `CLAUDE.md` validator selects instructions using `targets`, `instructionFiles` and imports. It can include `AGENTS.md` and `AGENTS.override.md`. When Claude Code is a target, it also checks these paths.
 
-- markdownlint - MD041, MD031, MD032, MD040, MD022
-- prettier - Line wrapping, indentation
+- `**/CLAUDE.md`
+- `**/.claude/CLAUDE.md`
+- `**/CLAUDE.local.md`
+- `.claude/rules/**/*.md`
+
+The other Markdown paths cover skills, agents, output styles and legacy commands.
+
+- `**/.agents/skills/*/SKILL.md`
+- `**/.claude/skills/*/SKILL.md`
+- `skills/*/SKILL.md`
+- `.claude/agents/*.md`
+- `agents/*.md`
+- `.claude/output-styles/*.md`
+- `output-styles/*.md`
+- `.claude/output-styles/*/*.md`
+- `output-styles/*/*.md`
+- `.claude/commands/**/*.md`
 
 ### JSON Files
 
-- `.claude/**/*.json`
-- `.mcp.json`
-- `.claude-plugin/**/*.json`
+Prettier checks these specific files.
 
-Tool: prettier
+- `.claude/settings.json`
+- `.claude/settings.local.json`
+- `hooks/hooks.json`
+- `.claude/lsp.json`
+- `.mcp.json`
+- `plugin.json`
+- `.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+
+For example, `.claude/hooks/hooks.json` and `.claude-plugin/extra.json` stay untouched.
 
 ### YAML Files
 
-- `.claude/**/*.{yaml,yml}`
+Prettier checks YAML under `.claude/`.
 
-Tool: prettier
+- `.claude/**/*.{yaml,yml}`
 
 ### Shell Scripts
 
-- `.claude/**/*.sh`
-- `.claude/hooks/*`
+ShellCheck analyzes these scripts when installed. It leaves their contents unchanged.
 
-Tool: shellcheck (analysis only, no auto-fix)
+- `.claude/**/*.sh`
+- `.agents/skills/**/*.sh`
+- `skills/**/*.sh`
+- `.claude/skills/**/*.sh`
 
 ## Examples
 
-Format all Claude files:
+Format the selected files.
 
 ```bash
 claudelint format --fix
 ```
 
-Check formatting in CI:
+Check formatting in CI.
 
 ```bash
 claudelint format --check
 ```
 
-Verbose output:
+Preview problems by file.
 
 ```bash
-claudelint format --fix --verbose
-```
-
-## Required Tools
-
-Install formatting tools globally or in your project:
-
-### markdownlint
-
-```bash
-npm install -g markdownlint-cli
-# or
-npm install --save-dev markdownlint-cli
-```
-
-### prettier
-
-```bash
-npm install -g prettier
-# or
-npm install --save-dev prettier
-```
-
-### shellcheck
-
-```bash
-brew install shellcheck
-# or
-npm install -g shellcheck
+claudelint format --fix-dry-run --verbose
 ```
 
 ## Configuration
 
-The format command automatically scopes to Claude files only, so it won't conflict with your project's existing formatters.
+The npm package includes markdownlint and Prettier. Install ShellCheck separately to check shell scripts. If ShellCheck is missing, the command warns and skips shell analysis.
 
 ### Customizing Markdownlint
 
@@ -203,7 +171,8 @@ claudelint check-all
 ## Exit Codes
 
 - `0` - All formatting checks passed
-- `1` - Formatting issues found
+- `1` - Formatting problems or shell diagnostics remain
+- `2` - Invalid claudelint configuration or ShellCheck could not complete
 
 ## See Also
 

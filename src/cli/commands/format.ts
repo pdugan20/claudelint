@@ -3,20 +3,13 @@
  */
 
 import { Command } from 'commander';
-import { execFileSync } from 'child_process';
+import { checkShellScripts } from '../utils/formatters/shellcheck';
 import { logger } from '../utils/logger';
 import { checkPrettier, formatPrettier } from '../utils/formatters/prettier';
 import { checkMarkdownlint, fixMarkdownlint } from '../utils/formatters/markdownlint';
 import { isShellCheckAvailable, getShellCheckInstallMessage } from '../utils/system-tools';
 import { findAllFormattableFiles } from '../utils/format-files';
 import { loadConfig } from '../utils/config-loader';
-
-interface FormatSummary {
-  checked: number;
-  formatted: number;
-  errors: number;
-  errorFiles: string[];
-}
 
 /**
  * Register the format command
@@ -53,7 +46,15 @@ export function registerFormatCommand(program: Command): void {
         const config = loadConfig({ config: options.config, verbose });
         const claudeFiles = await findAllFormattableFiles(process.cwd(), config);
 
-        const summary: FormatSummary = { checked: 0, formatted: 0, errors: 0, errorFiles: [] };
+        const allPrettierFiles = [
+          ...claudeFiles.markdown,
+          ...claudeFiles.json,
+          ...claudeFiles.yaml,
+        ];
+        // Markdown files pass through both formatters. Count each path once per outcome.
+        const checked = new Set(allPrettierFiles);
+        const formatted = new Set<string>();
+        const errorFiles = new Set<string>();
         let hasErrors = false;
 
         // 1. Markdownlint (Tier 1)
@@ -65,8 +66,6 @@ export function registerFormatCommand(program: Command): void {
             ? await fixMarkdownlint(claudeFiles.markdown)
             : await checkMarkdownlint(claudeFiles.markdown);
 
-          summary.checked += claudeFiles.markdown.length;
-
           if (verbose && result.filesWithErrors.length > 0) {
             for (const [file, errors] of Object.entries(result.errors)) {
               logger.detail(`${file}:`);
@@ -75,7 +74,7 @@ export function registerFormatCommand(program: Command): void {
           }
 
           if (shouldFix && result.filesFixed.length > 0) {
-            summary.formatted += result.filesFixed.length;
+            result.filesFixed.forEach((file) => formatted.add(file));
             if (verbose) {
               logger.detail('Files fixed:');
               result.filesFixed.forEach((file) => logger.detail(`  ${file}`));
@@ -87,8 +86,7 @@ export function registerFormatCommand(program: Command): void {
             logger.newline();
           } else {
             hasErrors = true;
-            summary.errors += result.filesWithErrors.length;
-            summary.errorFiles.push(...result.filesWithErrors);
+            result.filesWithErrors.forEach((file) => errorFiles.add(file));
             logger.error(`Markdownlint found issues in ${result.filesWithErrors.length} file(s)`);
             logger.newline();
           }
@@ -101,14 +99,6 @@ export function registerFormatCommand(program: Command): void {
         // 2. Prettier (Tier 1)
         try {
           logger.info('Running prettier on Claude files...');
-          const allPrettierFiles = [
-            ...claudeFiles.markdown,
-            ...claudeFiles.json,
-            ...claudeFiles.yaml,
-          ];
-
-          summary.checked += allPrettierFiles.length;
-
           const result = isCheck
             ? await checkPrettier(allPrettierFiles)
             : await formatPrettier(allPrettierFiles);
@@ -125,7 +115,7 @@ export function registerFormatCommand(program: Command): void {
           }
 
           if (!isCheck) {
-            summary.formatted += result.formatted.length;
+            result.formatted.forEach((file) => formatted.add(file));
           }
 
           if (result.passed) {
@@ -133,8 +123,7 @@ export function registerFormatCommand(program: Command): void {
             logger.newline();
           } else {
             hasErrors = true;
-            summary.errors += result.errors.length;
-            summary.errorFiles.push(...result.errors);
+            result.errors.forEach((file) => errorFiles.add(file));
             logger.error(`Prettier found issues in ${result.errors.length} file(s)`);
             logger.newline();
           }
@@ -148,46 +137,21 @@ export function registerFormatCommand(program: Command): void {
         if (isShellCheckAvailable()) {
           logger.info('Running ShellCheck on shell scripts...');
 
-          const uniqueShellFiles = claudeFiles.shell.filter(
-            (file) => !file.endsWith('.json') && !file.endsWith('.md')
-          );
-
-          summary.checked += uniqueShellFiles.length;
-
-          if (uniqueShellFiles.length > 0) {
-            try {
-              if (verbose) {
-                logger.detail(`Files: ${uniqueShellFiles.join(', ')}`);
-              }
-
-              const output = execFileSync('shellcheck', uniqueShellFiles, {
-                encoding: 'utf-8',
-                stdio: 'pipe',
-              });
-              if (verbose && output) {
-                logger.log(output);
-              }
-              logger.success('ShellCheck passed');
-              logger.newline();
-            } catch (error: unknown) {
-              if (error && typeof error === 'object' && 'stdout' in error) {
-                logger.log(String(error.stdout));
-              }
-              if (error && typeof error === 'object' && 'stderr' in error) {
-                logger.error(String(error.stderr));
-              }
-              hasErrors = true;
-              summary.errors += uniqueShellFiles.length;
-              summary.errorFiles.push(...uniqueShellFiles);
-              logger.error('ShellCheck found issues');
-              logger.newline();
+          claudeFiles.shell.forEach((file) => checked.add(file));
+          const problems = checkShellScripts(claudeFiles.shell);
+          if (problems.size > 0) {
+            hasErrors = true;
+            logger.error(`ShellCheck found issues in ${problems.size} file(s)`);
+            for (const [file, messages] of problems) {
+              errorFiles.add(file);
+              messages.forEach((message) => logger.detail(message));
             }
-          } else {
-            if (verbose) {
-              logger.detail('No shell scripts found to check');
-            }
-            logger.newline();
+          } else if (claudeFiles.shell.length) {
+            logger.success('ShellCheck passed');
+          } else if (verbose) {
+            logger.detail('No shell scripts found to check');
           }
+          logger.newline();
         } else {
           logger.warn('ShellCheck not installed (optional)');
           logger.detail(getShellCheckInstallMessage());
@@ -197,22 +161,21 @@ export function registerFormatCommand(program: Command): void {
 
         // Summary
         logger.info(
-          `${summary.checked} files checked, ${summary.formatted} formatted, ${summary.errors} with errors`
+          `${checked.size} file${checked.size === 1 ? '' : 's'} checked, ${formatted.size} formatted, ${errorFiles.size} with errors`
         );
 
-        if (summary.errorFiles.length > 0) {
+        if (errorFiles.size > 0) {
           logger.newline();
           logger.info('Files with formatting errors:');
-          const unique = [...new Set(summary.errorFiles)];
-          unique.forEach((file) => logger.detail(`  ${file}`));
+          errorFiles.forEach((file) => logger.detail(`  ${file}`));
         }
 
         if (hasErrors) {
           logger.newline();
           if (isCheck) {
-            logger.error('Formatting check failed. Run without --check to auto-fix issues.');
+            logger.error('Formatting check failed.');
           } else {
-            logger.error('Some issues could not be auto-fixed.');
+            logger.error('Some issues need manual changes.');
           }
           process.exit(1);
         } else {
