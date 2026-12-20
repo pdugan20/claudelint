@@ -45,6 +45,8 @@ import { resolve } from 'path';
 import { minimatch } from 'minimatch';
 import { RuleRegistry } from '../utils/rules/registry';
 import { buildLintMessage } from './message-builder';
+import { splitGlobPatterns } from '../utils/filesystem/patterns';
+import { applyEdits } from '../utils/rules/edits';
 import packageJson from '../../package.json';
 
 /**
@@ -423,7 +425,8 @@ export class ClaudeLint {
   // ==============
 
   /**
-   * Write fixed content to disk for all fixable results
+   * Write fixed content to disk for all fixable results.
+   * Rejects the batch if a source is missing or changed since the lint run.
    *
    * @param results - Lint results with fix information
    * @returns Promise that resolves when all fixes are written
@@ -436,21 +439,13 @@ export class ClaudeLint {
    * ```
    */
   static async outputFixes(results: LintResult[]): Promise<void> {
-    const { writeFileSync } = await import('fs');
-
-    for (const result of results) {
-      // Only write if there's fixed output
-      if (result.output && result.output !== result.source) {
-        try {
-          writeFileSync(result.filePath, result.output, 'utf-8');
-        } catch (error) {
-          throw new Error(
-            `Failed to write fixes to ${result.filePath}: ${(error as Error).message}`,
-            { cause: error }
-          );
-        }
-      }
-    }
+    const { writeChanges } = await import('../utils/filesystem/write.js');
+    const changes = results.flatMap(({ filePath, source, output }) => {
+      if (output === undefined || output === source) return [];
+      if (source === undefined) throw new Error(`Missing original source for ${filePath}`);
+      return [{ path: filePath, source, output }];
+    });
+    writeChanges(changes);
   }
 
   /**
@@ -624,12 +619,13 @@ export class ClaudeLint {
     const allFiles: Set<string> = new Set();
 
     // Find all files matching patterns
-    for (const pattern of patterns) {
+    const { include, exclude } = splitGlobPatterns(patterns);
+    for (const pattern of include) {
       const matches = await glob(pattern, {
         cwd: this.cwd,
         absolute: true,
         nodir: true,
-        ignore: this.options.ignore ? this.options.ignorePatterns : [],
+        ignore: [...exclude, ...(this.options.ignore ? this.options.ignorePatterns : [])],
       });
 
       for (const file of matches) {
@@ -735,7 +731,7 @@ export class ClaudeLint {
 
     let output: string | undefined;
     if (this.shouldApplyFixes()) {
-      output = this.applyFixes(source, mergedResult);
+      output = this.applyFixes(filePath, source, mergedResult);
     }
 
     return buildLintResult(filePath, mergedResult, source, output, Date.now() - startTime);
@@ -800,6 +796,7 @@ export class ClaudeLint {
    * @returns Fixed content, or undefined if no fixes were applied
    */
   private applyFixes(
+    filePath: string,
     source: string,
     validationResult: import('../validators/file-validator').ValidationResult
   ): string | undefined {
@@ -837,29 +834,7 @@ export class ClaudeLint {
     }
 
     // If no fixes, return undefined
-    if (autoFixes.length === 0) {
-      return undefined;
-    }
-
-    // Sort fixes by range start, then by range end for ties
-    autoFixes.sort((a, b) => a.range[0] - b.range[0] || a.range[1] - b.range[1]);
-
-    // Apply fixes via range splicing, skipping overlaps
-    let output = '';
-    let lastPos = 0;
-
-    for (const autoFix of autoFixes) {
-      const [start, end] = autoFix.range;
-      if (start < lastPos || start > end) {
-        continue; // Skip overlapping or invalid fixes
-      }
-      output += source.slice(lastPos, start);
-      output += autoFix.text;
-      lastPos = end;
-    }
-    output += source.slice(lastPos);
-
-    // Return fixed content only if it's different from source
+    const { output } = applyEdits(filePath, source, autoFixes);
     return output !== source ? output : undefined;
   }
 

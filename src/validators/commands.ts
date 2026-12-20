@@ -1,3 +1,4 @@
+import { createIgnoreFilter } from '../utils/config/ignore';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-validator';
@@ -30,6 +31,10 @@ export class CommandsValidator extends FileValidator {
   async validate(): Promise<ValidationResult> {
     // Check if commands directory exists for scan metadata
     const commandsDir = join(this.basePath, '.claude', 'commands');
+    if (createIgnoreFilter(this.basePath, this.options).ignores('.claude/commands/')) {
+      this.markSkipped('ignored .claude/commands/');
+      return this.getResult();
+    }
     if (existsSync(commandsDir)) {
       this.markScanned([commandsDir]);
     } else {

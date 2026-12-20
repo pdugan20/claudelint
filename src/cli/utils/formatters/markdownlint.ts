@@ -6,7 +6,8 @@
  */
 
 import { glob } from 'glob';
-import { readFileSync, existsSync, writeFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
+import { writeChanges } from '../../../utils/filesystem/write';
 import { join } from 'path';
 
 export interface MarkdownlintResult {
@@ -145,7 +146,7 @@ export async function fixMarkdownlint(patterns: string[]): Promise<MarkdownlintR
     if (hasFixable) {
       const fixed = mdlintMain.applyFixes(content, violations);
       if (fixed !== content) {
-        writeFileSync(file, fixed, 'utf-8');
+        writeChanges([{ path: file, source: content, output: fixed }]);
         filesFixed.push(file);
       }
     }

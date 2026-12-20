@@ -8,7 +8,7 @@
  */
 
 import { Rule, RuleContext } from '../../types/rule';
-import { extractFrontmatter } from '../../utils/formats/markdown';
+import { extractFrontmatter, frontmatterStringEdit } from '../../utils/formats/markdown';
 import { getParentDirectoryName } from '../../utils/filesystem/paths';
 import { isString } from '../../utils/type-guards';
 
@@ -81,20 +81,16 @@ export const rule: Rule = {
 
     if (frontmatter.name !== dirName) {
       const oldName = frontmatter.name;
+      const edit = frontmatterStringEdit(fileContent, frontmatter, 'name', dirName);
       context.report({
         message: `Skill name "${oldName}" does not match directory name "${dirName}"`,
         fix: `Change name from "${oldName}" to "${dirName}"`,
-        autoFix: (() => {
-          const needle = `name: ${oldName}`;
-          const idx = fileContent.indexOf(needle);
-          return {
-            ruleId: 'skill-name-directory-mismatch' as const,
-            description: `Update skill name to "${dirName}"`,
-            filePath,
-            range: [idx, idx + needle.length] as [number, number],
-            text: `name: ${dirName}`,
-          };
-        })(),
+        autoFix: edit && {
+          ruleId: 'skill-name-directory-mismatch',
+          description: `Update skill name to "${dirName}"`,
+          filePath,
+          ...edit,
+        },
       });
     }
   },

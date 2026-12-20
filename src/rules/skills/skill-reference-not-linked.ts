@@ -85,6 +85,10 @@ export const rule: Rule = {
     );
     for (const match of content.matchAll(BACKTICK_FILE_REF)) {
       const referencedPath = match[1];
+      const destination = referencedPath
+        .split('/')
+        .map((segment) => encodeURIComponent(segment).replace(/\(/g, '%28').replace(/\)/g, '%29'))
+        .join('/');
       const matchIndex = match.index;
 
       const fullMatch = match[0]; // includes backticks
@@ -95,7 +99,7 @@ export const rule: Rule = {
           description: `Convert \`${referencedPath}\` to markdown link`,
           filePath,
           range: [matchIndex, matchIndex + fullMatch.length],
-          text: `[${referencedPath}](./${referencedPath})`,
+          text: `[${referencedPath}](./${destination})`,
         },
       });
     }

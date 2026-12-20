@@ -204,7 +204,9 @@ console.log(`Total rules: ${allRules.size}`);
 
 ### outputFixes()
 
-Writes auto-fixes to disk for all results that have fixes. Only writes files where `result.output !== result.source`.
+Writes a result when `output` is defined and differs from `source`. Each result applies only to its own file. Include skill scripts in the input globs to fix them alongside `SKILL.md`.
+
+The method checks the original `source` against the file on disk before applying changes. If a source is missing, changed or read-only, it rejects the operation. Run lint again on the current files before retrying.
 
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 

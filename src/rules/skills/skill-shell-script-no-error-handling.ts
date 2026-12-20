@@ -91,6 +91,10 @@ export const rule: Rule = {
     if (!hasSetE && !hasSetEuo && !hasPipefail && !hasTrap) {
       const scriptName = filePath.split('/').pop() || filePath;
 
+      const eol = fileContent.includes('\r\n') ? '\r\n' : '\n';
+      const afterFirstLine = fileContent.indexOf('\n') + 1;
+      const shebangOnly = fileContent.startsWith('#!') && !afterFirstLine;
+      const offset = fileContent.startsWith('#!') ? afterFirstLine || fileContent.length : 0;
       context.report({
         message: `Missing error handling in "${scriptName}"`,
         fix: 'Add set -euo pipefail after the shebang line',
@@ -98,10 +102,8 @@ export const rule: Rule = {
           ruleId: 'skill-shell-script-no-error-handling',
           description: 'Add set -euo pipefail after shebang',
           filePath,
-          range: fileContent.startsWith('#!')
-            ? [fileContent.indexOf('\n') + 1, fileContent.indexOf('\n') + 1]
-            : [0, 0],
-          text: 'set -euo pipefail\n',
+          range: [offset, offset],
+          text: (shebangOnly ? eol : '') + 'set -euo pipefail' + eol,
         },
       });
     }

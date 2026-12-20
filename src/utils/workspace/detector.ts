@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { loadYamlDocument as parseYaml } from '../formats/yaml';
 import { glob } from 'glob';
+import { splitGlobPatterns } from '../filesystem/patterns';
 import { DiagnosticCollector } from '../diagnostics';
 
 /**
@@ -273,12 +274,12 @@ async function detectNpmWorkspace(
 async function expandWorkspaceGlobs(patterns: string[], root: string): Promise<string[]> {
   const allPackages: string[] = [];
 
-  for (const pattern of patterns) {
-    // Skip negation patterns - they're handled by glob automatically
+  const { include, exclude } = splitGlobPatterns(patterns);
+  for (const pattern of include) {
     const matches = await glob(pattern, {
       cwd: root,
       absolute: true,
-      ignore: ['**/node_modules/**', '**/.git/**'], // Always ignore these
+      ignore: ['**/node_modules/**', '**/.git/**', ...exclude],
     });
 
     // Filter for directories only (packages are always directories)

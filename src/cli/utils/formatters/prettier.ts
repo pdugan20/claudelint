@@ -6,7 +6,8 @@
  */
 
 import * as prettier from 'prettier';
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
+import { writeChanges } from '../../../utils/filesystem/write';
 import { glob } from 'glob';
 
 export interface PrettierResult {
@@ -96,7 +97,7 @@ export async function formatPrettier(patterns: string[]): Promise<PrettierResult
 
       // Only write if changed
       if (text !== formattedText) {
-        writeFileSync(file, formattedText, 'utf-8');
+        writeChanges([{ path: file, source: text, output: formattedText }]);
         formatted.push(file);
       }
     } catch {

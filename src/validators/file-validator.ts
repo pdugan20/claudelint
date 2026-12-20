@@ -1,6 +1,8 @@
 // Base validator class that all validators extend
 
 import * as path from 'path';
+import { withIgnoreOptions } from '../utils/config/ignore';
+import { bindFix } from '../utils/rules/edits';
 import { ClaudeLintConfig, TargetAgent, resolveTargets } from '../utils/config/types';
 import { formatError } from '../utils/validators/helpers';
 import { RuleId } from '../rules/rule-ids';
@@ -176,6 +178,10 @@ export interface BaseValidatorOptions {
   warningsAsErrors?: boolean;
   /** Configuration object */
   config?: ClaudeLintConfig;
+  /** Set to false to skip project ignore files and configured patterns. */
+  ignore?: boolean;
+  /** Additional CLI ignore patterns. */
+  ignorePattern?: string[];
   /** Content provided via stdin (bypasses file reading) */
   stdinContent?: string;
   /** Filename for stdin content (used for validator matching and reporting) */
@@ -558,7 +564,7 @@ export abstract class FileValidator {
    * validate() reuses the same list.
    */
   discoverFiles(): Promise<string[]> {
-    this.discovered ??= this.findFilesToValidate();
+    this.discovered ??= withIgnoreOptions(this.options, () => this.findFilesToValidate());
     return this.discovered;
   }
 
@@ -1045,7 +1051,7 @@ export abstract class FileValidator {
           fix: issue.fix,
           explanation,
           howToFix,
-          autoFix: issue.autoFix,
+          autoFix: issue.autoFix && bindFix(issue.autoFix, filePath, fileContent),
         });
       },
       get frontmatter(): Record<string, unknown> | undefined {

@@ -5,15 +5,8 @@
  */
 
 import inquirer from 'inquirer';
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  writeFileSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-} from 'fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync } from 'fs';
+import { FileChange, writeChanges } from '../utils/filesystem/write';
 import { join } from 'path';
 import chalk from 'chalk';
 import { ClaudeLintConfig } from '../utils/config/types';
@@ -26,6 +19,14 @@ import {
   getShellCheckVersion,
 } from './utils/system-tools';
 import { INIT_DETECTION_PATHS } from '../utils/filesystem/patterns';
+
+interface SetupFile extends FileChange {
+  message: string;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 interface ProjectInfo {
   hasClaudeDir: boolean;
@@ -84,42 +85,33 @@ export class InitWizard {
     const toolInfo = this.detectOptionalTools();
     this.displayToolInfo(toolInfo);
 
-    // --hooks --yes without --preset: hooks-only mode (skip config/ignore/scripts)
-    if (options.yes && options.hooks && !options.preset) {
-      this.writeHooksFile();
-      return;
-    }
-
-    // Use defaults if --yes flag
-    if (options.yes) {
-      const validPresets = ['recommended', 'strict', 'all'] as const;
-      const preset = validPresets.includes(options.preset as (typeof validPresets)[number])
-        ? (options.preset as 'recommended' | 'strict' | 'all')
-        : 'recommended';
-      logger.info(`Using ${preset} preset (--yes flag)...`);
-      this.createPresetConfig(preset, projectInfo);
-      if (options.hooks) {
-        this.writeHooksFile();
+    const changes: SetupFile[] = [];
+    const hooksOnly = options.yes && options.hooks && !options.preset;
+    let hooks = options.hooks;
+    if (!hooksOnly) {
+      let answers: WizardAnswers;
+      if (options.yes) {
+        const preset =
+          options.preset === 'all' || options.preset === 'strict' ? options.preset : 'recommended';
+        logger.info(`Using ${preset} preset (--yes flag)...`);
+        answers = { configStyle: preset, addNpmScripts: projectInfo.hasPackageJson };
+      } else {
+        answers = await this.promptConfiguration(projectInfo, !!options.hooks);
       }
+      this.generateConfig(answers, projectInfo, changes);
+      hooks ||= answers.setupHooks;
+    }
+    if (hooks) this.planHooks(changes);
+
+    // All selected documents have parsed successfully. Stage writes together before
+    // replacing the first original, and only announce success after they have landed.
+    writeChanges(changes);
+    for (const change of changes) logger.success(change.message);
+    if (!hooksOnly) {
+      logger.newline();
       logger.success('Configuration created successfully!');
       this.displayNextSteps();
-      return;
     }
-
-    // Interactive prompts
-    const answers = await this.promptConfiguration(projectInfo, !!options.hooks);
-
-    // Generate files
-    this.generateConfig(answers, projectInfo);
-
-    // Create hooks if requested via prompt or --hooks flag
-    if (answers.setupHooks || options.hooks) {
-      this.writeHooksFile();
-    }
-
-    logger.newline();
-    logger.success('Configuration created successfully!');
-    this.displayNextSteps();
   }
 
   /**
@@ -301,27 +293,7 @@ export class InitWizard {
     return rules;
   }
 
-  /**
-   * Create configuration using a built-in preset
-   */
-  private createPresetConfig(preset: 'recommended' | 'strict' | 'all', info: ProjectInfo): void {
-    const config: ClaudeLintConfig = {
-      extends: `claudelint:${preset}`,
-      ...this.targetsFor(info),
-    };
-
-    this.writeConfig(config);
-    this.writeIgnoreFile([]);
-
-    if (info.hasPackageJson) {
-      this.addNpmScripts();
-    }
-  }
-
-  /**
-   * Generate configuration files from answers
-   */
-  private generateConfig(answers: WizardAnswers, info: ProjectInfo): void {
+  private generateConfig(answers: WizardAnswers, info: ProjectInfo, changes: SetupFile[]): void {
     let config: ClaudeLintConfig;
 
     if (
@@ -345,7 +317,7 @@ export class InitWizard {
       };
     }
 
-    this.writeConfig(config);
+    this.planConfig(config, changes);
 
     // Build ignore patterns
     let ignorePatterns: string[] = [];
@@ -356,11 +328,11 @@ export class InitWizard {
       }
     }
 
-    this.writeIgnoreFile(ignorePatterns);
+    this.planIgnoreFile(ignorePatterns, changes);
 
     // Add npm scripts if requested
     if (answers.addNpmScripts) {
-      this.addNpmScripts();
+      this.planNpmScripts(changes);
     }
   }
 
@@ -375,7 +347,7 @@ export class InitWizard {
   /**
    * Write .claudelintrc.json
    */
-  private writeConfig(config: ClaudeLintConfig): void {
+  private planConfig(config: ClaudeLintConfig, changes: SetupFile[]): void {
     const configPath = join(this.cwd, '.claudelintrc.json');
 
     if (existsSync(configPath) && !this.force) {
@@ -384,15 +356,19 @@ export class InitWizard {
       return;
     }
 
-    const verb = existsSync(configPath) ? 'Overwrote' : 'Created';
-    writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf-8');
-    logger.success(`${verb} .claudelintrc.json`);
+    const source = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null;
+    changes.push({
+      path: configPath,
+      source,
+      output: JSON.stringify(config, null, 2) + '\n',
+      message: `${source === null ? 'Created' : 'Overwrote'} .claudelintrc.json`,
+    });
   }
 
   /**
    * Write .claudelintignore
    */
-  private writeIgnoreFile(additionalPatterns: string[]): void {
+  private planIgnoreFile(additionalPatterns: string[], changes: SetupFile[]): void {
     const ignorePath = join(this.cwd, '.claudelintignore');
 
     if (existsSync(ignorePath)) {
@@ -418,26 +394,27 @@ export class InitWizard {
       defaultPatterns.push('', '# Custom patterns', ...additionalPatterns);
     }
 
-    writeFileSync(ignorePath, defaultPatterns.join('\n') + '\n', 'utf-8');
-    logger.success('Created .claudelintignore');
+    changes.push({
+      path: ignorePath,
+      source: null,
+      output: defaultPatterns.join('\n') + '\n',
+      message: 'Created .claudelintignore',
+    });
   }
 
   /**
    * Add npm scripts to package.json
    */
-  private addNpmScripts(): void {
+  private planNpmScripts(changes: SetupFile[]): void {
     const pkgPath = join(this.cwd, 'package.json');
-
     try {
-      const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as {
-        scripts?: Record<string, string>;
-      };
-
-      if (!pkg.scripts) {
-        pkg.scripts = {};
-      }
-
-      // Add scripts if they don't exist
+      const source = readFileSync(pkgPath, 'utf8');
+      const pkg: unknown = JSON.parse(source);
+      if (!isObject(pkg)) throw new Error('Expected a package object');
+      const scripts = pkg.scripts === undefined ? {} : pkg.scripts;
+      if (!isObject(scripts)) throw new Error('Expected a scripts object');
+      pkg.scripts = scripts;
+      // Preserve existing commands, including intentionally empty scripts.
       const scriptsToAdd: Record<string, string> = {
         'lint:claude': 'claudelint check-all',
         'lint:claude:fix': 'claudelint format --fix',
@@ -445,25 +422,29 @@ export class InitWizard {
 
       let added = false;
       for (const [name, script] of Object.entries(scriptsToAdd)) {
-        if (!pkg.scripts[name]) {
-          pkg.scripts[name] = script;
+        if (!(name in scripts)) {
+          scripts[name] = script;
           added = true;
         }
       }
 
       if (added) {
-        writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf-8');
-        logger.success('Added npm scripts to package.json');
+        changes.push({
+          path: pkgPath,
+          source,
+          output: JSON.stringify(pkg, null, 2) + '\n',
+          message: 'Added npm scripts to package.json',
+        });
       } else {
         logger.warn('npm scripts already exist, skipping...');
       }
     } catch (error) {
-      logger.error(`Failed to update package.json: ${String(error)}`);
+      throw new Error(`Failed to update package.json: ${String(error)}`, { cause: error });
     }
   }
 
   /** Add a project hook without taking ownership of the user's other Claude settings. */
-  private writeHooksFile(): void {
+  private planHooks(changes: SetupFile[]): void {
     const dir = join(this.cwd, '.claude');
     const path = join(this.cwd, INIT_DETECTION_PATHS.settings);
     const existing = lstatSync(path, { throwIfNoEntry: false });
@@ -475,9 +456,8 @@ export class InitWizard {
         'Add the hook manually. .claude/settings.json must be a regular project file.'
       );
     }
-    const isObject = (value: unknown): value is Record<string, unknown> =>
-      typeof value === 'object' && value !== null && !Array.isArray(value);
-    const settings: unknown = existing ? JSON.parse(readFileSync(path, 'utf8')) : {};
+    const source = existing ? readFileSync(path, 'utf8') : null;
+    const settings: unknown = source === null ? {} : JSON.parse(source);
     const invalid =
       'Cannot merge the startup hook. Check hooks.SessionStart in .claude/settings.json.';
     if (!isObject(settings)) throw new Error(invalid);
@@ -503,19 +483,13 @@ export class InitWizard {
     hooks.SessionStart = [...groups, { hooks: [{ type: 'command', command }] }];
     settings.hooks = hooks;
     mkdirSync(dir, { recursive: true });
-    const temporary = `${path}.${process.pid}.tmp`;
-    writeFileSync(temporary, JSON.stringify(settings, null, 2) + '\n', {
-      flag: 'wx',
-      mode: existing?.mode ?? 0o600,
+    changes.push({
+      path,
+      source,
+      output: JSON.stringify(settings, null, 2) + '\n',
+      mode: 0o600,
+      message: 'Added a SessionStart hook to .claude/settings.json. Check /hooks in Claude Code.',
     });
-    try {
-      renameSync(temporary, path);
-    } finally {
-      rmSync(temporary, { force: true });
-    }
-    logger.success(
-      'Added a SessionStart hook to .claude/settings.json. Check /hooks in Claude Code.'
-    );
   }
 
   /**

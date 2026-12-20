@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import { readFileSync, existsSync } from 'fs';
 import { join, relative } from 'path';
 import ignore, { Ignore } from 'ignore';
@@ -8,6 +9,20 @@ import ignore, { Ignore } from 'ignore';
  * Kept as a single canonical list — no duplicates elsewhere.
  */
 export const DEFAULT_IGNORES = ['node_modules', '.git', 'dist', 'build', 'coverage'];
+
+interface IgnoreOptions {
+  ignore?: boolean;
+  ignorePattern?: string[];
+  config?: { ignorePatterns?: string[] };
+}
+
+// Scope a discovery operation, including nested reader and hook lookups, to its own
+// options. Concurrent validators and API clients never change one another's filters.
+const discovery = new AsyncLocalStorage<IgnoreOptions>();
+
+export function withIgnoreOptions<T>(options: IgnoreOptions, find: () => T): T {
+  return discovery.run(options, find);
+}
 
 /**
  * Parse a .claudelintignore file into an array of pattern strings.
@@ -39,23 +54,16 @@ export function parseIgnoreFile(ignoreFilePath: string): string[] {
 /**
  * Create a node-ignore filter for a project directory.
  *
- * Loads patterns from .claudelintignore and adds default ignores.
- * Uses the `ignore` package (same as ESLint/Prettier) for full
- * .gitignore spec compliance.
+ * Defaults always apply. Project files and explicit patterns are read in precedence order.
  */
-export function createIgnoreFilter(baseDir: string): Ignore {
-  const ig = ignore();
-
-  // Add default ignores
-  ig.add(DEFAULT_IGNORES);
-
-  // Load custom patterns from .claudelintignore
-  const ignoreFilePath = join(baseDir, '.claudelintignore');
-  const customPatterns = parseIgnoreFile(ignoreFilePath);
-  if (customPatterns.length > 0) {
-    ig.add(customPatterns);
+export function createIgnoreFilter(baseDir: string, options = discovery.getStore()): Ignore {
+  const ig = ignore().add(DEFAULT_IGNORES);
+  if (options?.ignore !== false) {
+    ig.add(parseIgnoreFile(join(baseDir, '.gitignore')));
+    ig.add(parseIgnoreFile(join(baseDir, '.claudelintignore')));
+    ig.add(options?.config?.ignorePatterns ?? []);
+    ig.add(options?.ignorePattern ?? []);
   }
-
   return ig;
 }
 
@@ -76,13 +84,17 @@ export function isIgnored(filePath: string, baseDir: string): boolean {
  * Converts absolute paths to relative (using baseDir) for matching,
  * then returns the non-ignored absolute paths.
  */
-export function filterIgnored(absolutePaths: string[], baseDir: string): string[] {
-  const ig = createIgnoreFilter(baseDir);
+export function filterIgnored(
+  absolutePaths: string[],
+  baseDir: string,
+  options?: IgnoreOptions
+): string[] {
+  const ig = createIgnoreFilter(baseDir, options);
 
   return absolutePaths.filter((absPath) => {
     const relPath = relative(baseDir, absPath);
     // Paths outside baseDir won't match ignore rules — keep them
-    if (relPath.startsWith('..')) return true;
+    if (!relPath || relPath === '..' || /^\.\.[/\\]/.test(relPath)) return true;
     return !ig.ignores(relPath);
   });
 }
