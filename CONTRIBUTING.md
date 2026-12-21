@@ -19,7 +19,7 @@ This project adheres to a Code of Conduct that all contributors are expected to 
 
 ### Prerequisites
 
-- Node.js 22.22.2 (run `nvm install && nvm use`), or Node 24.15+ / 26+ for development
+- Node.js 26.15.1 (run `nvm install && nvm use`), or Node 22.22.2+ / 24.15+ for development
 - npm 11+
 - Git
 
