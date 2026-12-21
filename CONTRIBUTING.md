@@ -268,7 +268,8 @@ Plugin skills live in `skills/<name>/SKILL.md`. A repository’s `.agents/skills
 1. Pick a specific, action-oriented name that matches the directory. Describe what the skill does and when to invoke it. Include realistic trigger phrases.
 2. For a complex workflow, include an example and troubleshooting guidance. Move long reference material into accompanying files.
 3. Build the CLI, then run `node bin/claudelint validate-skills --path skills/your-skill` with the real directory name.
-4. Add the skill to the [plugin guide](website/integrations/claude-code-plugin.md). Test the intended workflow and requests that should leave the skill inactive. Report which hosts you tested and any changes the skill makes.
+4. Update the [project skills table](README.md#plugin-skills), the [plugin README](.claude-plugin/README.md#skills-included) and the [plugin guide](website/integrations/claude-code-plugin.md).
+5. Test the intended workflow and requests that should leave the skill inactive. Report which hosts you tested and any changes the skill makes.
 
 See [plugin development](.claude-plugin/DEVELOPMENT.md) for local checks and the manifest layout.
 
@@ -503,7 +504,7 @@ CI will fail if the API report is stale, the export snapshot doesn't match, or p
 
 ## Documentation
 
-The [website](https://claudelint.com) lives in `website/`. Keep the README focused on the first check and link to the site for details. Update the [CLI reference](https://claudelint.com/guide/cli-reference) and runnable examples when behavior changes. The [rules index](https://claudelint.com/rules/overview) and [featured cards](website/data/featured) come from the generator.
+The [website](https://claudelint.com) lives in `website/`. Keep the [README](README.md) installation steps, CLI examples and skill names current. Update the [CLI reference](https://claudelint.com/guide/cli-reference) and runnable examples when behavior changes. The [rules index](https://claudelint.com/rules/overview) and [featured cards](website/data/featured) come from the generator.
 
 - Change rule facts in `src/rules/`, featured selections in `scripts/generate/rule-docs.ts` and shared paths in `website/data/file-types.md`.
 - Show essential commands and links in Markdown so the individual page exports and `llms-full.txt` retain them. Use `website/public/setup-guide.md` for agent setup.
