@@ -19,6 +19,7 @@ const REQUIRED_FILES = [
   '.github/workflows/pr-lint.yml',
   '.github/workflows/pr-size.yml',
   '.github/workflows/publish.yml',
+  '.github/workflows/schedule-watch.yml',
   '.github/workflows/stale.yml',
   '.github/workflows/upstream-watch.yml',
   '.github/workflows/welcome.yml',

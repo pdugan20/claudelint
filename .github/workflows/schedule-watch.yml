@@ -1,0 +1,51 @@
+name: Schedule watch
+
+# Keeps one issue per scheduled workflow in this repository that fails or stops
+# running, and closes it when the workflow recovers. Quiet while all is well.
+# Each run checks in to the github-schedule-watch cron monitor in Sentry, which
+# emails when this watch fails or misses a day. The DSN only accepts check-ins.
+# See https://github.com/pdugan20/.github#schedule-watch
+
+on:
+  schedule:
+    # Daily 16:45 UTC, the time the Sentry monitor expects.
+    - cron: '45 16 * * *'
+  workflow_dispatch:
+    inputs:
+      grace-hours:
+        description: Hours a scheduled run may be late before it counts as missing
+        default: '26'
+      dry-run:
+        description: Report without opening, editing or closing issues
+        type: boolean
+        default: false
+      simulate-failure:
+        description: Fail on purpose to test the alert on the watch itself
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schedule-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check scheduled workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - name: Check scheduled workflows
+        uses: pdugan20/.github/actions/schedule-watch@28d9633619de37bbf1f9e3218b9b4e010958d57e # v1.2.0
+        with:
+          assignees: pdugan20
+          grace-hours: ${{ inputs.grace-hours || '26' }}
+          dry-run: ${{ inputs.dry-run || false }}
+          simulate-failure: ${{ inputs.simulate-failure || false }}
+          sentry-dsn: https://6070454f616da4c61d1ce2050a4ff84e@o4510262658531328.ingest.us.sentry.io/4512640615055360
