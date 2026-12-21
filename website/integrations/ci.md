@@ -106,7 +106,7 @@ Run it from the repository root to check the result before committing. For a fas
 
 `check-all` does not accept a list of filenames. In `lint-staged.config.mjs`, use a [function that returns the command](https://github.com/lint-staged/lint-staged#using-js-configuration-files). This prevents lint-staged from appending the matching paths.
 
-```js
+```typescript
 export default {
   '*': () => 'claudelint check-all',
 };

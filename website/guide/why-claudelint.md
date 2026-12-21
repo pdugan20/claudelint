@@ -12,7 +12,7 @@ You move a testing guide to `docs/testing.md`. Your `CLAUDE.md` still says `@tes
 
 ## A hook points to a missing script
 
-Your team renames `scripts/lint.sh`. The settings file is still valid JSON, but the hook tries to run the old filename. The [hook script check](/rules/hooks/hooks-missing-script) catches the stale path before the next session.
+Your team renames `lint.sh` to `check.sh`, but a hook in `.claude/settings.json` still runs `lint.sh`. The [hook script check](/rules/hooks/hooks-missing-script) catches the stale path before the next session.
 
 ## A nested instruction file no longer fits
 
