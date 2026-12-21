@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: yes · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -47,23 +47,6 @@ See [references/deploy-guide.md](./references/deploy-guide.md) for details.
 ## How To Fix
 
 Convert backtick-enclosed file paths to markdown links. For example, change `references/guide.md` to `[references/guide.md](./references/guide.md)`. The auto-fixer will perform this conversion automatically.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-reference-not-linked": "off"
-  }
-}
-```
 
 ## Related Rules
 

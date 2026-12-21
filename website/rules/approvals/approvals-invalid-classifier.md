@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Approvals](/validators/approvals) · Enabled in recommended · [All rules in this category](/rules/overview#approvals)
+[Claude Code Approvals](/validators/approvals) · Enabled in recommended
 
 ## Rule Details
 
@@ -46,23 +46,6 @@ outputs:
 ## How To Fix
 
 Correct the key or value named in the message, using the [classifier reference](https://code.claude.com/docs/en/approvals-classifiers#classifier-definition-file-keys).
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "approvals-invalid-classifier": "off"
-  }
-}
-```
 
 ## Related Rules
 

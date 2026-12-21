@@ -29,6 +29,7 @@ const violations: Violation[] = [];
  */
 const ALLOWLISTED_PATHS = [
   'website/data/rule-stats.json',
+  'website/data/featured/', // Generated from the registry and verified by check:docs.
   'website/rules/_sidebar.json',
   'src/rules/rule-ids.ts',
   'src/rules/index.ts',

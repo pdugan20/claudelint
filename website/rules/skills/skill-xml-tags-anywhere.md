@@ -12,7 +12,7 @@ Severity: error · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -91,23 +91,6 @@ description: Deploys the application
 ## How To Fix
 
 Remove non-standard XML tags from the SKILL.md body, or move them inside a fenced code block if they are example content. Use markdown formatting instead of custom XML tags for structuring instructions.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-xml-tags-anywhere": "error"
-  }
-}
-```
 
 ## Related Rules
 

@@ -4,30 +4,7 @@ description: Configure claudelint with rules, presets, ignore patterns, override
 
 # Configuration
 
-Choose which agents read your project instructions, then select a preset and override individual rules. For a new project, start with [Getting started](/guide/getting-started).
-
-## Targets for Claude Code and Codex {#targets}
-
-`targets` selects instruction readers and affects which skill fields claudelint recognizes. The default is `["claude-code"]`. To include Codex's instruction checks, merge `targets` into your existing configuration. Keep your current preset, ignores and overrides.
-
-| Project | Value | Instruction files |
-|---|---|---|
-| Claude Code | `["claude-code"]` | `CLAUDE.md` and the [AGENTS.md files Claude Code reads](#instruction-files) |
-| Codex | `["codex"]` | The nonempty `AGENTS.override.md` or `AGENTS.md` in each folder |
-| Both | `["claude-code", "codex"]` | Each file receives the checks for the agents that read it |
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "targets": ["claude-code", "codex"]
-}
-```
-
-If `CLAUDE.md` sits beside `AGENTS.md`, Claude Code normally reads the first and Codex the second. Codex checks include the [combined 32 KiB budget](/rules/claude-md/claude-md-codex-size). A file read only by Codex skips Claude Code's import and per-file size checks.
-
-Some files identify their reader by their path. A project can get findings for [Codex hooks](/validators/hooks#claude-code-and-codex), [MCP servers](/validators/mcp#codex-config-toml), [plugin manifests](/validators/plugin#portable-and-codex-manifests) or [skill metadata](/validators/skills) even if `codex` is absent from `targets`.
-
-When initializing, claudelint adds both targets for `AGENTS.md`, `.agents/`, `.codex/` or `.codex-plugin/` at the root. Check the **Targets** section of `npx claudelint print-config --format table` after setup, especially with nested instructions or just `AGENTS.override.md`.
+Use a configuration file to select a preset, customize individual rules, and ignore files.
 
 ## Configuration Files
 
@@ -249,9 +226,7 @@ claudelint check-all --max-warnings 0
 
 ### Instruction Files
 
-This option affects Claude Code only. Choose [targets](/guide/configuration#targets) to check Codex instructions.
-
-Tell claudelint which project instruction files Claude Code reads, so it validates the same `AGENTS.md` files. The values match Claude Code's **Project instructions** setting:
+Match `instructionFiles` to Claude Code’s **Project instructions** setting.
 
 | Value | Validated `AGENTS.md` files |
 |---|---|
@@ -264,7 +239,7 @@ Tell claudelint which project instruction files Claude Code reads, so it validat
 }
 ```
 
-Claude Code keeps this setting in user or managed settings, so a repository can't declare it. Set the option when your team configures Claude Code to read both files. `claudelint format` uses the same option to decide which `AGENTS.md` files to format. See [AGENTS.md](/validators/claude-md#agents-md) for which files each value covers.
+The same setting applies to `claudelint format`. An explicit `@import` can still include a file that automatic discovery skips.
 
 ## package.json Configuration
 
@@ -335,3 +310,22 @@ The first configuration file found is used. Files lower in the tree take precede
 ## Programmatic API
 
 To lint files from another tool or script, start with the [Node.js API](/api/overview). Use [`resolveConfig`](/api/functional-api#resolveconfig) to inspect the rules for a particular file.
+
+## Targets
+
+The default target is `["claude-code"]`. To check Codex instructions too, add `targets` to your existing configuration.
+
+```json
+{
+  "extends": "claudelint:recommended",
+  "targets": ["claude-code", "codex"]
+}
+```
+
+Use `["codex"]` for Codex alone. Check the active targets with `npx claudelint print-config --format table`. Initialization can detect both tools at the project root, but a nested `AGENTS.md` alone won’t trigger detection.
+
+In each directory, the first nonempty file wins, `AGENTS.override.md` before `AGENTS.md`. The [size rule](/rules/claude-md/claude-md-codex-size) checks the combined 32 KiB limit.
+
+Checks for [hooks](/rules/hooks/hooks-invalid-config) in `.codex/hooks.json`, hooks and [MCP servers](/rules/mcp/mcp-codex-server-invalid) in `.codex/config.toml`, [plugin manifests](/rules/plugin/plugin-codex-manifest-invalid) in `.codex-plugin/plugin.json` and [skill metadata](/rules/skills/skill-openai-yaml-invalid) in `agents/openai.yaml` run independently of `targets`.
+
+For the optional Codex plugin, run `codex plugin marketplace add pdugan20/plugins` and `codex plugin add claudelint@patrick-plugins`. Use `$validate-all` in a session.

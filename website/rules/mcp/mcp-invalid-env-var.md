@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -88,19 +88,6 @@ Allow lowercase environment variable names:
 ```json
 {
   "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
-}
-```
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-invalid-env-var": "off"
-  }
 }
 ```
 

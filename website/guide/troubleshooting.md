@@ -7,13 +7,6 @@ description: Fix common claudelint errors including CLAUDE.md issues, skill misc
 
 Solutions for common errors, cache issues, CI failures, and custom rule debugging. If your issue isn't listed here, [open a GitHub issue](https://github.com/pdugan20/claudelint/issues).
 
-## No files checked or missing Codex findings
-
-1. Run `npx claudelint check-all --verbose --no-cache` from the project root. Check the file count and skipped validators. A zero exit code can mean zero checked files.
-2. Compare the paths with [File Discovery](/guide/file-discovery). Check `.gitignore`, `.claudelintignore` and `ignorePatterns`.
-3. With an existing configuration, run `npx claudelint print-config --format table`. If you need Codex's instruction checks, look for `codex` under **Targets**. Without configuration the default reader is Claude Code.
-4. [Set targets](/guide/configuration#targets) if needed. A nonempty `AGENTS.override.md` wins over `AGENTS.md` in the same folder for Codex. Seeing a Codex MCP finding alone tells you nothing about the instruction budget.
-
 ## Reading error output
 
 ```text
@@ -22,6 +15,10 @@ CLAUDE.md (1 error)
 ```
 
 Open `CLAUDE.md` at line 2. A line number of 0 means the finding applies to the whole file. The last field is the [rule ID](/rules/claude-md/claude-md-import-missing). Look it up in the [rules index](/rules/overview) or run `claudelint check-all --explain` for details.
+
+### No files checked
+
+Run `npx claudelint check-all --verbose --no-cache` from the project root. Compare skipped validators with [File Discovery](/guide/file-discovery) and check your ignore patterns.
 
 ## Common Errors by Category
 

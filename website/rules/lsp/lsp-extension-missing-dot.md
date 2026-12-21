@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code LSP](/validators/lsp) · Enabled in recommended · [All rules in this category](/rules/overview#lsp)
+[Claude Code LSP](/validators/lsp) · Enabled in recommended
 
 ## Rule Details
 
@@ -53,23 +53,6 @@ Extension keys with leading dot
 ## How To Fix
 
 Add a leading dot to each extension key in the `extensionToLanguage` mapping. For example, change `"ts"` to `".ts"` and `"py"` to `".py"`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "lsp-extension-missing-dot": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+[Claude Code LSP](/validators/lsp) · Off in recommended
 
 ## Rule Details
 
@@ -56,26 +56,9 @@ Server command uses explicit relative path
 
 Replace bare command names with absolute paths (e.g., `/usr/local/bin/my-server`) or explicit relative paths (e.g., `./node_modules/.bin/my-server`). You can find the absolute path with `which <command>`.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule if you have consistent PATH configuration across all environments and prefer shorter command references.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "lsp-command-bare-name": "warn"
-  }
-}
-```
 
 ## Related Rules
 

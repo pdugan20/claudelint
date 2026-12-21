@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code subagents](/validators/agents) · Off in recommended · [All rules in this category](/rules/overview#agents)
+[Claude Code subagents](/validators/agents) · Off in recommended
 
 ## Rule Details
 
@@ -81,19 +81,6 @@ Use a lower threshold for simple agents:
 ## When Not To Use It
 
 Disable this rule if your agents use an external system prompt source and the agent file body is intentionally minimal.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "agent-body-too-short": "warn"
-  }
-}
-```
 
 ## Related Rules
 

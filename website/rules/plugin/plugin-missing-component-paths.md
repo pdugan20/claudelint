@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -51,23 +51,6 @@ Skills path with the ./ prefix
 ## How To Fix
 
 Prepend "./" to any component path that does not already start with it. For example, change ".claude/skills" to "./.claude/skills".
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-missing-component-paths": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -51,23 +51,6 @@ HTTP server with a valid URL
 ## How To Fix
 
 Provide a fully qualified URL including the scheme (http:// or https://). Ensure the URL is well-formed and reachable from the environment where Claude Code runs.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-http-invalid-url": "off"
-  }
-}
-```
 
 ## Related Rules
 

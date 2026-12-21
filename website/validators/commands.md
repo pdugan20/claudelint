@@ -2,11 +2,11 @@
 description: Find Claude Code slash commands you can migrate to skills.
 ---
 
-# Claude Code slash commands
+# Commands Validator
 
 Claude Code still loads existing commands from `.claude/commands/`.
 
-## What it checks
+## What It Checks
 
 The migration check flags command directories so you can decide when to move a command to a [skill](/validators/skills). A finding here does not mean that Claude Code rejected the command.
 
@@ -14,10 +14,11 @@ The migration check flags command directories so you can decide when to move a c
 
 <!--@include: ../data/featured/commands.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-commands
+npx claudelint validate-commands --verbose
 ```
 
 ## See Also

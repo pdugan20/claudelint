@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -46,26 +46,9 @@ Plugin manifest without the settings key
 
 Remove the `settings` key from plugin.json, or from the plugin entry in marketplace.json.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule when the plugin must keep working with older Claude Code versions that still read the plugin settings key.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-settings-deprecated": "off"
-  }
-}
-```
 
 ## Related Rules
 

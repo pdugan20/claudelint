@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -73,23 +73,6 @@ See [rollback steps](./docs/setup.md#rollback) if the deploy fails.
 ## How To Fix
 
 Verify that the referenced file exists at the specified path relative to the SKILL.md file. If the file was moved, update the link. If it was removed, delete the link.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-referenced-file-not-found": "off"
-  }
-}
-```
 
 ## Related Rules
 

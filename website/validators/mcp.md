@@ -1,10 +1,10 @@
 ---
-description: Validate .mcp.json and Codex config.toml MCP servers for transport types, URL formats, environment variable syntax, and server command validity with claudelint.
+description: Validate .mcp.json configuration files for transport types, URL formats, environment variable syntax, and server command validity with claudelint.
 ---
 
 # MCP Servers Validator
 
-The MCP validator checks Claude Code's `.mcp.json` files and the `[mcp_servers]` tables in Codex's `.codex/config.toml`.
+The MCP validator checks `.mcp.json` configuration files for transport types, URLs, environment variables, and server configuration.
 
 ## What It Checks
 
@@ -14,32 +14,20 @@ The MCP validator checks Claude Code's `.mcp.json` files and the `[mcp_servers]`
 - Variable expansion patterns
 - Command validation for stdio transport
 
-## Codex config.toml
-
-Codex configures MCP servers in `[mcp_servers.<id>]` tables of `.codex/config.toml`. Two rules check them, whatever your `targets`, since only Codex reads the file:
-
-- [`mcp-codex-server-invalid`](/rules/mcp/mcp-codex-server-invalid) checks each setting's type and allowed values, a server with both `command` and `url`, and settings for the other transport.
-- [`mcp-codex-server-unknown-keys`](/rules/mcp/mcp-codex-server-unknown-keys) reports settings Codex doesn't define, such as `headers` or `type` copied from an `.mcp.json`.
-
-A project's config only needs the settings it changes. A server with just `enabled = true` is accepted, because Codex merges it with the same server in your user config.
-
-For the `[[hooks.<Event>]]` tables in the same file, see [Codex hooks](/validators/hooks#claude-code-and-codex).
-
 ## Rules
 
 <!--@include: ../data/featured/mcp.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-mcp
+npx claudelint validate-mcp --verbose
 ```
 
-Add `--verbose` for more detail. To preview automatic fixes across the project, use [`check-all --fix-dry-run`](/guide/auto-fix).
+## Plugin Skill
 
-## Plugin skill
-
-With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:validate-mcp` in Claude Code or `$validate-mcp` in Codex.
+With the [claudelint plugin](/integrations/claude-code-plugin) installed, run `/claudelint:validate-mcp` in Claude Code.
 
 ## See Also
 

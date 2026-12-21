@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -58,26 +58,9 @@ Import syntax example:
 
 Move the `@path` import outside of the code block. If the import is inside a code block as documentation or an example, this is a false positive and the warning can be ignored.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule if your CLAUDE.md includes code block examples that intentionally show import syntax for documentation purposes.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-import-in-code-block": "off"
-  }
-}
-```
 
 ## Related Rules
 

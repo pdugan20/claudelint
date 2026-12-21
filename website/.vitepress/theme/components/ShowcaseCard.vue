@@ -37,6 +37,11 @@ defineProps<{
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    opacity 0.25s ease,
+    transform 0.25s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -62,6 +67,11 @@ defineProps<{
   color: var(--vp-c-text-2);
   line-height: 1.5;
   flex-grow: 1;
+  height: 2.4375rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .showcase-card-footer {

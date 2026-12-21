@@ -16,11 +16,11 @@ This document describes the internal architecture of claudelint for contributors
 
 ### Rules
 
-A rule checks one condition and reports findings. For example, [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) checks the size of the instruction chain Codex reads. Rule modules in [`src/rules/`](https://github.com/pdugan20/claudelint/tree/main/src/rules) contain the implementation and metadata for the [generated reference](/rules/overview).
+A rule checks one condition. For example, [claude-md-size](/rules/claude-md/claude-md-size) checks the length of an instruction file. Rule metadata supplies the [generated documentation](/rules/overview).
 
 ### Validators
 
-A validator discovers and parses files for a category, then runs its enabled rules. For example, the [instructions validator](/validators/claude-md) identifies which reader uses each file. A Claude Code import check can skip files read only by Codex. The [file index](/validators/overview) maps paths to validators.
+A validator finds and parses files, then runs the enabled rules for its [category](/validators/overview).
 
 ## Validation Pipeline
 
@@ -70,7 +70,6 @@ claudelint/
 ├── tests/                 # Test files
 ├── skills/                # Shared plugin skills
 ├── plugin.json            # Portable plugin manifest
-├── .codex-plugin/         # Codex plugin manifest
 ├── .claude-plugin/        # Plugin manifest and metadata
 ├── website/               # VitePress documentation site
 ├── scripts/               # Build and automation scripts

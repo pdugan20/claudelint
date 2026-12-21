@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -64,23 +64,6 @@ Stdio server with a valid command
 ## How To Fix
 
 Add a non-empty command string to the MCP server configuration. The command should be the executable that starts the MCP server process (e.g., "npx", "node", "python").
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-stdio-empty-command": "off"
-  }
-}
-```
 
 ## Related Rules
 

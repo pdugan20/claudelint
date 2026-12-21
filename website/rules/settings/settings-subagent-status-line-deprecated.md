@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+[Claude Code Settings](/validators/settings) · Enabled in recommended
 
 ## Rule Details
 
@@ -48,26 +48,9 @@ Settings that configure only the main status line
 
 Remove the `subagentStatusLine` key from the settings file.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule when the settings file must keep working with older Claude Code versions that still read `subagentStatusLine`.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "settings-subagent-status-line-deprecated": "off"
-  }
-}
-```
 
 ## Related Rules
 

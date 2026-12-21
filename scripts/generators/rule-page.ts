@@ -123,10 +123,7 @@ export function generateRulePage(meta: RuleMetadata): string {
   parts.push('<llm-only>', '', ruleFacts(meta), '', '</llm-only>', '');
   const scope = `[${scopeLabel(meta)}](/validators/${categoryDir})`;
   const status = docs.recommended ? 'Enabled in recommended' : 'Off in recommended';
-  parts.push(
-    `${scope} · ${status} · [All rules in this category](/rules/overview#${categoryDir})`,
-    ''
-  );
+  parts.push(`${scope} · ${status}`, '');
 
   // Rule Details
   parts.push('## Rule Details');
@@ -195,11 +192,6 @@ export function generateRulePage(meta: RuleMetadata): string {
       parts.push('```');
       parts.push('');
     }
-  } else if (!docs.options) {
-    parts.push('## Options');
-    parts.push('');
-    parts.push('This rule does not have any configuration options.');
-    parts.push('');
   }
 
   // When Not To Use It
@@ -209,20 +201,6 @@ export function generateRulePage(meta: RuleMetadata): string {
     parts.push(docs.whenNotToUse.trim());
     parts.push('');
   }
-
-  parts.push('## Configure this rule', '');
-  const severity = docs.recommended ? 'off' : meta.severity;
-  const action = docs.recommended ? 'disable' : 'enable';
-  parts.push(
-    `To ${action} this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.`,
-    ''
-  );
-  parts.push(
-    '```json',
-    JSON.stringify({ extends: 'claudelint:recommended', rules: { [meta.id]: severity } }, null, 2),
-    '```',
-    ''
-  );
 
   // Related Rules
   if (docs.relatedRules && docs.relatedRules.length > 0) {

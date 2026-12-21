@@ -2,9 +2,9 @@
 description: Validate Claude Code agent definitions for naming conventions, required fields, model configuration, tool references, and skill references with claudelint.
 ---
 
-# Claude Code subagents
+# Agents Validator
 
-Check a subagent definition such as `.claude/agents/reviewer.md` or a plugin’s `agents/reviewer.md`. For instructions in `AGENTS.md`, use the [instructions validator](/validators/claude-md#agents-md).
+The Agents validator checks Claude Code agent definitions for correctness, including names, descriptions, tools, and model configuration. For `AGENTS.md`, see [CLAUDE.md](/validators/claude-md#agents-md).
 
 ## What It Checks
 
@@ -21,10 +21,11 @@ Check a subagent definition such as `.claude/agents/reviewer.md` or a plugin’s
 
 <!--@include: ../data/featured/agents.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-agents
+npx claudelint validate-agents --verbose
 ```
 
 ## See Also

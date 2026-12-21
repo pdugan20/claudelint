@@ -4,7 +4,7 @@ description: Complete reference for all claudelint CLI commands, flags, options,
 
 # CLI Reference
 
-Run these commands from the project root. For a project-local installation, use `npx claudelint` in place of `claudelint`. For example, run `npx claudelint check-all`.
+Run commands from the project root. For a local install, use `npx claudelint`.
 
 ## Table of Contents
 
@@ -35,9 +35,7 @@ Run these commands from the project root. For a project-local installation, use 
 
 ### check-all
 
-Run all validators on your Claude Code or Codex project. Running `claudelint` with no arguments is equivalent to `claudelint check-all`.
-
-The summary counts each path once. For example, a `.codex/config.toml` file checked by both the hooks and MCP validators counts as one file across two categories.
+Run all validators. `claudelint` defaults to `claudelint check-all`. The summary counts each path once.
 
 **Usage:**
 
@@ -90,18 +88,14 @@ claudelint check-all [options]
 | `--workspace <name>` | Select one package by directory name or path relative to the workspace root | - |
 | `--workspaces` | Validate all workspace packages | `false` |
 
-If `--cwd` fails, claudelint writes the error to `--output-file`. A relative output path then starts in the directory where you ran the command.
+If `--cwd` fails, `--output-file` resolves relative to the directory you started in.
 
-SARIF reports use encoded paths relative to the working directory. For a file outside that directory, the report uses an absolute file URI. The same rule applies to the location of a nested import. When you lint a subdirectory inside `GITHUB_WORKSPACE`, SARIF reports and GitHub annotations keep the path from the workspace root.
+[SARIF](/integrations/sarif) paths are relative to `GITHUB_WORKSPACE` or the working directory. Files outside that root use absolute URIs.
 
-**Scoping to changed files:**
+`--changed` includes staged, unstaged and untracked files. Use `--since <ref>` for commits from the merge base to `HEAD`. Both work in subdirectories and workspaces.
 
-Use `--changed` for working tree changes, including untracked files. Before the first commit, this covers staged and untracked files. Use `--since <ref>` for committed changes from the merge base to `HEAD`. It needs an initial commit and a valid revision. Both flags work from subdirectories and with workspace selection.
-
-- **Deleted files are excluded.** A deletion is a change, so git lists it, but validating a path that no longer exists would report on a file you intentionally removed.
-- **Cross-file findings can be missed.** Some rules report on file A because of file B — `claude-md-import-missing` fires on the importer when the imported file is gone. If a change deletes B without touching A, a scoped run does not see it. Run an unscoped `claudelint check-all` (in CI, on the merged result) to catch that class.
-
-A skill is in scope when **any** file inside its directory changed, not only its `SKILL.md`, since rules also read the scripts and reference files beside it.
+- Changes anywhere in a skill directory include the skill.
+- Deleted files are skipped. If you delete an imported file, a scoped run can miss the error in its unchanged importer. Run `claudelint check-all` in CI.
 
 **Examples:**
 
@@ -137,10 +131,6 @@ claudelint check-all --preset all
 # Override rule severity from CLI
 claudelint check-all --rule skill-name:error --rule claude-md-size:off
 
-# Pipe JSON to jq (status messages go to stderr)
-set -o pipefail
-claudelint check-all --format json | jq -r '.validators[].errors[].ruleId'
-
 # Validate from stdin (editor integration)
 cat CLAUDE.md | claudelint check-all --stdin --stdin-filename CLAUDE.md
 ```
@@ -149,7 +139,7 @@ See [Exit Codes](#exit-codes) for return values.
 
 ### init
 
-Run `claudelint init` for interactive setup or `claudelint init --yes` for recommended defaults in a new project. This creates `.claudelintrc.json` and `.claudelintignore` and can add [npm scripts](/integrations/npm-scripts). Check [targets](/guide/configuration#targets) after setup.
+Run `claudelint init` to create `.claudelintrc.json` and `.claudelintignore`, with optional [npm scripts](/integrations/npm-scripts). Use `--yes` for the recommended defaults.
 
 | Option | Effect |
 |---|---|
@@ -163,13 +153,13 @@ Run `claudelint init` for interactive setup or `claudelint init --yes` for recom
 claudelint init --yes --preset strict
 ```
 
-Check `check-all --help` for `--no-custom-rules` before enabling [startup checks](/integrations/hooks#quick-setup). On supported builds, `init --yes --hooks` alone adds the hook to `.claude/settings.json`. An explicit preset requests full setup. Version 0.18.0 lacks both the flag and the settings-only mode.
+`init --yes --hooks` adds the [startup hook](/integrations/hooks#quick-setup) to `.claude/settings.json`. Adding `--preset` runs full setup.
 
 ## Config Management
 
 ### print-config
 
-Display the resolved configuration. Use `--format table` to inspect the effective [targets](/guide/configuration#targets). Without a configuration file the command exits 1. The linter itself can still use defaults.
+Inspect [targets](/guide/configuration#targets) with `--format table`. Without a configuration file, `print-config` exits 1 and linting uses defaults.
 
 **Usage:**
 
@@ -199,7 +189,7 @@ claudelint print-config --config custom.json
 
 ### resolve-config
 
-Show the configuration that applies to a file after resolving inherited settings and overrides. When the file has no configuration, the command shows the `recommended` preset.
+Show a file’s effective settings after inheritance and overrides. Defaults to `recommended` without a config.
 
 **Usage:**
 
@@ -234,7 +224,7 @@ claudelint resolve-config .claude/CLAUDE.md --format table
 
 ### validate-config
 
-Validate a configuration file against the claudelint schema. Checks for unknown rules, invalid options, and schema violations.
+Check a configuration file for unknown rules, invalid options and schema violations.
 
 **Usage:**
 
@@ -309,7 +299,7 @@ claudelint list-rules --format json
 
 ### explain
 
-Display the full documentation for a specific rule, including summary, details, examples, fix instructions, and metadata. This is Tier 3 of the progressive disclosure model.
+Show a rule’s details, examples and fix instructions.
 
 **Usage:**
 
@@ -403,7 +393,7 @@ claudelint check-deprecated --format json
 
 ### migrate
 
-Automatically migrate deprecated rules in your configuration file. Auto-replaces 1:1 rule renames, warns when manual intervention is needed (1:many splits or removals).
+Rename deprecated rules. Review the warnings for removals and rules that split into several replacements.
 
 **Usage:**
 
@@ -472,7 +462,7 @@ claudelint cache-clear --cache-location /tmp/my-cache
 
 ## Individual Validators
 
-Run `claudelint validate-<type> [options]` to check one kind of file. These commands [fail on warnings by default](#exit-codes). For automatic fixes, use [`check-all`](#check-all). The `validate-instructions` plugin skill calls `validate-claude-md`.
+Check one file type with `claudelint validate-<type> [options]`. These commands [fail on warnings by default](#exit-codes). Use [`check-all`](#check-all) for fixes.
 
 **Shared Options** (available on all validators):
 
@@ -490,7 +480,7 @@ Run `claudelint validate-<type> [options]` to check one kind of file. These comm
 | `--max-warnings <number>` | Accept up to this many warnings | See [exit codes](#exit-codes) |
 | `--no-collapse` | Show all issues without collapsing repeated rules | `false` |
 
-`--rule` takes precedence over matching file overrides and keeps the configured options for that rule. Use `off`, `warn` or `error` for the severity.
+`--rule` overrides severity (`off`, `warn` or `error`) without changing rule options.
 
 **Available validators:**
 
@@ -499,7 +489,7 @@ Run `claudelint validate-<type> [options]` to check one kind of file. These comm
 | `validate-claude-md` | CLAUDE.md and AGENTS.md instructions (supports `--explain`) |
 | `validate-skills` | Skill structure and frontmatter (supports `--skill <name>`) |
 | `validate-agents` | Claude Code subagent definitions |
-| `validate-hooks` | Hook files and inline Codex hooks |
+| `validate-hooks` | Hook definitions and scripts |
 | `validate-mcp` | MCP server configuration |
 | `validate-settings` | settings.json files |
 | `validate-plugin` | Plugin manifest files |
@@ -537,9 +527,9 @@ claudelint validate-mcp --warnings-as-errors --max-warnings 0
 
 ### format
 
-Format agent instructions and configuration files with markdownlint and Prettier. Markdown files go through both tools. Prettier also handles JSON and YAML. The summary counts a path once in each total, even if both tools change it or report problems.
+Format Markdown with markdownlint and Prettier, and JSON and YAML with Prettier. Each total counts a path once.
 
-If ShellCheck is installed, `format` checks shell scripts without editing them. It reports the path, line, column and rule code for each diagnostic. Several diagnostics in one script count as one file with errors. Script issues return exit code 1. A ShellCheck execution failure or unreadable response returns exit code 2.
+When installed, ShellCheck reports script problems without editing files. Exit code 1 indicates findings and 2 indicates a ShellCheck failure.
 
 **Usage:**
 
@@ -564,7 +554,7 @@ claudelint format [options]
 - `--check`: Report pass/fail without modifying files
 - `--fix-dry-run`: Report which files would change, without writing
 
-`format` uses the same [`instructionFiles`](/guide/configuration#instruction-files) and [`targets`](/guide/configuration#targets) settings as the CLAUDE.md validator. This includes `AGENTS.md` and `AGENTS.override.md` files reached through imports, up to four hops. It skips ignored files and Markdown symlinks that point outside the project.
+`format` respects your [instruction file settings](/guide/configuration#instruction-files) and ignores.
 
 **Examples:**
 
@@ -582,13 +572,11 @@ claudelint format --fix
 claudelint format --verbose
 ```
 
-See [File Discovery](/guide/file-discovery) for the full list of file patterns discovered by claudelint.
-
 ## Development
 
 ### watch
 
-Watch the working directory from the start of the first check. After a relevant edit, claudelint checks the whole project. If you edit a file during a check, the watcher waits for that check to finish and reports only the latest result.
+Recheck the project on each relevant edit. Edits during a run queue another check. Only the latest result appears.
 
 **Usage:**
 
@@ -606,9 +594,9 @@ claudelint watch [options]
 | `--no-config` | Disable configuration file loading | - |
 | `--debounce <ms>` | Debounce interval in milliseconds | `300` |
 
-The watcher responds to Markdown, JSON, shell scripts, skill scripts, supported YAML files, `.codex/config.toml`, ignore files and project rules in `.claudelint/rules/`. It also tracks files that validators read or look for, including missing imports. It follows the selected config and its `extends` chain outside the working directory and reloads local JavaScript and TypeScript helpers used by project rules. It skips `.git/`, `node_modules/` and `.claudelint-cache/`.
+The watcher tracks [project files](/guide/file-discovery), imports, ignore files, inherited configs and custom rules, including their local helpers. It skips `.git/`, `node_modules/` and `.claudelint-cache/`.
 
-The watcher reloads configuration and project rules on each check. If the configuration is invalid, correct it and save the file to run the check again. With `--warnings-as-errors`, the summary marks a check with warnings as failed and the watcher keeps running.
+Each check reloads rules and settings. With `--warnings-as-errors`, warnings fail the check and the watcher keeps running.
 
 **Examples:**
 
@@ -630,7 +618,7 @@ Press `Ctrl+C` to stop watching.
 
 ### install-plugin
 
-Print Claude Code installation instructions. Add `--json` for machine-readable setup information. This command does not install the plugin. For either host, follow [Use the plugin](/integrations/claude-code-plugin).
+Print [Claude Code plugin instructions](/integrations/claude-code-plugin) without installing the plugin. Use `--json` for scripts.
 
 ```bash
 claudelint install-plugin --json
@@ -638,7 +626,7 @@ claudelint install-plugin --json
 
 ## Output streams
 
-`check-all --format json` writes one object to stdout. Read `errorCount` and `warningCount` for totals, or `validators[].errors` and `validators[].warnings` for findings. With `--quiet`, the warning arrays are empty and `warningCount` still includes all warnings. Status messages go to stderr. This shape differs from [API results](/api/formatters).
+`check-all --format json` writes a report to stdout and status messages to stderr. `errorCount` and `warningCount` include all findings. `--quiet` empties `validators[].warnings` without changing the count. [API results](/api/formatters) use a different format.
 
 Use Bash's `pipefail` to keep a failing exit status when piping through `jq`.
 
@@ -647,9 +635,9 @@ set -o pipefail
 claudelint check-all --format json | jq -r '.validators[].errors[].ruleId'
 ```
 
-Replace `errors` with `warnings` to list warning IDs. To save a report directly, use `claudelint check-all --format sarif > results.sarif`.
+Replace `errors` with `warnings` to list warning IDs.
 
-With a configuration present, `print-config`, `resolve-config`, `list-rules`, `check-deprecated` and `migrate` write JSON output to stdout. In [CI](/integrations/ci), capture stdout separately so diagnostics stay out of the JSON.
+In [CI](/integrations/ci), capture stdout separately to keep diagnostics out of JSON reports.
 
 ## Environment Variables
 
@@ -662,18 +650,18 @@ With a configuration present, `print-config`, `resolve-config`, `list-rules`, `c
 
 Color is auto-detected based on TTY status. The `--color` and `--no-color` flags override environment variables.
 
-claudelint checks the npm registry for newer versions once every 24 hours and displays a notification if an update is available. Set `CI=true` or `NO_UPDATE_NOTIFIER=1` to suppress this behavior.
+claudelint checks for updates once a day.
 
 ## Exit codes
 
-Without a configured warning limit, `check-all` allows warnings and individual validators fail on the first warning. For both commands, `--max-warnings` overrides the configured limit. Use `-1` to allow any number of warnings. `--warnings-as-errors` fails on the first warning even when the limit allows more.
+By default, `check-all` allows warnings and individual validators fail on them. `--max-warnings` overrides the configured limit (`-1` allows any number). `--warnings-as-errors` always fails on the first warning.
 
 - **0** means the command passed its threshold. `check-all` can succeed with warnings or zero files checked. Read the summary to confirm coverage. `--allow-empty-input` suppresses the empty-input message.
 - **1** indicates a lint error or a warning that fails the run. A validator also returns 1 when an explicit `--path` or `--skill` matches nothing.
 - **2** indicates invalid options, invalid configuration or a runtime failure in `check-all`.
 - **130** indicates an interrupted `check-all`.
 
-For CI, use `check-all --max-warnings 0` to reject any warning. To allow warnings, omit the limit and leave `--strict` and `--warnings-as-errors` off.
+Use `check-all --max-warnings 0` to reject warnings in CI.
 
 ## See Also
 

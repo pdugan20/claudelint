@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -64,23 +64,6 @@ WebSocket server using ws:// protocol for local development
 ## How To Fix
 
 Change the URL scheme to ws:// (unencrypted) or wss:// (encrypted). Use wss:// for production servers and ws:// only for local development.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-websocket-invalid-protocol": "off"
-  }
-}
-```
 
 ## Related Rules
 

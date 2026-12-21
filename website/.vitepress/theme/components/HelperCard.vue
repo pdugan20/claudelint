@@ -32,9 +32,11 @@ defineProps<{
     box-shadow 0.2s;
 }
 
-.helper-card:hover {
-  border-color: var(--vp-c-border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .helper-card:hover {
+    border-color: var(--vp-c-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .helper-card-name {

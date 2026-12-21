@@ -54,9 +54,11 @@ defineProps<{
     background 0.2s;
 }
 
-.schema-ref-pill:hover {
-  border-color: var(--vp-c-border);
-  background: var(--vp-c-bg-alt);
+@media (hover: hover) and (pointer: fine) {
+  .schema-ref-pill:hover {
+    border-color: var(--vp-c-border);
+    background: var(--vp-c-bg-alt);
+  }
 }
 
 .schema-ref-dot {

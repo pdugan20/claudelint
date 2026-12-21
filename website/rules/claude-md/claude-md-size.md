@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -96,19 +96,6 @@ Allow up to 150,000 characters when every session uses a 1M context window:
 ## When Not To Use It
 
 If every session uses a 1M context window, raise `maxSize` to that window's limit instead of turning the rule off.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-size": "off"
-  }
-}
-```
 
 ## Related Rules
 

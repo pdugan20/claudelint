@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -54,23 +54,6 @@ version: 0.1.0
 ## How To Fix
 
 Add a `version` field to the frontmatter section of your SKILL.md file. Use semantic versioning (e.g., `version: 1.0.0`). Start with `0.1.0` for new skills that are not yet stable.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-missing-version": "warn"
-  }
-}
-```
 
 ## Related Rules
 

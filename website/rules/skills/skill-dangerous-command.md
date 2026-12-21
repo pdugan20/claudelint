@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -61,26 +61,9 @@ dd if=/dev/zero of=./test-image.img bs=1M count=100
 
 Remove the dangerous command and replace it with a safer alternative. For file deletion, use targeted paths instead of root-level operations. For disk operations, write to regular files or use higher-level tools with safety checks.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 This rule should almost never be disabled. If you are writing a system administration tool that intentionally performs low-level disk operations, consider using an allowlist approach instead of disabling the rule entirely.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-dangerous-command": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Codex skill metadata](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Codex skill metadata](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -53,23 +53,6 @@ dependencies:
 ## How To Fix
 
 Fix the YAML syntax or the field reported. Quote strings, use true or false for `allow_implicit_invocation`, and check icon paths from the skill folder.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-openai-yaml-invalid": "off"
-  }
-}
-```
 
 ## Related Rules
 

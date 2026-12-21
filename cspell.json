@@ -54,6 +54,9 @@
     "modelcontextprotocol",
     "stefanzweifel",
     "executability",
+    "fixability",
+    "ScheduleWakeup",
+    "SubagentHandback",
     "APFS",
     "OUTPUTSTYLE",
     "mycompany",
@@ -64,9 +67,34 @@
   "dictionaries": ["typescript", "node", "npm", "css", "html", "bash"],
   "overrides": [
     {
+      "filename": "website/api/**/*.md",
+      "words": ["asyncRewake", "evals", "xhigh"]
+    },
+    {
+      "filename": "website/api/schemas/settings.md",
+      "words": [
+        "agentPushNotifEnabled",
+        "allowAllClaudeAiMcps",
+        "bubblewrap",
+        "bwrap",
+        "claudeai",
+        "disabledMcpjsonServers",
+        "disableSideloadFlags",
+        "enabledMcpjsonServers",
+        "fileCheckpointingEnabled",
+        "inputNeededNotifEnabled",
+        "nonoverlapping",
+        "preferredNotifChannel",
+        "ultracode"
+      ]
+    },
+    {
       "filename": "website/rules/**/*.md",
       "words": [
+        "autolinks",
         "autofixable",
+        "mintlify",
+        "toplevel",
         "unfixable",
         "noncompliant",
         "misconfigured",
@@ -78,6 +106,14 @@
         "Bassh",
         "cret"
       ]
+    },
+    {
+      "filename": "website/rules/skills/skill-frontmatter-unknown-keys.md",
+      "words": ["contxt"]
+    },
+    {
+      "filename": "website/rules/skills/skill-openai-yaml-unknown-keys.md",
+      "words": ["allow_implicit_invokation"]
     },
     {
       "filename": "website/development/custom-rules.md",

@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -63,23 +63,6 @@ HTTP server with a valid URL
 ## How To Fix
 
 Add a non-empty url field to the MCP server configuration. The URL should be a fully qualified address including the scheme (http:// or https://).
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-http-empty-url": "off"
-  }
-}
-```
 
 ## Related Rules
 

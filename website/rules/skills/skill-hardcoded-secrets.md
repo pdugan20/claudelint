@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -62,26 +62,9 @@ Set the `DEPLOY_TOKEN` environment variable before running.
 
 Replace hardcoded secrets with environment variable references (e.g., `$API_KEY` or `process.env.API_KEY`). Store actual secret values in a secure secrets manager or `.env` file that is excluded from version control.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 This rule should almost never be disabled. If you have a test fixture that contains fake/example secrets, add a comment with "example" or "placeholder" on the line to suppress the warning.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-hardcoded-secrets": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+[Claude Code Settings](/validators/settings) · Enabled in recommended
 
 ## Rule Details
 
@@ -45,23 +45,6 @@ Permission using valid tool names
 ## How To Fix
 
 Check the tool name against the list of valid tools: Agent, Artifact, AskUserQuestion, Bash, CodeHost, CronCreate, CronDelete, CronList, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, Glob, Grep, ListAgents, ListMcpResourcesTool, ListPlugins, ListSkills, LSP, McpEvents, Monitor, NotebookEdit, PowerShell, propose_skills, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, REPL, ReportFindings, ScheduleWakeup, SearchPlugins, SearchSkills, SendFeedback, SendMessage, SendUserFile, ShareOnboardingGuide, Skill, SuggestPluginInstall, SuggestSkills, TaskCreate, TaskGet, TaskList, SubagentHandback, TaskOutput, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write, McpTaskCheck, SavePlugin, Task, SlashCommand. For MCP servers, use the mcp__ prefix followed by the server name.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "settings-invalid-permission": "off"
-  }
-}
-```
 
 ## Related Rules
 

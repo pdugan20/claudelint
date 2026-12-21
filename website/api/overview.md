@@ -2,24 +2,18 @@
 description: Explore the claudelint programmatic API. Compare the functional API and ClaudeLint class to choose the right style for build scripts, CI pipelines, and IDE integrations.
 ---
 
-# Node.js API
+# API Reference
 
 Use `claude-code-lint` to integrate validation into a script, editor or build tool. To look up a field in a file the linter reads, see [file schemas](/api/schemas).
 
-## Quick start
-
-In a project with both instruction files, you can select both [readers](/guide/configuration#targets) explicitly. Use TypeScript or an ES module for examples with top-level `await`.
+## Quick Start
 
 ```typescript
 import { lint, formatResults } from 'claude-code-lint';
 
-const results = await lint(['CLAUDE.md', 'AGENTS.md'], {
-  config: { targets: ['claude-code', 'codex'] },
-});
+const results = await lint(['CLAUDE.md']);
 console.log(await formatResults(results));
 ```
-
-An explicit `config` overrides configuration file discovery. Omit it to use the project configuration. Inspect each [result](/api/types#lintresult) for messages.
 
 ## Choosing an API Style
 

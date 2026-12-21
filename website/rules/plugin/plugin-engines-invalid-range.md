@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -43,23 +43,6 @@ A minimum Claude Code version
 ## How To Fix
 
 Write a semver range such as `">=2.1.400"`, `"^2.1"`, or `">=2.1.0 <3.0.0"`, or remove the `engines` field.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-engines-invalid-range": "off"
-  }
-}
-```
 
 ## Related Rules
 

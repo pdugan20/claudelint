@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Codex MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Codex MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -55,23 +55,6 @@ bearer_token_env_var = "FIGMA_OAUTH_TOKEN"
 ## How To Fix
 
 Fix the reported value, keep one of command or url, and remove settings for the transport the server does not use.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-codex-server-invalid": "off"
-  }
-}
-```
 
 ## Related Rules
 

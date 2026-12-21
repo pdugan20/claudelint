@@ -2,9 +2,18 @@
 description: "Schema reference for .claude/rules/*.md YAML frontmatter including path-scoping patterns."
 ---
 
-# Claude Code path-scoped instructions
+# Rules File Frontmatter
+
+<SchemaRef
+  validator="CLAUDE.md" validator-link="/validators/claude-md"
+  docs="Path-specific rules" docs-link="https://code.claude.com/docs/en/memory#path-specific-rules"
+/>
+
+<llm-only>
 
 [Validator](/validators/claude-md) · [Path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules)
+
+</llm-only>
 
 These files contain instructions for Claude Code. To configure claudelint checks, see [lint rules](/guide/configuration#rules).
 

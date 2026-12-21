@@ -2,11 +2,20 @@
 description: 'Schema reference for SKILL.md YAML frontmatter fields, types, and constraints.'
 ---
 
-# Claude Code SKILL.md frontmatter
+# SKILL.md Frontmatter
+
+<SchemaRef
+  validator="Skills" validator-link="/validators/skills"
+  docs="Skills frontmatter reference" docs-link="https://code.claude.com/docs/en/skills#frontmatter-reference"
+/>
+
+<llm-only>
 
 [Validator](/validators/skills) · [Skills frontmatter reference](https://code.claude.com/docs/en/skills#frontmatter-reference)
 
-For portable skills, provide both `name` and `description`. See [Agent Skills and Codex metadata](/validators/skills) for shared fields and `agents/openai.yaml`. The `version` extension is optional.
+</llm-only>
+
+For portable skills, provide both `name` and `description`. The `version` extension is optional.
 
 Skills are defined as `SKILL.md` files in skill directories. The YAML frontmatter controls the skill's behavior, visibility, and tool access.
 

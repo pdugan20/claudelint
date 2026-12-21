@@ -2,11 +2,18 @@
 description: 'Schema reference for .mcp.json MCP server configuration including all transport types.'
 ---
 
-# Claude Code MCP configuration
+# MCP Configuration
+
+<SchemaRef
+  validator="MCP" validator-link="/validators/mcp"
+  docs="MCP servers" docs-link="https://code.claude.com/docs/en/mcp"
+/>
+
+<llm-only>
 
 [Validator](/validators/mcp) · [MCP servers](https://code.claude.com/docs/en/mcp)
 
-For Codex, see [MCP servers in TOML](/validators/mcp#codex-config-toml).
+</llm-only>
 
 The `.mcp.json` file configures Model Context Protocol servers. It supports a wrapped format (`{ "mcpServers": { ... } }`) for project scope or a flat format (`{ "server-name": { ... } }`) for plugin scope.
 

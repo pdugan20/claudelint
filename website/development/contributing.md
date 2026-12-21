@@ -27,7 +27,7 @@ Report findings through `context.report`. See [diagnostic collection](/developme
 
 ## Commit messages
 
-Use Conventional Commits, for example `docs: explain Codex instruction selection`. See the [contributor guide](https://github.com/pdugan20/claudelint/blob/main/CONTRIBUTING.md#commit-message-guidelines).
+Use Conventional Commits, for example `docs: clarify import paths`. See the [contributor guide](https://github.com/pdugan20/claudelint/blob/main/CONTRIBUTING.md#commit-message-guidelines).
 
 ## Adding validation rules
 

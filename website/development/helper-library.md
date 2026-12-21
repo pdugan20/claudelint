@@ -24,6 +24,61 @@ for (const { line, text, match } of findLinesMatching(content, /TODO:/)) {
 
 The following sections show excerpts from a rule's `validate(context)` callback. See the [full rule](/development/custom-rules#quick-start) for the surrounding code.
 
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; margin: 16px 0;">
+
+<HelperCard
+  name="Headings"
+  returns="hasHeading, extractHeadings"
+  description="Check for specific headings and analyze document structure."
+  link="#headings"
+/>
+
+<HelperCard
+  name="Pattern Matching"
+  returns="matchesPattern, countOccurrences, findLinesMatching"
+  description="Search content with strings and regular expressions."
+  link="#pattern-matching"
+/>
+
+<HelperCard
+  name="Frontmatter"
+  returns="extractFrontmatter, validateSemver"
+  description="Parse YAML frontmatter and validate version fields."
+  link="#frontmatter"
+/>
+
+<HelperCard
+  name="File System"
+  returns="fileExists, readFileContent"
+  description="Check file existence and read file content."
+  link="#file-system"
+/>
+
+<HelperCard
+  name="Parsing"
+  returns="parseJSON, parseYAML"
+  description="Safely parse JSON and YAML data formats."
+  link="#parsing"
+/>
+
+<HelperCard
+  name="Markdown Utilities"
+  returns="extractBodyContent, stripCodeBlocks, extractImports, extractImportsWithLineNumbers, getFrontmatterFieldLine, countLines"
+  description="Manipulate markdown structure: extract body, strip fences, find imports."
+  link="#markdown-utilities"
+/>
+
+<HelperCard
+  name="Patterns and Constants"
+  returns="escapeRegExp, containsEnvVar, isValidSemver, isImportPath"
+  description="Regex escaping, environment variable detection, and path classification."
+  link="#patterns-and-constants"
+/>
+
+</div>
+
+<llm-only>
+
 | Task | Helpers |
 |---|---|
 | [Headings](#headings) | `hasHeading`, `extractHeadings` |
@@ -33,6 +88,8 @@ The following sections show excerpts from a rule's `validate(context)` callback.
 | [Parsing](#parsing) | `parseJSON`, `parseYAML` |
 | [Markdown Utilities](#markdown-utilities) | `extractBodyContent`, `stripCodeBlocks`, `extractImports`, `extractImportsWithLineNumbers`, `getFrontmatterFieldLine`, `countLines` |
 | [Patterns and Constants](#patterns-and-constants) | `escapeRegExp`, `containsEnvVar`, `isValidSemver`, `isImportPath` |
+
+</llm-only>
 
 ## Headings
 

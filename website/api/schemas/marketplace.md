@@ -2,9 +2,18 @@
 description: "Schema reference for marketplace.json plugin catalog including owner, plugin entries, and source types."
 ---
 
-# Claude Code marketplace metadata
+# Marketplace Metadata
+
+<SchemaRef
+  validator="Plugin" validator-link="/validators/plugin"
+  docs="Plugin marketplaces" docs-link="https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file"
+/>
+
+<llm-only>
 
 [Validator](/validators/plugin) · [Plugin marketplaces](https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file)
+
+</llm-only>
 
 For individual plugin metadata, see the [Claude Code manifest](/api/schemas/plugin).
 

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -59,23 +59,6 @@ Check the current project status.
 ## How To Fix
 
 Add `argument-hint: "<description of expected arguments>"` to the SKILL.md frontmatter. Use angle brackets or descriptive placeholder text so users know what to provide, for example: `argument-hint: "<file path> [--verbose]"`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-arguments-without-hint": "warn"
-  }
-}
-```
 
 ## Related Rules
 

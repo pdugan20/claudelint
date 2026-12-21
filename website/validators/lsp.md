@@ -4,24 +4,25 @@ description: Validate Language Server Protocol configuration for transport setti
 
 # LSP Validator
 
-Check language server definitions in a Claude Code project’s `.claude/lsp.json` or a plugin’s `.lsp.json`.
+The LSP validator checks Language Server Protocol configuration files for transport settings, language IDs, file extensions, and server commands.
 
 ## What It Checks
 
 - Transport configuration (stdio, TCP)
 - Language ID format and validity
 - File extension format
-- Server command existence
+- Server command format
 - Configuration file paths
 
 ## Rules
 
 <!--@include: ../data/featured/lsp.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-lsp
+npx claudelint validate-lsp --verbose
 ```
 
 ## See Also

@@ -1,24 +1,12 @@
 ---
-description: Look up Claude Code file fields and find the checks for Codex configuration, Agent Skills and portable plugins.
+description: Look up Claude Code configuration fields, accepted values, and schema files.
 ---
 
-# File schemas
+# Configuration Schemas
 
-A schema describes the fields a file accepts. The [rules index](/rules/overview) shows which checks are enabled by a preset, including optional conventions. For claudelint’s own settings, see [configuration](/guide/configuration).
+Select a file to see its fields and validation rules. For claudelint’s own settings, see [Configuration](/guide/configuration).
 
-## Codex and shared formats
-
-| File | Checks |
-|---|---|
-| `AGENTS.md` and `AGENTS.override.md` | [Instruction selection and size](/validators/claude-md#codex) |
-| `SKILL.md` and `agents/openai.yaml` | [Shared fields and Codex metadata](/validators/skills) |
-| `.codex/config.toml` | [MCP server tables](/validators/mcp#codex-config-toml) and [inline hooks](/validators/hooks#claude-code-and-codex) |
-| `.codex/hooks.json` | [Codex events and handlers](/validators/hooks) |
-| `plugin.json` and `.codex-plugin/plugin.json` | [Portable and Codex manifests](/validators/plugin#portable-and-codex-manifests) |
-
-The TOML checks cover those sections only. For supported locations, see [file discovery](/guide/file-discovery).
-
-## Claude Code fields {#quick-reference}
+## Quick Reference
 
 | Schema | Config File | Official Docs |
 |--------|-------------|---------------|
@@ -33,7 +21,7 @@ The TOML checks cover those sections only. For supported locations, see [file di
 | [Output Styles](/api/schemas/output-styles) | `.claude/output-styles/*.md` frontmatter | [Output styles](https://code.claude.com/docs/en/output-styles#frontmatter) |
 | [Rules](/api/schemas/rules) | `.claude/rules/*.md` frontmatter | [Path-specific rules](https://code.claude.com/docs/en/memory#path-specific-rules) |
 
-For policy and classifier YAML, see [Claude Approvals](/validators/approvals).
+See [Claude Approvals](/validators/approvals) for policy and classifier YAML, and [Targets](/guide/configuration#targets) for other file formats.
 
 ## Valid Values Reference
 

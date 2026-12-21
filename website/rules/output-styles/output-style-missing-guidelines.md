@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended
 
 ## Rule Details
 
@@ -73,23 +73,6 @@ description: Report output format
 ## How To Fix
 
 Add a `## Guidelines`, `## Rules`, or `## Format` section to the output style body. Document the formatting rules, conventions, and any special instructions within that section.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-missing-guidelines": "warn"
-  }
-}
-```
 
 ## Related Rules
 

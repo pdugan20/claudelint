@@ -12,6 +12,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { log } from '../util/logger';
+import { markdown } from './markdown-examples';
 
 interface RuleOptions {
   ruleId: string;
@@ -113,12 +114,15 @@ function parseRuleDocumentation(filePath: string): DocOptions | null {
   // Check if doc says "no options"
   const saysNoOptions = /does not have (any )?configuration options/i.test(content);
 
-  // Extract documented option names (look for ### `optionName`)
-  const documentedOptions: string[] = [];
-  const optionMatches = content.matchAll(/^### `(\w+)`$/gm);
-  for (const match of optionMatches) {
-    documentedOptions.push(match[1]);
+  // Generated pages list options as JSON objects. Only read examples in
+  // this section, so a field in an unrelated fixture can't satisfy the check.
+  const section = content.split(/^## Options$/m)[1]?.split(/^## /m)[0] ?? '';
+  const names = new Set(Array.from(section.matchAll(/^### `(\w+)`$/gm), (match) => match[1]));
+  for (const token of markdown.parse(section, {})) {
+    if (token.type !== 'fence' || token.info.trim() !== 'json') continue;
+    for (const name of Object.keys(JSON.parse(token.content))) names.add(name);
   }
+  const documentedOptions = [...names];
 
   return {
     ruleId,
@@ -132,10 +136,7 @@ function parseRuleDocumentation(filePath: string): DocOptions | null {
 /**
  * Compare implementation and documentation
  */
-function findMismatches(
-  implementation: RuleOptions,
-  documentation: DocOptions
-): Mismatch[] {
+function findMismatches(implementation: RuleOptions, documentation: DocOptions): Mismatch[] {
   const mismatches: Mismatch[] = [];
   const ruleId = implementation.ruleId;
 
@@ -158,7 +159,11 @@ function findMismatches(
   }
 
   // Case 3: Options in code not documented
-  if (implementation.hasOptions && documentation.hasOptionsSection && !documentation.saysNoOptions) {
+  if (
+    implementation.hasOptions &&
+    documentation.hasOptionsSection &&
+    !documentation.saysNoOptions
+  ) {
     for (const option of implementation.options) {
       if (!documentation.documentedOptions.includes(option)) {
         mismatches.push({
@@ -282,8 +287,8 @@ function main() {
   }
 
   // Group by severity
-  const errors = allMismatches.filter(m => m.severity === 'error');
-  const warnings = allMismatches.filter(m => m.severity === 'warning');
+  const errors = allMismatches.filter((m) => m.severity === 'error');
+  const warnings = allMismatches.filter((m) => m.severity === 'warning');
 
   log.divider();
   log.bold('ISSUES FOUND');

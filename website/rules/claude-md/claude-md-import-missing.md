@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -42,26 +42,9 @@ An `@path` import referencing a file that exists on disk
 
 Verify the import path is correct and the target file exists. Check for typos in the filename or directory. If the file was moved or renamed, update the `@path` import path to match. If the file was intentionally deleted, remove the `@path` import.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 There is no reason to disable this rule. Broken imports always indicate a problem that should be resolved.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-import-missing": "off"
-  }
-}
-```
 
 ## Related Rules
 

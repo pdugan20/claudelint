@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Codex skill metadata](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Codex skill metadata](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -39,23 +39,6 @@ policy:
 ## How To Fix
 
 Correct the spelling, or remove the key if ChatGPT and Codex do not support it.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-openai-yaml-unknown-keys": "off"
-  }
-}
-```
 
 ## Related Rules
 

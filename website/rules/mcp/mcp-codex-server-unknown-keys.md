@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Codex MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Codex MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -42,23 +42,6 @@ http_headers = { "X-Team" = "design" }
 ## How To Fix
 
 Rename the setting to Codex's name, or remove it if Codex has no equivalent.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-codex-server-unknown-keys": "off"
-  }
-}
-```
 
 ## Related Rules
 

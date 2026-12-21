@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Project instructions](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Project instructions](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -143,19 +143,6 @@ Strict mode: warn after 10 sections:
 ## When Not To Use It
 
 Disable this rule if your project intentionally maintains a single large CLAUDE.md file and the team finds the flat structure easier to manage.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-content-too-many-sections": "off"
-  }
-}
-```
 
 ## Related Rules
 

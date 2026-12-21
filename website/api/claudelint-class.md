@@ -4,17 +4,13 @@ description: Use the ClaudeLint class for shared configuration, progress trackin
 
 # ClaudeLint Class API
 
-The `ClaudeLint` class is the primary interface for programmatic linting. Use it when you need shared configuration, progress tracking, selective auto-fix, or multiple operations on the same instance.
+Reuse a `ClaudeLint` instance for shared configuration, progress tracking or selective fixes. For one-off checks, see the [Functional API](./functional-api.md).
 
-The constructor rejects unknown rule IDs, invalid severities and invalid rule options. It does not load project rule modules. For projects with custom rules, use the CLI or supply an explicit `config` with built-in rules.
-
-For simple one-off operations, see the [Functional API](./functional-api.md).
+The constructor rejects unknown rule IDs, invalid severities and invalid options. Use the CLI for custom rules.
 
 ## Constructor
 
 ### new ClaudeLint(options?)
-
-Pass the same [options](/api/types#claudelintoptions) as the `lint` function and reuse this instance across calls. Set [targets](/guide/configuration#targets) for instruction readers. [Lint results](/api/types#lintresult) include messages and any proposed fixes.
 
 - **Parameters:** `options` ([ClaudeLintOptions](./types.md#claudelintoptions), optional) - Configuration options
 
@@ -25,7 +21,6 @@ const linter = new ClaudeLint({
   fix: true,
   cwd: process.cwd(),
   config: {
-    targets: ['claude-code', 'codex'],
     rules: { 'claude-md-size': 'warn' },
   },
 });
@@ -35,9 +30,9 @@ const linter = new ClaudeLint({
 
 ### lintFiles()
 
-Lints files matching the provided glob patterns. Each call discovers which instruction files the configured agents read and shares that selection across the batch. Call `lintFiles` again to pick up new instruction files.
+Lints files matching the provided glob patterns.
 
-If a file cannot be read, its result contains a read error. If your `fix` callback throws, both `lintFiles` and `lintText` reject with the original error.
+Unreadable files produce error results. If `fix` throws, `lintFiles` and `lintText` reject with that error.
 
 - **Parameters:** `patterns` (`string[]`) - Glob patterns to match files
 - **Returns:** [`LintResult[]`](./types.md#lintresult) - One result per matched file
@@ -63,7 +58,7 @@ for (const result of results) {
 
 ### lintText()
 
-Pass a [virtual file path](/api/types#linttextoptions) to select a validator. A generated filename can match no validator and return no findings. The source stays in memory. Rules can still read referenced files. For an ignored path, `lintText` returns `[]`. Pass `warnIgnored: true` to get one result with a warning instead.
+Supply a [virtual path](/api/types#linttextoptions) to select a validator. Rules can read referenced files. Ignored paths return `[]` unless `warnIgnored: true` requests a warning.
 
 - **Parameters:** `code` (`string`) - The text content to lint; `options` ([LintTextOptions](./types.md#linttextoptions), optional) - The `filePath` option determines which validators run
 - **Returns:** [`LintResult[]`](./types.md#lintresult)
@@ -134,7 +129,7 @@ console.log('Active rules:', config.rules);
 
 ### isPathIgnored()
 
-Checks the path against `config.ignorePatterns`. Relative filenames start at `cwd`. Relative patterns start at the config file’s directory, or at `cwd` for an inline config. Patterns use Git ignore syntax. `cache/` matches directories at any depth and `/CLAUDE.md` selects the file at the root. A later `!` pattern can include an excluded file. The top-level `ignorePatterns` option controls glob expansion in `lintFiles`. Set `ignore: false` to disable both filters.
+Check `config.ignorePatterns` using Git ignore syntax. Files resolve from `cwd` and patterns from the config directory (`cwd` for inline config). The top-level `ignorePatterns` filters `lintFiles` globs. Set `ignore: false` to disable both filters.
 
 - **Parameters:** `filePath` (`string`) - Path to check
 - **Returns:** `boolean`
@@ -208,11 +203,11 @@ console.log(`Total rules: ${allRules.size}`);
 
 ### outputFixes()
 
-Writes a result when `output` is defined and differs from `source`. Each result applies only to its own file. Include skill scripts in the input globs to fix them alongside `SKILL.md`.
+Write changed `output` to each result’s own file. Include skill scripts in the input globs to fix them alongside `SKILL.md`.
 
-The method checks the original `source` against the file on disk before applying changes. It also rejects conflicting edits when different paths resolve to the same path on disk. If a source is missing, changed or read-only, it rejects the operation. Run lint again on the current files before retrying.
+Writes require the original `source`, a matching file on disk and no conflicting edits to that file. Lint again after any changes.
 
-Each replacement is atomic, but the filesystem offers no lock between the last comparison and replacement. Avoid simultaneous saves. If a later file changes during a batch, the error lists any files already saved.
+Replacements are atomic per file. Avoid concurrent saves between the final comparison and replacement. On a partial failure, the error lists files already saved.
 
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 
@@ -234,11 +229,11 @@ await ClaudeLint.outputFixes(results);
 
 ### getFixedContent()
 
-Previews each change without writing to disk. A fix that removes all content maps the file path to an empty string. A result without `output` or with unchanged content has no entry.
+Preview changes in memory. Empty strings represent fixes that remove all content. Unchanged files are omitted.
 
-If you combine results from several lint runs, both methods accept repeated changes to the same `filePath` only when `source` and `output` match. If either differs, `getFixedContent` throws and `outputFixes` rejects before writing. Run the desired fixes together on the current source to resolve the conflict.
+Both methods reject conflicting `source` or `output` values for the same `filePath` before writing. Run the fixes together to resolve conflicts.
 
-The preview uses the supplied paths without reading the filesystem. You can preview an in-memory result without a `source`. Writing still requires the original source.
+Unlike `outputFixes`, previews can omit `source`.
 
 - **Parameters:** `results` (`LintResult[]`) - Results from a lint run with `fix: true`
 - **Returns:** `Map<string, string>` - Map of file path to fixed content

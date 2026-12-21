@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -72,23 +72,6 @@ metadata:
 ## How To Fix
 
 Check for typos in the field name. Move custom values under `metadata`. For a Claude Code field in a skill for Codex, remove it, or add "claude-code" to `targets` if the skill is also used in Claude Code.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-frontmatter-unknown-keys": "warn"
-  }
-}
-```
 
 ## Related Rules
 

@@ -1,25 +1,60 @@
 ---
-description: See how claudelint catches missing Claude Code imports and oversized Codex instruction chains before a session starts.
+description: Learn why claudelint exists, what problems it solves in Claude Code projects, and how it catches silent misconfigurations before they cause failures.
 ---
 
 # Why claudelint?
 
-A file can look right on its own and still leave Claude Code without the instructions you intended. claudelint checks the connections between your instructions, skills and settings.
+Claude Code projects depend on files that reference each other. claudelint catches broken references before you start a session.
 
-## An import points to the old path
+## The Problem
 
-You move a testing guide to `docs/testing.md`. Your `CLAUDE.md` still says `@testing.md`. The [missing import check](/rules/claude-md/claude-md-import-missing) points to the line that needs updating.
+### Configuration sprawl
 
-## A hook points to a missing script
+A serious Claude Code setup quickly becomes a project inside your project. What starts as a single CLAUDE.md grows into a tree of interconnected files:
 
-Your team renames `lint.sh` to `check.sh`, but a hook in `.claude/settings.json` still runs `lint.sh`. The [hook script check](/rules/hooks/hooks-missing-script) catches the stale path before the next session.
+```text
+.claude/
+  settings.json
+  settings.local.json
+  rules/*.md
+  skills/
+    deploy/SKILL.md, deploy.sh
+    test-runner/SKILL.md, run-tests.sh
+    code-review/SKILL.md
+  agents/
+    reviewer.md
+    planner.md
+.mcp.json
+.lsp.json
+CLAUDE.md
+```
 
-## A nested instruction file no longer fits
+Rename a skill and an agent can still refer to its old name. Move a script and a hook in `.claude/settings.json` can still point to its old path.
 
-Your root `AGENTS.md` is 24 KiB. The one in `packages/web/` adds another 12 KiB. Both fit on their own. Together they exceed Codex’s default 32 KiB budget. [Select Codex](/guide/configuration#targets) to check [the combined size](/rules/claude-md/claude-md-codex-size).
+### No built-in guardrails
 
-## What else can I check?
+Each file can be valid on its own. A JSON parser won’t tell you that a hook script is missing or that a skill references a file you just moved.
 
-[File discovery](/guide/file-discovery) lists the supported paths, from shared skills to Claude Code subagents and Codex hooks. The [rules index](/rules/overview) shows which checks the recommended preset enables. You can also opt in to team conventions or write a [custom rule](/development/custom-rules).
+## How claudelint Helps
 
-[Run your first check](/guide/getting-started) locally, then [use the same configuration in CI](/integrations/ci).
+Run the same check locally and [in CI](/integrations/ci) to catch issues in the change that introduced them.
+
+```bash
+npx claudelint check-all
+```
+
+## What It Catches
+
+```text
+CLAUDE.md (1 error)
+  2  error  Imported file not found: testing.md  claude-md-import-missing
+
+.claude/agents/deploy-agent.md (1 error)
+  0  error  Referenced skill not found: run-tests  agent-skills-not-found
+```
+
+## Next Steps
+
+- [Getting Started](/guide/getting-started)
+- [Rules Reference](/rules/overview)
+- [Auto-fix](/guide/auto-fix)

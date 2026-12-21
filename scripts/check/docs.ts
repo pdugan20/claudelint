@@ -197,34 +197,42 @@ function requireContent(route: string, ...phrases: string[]): void {
   }
 }
 const home = pages.get('/');
+const homeExport = exportsByRoute.get('/') ?? '';
 check(
   home?.meta['og:title']?.endsWith('The linter for Claude Code') &&
-    home?.meta['og:description']?.includes('Codex'),
-  'Home share card must lead with Claude Code and mention Codex support'
+    home.meta['og:description'] === home.meta.description,
+  'Home share card should match the Claude Code headline and description'
 );
-requireContent(
-  '/',
-  'Claude Code',
-  'claudelint check-all',
-  'AGENTS.md',
-  '$validate-instructions',
-  'npm install --save-dev claude-code-lint'
-);
-check(home?.ids.has('codex') && home.links.includes('#codex'), 'Missing Codex section or link');
-const instructions = pages.get('/validators/claude-md')?.text;
+requireContent('/', 'The linter for Claude Code', 'Get Started', 'View on GitHub');
 check(
-  instructions?.includes(DEFAULT_MAX_SIZE.toLocaleString('en-US')) &&
-    instructions.includes(`${DEFAULT_MAX_BYTES / 1024} KiB`),
-  '/validators/claude-md: stale instruction limits'
+  home &&
+    !home.ids.has('codex') &&
+    !/\bCodex\b|\bReplay\b/i.test([home.text, home.meta.description, homeExport].join(' ')),
+  'Keep the homepage focused on Claude Code without extra demo controls'
 );
-requireContent('/', `${DEFAULT_MAX_BYTES / 1024} KiB`);
+check(
+  homeExport.includes('npm install --save-dev claude-code-lint') &&
+    homeExport.includes('npx claudelint check-all --verbose'),
+  'The homepage Markdown must include the install and demo commands'
+);
+requireContent('/validators/claude-md', DEFAULT_MAX_SIZE.toLocaleString('en-US'));
+check(
+  pages.get('/validators/claude-md')?.cards[0]?.link === '/rules/claude-md/claude-md-size',
+  'The CLAUDE.md validator should lead with its size check'
+);
 requireContent(
   '/guide/getting-started',
   'npm install --save-dev claude-code-lint',
   'npx claudelint check-all',
-  '@docs/testing.md',
+  '@docs/testing.md'
+);
+requireContent(
+  '/guide/configuration',
   'print-config --format table',
-  'AGENTS.md'
+  'AGENTS.md',
+  `${DEFAULT_MAX_BYTES / 1024} KiB`,
+  'codex plugin add claudelint@patrick-plugins',
+  '$validate-all'
 );
 const start = pages.get('/guide/getting-started')?.text ?? '';
 const firstCheck = start.indexOf('npx claudelint check-all');
@@ -241,16 +249,10 @@ requireContent(
 requireContent(
   '/integrations/claude-code-plugin',
   '/plugin install claudelint@patrick-plugins',
-  'codex plugin add claudelint@patrick-plugins',
   '/claudelint:validate-all',
-  '$validate-all',
   ...globSync('skills/*/SKILL.md', { posix: true }).map((path) => path.split('/')[1])
 );
-requireContent(
-  '/integrations/monorepos',
-  'packages/web/AGENTS.md',
-  'Can I override inherited rules?'
-);
+requireContent('/integrations/monorepos', '--workspaces', 'Can I override inherited rules?');
 requireContent('/development/helper-library', 'findLinesMatching', 'line, text, match');
 requireContent('/development/architecture', 'instruction', 'warning threshold');
 
@@ -262,10 +264,13 @@ check(
 );
 for (const { id } of validators) {
   const command = `validate-${id}`;
-  for (const route of ['/validators/overview', '/guide/cli-reference']) {
-    requireContent(route, command);
-  }
   const category = '/validators/' + id;
+  requireContent(category, command);
+  requireContent('/guide/cli-reference', command);
+  check(
+    exportsByRoute.get('/validators/overview')?.includes(command),
+    `The Markdown validator index must include ${command}`
+  );
   check(
     pages.get('/guide/file-discovery')?.bodyLinks.includes(category) &&
       exportsByRoute.get('/guide/file-discovery')?.includes('](' + category),
@@ -274,6 +279,10 @@ for (const { id } of validators) {
   const page = pages.get(category);
   check(page?.cards.length, `${category}: no featured rules`);
   const members = rules.filter((rule) => getCategoryDir(rule.category) === id);
+  requireContent(
+    category,
+    `This validator includes ${members.length} ${members.length === 1 ? 'rule' : 'rules'}.`
+  );
   check(
     members.length === stats.categories[id as keyof typeof stats.categories]?.count,
     `${category}: invalid count`

@@ -1,11 +1,11 @@
-# Check or set up claudelint for Claude Code and Codex
+# Check or set up claudelint for Claude Code
 
 Use the user's requested scope. For a check-only request, skip installation and configuration.
 
 ## Inspect the project
 
 1. Locate the project root, package manager and installed `claudelint` executable. Use the project's installed version when available. Do not download a package during a check.
-2. Look for existing configuration, including a `claudelint` key in `package.json`. Read ignore files. Look for `CLAUDE.md`, `AGENTS.md`, `AGENTS.override.md`, `.agents/`, `.claude/`, `.codex/` and plugin manifests, including in nested packages.
+2. Look for existing configuration, including a `claudelint` key in `package.json`. Read ignore files. Look for `CLAUDE.md`, `AGENTS.md`, `.agents/`, `.claude/` and plugin manifests, including in nested packages.
 3. If the CLI is missing and installation is out of scope, report the missing dependency and stop. Use a trusted executable.
 4. Check for project code in `.claudelint/rules/`. Ordinary lint runs load these modules even if their rules are disabled. Unless the user trusts that code, use `check-all --no-custom-rules` and report that custom checks were skipped. If the installed CLI lacks this flag or the config requires custom rules, report the limitation and stop.
 
@@ -18,8 +18,7 @@ The first Claude Code check works without a configuration file. Only initialize 
 ## Confirm coverage
 
 - With a configuration, use the installed CLI to run `claudelint print-config --format table`. Read **Targets**. With no configuration, the default reader is Claude Code.
-- If Codex instruction checks are wanted and `codex` is missing, report the gap. Initialize only if the user requested a new configuration. For an authorized change to an existing config, merge `targets` into it. Use `["codex"]` for Codex alone or `["claude-code", "codex"]` for both. Preserve the preset, overrides and unrelated keys.
-- A nested `AGENTS.md` or an override alone may not trigger detection at initialization. Codex metadata, hooks, MCP servers and manifests can produce findings even with the default reader.
+- Compare the checked paths with [File Discovery](https://claudelint.com/guide/file-discovery). Consult [targets](https://claudelint.com/guide/configuration#targets) for other instruction readers. Preserve unrelated settings.
 
 ## Run and report
 

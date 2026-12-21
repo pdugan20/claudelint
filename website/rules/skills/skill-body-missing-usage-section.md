@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -80,23 +80,6 @@ Execute the deploy command.
 ## How To Fix
 
 Add a section like `## Usage`, `## Instructions`, `## Quick Start`, `## Getting Started`, `## How to Use`, or `## Examples` to the body of your SKILL.md file. Include invocation examples, expected arguments, and any flags or options the skill supports.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-body-missing-usage-section": "warn"
-  }
-}
-```
 
 ## Related Rules
 

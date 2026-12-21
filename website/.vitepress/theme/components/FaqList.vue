@@ -5,7 +5,12 @@
       :key="i"
       :class="['faq-item', { 'faq-item--open': openIndex === i }]"
     >
-      <button class="faq-question" @click="toggle(i)">
+      <button
+        type="button"
+        class="faq-question"
+        :aria-expanded="openIndex === i"
+        @click="toggle(i)"
+      >
         <svg class="faq-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none">
           <path
             d="M6 4L10 8L6 12"
@@ -72,14 +77,21 @@ function toggle(i: number) {
   line-height: 1.5;
 }
 
-.faq-question:hover {
-  color: var(--vp-c-text-2);
+@media (hover: hover) and (pointer: fine) {
+  .faq-question:hover {
+    color: var(--vp-c-text-2);
+  }
 }
 
 .faq-chevron {
   flex-shrink: 0;
   color: var(--vp-c-text-3);
-  transition: transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-question:not(:focus-visible) .faq-chevron {
+    transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  }
 }
 
 .faq-item--open .faq-chevron {

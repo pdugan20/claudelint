@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -60,23 +60,6 @@ export ENVIRONMENT="staging"
 ## How To Fix
 
 Use only supported substitution patterns: `$ARGUMENTS` for the full argument string, `$0`-`$9` for positional parameters, or `${VARIABLE}` for named variables. If the variable is part of a shell example, wrap it in a fenced code block.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-unknown-string-substitution": "warn"
-  }
-}
-```
 
 ## Related Rules
 

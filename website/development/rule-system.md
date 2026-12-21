@@ -88,7 +88,7 @@ export const rule: Rule = {
 
 **Use when:** Validating file-level properties, cross-references, or complex logic that doesn't fit in schemas.
 
-[`claude-md-size.ts`](https://github.com/pdugan20/claudelint/blob/main/src/rules/claude-md/claude-md-size.ts) first checks whether Claude Code reads the file. It counts characters in `context.fileContent`, so the check also works with unsaved input. It reports when the count reaches `maxSize`. Codex uses a separate rule for the [combined size in bytes](/rules/claude-md/claude-md-codex-size).
+[`claude-md-size.ts`](https://github.com/pdugan20/claudelint/blob/main/src/rules/claude-md/claude-md-size.ts) first checks whether Claude Code reads the file. It counts characters in `context.fileContent`, so the check also works with unsaved input. It reports when the count reaches `maxSize`.
 
 ### Choosing the Right Pattern
 

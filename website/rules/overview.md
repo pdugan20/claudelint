@@ -1,20 +1,71 @@
 ---
-description: Look up any claudelint rule by file type or ID. Compare the recommended preset, severity and automatic fixes.
+description: Browse claudelint rules by category, severity and support for automatic fixes.
 ---
 
-# Rules reference
+# Rules Reference
 
-Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when you enable a rule without an override. **Fixable** means claudelint can suggest an automatic fix.
+Browse every validation rule by category. Each rule page includes severity, examples of correct and incorrect usage, and how to fix violations.
 
-See [supported files](/guide/file-discovery), [configuration](/guide/configuration#rules) or [preview fixes](/guide/auto-fix).
+## Featured Rules
 
-## CLAUDE.md and AGENTS.md {#claude-md}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">
 
-[Which files are checked?](/validators/claude-md)
+<RuleCard rule-id="claude-md-size" description="Instruction file is over Claude Code's per-file size limit" category="CLAUDE.md" link="/rules/claude-md/claude-md-size" severity="warning" :fixable="false" :configurable="true" :recommended="true" />
+
+<RuleCard rule-id="skill-dangerous-command" description="Skill script contains dangerous commands that could cause system damage" category="Skills" link="/rules/skills/skill-dangerous-command" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+
+<RuleCard rule-id="mcp-invalid-transport" description="MCP transport type must be one of the supported values" category="MCP" link="/rules/mcp/mcp-invalid-transport" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+
+<RuleCard rule-id="agent-body-too-short" description="Agent body content should meet minimum length requirements" category="Agents" link="/rules/agents/agent-body-too-short" severity="warning" :fixable="false" :configurable="true" :recommended="false" />
+
+<RuleCard rule-id="plugin-invalid-marketplace-manifest" description="marketplace.json must conform to the marketplace schema" category="Plugin" link="/rules/plugin/plugin-invalid-marketplace-manifest" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+
+<RuleCard rule-id="skill-missing-shebang" description="Shell script lacks shebang line" category="Skills" link="/rules/skills/skill-missing-shebang" severity="warning" :fixable="true" :configurable="false" :recommended="false" />
+
+</div>
+
+<llm-only>
+
+- [`claude-md-size`](/rules/claude-md/claude-md-size) — Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
+- [`skill-dangerous-command`](/rules/skills/skill-dangerous-command) — Severity: error · Recommended: error · Fixable: no · Configurable: no
+- [`mcp-invalid-transport`](/rules/mcp/mcp-invalid-transport) — Severity: error · Recommended: error · Fixable: no · Configurable: no
+- [`agent-body-too-short`](/rules/agents/agent-body-too-short) — Severity: warn · Recommended: off · Fixable: no · Configurable: yes
+- [`plugin-invalid-marketplace-manifest`](/rules/plugin/plugin-invalid-marketplace-manifest) — Severity: error · Recommended: error · Fixable: no · Configurable: no
+- [`skill-missing-shebang`](/rules/skills/skill-missing-shebang) — Severity: warn · Recommended: off · Fixable: yes · Configurable: no
+
+</llm-only>
+
+Browse the sidebar for the complete list of rules, or see the [Validators Overview](/validators/overview) for a summary of what each category checks.
+
+## Severity Levels
+
+- **Error** — Fails the check.
+- **Warning** — Reports a finding. Use `--max-warnings` to set a limit.
+- **Off** — Skips the rule.
+
+Change [rule severity](/guide/configuration#rules) in your configuration.
+
+## Auto-fixable Rules
+
+[Preview fixes](/guide/auto-fix) before applying them.
+
+```bash
+npx claudelint check-all --fix-dry-run
+npx claudelint check-all --fix
+```
+
+## See Also
+
+- [Validators Overview](/validators/overview)
+- [Custom Rules](/development/custom-rules)
+- [CLI Reference](/guide/cli-reference)
+
+<llm-only>
+
+[CLAUDE.md](/validators/claude-md)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
-| [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) | warn | warn | No |
 | [`claude-md-content-too-many-sections`](/rules/claude-md/claude-md-content-too-many-sections) | warn | warn | No |
 | [`claude-md-file-not-found`](/rules/claude-md/claude-md-file-not-found) | error | error | No |
 | [`claude-md-file-reference-invalid`](/rules/claude-md/claude-md-file-reference-invalid) | warn | warn | No |
@@ -30,10 +81,9 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`claude-md-paths`](/rules/claude-md/claude-md-paths) | error | error | No |
 | [`claude-md-rules-circular-symlink`](/rules/claude-md/claude-md-rules-circular-symlink) | error | error | No |
 | [`claude-md-size`](/rules/claude-md/claude-md-size) | warn | warn | No |
+| [`claude-md-codex-size`](/rules/claude-md/claude-md-codex-size) | warn | warn | No |
 
-## Skills {#skills}
-
-[Which files are checked?](/validators/skills)
+[Skills](/validators/skills)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -66,8 +116,6 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`skill-name`](/rules/skills/skill-name) | error | error | No |
 | [`skill-name-directory-mismatch`](/rules/skills/skill-name-directory-mismatch) | error | error | Yes |
 | [`skill-naming-inconsistent`](/rules/skills/skill-naming-inconsistent) | off | warn | No |
-| [`skill-openai-yaml-invalid`](/rules/skills/skill-openai-yaml-invalid) | error | error | No |
-| [`skill-openai-yaml-unknown-keys`](/rules/skills/skill-openai-yaml-unknown-keys) | warn | warn | No |
 | [`skill-overly-generic-name`](/rules/skills/skill-overly-generic-name) | warn | warn | No |
 | [`skill-path-traversal`](/rules/skills/skill-path-traversal) | warn | warn | No |
 | [`skill-readme-forbidden`](/rules/skills/skill-readme-forbidden) | error | error | No |
@@ -82,10 +130,10 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`skill-unknown-string-substitution`](/rules/skills/skill-unknown-string-substitution) | off | warn | No |
 | [`skill-version`](/rules/skills/skill-version) | error | error | No |
 | [`skill-xml-tags-anywhere`](/rules/skills/skill-xml-tags-anywhere) | off | error | No |
+| [`skill-openai-yaml-invalid`](/rules/skills/skill-openai-yaml-invalid) | error | error | No |
+| [`skill-openai-yaml-unknown-keys`](/rules/skills/skill-openai-yaml-unknown-keys) | warn | warn | No |
 
-## Settings {#settings}
-
-[Which files are checked?](/validators/settings)
+[Settings](/validators/settings)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -96,9 +144,7 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`settings-permission-invalid-rule`](/rules/settings/settings-permission-invalid-rule) | error | error | No |
 | [`settings-subagent-status-line-deprecated`](/rules/settings/settings-subagent-status-line-deprecated) | warn | warn | No |
 
-## Hooks {#hooks}
-
-[Which files are checked?](/validators/hooks)
+[Hooks](/validators/hooks)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -107,14 +153,10 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`hooks-missing-script`](/rules/hooks/hooks-missing-script) | error | error | No |
 | [`hooks-pre-skill-shell-command-unsupported-type`](/rules/hooks/hooks-pre-skill-shell-command-unsupported-type) | error | error | No |
 
-## MCP {#mcp}
-
-[Which files are checked?](/validators/mcp)
+[MCP](/validators/mcp)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
-| [`mcp-codex-server-invalid`](/rules/mcp/mcp-codex-server-invalid) | error | error | No |
-| [`mcp-codex-server-unknown-keys`](/rules/mcp/mcp-codex-server-unknown-keys) | warn | warn | No |
 | [`mcp-http-empty-url`](/rules/mcp/mcp-http-empty-url) | error | error | No |
 | [`mcp-http-invalid-url`](/rules/mcp/mcp-http-invalid-url) | error | error | No |
 | [`mcp-invalid-env-var`](/rules/mcp/mcp-invalid-env-var) | warn | warn | No |
@@ -126,15 +168,13 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`mcp-websocket-empty-url`](/rules/mcp/mcp-websocket-empty-url) | error | error | No |
 | [`mcp-websocket-invalid-protocol`](/rules/mcp/mcp-websocket-invalid-protocol) | warn | warn | No |
 | [`mcp-websocket-invalid-url`](/rules/mcp/mcp-websocket-invalid-url) | error | error | No |
+| [`mcp-codex-server-invalid`](/rules/mcp/mcp-codex-server-invalid) | error | error | No |
+| [`mcp-codex-server-unknown-keys`](/rules/mcp/mcp-codex-server-unknown-keys) | warn | warn | No |
 
-## Plugin {#plugin}
-
-[Which files are checked?](/validators/plugin)
+[Plugin](/validators/plugin)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
-| [`plugin-codex-manifest-invalid`](/rules/plugin/plugin-codex-manifest-invalid) | error | error | No |
-| [`plugin-codex-paths-invalid`](/rules/plugin/plugin-codex-paths-invalid) | error | error | No |
 | [`plugin-commands-deprecated`](/rules/plugin/plugin-commands-deprecated) | warn | warn | No |
 | [`plugin-components-wrong-location`](/rules/plugin/plugin-components-wrong-location) | warn | warn | No |
 | [`plugin-dependency-not-allowlisted`](/rules/plugin/plugin-dependency-not-allowlisted) | error | error | No |
@@ -154,10 +194,10 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`plugin-portable-manifest-unknown-keys`](/rules/plugin/plugin-portable-manifest-unknown-keys) | warn | warn | No |
 | [`plugin-settings-deprecated`](/rules/plugin/plugin-settings-deprecated) | warn | warn | No |
 | [`plugin-version-required`](/rules/plugin/plugin-version-required) | warn | warn | No |
+| [`plugin-codex-manifest-invalid`](/rules/plugin/plugin-codex-manifest-invalid) | error | error | No |
+| [`plugin-codex-paths-invalid`](/rules/plugin/plugin-codex-paths-invalid) | error | error | No |
 
-## Claude Code subagents {#agents}
-
-[Which files are checked?](/validators/agents)
+[Agents](/validators/agents)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -174,9 +214,7 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`agent-skills-not-found`](/rules/agents/agent-skills-not-found) | error | error | No |
 | [`agent-tools`](/rules/agents/agent-tools) | error | error | No |
 
-## LSP {#lsp}
-
-[Which files are checked?](/validators/lsp)
+[LSP](/validators/lsp)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -187,9 +225,7 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`lsp-language-id-not-lowercase`](/rules/lsp/lsp-language-id-not-lowercase) | off | warn | No |
 | [`lsp-server-name-too-short`](/rules/lsp/lsp-server-name-too-short) | off | warn | No |
 
-## Output Styles {#output-styles}
-
-[Which files are checked?](/validators/output-styles)
+[Output Styles](/validators/output-styles)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
@@ -200,19 +236,17 @@ See [supported files](/guide/file-discovery), [configuration](/guide/configurati
 | [`output-style-name`](/rules/output-styles/output-style-name) | error | error | No |
 | [`output-style-name-directory-mismatch`](/rules/output-styles/output-style-name-directory-mismatch) | off | error | No |
 
-## Commands {#commands}
-
-[Which files are checked?](/validators/commands)
+[Commands](/validators/commands)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
 | [`commands-deprecated-directory`](/rules/commands/commands-deprecated-directory) | warn | warn | No |
 
-## Approvals {#approvals}
-
-[Which files are checked?](/validators/approvals)
+[Approvals](/validators/approvals)
 
 | Rule | Recommended | Severity | Fixable |
 |---|---|---|---|
 | [`approvals-invalid-classifier`](/rules/approvals/approvals-invalid-classifier) | error | error | No |
 | [`approvals-invalid-policy`](/rules/approvals/approvals-invalid-policy) | error | error | No |
+
+</llm-only>
