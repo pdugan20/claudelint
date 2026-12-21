@@ -18,7 +18,7 @@ Solutions for common errors, cache issues, CI failures, and custom rule debuggin
 
 ```text
 CLAUDE.md (1 error)
-  2  error  Imported file not found: missing.md  claude-md-import-missing
+  2  error  Imported file not found: testing.md  claude-md-import-missing
 ```
 
 Open `CLAUDE.md` at line 2. A line number of 0 means the finding applies to the whole file. The last field is the [rule ID](/rules/claude-md/claude-md-import-missing). Look it up in the [rules index](/rules/overview) or run `claudelint check-all --explain` for details.
@@ -48,15 +48,14 @@ Splitting a file with `@path` imports doesn't help, because imported files load 
 
 ### Imported file not found
 
-**Problem:** `@path` import references a file that doesn't exist.
+Resolve the path relative to the file that contains the import. If `testing.md` moved under `docs/` next to your root `CLAUDE.md`, update that import.
 
-**Solution:**
+```diff
+-@testing.md
++@docs/testing.md
+```
 
-1. Check file path is correct (relative to CLAUDE.md)
-2. Verify file exists in the repository
-3. Check for typos in filename and file extension
-
-**See:** [claude-md-import-missing](/rules/claude-md/claude-md-import-missing)
+Run `npx claudelint validate-claude-md` and check that [claude-md-import-missing](/rules/claude-md/claude-md-import-missing) is gone. If it fails only in CI, check the filename's capitalization and confirm that you committed the file.
 
 ### Circular import detected
 

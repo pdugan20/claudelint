@@ -131,25 +131,61 @@ export function checkScenarios(): void {
     assert.match(invalid.stderr, /--no-custom-rules/);
   });
 
+  project('homepage', ({ write, run }) => {
+    write('CLAUDE.md', instruction + '@testing.md\n');
+    write(
+      '.claude/skills/deploy-staging/SKILL.md',
+      '---\nname: deploy-staging\n' +
+        'description: Deploy the current branch to staging. Use when deploying a staging build.\n' +
+        '---\n\n# Deploy to staging\n\n## Usage\n\nRead [the checklist](checklist.md) before deploying.\n'
+    );
+    write(
+      settings,
+      '{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"./scripts/lint.sh"}]}]}}'
+    );
+
+    const { stdout, stderr } = run(1, 'check-all');
+    const { children } = parseDocument(read('website/.vitepress/dist/index.html'));
+    const demo = DomUtils.getElementsByClassName('terminal-results', children)[0];
+    assert.ok(demo, 'Homepage has no CLI report');
+    const normalize = (s: string) => s.replace(/\d+ms/g, 'Nms').replace(/\s+/g, ' ').trim();
+    const displayed = DomUtils.getElementsByTagName('div', demo.children, false).map((step) =>
+      normalize(step.children.map((node) => DomUtils.textContent(node)).join(' '))
+    );
+    // The CLI interleaves category headings on stderr with findings on stdout.
+    const headings = stderr.trim().split('\n\n');
+    const summary = headings.pop()!;
+    const reports = stdout.trim().split('\n\n');
+    assert.equal(headings.length, reports.length);
+    const expected = reports.map((report, i) => normalize(headings[i] + ' ' + report));
+    expected.push(normalize(summary));
+    assert.deepEqual(displayed, expected);
+    const transcript = examples('website/.vitepress/dist/index.md').find(
+      (block) => block.language === 'text' && block.code.includes('claude-md-import-missing')
+    );
+    assert.ok(transcript, 'The exported homepage has no CLI report');
+    assert.equal(normalize(transcript.code), expected.join(' '));
+
+    // The plugin demo repairs the import and rechecks this file, not the whole project.
+    write('docs/testing.md', '# Testing\nRun npm test.\n');
+    write('CLAUDE.md', instruction + '@docs/testing.md\n');
+    const fixed = run(0, 'validate-claude-md');
+    const passed = DomUtils.getElementsByClassName('passed', children)[0];
+    assert.ok(passed, 'Homepage has no follow-up check');
+    assert.equal(normalize(DomUtils.textContent(passed)), normalize(fixed.stdout + fixed.stderr));
+  });
+
   project('mixed', ({ file, write, run }) => {
-    write('CLAUDE.md', instruction + '@missing.md\n');
+    write('CLAUDE.md', instruction + '@testing.md\n');
     write('AGENTS.md', oversized);
     run(0, 'init', '--yes');
     assert.deepEqual(JSON.parse(read(file(config))).targets, ['claude-code', 'codex']);
-    const { stdout, stderr } = run(1, 'check-all');
+    const { stdout } = run(1, 'check-all');
     const findings = start.filter(
       (example) => example.language === 'text' && /\.md \(\d+ (error|warning)\)/.test(example.code)
     );
     assert.equal(findings.length, 2);
     for (const block of findings) assert.ok(stdout.includes(block.code.trim()), block.code);
-    const { children } = parseDocument(read('website/.vitepress/dist/index.html'));
-    const demo = DomUtils.getElementsByClassName('terminal-results', children)[0];
-    assert.ok(demo, 'Homepage has no CLI report');
-    const lines = demo.children.map((node) => DomUtils.textContent(node));
-
-    const normalize = (s: string) => s.replace(/\d+ms/g, 'Nms').replace(/\s+/g, ' ').trim();
-    const [category, ...summary] = stderr.trim().split('\n');
-    assert.equal(normalize(lines.join(' ')), normalize([category, stdout, ...summary].join(' ')));
     const report = JSON.parse(run(1, 'check-all', '--format', 'json', '--no-cache').stdout);
     assert.equal(report.errorCount, 1);
     assert.equal(report.warningCount, 1);
@@ -172,8 +208,8 @@ export function checkScenarios(): void {
 
   project('fixed', ({ write, run }) => {
     write(config, start.find((sample) => sample.language === 'json')!.code);
-    write('CLAUDE.md', instruction + '@missing.md\n');
-    write('missing.md', 'Use npm.\n');
+    write('CLAUDE.md', instruction + '@docs/testing.md\n');
+    write('docs/testing.md', 'Use npm.\n');
     write('AGENTS.md', instruction);
     assert.match(run(0, 'check-all').stderr, /Checked 2 files.*No problems found/);
   });

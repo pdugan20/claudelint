@@ -260,44 +260,17 @@ Pass a path from the list under `Available packages` to `--workspace`.
 
 **Solution:** Remove the circular reference so the extends chain forms a tree.
 
-## Migration Guide
+## Share rules across packages
 
-**Upgrading existing monorepos:**
+If multiple packages repeat the same rules, move the common settings to the root `.claudelintrc.json`. In each package, extend the root file and keep package-specific overrides. For example, `packages/web/.claudelintrc.json` can inherit all the shared rules with this configuration.
 
-::: code-group
-
-```text [Before]
-packages/
-├── app-1/.claudelintrc.json  (full config)
-├── app-2/.claudelintrc.json  (full config)
-└── shared/.claudelintrc.json (full config)
+```json
+{
+  "extends": "../../.claudelintrc.json"
+}
 ```
 
-```text [After]
-.claudelintrc.json              (shared rules)
-packages/
-├── app-1/.claudelintrc.json  (extends root)
-├── app-2/.claudelintrc.json  (extends root)
-└── shared/.claudelintrc.json (extends root)
-```
-
-:::
-
-Steps:
-
-1. Create root .claudelintrc.json with common rules
-2. Update package configs to extend root:
-
-   ```json
-   {
-     "extends": "../../.claudelintrc.json"
-   }
-   ```
-
-3. Keep only package-specific overrides in child configs
-4. Test with `claudelint check-all --workspaces`
-
-**Backward compatibility:** All existing configs continue to work without changes. The `extends` field is optional, workspaces are auto-detected, and there are no breaking changes to existing functionality.
+Run `npx claudelint check-all --workspaces` from the root and compare the findings for each package.
 
 ## Best Practices
 

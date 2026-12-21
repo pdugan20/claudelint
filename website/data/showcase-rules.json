@@ -1,27 +1,27 @@
 [
   {
-    "label": "Instructions",
+    "label": "CLAUDE.md",
     "rules": [
       {
-        "id": "claude-md-size",
-        "summary": "Warns when a CLAUDE.md, rules file or AGENTS.md is over Claude Code's per-file size limit.",
+        "id": "claude-md-import-circular",
+        "summary": "Catches files that import each other in a loop.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/claude-md/claude-md-size"
+        "link": "/rules/claude-md/claude-md-import-circular"
       },
       {
         "id": "claude-md-import-missing",
-        "summary": "Detects `@path` imports that reference files which do not exist.",
+        "summary": "Finds imports that point to missing files.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/claude-md/claude-md-import-missing"
       },
       {
-        "id": "claude-md-codex-size",
-        "summary": "Warns when the AGENTS.md files Codex combines for a folder are over Codex's 32 KiB limit.",
+        "id": "claude-md-size",
+        "summary": "Warns when CLAUDE.md reaches your configured size limit.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/claude-md/claude-md-codex-size"
+        "link": "/rules/claude-md/claude-md-size"
       }
     ]
   },
@@ -30,24 +30,24 @@
     "rules": [
       {
         "id": "skill-dangerous-command",
-        "summary": "Detects dangerous shell commands in skill scripts that could cause system damage or data loss.",
+        "summary": "Flags shell commands that could delete files or damage your system.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/skills/skill-dangerous-command"
       },
       {
         "id": "skill-hardcoded-secrets",
-        "summary": "Detects hardcoded API keys, tokens, passwords, and other secrets in skill files.",
+        "summary": "Finds passwords, tokens, and API keys in skill files.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/skills/skill-hardcoded-secrets"
       },
       {
-        "id": "skill-openai-yaml-invalid",
-        "summary": "Errors when a skill's agents/openai.yaml isn't valid YAML, has a field of the wrong type, or points to a missing icon.",
+        "id": "skill-referenced-file-not-found",
+        "summary": "Catches links to missing files in SKILL.md.",
         "severity": "error",
         "fixable": false,
-        "link": "/rules/skills/skill-openai-yaml-invalid"
+        "link": "/rules/skills/skill-referenced-file-not-found"
       }
     ]
   },
@@ -56,21 +56,21 @@
     "rules": [
       {
         "id": "agent-description",
-        "summary": "Validates that agent descriptions meet minimum length requirements.",
+        "summary": "Flags descriptions shorter than 10 characters.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/agents/agent-description"
       },
       {
         "id": "agent-model",
-        "summary": "Validates that the agent model field is a recognized model name or ID.",
+        "summary": "Catches unrecognized model names and IDs.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/agents/agent-model"
       },
       {
         "id": "agent-skills-not-found",
-        "summary": "Validates that skills referenced in agent frontmatter exist on disk.",
+        "summary": "Finds skills a subagent names but can’t load from disk.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/agents/agent-skills-not-found"
@@ -82,24 +82,24 @@
     "rules": [
       {
         "id": "mcp-invalid-transport",
-        "summary": "Validates that MCP server transport types are supported values.",
+        "summary": "Flags unsupported ways to connect to an MCP server.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/mcp/mcp-invalid-transport"
       },
       {
         "id": "mcp-http-invalid-url",
-        "summary": "Validates that MCP HTTP transport URLs are well-formed.",
+        "summary": "Catches malformed URLs for HTTP servers.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/mcp/mcp-http-invalid-url"
       },
       {
-        "id": "mcp-codex-server-invalid",
-        "summary": "Errors when an [mcp_servers] entry in .codex/config.toml has a value of the wrong type, both transports, or settings for the other transport.",
-        "severity": "error",
+        "id": "mcp-invalid-env-var",
+        "summary": "Finds mistakes in environment variable references.",
+        "severity": "warn",
         "fixable": false,
-        "link": "/rules/mcp/mcp-codex-server-invalid"
+        "link": "/rules/mcp/mcp-invalid-env-var"
       }
     ]
   },
@@ -108,24 +108,24 @@
     "rules": [
       {
         "id": "plugin-invalid-version",
-        "summary": "Validates that the plugin version follows semantic versioning format.",
+        "summary": "Checks that the plugin version follows semantic versioning.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/plugin/plugin-invalid-version"
       },
       {
         "id": "plugin-manifest-mismatch",
-        "summary": "Errors when a plugin's portable plugin.json, .claude-plugin/plugin.json and .codex-plugin/plugin.json give different names or versions.",
+        "summary": "Finds conflicting names or versions across plugin manifests.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/plugin/plugin-manifest-mismatch"
       },
       {
-        "id": "plugin-codex-paths-invalid",
-        "summary": "Errors when a path in .codex-plugin/plugin.json or extensions[\"com.openai\"] doesn't start with ./, leaves the plugin root or points to a missing file.",
+        "id": "plugin-missing-file",
+        "summary": "Catches paths in plugin.json that point to missing files.",
         "severity": "error",
         "fixable": false,
-        "link": "/rules/plugin/plugin-codex-paths-invalid"
+        "link": "/rules/plugin/plugin-missing-file"
       }
     ]
   }

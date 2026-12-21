@@ -184,7 +184,7 @@ async function generateReference(categories: Map<string, { id: string }[]>): Pro
     '',
     '# Rules reference',
     '',
-    'Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when the rule is enabled without an override.',
+    'Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when you enable a rule without an override. **Fixable** means claudelint can suggest an automatic fix.',
     '',
     'See [supported files](/guide/file-discovery), [configuration](/guide/configuration#rules) or [preview fixes](/guide/auto-fix).',
     '',
@@ -344,27 +344,50 @@ async function generateRuleStats(
  */
 const SHOWCASE_TABS: Array<{
   label: string;
-  ruleIds: RuleId[];
+  examples: [id: RuleId, summary: string][];
 }> = [
   {
-    label: 'Instructions',
-    ruleIds: ['claude-md-size', 'claude-md-import-missing', 'claude-md-codex-size'],
+    label: 'CLAUDE.md',
+    examples: [
+      ['claude-md-import-circular', 'Catches files that import each other in a loop.'],
+      ['claude-md-import-missing', 'Finds imports that point to missing files.'],
+      ['claude-md-size', 'Warns when CLAUDE.md reaches your configured size limit.'],
+    ],
   },
   {
     label: 'Skills',
-    ruleIds: ['skill-dangerous-command', 'skill-hardcoded-secrets', 'skill-openai-yaml-invalid'],
+    examples: [
+      [
+        'skill-dangerous-command',
+        'Flags shell commands that could delete files or damage your system.',
+      ],
+      ['skill-hardcoded-secrets', 'Finds passwords, tokens, and API keys in skill files.'],
+      ['skill-referenced-file-not-found', 'Catches links to missing files in SKILL.md.'],
+    ],
   },
   {
     label: 'Subagents',
-    ruleIds: ['agent-description', 'agent-model', 'agent-skills-not-found'],
+    examples: [
+      ['agent-description', 'Flags descriptions shorter than 10 characters.'],
+      ['agent-model', 'Catches unrecognized model names and IDs.'],
+      ['agent-skills-not-found', 'Finds skills a subagent names but can’t load from disk.'],
+    ],
   },
   {
     label: 'MCP',
-    ruleIds: ['mcp-invalid-transport', 'mcp-http-invalid-url', 'mcp-codex-server-invalid'],
+    examples: [
+      ['mcp-invalid-transport', 'Flags unsupported ways to connect to an MCP server.'],
+      ['mcp-http-invalid-url', 'Catches malformed URLs for HTTP servers.'],
+      ['mcp-invalid-env-var', 'Finds mistakes in environment variable references.'],
+    ],
   },
   {
     label: 'Plugins',
-    ruleIds: ['plugin-invalid-version', 'plugin-manifest-mismatch', 'plugin-codex-paths-invalid'],
+    examples: [
+      ['plugin-invalid-version', 'Checks that the plugin version follows semantic versioning.'],
+      ['plugin-manifest-mismatch', 'Finds conflicting names or versions across plugin manifests.'],
+      ['plugin-missing-file', 'Catches paths in plugin.json that point to missing files.'],
+    ],
   },
 ];
 
@@ -376,7 +399,7 @@ async function generateShowcaseRules(): Promise<void> {
   await mkdir(dataDir, { recursive: true });
 
   const tabs = SHOWCASE_TABS.map((tab) => {
-    const rules = tab.ruleIds.map((id) => {
+    const rules = tab.examples.map(([id, summary]) => {
       const rule = RuleRegistry.getRule(id);
       if (!rule) {
         throw new Error(`Showcase rule not found: ${id}`);
@@ -388,7 +411,7 @@ async function generateShowcaseRules(): Promise<void> {
       const categoryDir = getCategoryDir(meta.category);
       return {
         id: meta.id,
-        summary: meta.docs?.summary || meta.description,
+        summary,
         severity: meta.severity,
         fixable: meta.fixable,
         link: `/rules/${categoryDir}/${meta.id}`,

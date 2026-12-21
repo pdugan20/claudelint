@@ -47,6 +47,7 @@ defineProps<{
 }
 
 .showcase-card-id {
+  overflow-wrap: anywhere;
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--vp-c-text-1);
@@ -61,11 +62,6 @@ defineProps<{
   color: var(--vp-c-text-2);
   line-height: 1.5;
   flex-grow: 1;
-  height: 2.4375rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .showcase-card-footer {

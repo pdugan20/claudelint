@@ -202,28 +202,31 @@
 
 .VPHero .text {
   text-wrap: balance;
-  font-size: 56px !important;
+  font-size: clamp(2.5rem, 15vw, 3.5rem) !important;
   line-height: 1.12 !important;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .VPHero .tagline {
-  font-size: 1.25rem !important;
+  font-size: clamp(1.0625rem, 4.8vw, 1.25rem) !important;
   line-height: 1.5 !important;
+  text-wrap: pretty;
 }
 
-@media (min-width: 960px) {
-  .VPHero .text,
-  .VPHero .tagline {
-    max-width: 100% !important;
-    width: 100% !important;
-  }
+.hero-codex-link {
+  align-self: flex-start;
+  margin-top: 20px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
 }
 
-@media (max-width: 959px) {
-  .VPHero .image {
-    display: none !important;
+@media (hover: hover) and (pointer: fine) {
+  .hero-codex-link:hover {
+    color: var(--vp-c-text-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
@@ -245,9 +248,55 @@
   .VPHero {
     padding-bottom: 60px !important;
   }
+
+  .VPHero .container {
+    max-width: 660px !important;
+  }
+
+  .VPHero.has-image .text {
+    max-width: 100%;
+    text-wrap: balance;
+  }
+
+  .hero-codex-link {
+    align-self: center;
+  }
+
+  .VPHero .image {
+    order: 3;
+    margin: 40px 0 0 !important;
+  }
 }
 
-/* Keep both diagnostics inside the viewport at tablet and desktop widths. */
+@media (max-width: 639px) {
+  .VPHero.has-image .heading .text {
+    max-width: 6em;
+    margin: 0 auto;
+  }
+}
+
+/* Use the compact search button while the full menu is visible on tablets. */
+@media (min-width: 768px) and (max-width: 1139px) {
+  .VPNavBar .DocSearch-Button-Placeholder,
+  .VPNavBar .DocSearch-Button-Keys {
+    display: none;
+  }
+
+  .VPNavBar .DocSearch-Button {
+    padding: 0;
+    width: 40px;
+    justify-content: center;
+  }
+
+  .VPNavBar .DocSearch-Search-Icon {
+    margin: 0;
+  }
+
+  .VPNavBar .VPNavBarMenuLink,
+  .VPNavBar .VPNavBarMenuGroup > .button {
+    padding-inline: 7px;
+  }
+}
 
 @media (min-width: 960px) {
   .VPHero .container {
@@ -257,22 +306,26 @@
   }
 
   .VPHero.has-image .main {
-    flex: 0 1 46%;
+    flex: 0 1 48%;
     min-width: 0;
     max-width: 640px !important;
   }
 
+  .VPHero .text,
+  .VPHero .tagline {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .VPHero .text {
+    font-size: clamp(3rem, calc(4.5vw - 9px), 3.5rem) !important;
+  }
+
   .VPHero .image {
-    flex: 1 1 54%;
+    flex: 1 1 52%;
     min-width: 0;
     margin: 0 !important;
     overflow: visible !important;
-  }
-
-  .VPHero .image-container {
-    transform: none !important;
-    width: 100% !important;
-    height: auto !important;
   }
 }
 
@@ -284,6 +337,9 @@
 }
 
 .VPHero .image-container {
+  transform: none !important;
+  width: 100% !important;
+  height: auto !important;
   overflow: visible !important;
   display: flex !important;
 }
@@ -411,22 +467,42 @@
   display: none;
 }
 
-/* Leave the copy button clear of shell commands on phones. */
+/* Native bookmark jumps bypass the VitePress router's scroll offset. */
+.vp-doc :is(h1, h2, h3, h4, h5, h6),
+.vp-doc :is(h1, h2, h3, h4, h5, h6) > span[id] {
+  scroll-margin-top: calc(var(--vp-nav-height) + var(--doc-anchor-gap, 24px));
+}
+
+@media (min-width: 960px) and (max-width: 1279px) {
+  /* Leave room for the sticky table of contents below the header. */
+  .vp-doc {
+    --doc-anchor-gap: 72px;
+  }
+}
+
+/* Wrap long shell commands and leave room for the copy button. */
+.vp-doc div:is(.language-bash, .language-sh, .language-shell) pre code {
+  width: 100%;
+  padding-inline-end: 64px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc div:is(.language-bash, .language-sh, .language-shell) code > .line:only-child > span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+/* Keep commands on one line when there is room for a three-column table. */
+@media (min-width: 640px) {
+  .file-reference .vp-doc td:nth-child(3) code {
+    white-space: nowrap;
+  }
+}
+
+/* Read each row from top to bottom on phones. */
 @media (max-width: 639px) {
-  .vp-doc div:is(.language-bash, .language-sh, .language-shell) pre code {
-    width: 100%;
-    padding-inline-end: 64px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .vp-doc div:is(.language-bash, .language-sh, .language-shell) code > .line:only-child > span {
-    display: inline-block;
-    max-width: 100%;
-    vertical-align: top;
-  }
-
-  /* Read a path, its scope and the complete command without panning. */
   .file-reference .vp-doc thead {
     position: absolute;
     width: 1px;

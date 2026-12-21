@@ -4,7 +4,7 @@ description: Look up any claudelint rule by file type or ID. Compare the recomme
 
 # Rules reference
 
-Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when the rule is enabled without an override.
+Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when you enable a rule without an override. **Fixable** means claudelint can suggest an automatic fix.
 
 See [supported files](/guide/file-discovery), [configuration](/guide/configuration#rules) or [preview fixes](/guide/auto-fix).
 

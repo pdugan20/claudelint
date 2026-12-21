@@ -33,3 +33,22 @@ For [rule-specific fixes](/guide/auto-fix), add distinct scripts to the same `sc
 ```
 
 Run `npm run lint:preview` and review the diff. Use `npm run lint:apply` to write the fixes, then run `npm run lint:claude` again.
+
+## With other linters
+
+If your project has a `lint` script, keep it and add a separate command for the combined check. The second check runs only if the first one passes.
+
+```json
+{
+  "scripts": {
+    "lint:claude": "claudelint check-all",
+    "lint:all": "npm run lint && npm run lint:claude"
+  }
+}
+```
+
+Run `npm run lint:all` locally or in CI. Use `npm run lint:claude` to rerun just the project file checks.
+
+## Pre-publish validation
+
+To check files before publishing an npm package, add `"prepublishOnly": "npm run lint:claude"` to `scripts`. If the project already has a [prepublishOnly script](https://docs.npmjs.com/cli/v11/using-npm/scripts/#life-cycle-scripts), append `&& npm run lint:claude` to it. Test the lint command on its own without publishing.

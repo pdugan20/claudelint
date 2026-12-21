@@ -33,7 +33,23 @@ jobs:
       - run: npx claudelint check-all --format github --max-warnings 0
 ```
 
-The `github` formatter produces annotations directly. For code scanning, see [Publish SARIF](/integrations/sarif). Keep a required check that preserves the lint exit code even if you also upload a report.
+The `github` formatter produces annotations directly. If you also use Claude Code for pull request reviews, keep this job independent so every pull request gets the same checks.
+
+### Problem matcher
+
+To keep the usual terminal report and add annotations, copy the [claudelint problem matcher](https://github.com/pdugan20/claudelint/blob/main/.github/claudelint-problem-matcher.json) to `.github/claudelint-problem-matcher.json`. Replace the final step above with these two steps.
+
+```yaml
+- name: Register the claudelint matcher
+  run: echo "::add-matcher::.github/claudelint-problem-matcher.json"
+- run: npx claudelint check-all --format stylish --no-color --max-warnings 0
+```
+
+The [GitHub Actions matcher](https://github.com/actions/toolkit/blob/main/docs/problem-matchers.md) reads the filename and the findings that follow it. Disabling color keeps the text predictable.
+
+### Upload SARIF
+
+For code scanning, [publish a SARIF report](/integrations/sarif). Keep the lint exit code so a successful upload cannot hide a failed check.
 
 ### Changed files only
 
@@ -74,7 +90,29 @@ claudelint:
 
 ## Git hooks
 
-Run `npx --no claudelint check-all` in a pre-commit hook after installing dependencies. This checks the working tree, which can include unstaged edits. `check-all` does not accept a list of filenames.
+Install the CLI as a project dependency first. Choose one of the following hooks. Each runs a project check that can include unstaged changes.
+
+### Husky
+
+If your project uses [Husky](https://typicode.github.io/husky/get-started.html), add this line to `.husky/pre-commit`. Keep any existing checks.
+
+```sh
+npx --no claudelint check-all
+```
+
+Run it from the repository root to check the result before committing. For a faster check, add `--changed` to include only uncommitted changes. Keep a full check in CI to catch broken references in unchanged files.
+
+### lint-staged
+
+`check-all` does not accept a list of filenames. In `lint-staged.config.mjs`, use a [function that returns the command](https://github.com/lint-staged/lint-staged#using-js-configuration-files). This prevents lint-staged from appending the matching paths.
+
+```typescript
+export default {
+  '*': () => 'claudelint check-all',
+};
+```
+
+This example triggers a project check when you stage a file. If you also run formatters, put the project check after them in your hook to avoid reading files while they change.
 
 ### Pre-commit (Python)
 
@@ -93,7 +131,11 @@ repos:
 
 ### Exit codes
 
-Remove `--max-warnings 0` to allow warnings. For example, to flag long skills for review without failing the job, run `npx claudelint check-all` with this `.claudelintrc.json`.
+Use `--max-warnings 0` to fail on the first warning. Omit it to allow warnings. See [exit codes](/guide/cli-reference#exit-codes) for empty input, invalid options and configuration errors.
+
+### Monitor rule thresholds
+
+To flag long skills for review without failing the job, run `npx claudelint check-all` with this `.claudelintrc.json`.
 
 ```json
 {
@@ -107,7 +149,7 @@ Remove `--max-warnings 0` to allow warnings. For example, to flag long skills fo
 }
 ```
 
-Use `npx claudelint validate-config` to check the file, then run the job's command locally. See [the CLI reference](/guide/cli-reference#exit-codes) for empty input, invalid options and configuration errors.
+Run `npx claudelint validate-config` to check the file, then run the job's command locally. A skill body longer than 600 lines should produce a warning.
 
 ## Monorepo support
 

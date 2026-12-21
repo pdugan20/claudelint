@@ -1,79 +1,101 @@
+<script setup lang="ts">
+import DemoPlayback from './DemoPlayback.vue';
+
+const command = 'claudelint check-all';
+const findings = [
+  {
+    category: 'claude-md',
+    time: '21ms',
+    file: 'CLAUDE.md',
+    line: 2,
+    message: 'Imported file not found: testing.md',
+    rule: 'claude-md-import-missing',
+    at: '900ms',
+  },
+  {
+    category: 'skills',
+    time: '16ms',
+    file: '.claude/skills/deploy-staging/SKILL.md',
+    line: 10,
+    message: 'Referenced file not found: checklist.md',
+    rule: 'skill-referenced-file-not-found',
+    at: '1250ms',
+  },
+  {
+    category: 'settings',
+    time: '13ms',
+    file: '.claude/settings.json',
+    line: 0,
+    message: 'Hook script not found: ./scripts/lint.sh',
+    rule: 'hooks-missing-script',
+    at: '1550ms',
+  },
+];
+</script>
+
 <template>
-  <div class="terminal">
+  <DemoPlayback class="terminal" label="terminal demo" autoplay>
     <div class="terminal-chrome">
-      <div class="terminal-dots">
+      <div class="terminal-dots" aria-hidden="true">
         <span class="dot dot-red" />
         <span class="dot dot-yellow" />
         <span class="dot dot-green" />
       </div>
       <span class="terminal-title">Terminal</span>
-      <div class="terminal-dots-spacer" />
     </div>
     <div class="terminal-body">
-      <div class="terminal-line"><span class="prompt">$</span> {{ command }}</div>
+      <div class="terminal-line">
+        <span aria-hidden="true">$ </span
+        ><span class="demo-input" :style="{ '--characters': command.length }">{{ command }}</span>
+      </div>
       <div class="terminal-results">
-        <div v-for="(line, i) in outputLines" :key="i" :class="['terminal-line', line.type]">
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <span v-html="line.html" />
+        <div
+          v-for="finding in findings"
+          :key="finding.rule"
+          class="demo-step"
+          :style="{ '--at': finding.at }"
+        >
+          <div>
+            <strong>{{ finding.category }}</strong> ({{ finding.time }})
+          </div>
+          <div>
+            <span class="filename">{{ finding.file }}</span> <span class="count">(1 error)</span>
+          </div>
+          <div class="diagnostic">
+            <span class="line-number">{{ finding.line }}</span> <span class="err">error</span>
+            {{ finding.message }}
+            <span class="rule-id">{{ finding.rule }}</span>
+          </div>
+        </div>
+        <div class="demo-step demo-last" style="--at: 1800ms">
+          <div>
+            Checked 3 files across 3 categories
+            <span class="timing">(claude-md, skills, settings) in 28ms.</span>
+          </div>
+          <div><span class="err">3 problems</span> (3 errors, 0 warnings)</div>
         </div>
       </div>
     </div>
-  </div>
+  </DemoPlayback>
 </template>
 
-<script setup lang="ts">
-interface Line {
-  type: string;
-  html: string;
-}
-
-const command = 'claudelint check-all';
-
-const outputLines: Line[] = [
-  { type: 'detail', html: 'claude-md <span class="dim">(20ms)</span>' },
-  { type: 'blank', html: '&nbsp;' },
-  {
-    type: 'section',
-    html: '<span class="underline">CLAUDE.md</span> <span class="dim">(1 error)</span>',
-  },
-  {
-    type: 'detail',
-    html: '  2  <span class="err">error</span>  Imported file not found: missing.md  <span class="rule-id">claude-md-import-missing</span>',
-  },
-  { type: 'blank', html: '&nbsp;' },
-  {
-    type: 'section',
-    html: '<span class="underline">AGENTS.md</span> <span class="dim">(1 warning)</span>',
-  },
-  {
-    type: 'detail',
-    html: '  0  <span class="warn">warning</span>  File has 34010 bytes; Codex reads up to 32768  <span class="rule-id">claude-md-codex-size</span>',
-  },
-  { type: 'blank', html: '&nbsp;' },
-  {
-    type: 'summary',
-    html: 'Checked 2 files across 1 category <span class="dim">(claude-md)</span> in 25ms.',
-  },
-  { type: 'summary', html: '<span class="err">2 problems</span> (1 error, 1 warning)' },
-];
-</script>
-
 <style scoped>
-/* Terminal palette (switches via CSS vars in style.css) */
 .terminal {
-  background: var(--cl-terminal-bg);
+  --demo-bg: var(--cl-terminal-bg);
+  --type-time: 800ms;
+  background: var(--demo-bg);
   border-radius: 10px;
   overflow: hidden;
   box-shadow:
     0 20px 68px rgba(0, 0, 0, 0.35),
     0 0 0 1px rgba(255, 255, 255, 0.06);
-  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'Menlo', monospace;
   width: 100%;
   min-width: 0;
 }
 
 .terminal-chrome {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 12px 16px;
   background: var(--cl-terminal-chrome);
@@ -104,78 +126,86 @@ const outputLines: Line[] = [
 }
 
 .terminal-title {
-  flex: 1;
   text-align: center;
-  color: #5c6370;
+  color: #abb2bf;
   font-size: 0.8125rem;
   font-weight: 500;
   user-select: none;
 }
 
-.terminal-dots-spacer {
-  width: 60px;
-}
-
 .terminal-body {
   padding: 20px 24px;
   font-size: 0.8125rem;
-  line-height: 1.7;
-  color: #abb2bf;
-}
-
-.terminal-line {
-  white-space: pre-wrap;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
-/* Show the command immediately and reveal the report as one unit. */
-@media (prefers-reduced-motion: no-preference) {
-  .terminal-results {
-    animation: show-report 200ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-}
-
-@keyframes show-report {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
-.terminal-line :deep(.prompt) {
-  color: #5c6370;
-  margin-right: 6px;
-}
-
-.terminal-line :deep(.err) {
-  color: #e06c75;
-}
-
-.terminal-line :deep(.warn) {
-  color: #e5c07b;
-}
-
-.terminal-line.section {
+.terminal-line,
+strong,
+.filename {
   color: #e5e5e5;
-  font-weight: 700;
 }
 
-.terminal-line :deep(.rule-id) {
+.count {
+  white-space: nowrap;
+}
+
+.timing {
   display: inline-block;
 }
 
-.terminal-line :deep(.dim) {
-  color: #5c6370;
-}
-
-.terminal-line :deep(.underline) {
+.filename {
   text-decoration: underline;
-  color: #e5e5e5;
+  text-underline-offset: 2px;
 }
 
-@media (max-width: 959px) {
-  .terminal {
-    display: none;
+.demo-step {
+  margin-top: 1.4em;
+}
+
+.diagnostic {
+  padding-left: 1ch;
+}
+
+.line-number {
+  display: inline-block;
+  width: 2ch;
+  text-align: right;
+  margin-right: 1ch;
+}
+
+.diagnostic .err {
+  margin-right: 1ch;
+}
+
+.rule-id {
+  display: block;
+  padding-left: 11ch;
+  color: #a8a69d;
+}
+
+.err {
+  color: #f87171;
+}
+
+@media (max-width: 639px) {
+  .terminal-body {
+    padding: 16px;
+    font-size: 0.75rem;
+  }
+
+  .demo-step {
+    margin-top: 1em;
+  }
+
+  .diagnostic,
+  .rule-id {
+    padding-left: 0;
+  }
+
+  .line-number,
+  .diagnostic .err {
+    margin: 0;
   }
 }
 </style>

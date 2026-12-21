@@ -4,10 +4,9 @@
       <span class="features-eyebrow">Validators</span>
       <h2 class="features-heading">What it catches</h2>
       <p class="features-subtitle">
-        Check CLAUDE.md imports, the combined size of Codex instructions and files referenced by
-        skills.
+        Find circular imports, hardcoded secrets, and invalid MCP server URLs.
         <a href="/rules/overview" class="features-rules-link"
-          >Browse {{ totalRules }} rules across {{ categoryCount }} categories</a
+          >Browse all {{ totalRules }} rules across {{ categoryCount }} categories</a
         >.
       </p>
 
@@ -87,7 +86,7 @@ const activeRules = computed(() => tabs[activeIndex.value]?.rules || []);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   margin-bottom: 12px;
 }
 
@@ -167,7 +166,7 @@ const activeRules = computed(() => tabs[activeIndex.value]?.rules || []);
 
 .features-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   text-align: left;
   min-height: 160px;
@@ -175,13 +174,7 @@ const activeRules = computed(() => tabs[activeIndex.value]?.rules || []);
 
 /* --- Responsive --- */
 
-@media (max-width: 959px) {
-  .features-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 639px) {
+@media (max-width: 759px) {
   .features-section {
     padding: 60px 24px;
   }
@@ -190,13 +183,19 @@ const activeRules = computed(() => tabs[activeIndex.value]?.rules || []);
     font-size: 1.75rem;
   }
 
+  .features-tabs {
+    width: 100%;
+    max-width: 380px;
+    justify-content: space-between;
+  }
+
   .features-tab {
-    padding: 10px 14px;
-    font-size: 0.8125rem;
+    padding: 10px 0;
+    font-size: clamp(0.75rem, 3.6vw, 0.875rem);
   }
 
   .features-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

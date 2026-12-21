@@ -649,7 +649,7 @@ claudelint check-all --format json | jq -r '.validators[].errors[].ruleId'
 
 Replace `errors` with `warnings` to list warning IDs. To save a report directly, use `claudelint check-all --format sarif > results.sarif`.
 
-With a configuration present, versions 0.18.1 and v1 write JSON for `print-config`, `resolve-config`, `list-rules`, `check-deprecated` and `migrate` to stdout. In 0.18.0 these commands send JSON to stderr alongside diagnostics. Check the installed version before [updating CI scripts](/guide/upgrading-to-v1#update-scripts-and-ci).
+With a configuration present, `print-config`, `resolve-config`, `list-rules`, `check-deprecated` and `migrate` write JSON output to stdout. In [CI](/integrations/ci), capture stdout separately so diagnostics stay out of the JSON.
 
 ## Environment Variables
 

@@ -1,0 +1,73 @@
+{
+  "/development/contributing": {
+    "contribute-to-claudelint": ["see-also"],
+    "getting-started": ["quality-standards"],
+    "contributing-skills": ["submitting-a-skill"]
+  },
+  "/guide/auto-fix": {
+    "usage": ["recommended-workflow"],
+    "apply-fixes": ["tips"],
+    "fixable-rules": ["limitations", "see-also"]
+  },
+  "/guide/getting-started": {
+    "getting-started": ["upgrade-to-v1"],
+    "manual-setup": ["_1-install"],
+    "save-a-configuration": ["_2-configure", "check-rules-and-overrides"],
+    "run-your-first-check": ["_3-validate", "compare-the-two-runs"],
+    "set-up-with-claude": ["_4-optional-claude-code-plugin"],
+    "next-steps": [
+      "_5-optional-sessionstart-hook",
+      "update-scripts-and-ci",
+      "update-node-js-integrations",
+      "review-fixes-before-saving"
+    ]
+  },
+  "/guide/inline-disables": {
+    "multiple-rules": ["nested-ranges"]
+  },
+  "/guide/why-claudelint": {
+    "why-claudelint": ["the-problem", "configuration-sprawl"],
+    "an-import-points-to-the-old-path": ["how-claudelint-helps"],
+    "a-hook-points-to-a-missing-script": ["no-built-in-guardrails"],
+    "what-else-can-i-check": ["what-it-catches", "next-steps"]
+  },
+  "/integrations/ci": {
+    "problem-matcher": ["alternative-annotations"],
+    "upload-sarif": ["sarif-upload-code-scanning"],
+    "changed-files-only": ["optimizing-ci-runs"],
+    "basic-setup": ["with-claude-code-github-actions"],
+    "exit-codes": ["useful-flags"],
+    "monitor-rule-thresholds": ["configuration-file", "monitoring-config-drift"]
+  },
+  "/integrations/claude-code-plugin": {
+    "claude-code-plugin": ["plugin-for-claude-code-and-codex"],
+    "in-claude-code": ["from-the-marketplace"],
+    "test-a-local-checkout": ["local-development-testing"],
+    "skills": ["validation", "quality-and-optimization"],
+    "prerequisites": ["global-vs-project-install"],
+    "unexpected-findings": ["false-positives"],
+    "skills-don-t-appear": ["skills-work-in-one-project-but-not-another"],
+    "npm-package-updates": ["version-mismatch-warning"],
+    "plugin-updates": ["auto-update-not-working"]
+  },
+  "/integrations/hooks": {
+    "manual-setup": ["what-it-looks-like"],
+    "how-it-works": ["alternative-prompt-hook"],
+    "the-hook-does-not-run": ["hook-doesn-t-run", "see-also"]
+  },
+  "/integrations/overview": {
+    "integrations": ["guides", "integration-options"],
+    "share-checks-with-a-team": ["quick-start-github-actions"]
+  },
+  "/integrations/monorepos": {
+    "share-rules-across-packages": ["migration-guide"]
+  },
+  "/rules/overview": {
+    "rules-reference": ["severity-levels", "auto-fixable-rules", "see-also"],
+    "claude-md": ["featured-rules"]
+  },
+  "/validators/overview": {
+    "validators": ["check-a-file"],
+    "choose-a-validator": ["featured-validators"]
+  }
+}

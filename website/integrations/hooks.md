@@ -10,6 +10,8 @@ Use a `SessionStart` hook if your team wants a check when a session opens. To ch
 
 A project hook lives in `.claude/settings.json`, or `.claude/settings.local.json` for one user. A plugin can ship `hooks/hooks.json` at its root. See [Claude Code hook locations](https://code.claude.com/docs/en/hooks#hook-locations).
 
+Use a command hook to run the same checks as the terminal. To review findings on demand, use the [plugin](/integrations/claude-code-plugin#in-claude-code) and run `/claudelint:validate-all` in a session.
+
 ## Quick setup
 
 Use a project and an [installed CLI](/guide/getting-started) you trust. Run `npx --no claudelint check-all --help` and look for `--no-custom-rules`. If the flag is missing, leave the hook off until you upgrade. Version 0.18.0 lacks this option.
@@ -59,4 +61,10 @@ On exit 0, Claude Code can use plain-text stdout as context. A lint failure can 
 
 ## Troubleshooting
 
-If the command cannot find claudelint, verify your working directory, Node version and local installation. If it runs twice, check project and local settings for duplicate entries. To remove it, delete only the group you added.
+### The hook does not run
+
+From the project root, run `npm ls claude-code-lint` and the [startup command](#quick-setup). If both work, check `/hooks` for the project and event. If it runs twice, look for the same entry in project and local settings. To remove it, delete only the group you added.
+
+### Too many warnings
+
+Run the startup command in your terminal to find repeated rule IDs. To show only errors at startup, append `--quiet` to the hook command. Keep the full report in [CI](/integrations/ci) so the team can still review warnings.
