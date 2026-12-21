@@ -1,33 +1,35 @@
 import { defineConfig } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
 import pkg from '../../package.json';
+import headingAliases from '../data/heading-aliases.json';
 import rulesSidebar from '../rules/_sidebar.json';
 import claudeLight from './theme/claude-light.json';
 import claudeDark from './theme/claude-dark.json';
 import { sourceLinkPlugin } from './plugins/source-link';
 
 // Keep existing URLs while grouping pages by what readers want to do.
-const start = {
-  text: 'Get started',
+const guide = {
+  text: 'Guide',
   items: [
-    { text: 'First check', link: '/guide/getting-started' },
-    { text: 'Upgrade to v1', link: '/guide/upgrading-to-v1' },
+    { text: 'Getting started', link: '/guide/getting-started' },
     { text: 'Why claudelint?', link: '/guide/why-claudelint' },
-  ],
-};
-const guides = {
-  text: 'Guides',
-  items: [
-    { text: 'Overview', link: '/integrations/overview' },
-    { text: 'Use the plugin', link: '/integrations/claude-code-plugin' },
+    { text: 'CLI reference', link: '/guide/cli-reference' },
+    { text: 'Configuration', link: '/guide/configuration' },
     { text: 'Preview and apply fixes', link: '/guide/auto-fix' },
     { text: 'Suppress a finding', link: '/guide/inline-disables' },
+    { text: 'Troubleshooting', link: '/guide/troubleshooting' },
+  ],
+};
+const integrations = {
+  text: 'Integrations',
+  items: [
+    { text: 'Overview', link: '/integrations/overview' },
+    { text: 'Install the plugin', link: '/integrations/claude-code-plugin' },
     { text: 'Run at Claude Code startup', link: '/integrations/hooks' },
     { text: 'Use npm scripts', link: '/integrations/npm-scripts' },
     { text: 'Check a monorepo', link: '/integrations/monorepos' },
     { text: 'Run in CI', link: '/integrations/ci' },
     { text: 'Publish SARIF', link: '/integrations/sarif' },
-    { text: 'Troubleshoot', link: '/guide/troubleshooting' },
   ],
 };
 const extensions = {
@@ -39,11 +41,11 @@ const extensions = {
     { text: 'Troubleshoot a rule', link: '/development/custom-rules-troubleshooting' },
   ],
 };
-const files = {
-  text: 'Files',
+const validators = {
+  text: 'Validators',
   items: [
-    { text: 'Supported files', link: '/guide/file-discovery' },
-    { text: 'Check a file', link: '/validators/overview' },
+    { text: 'Overview', link: '/validators/overview' },
+    { text: 'File discovery', link: '/guide/file-discovery' },
     { text: 'CLAUDE.md and AGENTS.md', link: '/validators/claude-md' },
     { text: 'Skills', link: '/validators/skills' },
     { text: 'Settings', link: '/validators/settings' },
@@ -73,12 +75,10 @@ const schemas = {
     { text: 'Path-scoped rules', link: '/api/schemas/rules' },
   ],
 };
-const reference = {
-  text: 'Reference',
+const api = {
+  text: 'Node.js API',
   items: [
-    { text: 'CLI commands', link: '/guide/cli-reference' },
-    { text: 'Configuration', link: '/guide/configuration' },
-    { text: 'Node.js API', link: '/api/overview' },
+    { text: 'Overview', link: '/api/overview' },
     { text: 'ClaudeLint class', link: '/api/claudelint-class' },
     { text: 'Functional API', link: '/api/functional-api' },
     { text: 'Types', link: '/api/types' },
@@ -100,7 +100,7 @@ const contribute = {
 
 export default defineConfig({
   title: 'claudelint',
-  description: 'Linter for Claude Code and Codex projects',
+  description: 'The linter for Claude Code. Also supports Codex.',
   lang: 'en-US',
 
   base: '/',
@@ -138,37 +138,19 @@ export default defineConfig({
     logo: {
       light: '/logo.svg',
       dark: '/logo-dark.svg',
-      alt: 'claudelint logo',
+      alt: '',
     },
     nav: [
+      { text: 'Guide', link: '/guide/getting-started', activeMatch: '^/guide/(?!file-discovery)' },
       {
-        text: 'Get started',
-        link: '/guide/getting-started',
-        activeMatch: '^/guide/(getting-started|upgrading-to-v1|why-claudelint)',
-      },
-      {
-        text: 'Guides',
-        link: '/integrations/overview',
-        activeMatch:
-          '^/(integrations/|guide/(auto-fix|inline-disables|troubleshooting)|development/(custom-rules|helper-library))',
-      },
-      {
-        text: 'Files',
-        link: '/guide/file-discovery',
-        activeMatch: '^/(guide/file-discovery|validators/|api/schemas)',
+        text: 'Validators',
+        link: '/validators/overview',
+        activeMatch: '^/(validators/|guide/file-discovery|api/schemas)',
       },
       { text: 'Rules', link: '/rules/overview', activeMatch: '^/rules/' },
-      {
-        text: 'Reference',
-        link: '/guide/cli-reference',
-        activeMatch: '^/(guide/(cli-reference|configuration)|api/(?!schemas))',
-      },
-      {
-        text: 'Contribute',
-        link: '/development/overview',
-        activeMatch: '^/development/(?!custom-rules|helper-library)',
-      },
-
+      { text: 'Integrations', link: '/integrations/overview', activeMatch: '^/integrations/' },
+      { text: 'API', link: '/api/overview', activeMatch: '^/api/(?!schemas)' },
+      { text: 'Contribute', link: '/development/overview', activeMatch: '^/development/' },
       {
         text: `v${pkg.version}`,
         items: [
@@ -185,17 +167,13 @@ export default defineConfig({
     ],
 
     sidebar: {
-      '/guide/file-discovery': [files, schemas],
-      '/validators/': [files, schemas],
-      '/api/schemas': [files, schemas],
-      '/guide/cli-reference': [reference],
-      '/guide/configuration': [reference],
-      '/api/': [reference],
-      '/development/custom-rules': [guides, extensions],
-      '/development/helper-library': [guides, extensions],
-      '/development/': [contribute],
-      '/integrations/': [guides, extensions],
-      '/guide/': [start, guides, extensions],
+      '/guide/file-discovery': [validators, schemas],
+      '/validators/': [validators, schemas],
+      '/api/schemas': [validators, schemas],
+      '/api/': [api, schemas],
+      '/development/': [contribute, extensions],
+      '/integrations/': [integrations, guide],
+      '/guide/': [guide, integrations, extensions],
       '/rules/': rulesSidebar,
     },
 
@@ -222,6 +200,12 @@ export default defineConfig({
 
     search: {
       provider: 'local',
+      options: {
+        // Separate the label and shortcut in the button's text content.
+        translations: {
+          button: { buttonText: 'Search ', buttonAriaLabel: 'Search, ⌘ K or Ctrl K' },
+        },
+      },
     },
 
     outline: {
@@ -236,6 +220,19 @@ export default defineConfig({
     },
     config(md) {
       md.use(sourceLinkPlugin);
+      // Keep old deep links on the matching headings without changing the
+      // canonical outline, search titles or Markdown exports.
+      const aliases: Record<string, Record<string, string[]>> = headingAliases;
+      const open = md.renderer.rules.heading_open;
+      md.renderer.rules.heading_open = (tokens, index, options, env, renderer) => {
+        const tag = open
+          ? open(tokens, index, options, env, renderer)
+          : renderer.renderToken(tokens, index, options);
+        const route = '/' + env.relativePath?.replace(/\.md$/, '');
+        const id = tokens[index].attrGet('id');
+        const oldIds = (id && aliases[route]?.[id]) || [];
+        return tag + oldIds.map((old) => `<span id="${md.utils.escapeHtml(old)}"></span>`).join('');
+      };
     },
   },
 
@@ -244,14 +241,14 @@ export default defineConfig({
       llmstxt({
         excludeIndexPage: false,
         sidebar: [
-          { ...start, items: [{ text: 'Home', link: '/index' }, ...start.items] },
-          guides,
-          extensions,
-          files,
+          { ...guide, items: [{ text: 'Home', link: '/index' }, ...guide.items] },
+          validators,
           schemas,
-          reference,
-          contribute,
           ...rulesSidebar,
+          integrations,
+          api,
+          contribute,
+          extensions,
         ],
         ignoreFiles: ['404.md', '**/AGENTS.md', 'public/**', 'data/**'],
         details:
@@ -278,7 +275,7 @@ export default defineConfig({
       .replace(/index\.md$/, '')
       .replace(/\.md$/, '');
     const ogTitle = isHomepage
-      ? 'claudelint - The linter for Claude Code and Codex'
+      ? `claudelint - ${pageData.frontmatter.titleTemplate}`
       : `${title} | claudelint`;
 
     // Per-page OG image slug (must match scripts/generate/og-images.ts)

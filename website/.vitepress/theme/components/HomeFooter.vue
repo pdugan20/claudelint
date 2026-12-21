@@ -14,8 +14,10 @@
           </ul>
         </div>
         <div class="footer-col">
-          <p class="footer-heading">Files</p>
+          <p class="footer-heading">Validators</p>
           <ul class="footer-links">
+            <li><a href="/validators/overview">All validators</a></li>
+            <li><a href="/guide/file-discovery">File discovery</a></li>
             <li><a href="/validators/claude-md">CLAUDE.md and AGENTS.md</a></li>
             <li><a href="/validators/skills">Skills</a></li>
             <li><a href="/validators/settings">Settings</a></li>
@@ -30,7 +32,7 @@
           <ul class="footer-links">
             <li><a href="/integrations/ci">CI/CD</a></li>
             <li><a href="/integrations/hooks">Claude Code Hooks</a></li>
-            <li><a href="/integrations/npm-scripts">Npm Scripts</a></li>
+            <li><a href="/integrations/npm-scripts">npm scripts</a></li>
             <li><a href="/integrations/claude-code-plugin">Plugin for Claude Code and Codex</a></li>
             <li><a href="/integrations/monorepos">Monorepos</a></li>
             <li><a href="/integrations/sarif">SARIF</a></li>
@@ -140,7 +142,7 @@ const year = new Date().getFullYear();
 .footer-heading {
   font-size: 0.75rem;
   font-weight: 400;
-  color: #6e6c64;
+  color: #a8a69d;
   margin: 0 0 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -188,12 +190,12 @@ const year = new Date().getFullYear();
 
 .footer-copyright {
   font-size: 0.75rem;
-  color: #6e6c64;
+  color: #a8a69d;
 }
 
 .footer-disclaimer {
   font-size: 0.75rem;
-  color: #6e6c64;
+  color: #a8a69d;
   line-height: 1.4;
 }
 

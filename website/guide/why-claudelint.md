@@ -4,11 +4,15 @@ description: See how claudelint catches missing Claude Code imports and oversize
 
 # Why claudelint?
 
-A file can look right on its own and still leave an agent without the instructions you intended.
+A file can look right on its own and still leave Claude Code without the instructions you intended. claudelint checks the connections between your instructions, skills and settings.
 
 ## An import points to the old path
 
 You move a testing guide to `docs/testing.md`. Your `CLAUDE.md` still says `@testing.md`. The [missing import check](/rules/claude-md/claude-md-import-missing) points to the line that needs updating.
+
+## A hook points to a missing script
+
+Your team renames `scripts/lint.sh`. The settings file is still valid JSON, but the hook tries to run the old filename. The [hook script check](/rules/hooks/hooks-missing-script) catches the stale path before the next session.
 
 ## A nested instruction file no longer fits
 

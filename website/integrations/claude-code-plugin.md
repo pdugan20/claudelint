@@ -2,9 +2,9 @@
 description: Install the claudelint plugin in Claude Code or Codex, verify the CLI and run a skill in your project.
 ---
 
-# Plugin for Claude Code and Codex
+# Claude Code plugin
 
-The optional plugin gives your agent skills for running the claudelint CLI. You can also [run the CLI directly](/guide/getting-started).
+Run `/claudelint:validate-all` in Claude Code to check your project without leaving the conversation. The plugin uses the [same CLI](/guide/getting-started) as your terminal. You can also [install it in Codex](#in-codex).
 
 ## Install the plugin {#installation}
 
@@ -78,6 +78,10 @@ Load the release archive for one session with the CLI installed.
 claude --plugin-url https://github.com/pdugan20/claudelint/releases/latest/download/claudelint-plugin.zip
 ```
 
+### Test a local checkout
+
+If you're developing the plugin, run `claude --plugin-dir .` from the claudelint repository after [building the CLI](/development/contributing#getting-started). Verify that the expected skill appears in the session. See the [plugin development guide](https://github.com/pdugan20/claudelint/blob/main/.claude-plugin/DEVELOPMENT.md) for the checks to run before submitting a change.
+
 ### Team setup
 
 Choose **User** for your projects, **Local** for just you in this repository or **Project** to share the choice. To recommend the plugin to collaborators, merge these keys into the project's `.claude/settings.json`.
@@ -104,13 +108,38 @@ The plugin's dependency check looks for an installed or outdated CLI. To run a p
 
 ## Troubleshooting
 
-- **No skills appear.** Check `/plugin` or `codex plugin list`. Start a fresh session in the project after installing the plugin.
-- **Command not found.** [Check the CLI version](#prerequisites) from the project root. If that works but the skill tries to run bare `claudelint`, [update the plugin](#keeping-up-to-date) and start a fresh session.
-- **Results differ from CI.** Compare the working directory, CLI version, [configuration](/guide/configuration) and targets. See [Troubleshooting](/guide/troubleshooting).
+### Skills don't appear
+
+Check `/plugin` in Claude Code or `codex plugin list` in your terminal. If the plugin works in only one repository, check its [installation scope](#team-setup). Start a fresh session in the project and run the validation skill again.
+
+### Validation fails
+
+From the project root, check which copy of the CLI the project uses and run it directly.
+
+```bash
+npm ls claude-code-lint
+npx --no claudelint check-all --no-cache
+```
+
+If npm shows no installed copy, [install the CLI](#prerequisites). If the terminal succeeds but the skill tries to run bare `claudelint`, [update the plugin](#keeping-up-to-date) and start a fresh session.
+
+### Permission denied
+
+Check the path in the proposed command against the installation you trust. If you decline a request, the skill may skip validation. You can run the same [project check](#validation-fails) yourself.
+
+### Unexpected findings
+
+Compare the working directory, CLI version and [targets](/guide/configuration#targets) with CI. To investigate one rule, run `npx claudelint check-all --explain` and look up its ID in the [rules index](/rules/overview). For missing files, check [ignore patterns](/guide/file-discovery#ignoring-files).
 
 ## Keeping up to date
 
-Update the project dependency with `npm update claude-code-lint`. Marketplace versions can differ from the npm release.
+### npm package updates
+
+If the plugin reports a version mismatch, run `npm ls claude-code-lint` from the affected project. Update the dependency within its declared version range with `npm update claude-code-lint`. Check the result with `npm ls claude-code-lint` again.
+
+### Plugin updates
+
+The marketplace plugin and npm package update separately. If a new skill is missing, refresh the marketplace and start a fresh session after updating the plugin.
 
 - In Claude Code, use `/plugin marketplace list`, update the installed marketplace with `/plugin marketplace update patrick-plugins` and check the plugin under **Installed** for updates.
 - In a terminal, use `codex plugin marketplace upgrade` to refresh Codex’s marketplace listings. Check `codex plugin list` for the available plugin.
@@ -118,3 +147,8 @@ Update the project dependency with `npm update claude-code-lint`. Marketplace ve
 ## Uninstalling
 
 Use `/plugin uninstall claudelint` in Claude Code or `codex plugin remove claudelint@patrick-plugins` in your terminal for Codex. The project dependency is separate.
+
+## See also
+
+- [Run an optional check at Claude Code startup](/integrations/hooks)
+- [Troubleshoot missing files and configuration errors](/guide/troubleshooting)

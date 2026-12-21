@@ -2,7 +2,9 @@
   <section class="install-cta">
     <div class="install-inner">
       <h2 class="install-heading">Check your project</h2>
-      <p class="install-subtitle">Install the CLI, then choose Claude Code, Codex or both.</p>
+      <p class="install-subtitle">
+        Install claudelint in your project. It checks Claude Code by default.
+      </p>
       <div class="install-command">
         <code class="install-code">{{ installCommand }}</code>
         <button
@@ -15,7 +17,9 @@
           {{ status }}
         </button>
       </div>
-      <a href="/guide/getting-started" class="install-link">Run your first check &rarr;</a>
+      <a href="/guide/getting-started#run-your-first-check" class="install-link"
+        >Run your first check &rarr;</a
+      >
     </div>
   </section>
 </template>

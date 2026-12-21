@@ -2,9 +2,9 @@
 description: Choose how to use claudelint with your agent, local workflow or CI.
 ---
 
-# Guides
+# Integrations
 
-[Run your first check](/guide/getting-started) if you're setting up a project.
+[Run your first check](/guide/getting-started) from the terminal, then use the same CLI inside Claude Code, a Git hook or CI.
 
 ## Work with an agent
 
@@ -21,6 +21,8 @@ description: Choose how to use claudelint with your agent, local workflow or CI.
 - [Troubleshoot missing files and unexpected results](/guide/troubleshooting)
 
 ## Share checks with a team
+
+Start with the [GitHub Actions workflow](/integrations/ci#basic-setup) to annotate pull requests. [Use a pre-commit hook](/integrations/ci#git-hooks) to catch errors before you push.
 
 - [Add npm scripts](/integrations/npm-scripts)
 - [Check a monorepo](/integrations/monorepos)

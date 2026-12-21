@@ -17,6 +17,7 @@ import { rules as recommended } from '../../presets/recommended.json';
 import { DEFAULT_MAX_SIZE } from '../../dist/rules/claude-md/claude-md-size';
 import { DEFAULT_MAX_BYTES } from '../../dist/rules/claude-md/claude-md-codex-size';
 import { redirects } from '../../vercel.json';
+import headingAliases from '../../website/data/heading-aliases.json';
 import stats from '../../website/data/rule-stats.json';
 import showcase from '../../website/data/showcase-rules.json';
 
@@ -48,6 +49,7 @@ function pageInfo(file: string) {
     tags('meta').map(({ attribs }) => [attribs.property || attribs.name, attribs.content])
   );
   const main = tags('main')[0] ?? byClass('VPHome')[0];
+  const bodyLinks = main ? DomUtils.getElementsByTagName('a', main.children) : [];
   const text = (node: typeof main) => DomUtils.textContent(node).replace(/\s+/g, ' ').trim();
   return {
     links: tags('a')
@@ -57,6 +59,7 @@ function pageInfo(file: string) {
     canonical: tags('link').find((link) => link.attribs.rel === 'canonical')?.attribs.href,
     meta,
     text: main ? text(main) : '',
+    bodyLinks: bodyLinks.map((link) => link.attribs.href?.split('#')[0]),
     agentOnly: tags('llm-only').length,
     badges: byClass('rule-header-badge').map(text),
     cards: byClass('rule-card').map((card) => ({
@@ -163,6 +166,11 @@ check(
   'Agent setup must not overwrite project configuration'
 );
 for (const { source, destination } of redirects) checkLink(source, destination);
+for (const [route, headings] of Object.entries(headingAliases)) {
+  for (const [current, aliases] of Object.entries(headings)) {
+    for (const id of [current, ...aliases]) checkLink(route, '#' + id);
+  }
+}
 for (const file of [
   'README.md',
   'RELEASING.md',
@@ -188,36 +196,43 @@ function requireContent(route: string, ...phrases: string[]): void {
     check(pages.get(route)?.text.includes(phrase), `${route}: missing ${phrase} in page body`);
   }
 }
+const home = pages.get('/');
 check(
-  pages.get('/')?.meta['og:title']?.includes('Claude Code and Codex'),
-  'Home share title omits an agent'
+  home?.meta['og:title']?.endsWith('The linter for Claude Code') &&
+    home?.meta['og:description']?.includes('Codex'),
+  'Home share card must lead with Claude Code and mention Codex support'
 );
 requireContent(
   '/',
-  'npm install --save-dev claude-code-lint',
-  '/claudelint:validate-instructions',
-  '$validate-instructions'
+  'Claude Code',
+  'claudelint check-all',
+  'AGENTS.md',
+  '$validate-instructions',
+  'npm install --save-dev claude-code-lint'
 );
-for (const route of ['/', '/validators/claude-md']) {
-  check(
-    pages.get(route)?.text.includes(DEFAULT_MAX_SIZE.toLocaleString('en-US')) &&
-      pages.get(route)?.text.includes(`${DEFAULT_MAX_BYTES / 1024} KiB`),
-    `${route}: stale instruction limits`
-  );
-}
+check(home?.ids.has('codex') && home.links.includes('#codex'), 'Missing Codex section or link');
+const instructions = pages.get('/validators/claude-md')?.text;
+check(
+  instructions?.includes(DEFAULT_MAX_SIZE.toLocaleString('en-US')) &&
+    instructions.includes(`${DEFAULT_MAX_BYTES / 1024} KiB`),
+  '/validators/claude-md: stale instruction limits'
+);
+requireContent('/', `${DEFAULT_MAX_BYTES / 1024} KiB`);
 requireContent(
   '/guide/getting-started',
   'npm install --save-dev claude-code-lint',
+  'npx claudelint check-all',
+  '@docs/testing.md',
   'print-config --format table',
   'AGENTS.md'
 );
-requireContent(
-  '/guide/upgrading-to-v1',
-  '--fast',
-  '--stats',
-  'validate-config',
-  'ClaudeLint.outputFixes'
+const start = pages.get('/guide/getting-started')?.text ?? '';
+const firstCheck = start.indexOf('npx claudelint check-all');
+check(
+  firstCheck >= 0 && firstCheck < start.indexOf('npx claudelint init'),
+  'Getting started should demonstrate a check before optional setup'
 );
+requireContent('/integrations/ci', 'lint-staged', '.husky/pre-commit', '::add-matcher::');
 requireContent(
   '/integrations/hooks',
   'npx --no claudelint check-all --no-custom-rules --format compact',
@@ -247,10 +262,15 @@ check(
 );
 for (const { id } of validators) {
   const command = `validate-${id}`;
-  for (const route of ['/guide/file-discovery', '/validators/overview', '/guide/cli-reference']) {
+  for (const route of ['/validators/overview', '/guide/cli-reference']) {
     requireContent(route, command);
   }
   const category = '/validators/' + id;
+  check(
+    pages.get('/guide/file-discovery')?.bodyLinks.includes(category) &&
+      exportsByRoute.get('/guide/file-discovery')?.includes('](' + category),
+    `File discovery must link to ${category} in both formats`
+  );
   const page = pages.get(category);
   check(page?.cards.length, `${category}: no featured rules`);
   const members = rules.filter((rule) => getCategoryDir(rule.category) === id);

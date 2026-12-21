@@ -19,7 +19,7 @@
 import satori from 'satori';
 import { version as satoriVersion } from 'satori/package.json';
 import { Resvg } from '@resvg/resvg-js';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { copyFileSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, relative } from 'path';
 import { createHash } from 'crypto';
 import { globSync } from 'glob';
@@ -170,7 +170,7 @@ function getPageMeta(filePath: string): PageMeta | null {
   if (relPath === 'index.md') {
     return {
       slug: 'index',
-      title: 'The linter for Claude Code and Codex',
+      title: fm.titleTemplate,
       description: fm.description || '',
       section: '',
     };
@@ -357,18 +357,8 @@ async function generate(): Promise<void> {
 
   log.info(`Generated: ${generated}, Cached: ${cached}, Skipped: ${skipped}`);
 
-  // Also generate the static fallback og-image.png
-  const fallback: PageMeta = {
-    slug: '_fallback',
-    title: 'The linter for Claude Code and Codex',
-    description: 'Check CLAUDE.md, AGENTS.md, skills, hooks and project configuration',
-    section: '',
-  };
-  const fallbackMarkup = renderTemplate(fallback);
-  const fallbackSvg = await satori(fallbackMarkup as any, { width: 1200, height: 630, fonts });
-  const fallbackResvg = new Resvg(fallbackSvg, { fitTo: { mode: 'width', value: 1200 } });
-  const fallbackPng = fallbackResvg.render().asPng();
-  writeFileSync(join(WEBSITE_DIR, 'public/og-image.png'), fallbackPng);
+  // Keep the fallback in sync with the homepage share card.
+  copyFileSync(join(OUTPUT_DIR, 'index.png'), join(WEBSITE_DIR, 'public/og-image.png'));
   log.pass('Static fallback og-image.png generated');
 
   log.bracket.success(`OG image generation complete (${generated + cached} pages)`);

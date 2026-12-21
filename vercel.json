@@ -57,6 +57,16 @@
   ],
   "redirects": [
     {
+      "source": "/guide/upgrading-to-v1",
+      "destination": "/guide/getting-started",
+      "permanent": true
+    },
+    {
+      "source": "/guide/upgrading-to-v1.md",
+      "destination": "/guide/getting-started.md",
+      "permanent": true
+    },
+    {
       "source": "/guide/rules-overview",
       "destination": "/rules/overview",
       "permanent": true
