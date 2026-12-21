@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -58,26 +58,9 @@ fi
 
 Replace relative path traversals with absolute paths or use path resolution utilities (such as `realpath` or `path.resolve()`) and validate that the resolved path remains within the expected directory before accessing it.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule only if your skill legitimately needs to reference parent directories and you have verified that the paths are safe and not influenced by external input.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-path-traversal": "off"
-  }
-}
-```
 
 ## Related Rules
 

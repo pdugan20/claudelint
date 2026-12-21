@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -61,26 +61,9 @@ A linear import chain with no cycles
 
 Remove the import that creates the cycle. Reorganize shared content into a separate file that both files can import independently, or merge the circularly dependent files into a single file.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 There is no reason to disable this rule. Circular imports always indicate a structural problem that should be resolved.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-import-circular": "off"
-  }
-}
-```
 
 ## Related Rules
 

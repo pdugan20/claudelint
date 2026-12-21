@@ -15,9 +15,6 @@ These are excerpts for the [first check](/guide/getting-started#resolve-a-findin
 Group findings by file in the terminal.
 
 ```text
-AGENTS.md
-  -  warning  File has 34010 bytes; Codex reads up to 32768  claude-md-codex-size
-
 CLAUDE.md
   2:0  error  Imported file not found: missing.md  claude-md-import-missing
 ```

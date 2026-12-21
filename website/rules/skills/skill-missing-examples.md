@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -66,23 +66,6 @@ Run the skill with the target environment as the argument.
 ## How To Fix
 
 Add a fenced code block showing how to invoke the skill, or add a section headed "## Example", "## Examples", or "## Usage" with usage instructions.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-missing-examples": "warn"
-  }
-}
-```
 
 ## Related Rules
 

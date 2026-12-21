@@ -90,14 +90,14 @@ async function generateRuleDocs(): Promise<void> {
  * Category display names for sidebar headers
  */
 const CATEGORY_DISPLAY: Record<string, string> = {
-  'claude-md': 'CLAUDE.md and AGENTS.md',
+  'claude-md': 'CLAUDE.md',
   skills: 'Skills',
   settings: 'Settings',
   hooks: 'Hooks',
   mcp: 'MCP',
   plugin: 'Plugin',
   commands: 'Commands',
-  agents: 'Claude Code subagents',
+  agents: 'Agents',
   'output-styles': 'Output Styles',
   lsp: 'LSP',
   approvals: 'Approvals',
@@ -120,7 +120,7 @@ const CATEGORY_ORDER: string[] = [
   'approvals',
 ];
 
-// Authors select examples by ID. The registry owns every displayed fact.
+// The order here is the order readers see on each validator page.
 const FEATURED: Record<string, RuleId[]> = {
   agents: [
     'agent-name',
@@ -130,10 +130,10 @@ const FEATURED: Record<string, RuleId[]> = {
   ],
   approvals: ['approvals-invalid-policy', 'approvals-invalid-classifier'],
   'claude-md': [
-    'claude-md-codex-size',
-    'claude-md-import-missing',
     'claude-md-size',
+    'claude-md-import-missing',
     'claude-md-import-circular',
+    'claude-md-file-not-found',
   ],
   commands: ['commands-deprecated-directory'],
   hooks: ['hooks-missing-script', 'hooks-invalid-event', 'hooks-invalid-config'],
@@ -144,9 +144,9 @@ const FEATURED: Record<string, RuleId[]> = {
     'lsp-command-bare-name',
   ],
   mcp: [
-    'mcp-codex-server-invalid',
     'mcp-invalid-transport',
     'mcp-stdio-empty-command',
+    'mcp-http-invalid-url',
     'mcp-invalid-env-var',
   ],
   'output-styles': [
@@ -155,10 +155,10 @@ const FEATURED: Record<string, RuleId[]> = {
     'output-style-body-too-short',
   ],
   plugin: [
-    'plugin-manifest-mismatch',
-    'plugin-codex-paths-invalid',
     'plugin-name-required',
     'plugin-invalid-version',
+    'plugin-missing-file',
+    'plugin-invalid-marketplace-manifest',
   ],
   settings: [
     'settings-file-path-not-found',
@@ -167,88 +167,147 @@ const FEATURED: Record<string, RuleId[]> = {
     'settings-permission-invalid-rule',
   ],
   skills: [
-    'skill-name-directory-mismatch',
-    'skill-openai-yaml-invalid',
-    'skill-frontmatter-unknown-keys',
+    'skill-dangerous-command',
+    'skill-missing-version',
+    'skill-name',
     'skill-missing-shebang',
   ],
 };
+
+const OVERVIEW_RULES: RuleId[] = [
+  'claude-md-size',
+  'skill-dangerous-command',
+  'mcp-invalid-transport',
+  'agent-body-too-short',
+  'plugin-invalid-marketplace-manifest',
+  'skill-missing-shebang',
+];
+
+function ruleCards(ids: RuleId[], category?: string): string[] {
+  if (new Set(ids).size !== ids.length) throw new Error('Duplicate featured rule');
+  const cards = ids.map((id) => {
+    const meta = RuleRegistry.getRule(id)?.meta;
+    if (!meta || (category && category !== getCategoryDir(meta.category))) {
+      throw new Error(`Invalid featured rule ${id} in ${category ?? 'overview'}`);
+    }
+    const dir = getCategoryDir(meta.category);
+    const title = CATEGORY_DISPLAY[dir];
+    const link = `/rules/${dir}/${id}`;
+    const props = {
+      'rule-id': id,
+      description: meta.description,
+      category: title,
+      link,
+      severity: meta.severity === 'warn' ? 'warning' : meta.severity,
+      ':fixable': String(meta.fixable),
+      ':configurable': String(!!meta.schema),
+      ':recommended': String(!!meta.docs?.recommended),
+    };
+    const attrs = Object.entries(props).map(
+      ([key, value]) =>
+        `${key}="${value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
+    );
+
+    return {
+      card: `<RuleCard ${attrs.join(' ')} />`,
+      summary: `- [\`${id}\`](${link}) — ${ruleFacts(meta)}`,
+    };
+  });
+  return [
+    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">',
+    '',
+    ...cards.flatMap(({ card }) => [card, '']),
+    '</div>',
+    '',
+    '<llm-only>',
+    '',
+    ...cards.map(({ summary }) => summary),
+    '',
+    '</llm-only>',
+    '',
+  ];
+}
+
+// Keep Claude Code checks first in both the sidebar and the Markdown index.
+function compareRules(a: { id: string }, b: { id: string }): number {
+  const otherFormat = /-(codex|openai)-/;
+  return (
+    Number(otherFormat.test(a.id)) - Number(otherFormat.test(b.id)) || a.id.localeCompare(b.id)
+  );
+}
 
 async function generateReference(categories: Map<string, { id: string }[]>): Promise<void> {
   const dir = join(WEBSITE_RULES_DIR, '../data/featured');
   await mkdir(dir, { recursive: true });
   const index = [
     '---',
-    'description: Look up any claudelint rule by file type or ID. Compare the recommended preset, severity and automatic fixes.',
+    'description: Browse claudelint rules by category, severity and support for automatic fixes.',
     '---',
     '',
-    '# Rules reference',
+    '# Rules Reference',
     '',
-    'Search for a rule ID from your report or browse by file type. **Recommended** shows the default preset. **Severity** shows the level when you enable a rule without an override. **Fixable** means claudelint can suggest an automatic fix.',
+    'Browse every validation rule by category. Each rule page includes severity, examples of correct and incorrect usage, and how to fix violations.',
     '',
-    'See [supported files](/guide/file-discovery), [configuration](/guide/configuration#rules) or [preview fixes](/guide/auto-fix).',
+    '## Featured Rules',
+    '',
+    ...ruleCards(OVERVIEW_RULES),
+    'Browse the sidebar for the complete list of rules, or see the [Validators Overview](/validators/overview) for a summary of what each category checks.',
+    '',
+    '## Severity Levels',
+    '',
+    '- **Error** — Fails the check.',
+    '- **Warning** — Reports a finding. Use `--max-warnings` to set a limit.',
+    '- **Off** — Skips the rule.',
+    '',
+    'Change [rule severity](/guide/configuration#rules) in your configuration.',
+    '',
+    '## Auto-fixable Rules',
+    '',
+    '[Preview fixes](/guide/auto-fix) before applying them.',
+    '',
+    '```bash',
+    'npx claudelint check-all --fix-dry-run',
+    'npx claudelint check-all --fix',
+    '```',
+    '',
+    '## See Also',
+    '',
+    '- [Validators Overview](/validators/overview)',
+    '- [Custom Rules](/development/custom-rules)',
+    '- [CLI Reference](/guide/cli-reference)',
+    '',
+    // The HTML sidebar already lists every rule. Markdown clients need that index here.
+    '<llm-only>',
     '',
   ];
   for (const category of CATEGORY_ORDER) {
     const rules = categories.get(category);
     if (!rules || !FEATURED[category]) throw new Error(`Missing rules for ${category}`);
     const title = CATEGORY_DISPLAY[category];
-    index.push(
-      `## ${title} {#${category}}`,
+    const fragment = [
+      '<!-- markdownlint-disable-file MD041 -->',
       '',
-      `[Which files are checked?](/validators/${category})`,
+      `This validator includes ${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}.`,
+      '',
+      ...ruleCards(FEATURED[category], category),
+    ];
+    await writeFile(join(dir, category + '.md'), fragment.join('\n'));
+    index.push(
+      `[${title}](/validators/${category})`,
       '',
       '| Rule | Recommended | Severity | Fixable |',
       '|---|---|---|---|'
     );
-    const cards: string[] = [];
-    const links: string[] = [];
-    for (const { id } of [...rules].sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const { id } of [...rules].sort(compareRules)) {
       const meta = RuleRegistry.getRule(id)!.meta;
       const link = `/rules/${category}/${id}`;
       const ref = `[\`${id}\`](${link})`;
       const recommended = meta.docs?.recommended ? meta.severity : 'off';
       index.push(`| ${ref} | ${recommended} | ${meta.severity} | ${meta.fixable ? 'Yes' : 'No'} |`);
-      if (!FEATURED[category].some((key) => key === id)) continue;
-      const props = {
-        'rule-id': id,
-        description: meta.description,
-        category: title,
-        link,
-        severity: meta.severity === 'warn' ? 'warning' : meta.severity,
-        ':fixable': String(meta.fixable),
-        ':configurable': String(!!meta.schema),
-        ':recommended': String(!!meta.docs?.recommended),
-      };
-      const attrs = Object.entries(props).map(
-        ([key, value]) =>
-          `${key}="${value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
-      );
-      cards.push(`<RuleCard ${attrs.join(' ')} />`);
-      links.push(`- ${ref} — ${ruleFacts(meta)}`);
     }
-    if (cards.length !== FEATURED[category].length)
-      throw new Error(`Unknown or duplicate featured rule in ${category}`);
     index.push('');
-    const fragment = [
-      '<!-- markdownlint-disable-file MD041 -->',
-      '',
-      `[Browse all ${title} rules](/rules/overview#${category})`,
-      '',
-      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">',
-      '',
-      ...cards.flatMap((card) => [card, '']),
-      '</div>',
-      '',
-      '<llm-only>',
-      '',
-      ...links,
-      '',
-      '</llm-only>',
-      '',
-    ];
-    await writeFile(join(dir, category + '.md'), fragment.join('\n'));
   }
+  index.push('</llm-only>', '');
   await writeFile(join(WEBSITE_RULES_DIR, 'overview.md'), index.join('\n'));
 }
 
@@ -280,8 +339,7 @@ async function generateSidebarData(
 
   for (const [categoryDir, rules] of sortedCategories) {
     const displayName = CATEGORY_DISPLAY[categoryDir] || categoryDir;
-    // Sort rules alphabetically within category
-    const sortedRules = [...rules].sort((a, b) => a.id.localeCompare(b.id));
+    const sortedRules = [...rules].sort(compareRules);
 
     sidebar.push({
       text: displayName,
@@ -349,9 +407,15 @@ const SHOWCASE_TABS: Array<{
   {
     label: 'CLAUDE.md',
     examples: [
-      ['claude-md-import-circular', 'Catches files that import each other in a loop.'],
-      ['claude-md-import-missing', 'Finds imports that point to missing files.'],
-      ['claude-md-size', 'Warns when CLAUDE.md reaches your configured size limit.'],
+      ['claude-md-size', 'Ensures CLAUDE.md files do not exceed the maximum file size limit.'],
+      [
+        'claude-md-import-missing',
+        'Detects @import directives that reference files which do not exist.',
+      ],
+      [
+        'claude-md-import-circular',
+        'Detects circular @import chains between CLAUDE.md files that would cause infinite loops.',
+      ],
     ],
   },
   {
@@ -359,34 +423,49 @@ const SHOWCASE_TABS: Array<{
     examples: [
       [
         'skill-dangerous-command',
-        'Flags shell commands that could delete files or damage your system.',
+        'Detects dangerous shell commands in skill scripts that could cause system damage or data loss.',
       ],
-      ['skill-hardcoded-secrets', 'Finds passwords, tokens, and API keys in skill files.'],
-      ['skill-referenced-file-not-found', 'Catches links to missing files in SKILL.md.'],
+      [
+        'skill-hardcoded-secrets',
+        'Detects hardcoded API keys, tokens, passwords, and other secrets in skill files.',
+      ],
+      ['skill-referenced-file-not-found', 'Detects references to missing files in SKILL.md.'],
     ],
   },
   {
-    label: 'Subagents',
+    label: 'Agents',
     examples: [
-      ['agent-description', 'Flags descriptions shorter than 10 characters.'],
-      ['agent-model', 'Catches unrecognized model names and IDs.'],
-      ['agent-skills-not-found', 'Finds skills a subagent names but can’t load from disk.'],
+      ['agent-description', 'Validates that agent descriptions meet minimum length requirements.'],
+      ['agent-model', 'Validates that the agent model field is a recognized model name or ID.'],
+      [
+        'agent-skills-not-found',
+        'Validates that skills referenced in agent frontmatter exist on disk.',
+      ],
     ],
   },
   {
     label: 'MCP',
     examples: [
-      ['mcp-invalid-transport', 'Flags unsupported ways to connect to an MCP server.'],
-      ['mcp-http-invalid-url', 'Catches malformed URLs for HTTP servers.'],
-      ['mcp-invalid-env-var', 'Finds mistakes in environment variable references.'],
+      ['mcp-invalid-transport', 'Validates that MCP server transport types are supported values.'],
+      ['mcp-http-invalid-url', 'Validates that MCP HTTP transport URLs are well-formed.'],
+      [
+        'mcp-sse-transport-deprecated',
+        'Warns when an MCP server uses the deprecated SSE transport type.',
+      ],
     ],
   },
   {
     label: 'Plugins',
     examples: [
-      ['plugin-invalid-version', 'Checks that the plugin version follows semantic versioning.'],
-      ['plugin-manifest-mismatch', 'Finds conflicting names or versions across plugin manifests.'],
-      ['plugin-missing-file', 'Catches paths in plugin.json that point to missing files.'],
+      [
+        'plugin-invalid-version',
+        'Validates that the plugin version follows semantic versioning format.',
+      ],
+      [
+        'plugin-missing-file',
+        'Validates that files and directories referenced in plugin.json exist on disk.',
+      ],
+      ['plugin-description-required', 'Warns when plugin.json is missing a description field.'],
     ],
   },
 ];

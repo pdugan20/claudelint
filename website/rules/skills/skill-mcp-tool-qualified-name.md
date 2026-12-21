@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -62,23 +62,6 @@ allowed-tools:
 ## How To Fix
 
 Replace the unqualified tool name with the fully qualified MCP format: `mcp__<server>__<tool>`. For example, change `search_code` to `mcp__github__search_code`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-mcp-tool-qualified-name": "warn"
-  }
-}
-```
 
 ## Related Rules
 

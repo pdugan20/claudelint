@@ -52,6 +52,15 @@ function fixture(root: string) {
 }
 
 export function checkScenarios(): void {
+  const both = examples('website/guide/configuration.md').find(
+    (block) =>
+      block.language === 'json' &&
+      block.code.includes('"targets"') &&
+      block.code.includes('"codex"')
+  );
+  assert.ok(both, 'Missing the configuration example for both targets');
+  const targetConfig = both.code;
+
   project('empty', ({ run, file }) => {
     const result = run(0, 'check-all', '--no-cache');
     assert.match(result.stderr, /Checked 0 files/);
@@ -68,8 +77,7 @@ export function checkScenarios(): void {
       'claude-code',
     ]);
     assert.equal(existsSync(file(settings)), false);
-    const both = start.find((example) => example.language === 'json')!;
-    write(config, both.code);
+    write(config, targetConfig);
     assert.match(run(0, 'print-config', '--format', 'table').stderr, /claude-code, codex/);
     assert.match(run(0, 'check-all', '--no-cache').stdout, /claude-md-codex-size/);
     write(config, '{"targets":["unknown"]}');
@@ -132,47 +140,57 @@ export function checkScenarios(): void {
   });
 
   project('homepage', ({ write, run }) => {
-    write('CLAUDE.md', instruction + '@testing.md\n');
     write(
-      '.claude/skills/deploy-staging/SKILL.md',
-      '---\nname: deploy-staging\n' +
-        'description: Deploy the current branch to staging. Use when deploying a staging build.\n' +
-        '---\n\n# Deploy to staging\n\n## Usage\n\nRead [the checklist](checklist.md) before deploying.\n'
+      config,
+      '{"extends":"claudelint:recommended","rules":{"skill-body-missing-usage-section":"warn","skill-description-missing-trigger":"warn"}}'
+    );
+    write('CLAUDE.md', '# Project\n\nUse `npm run format`.\n');
+    write('package.json', '{"name":"my-project","scripts":{"test":"jest"}}');
+    write(
+      '.claude/skills/deploy/SKILL.md',
+      '---\nname: deploy\ndescription: Deploy the current branch to the staging environment.\n---\n\n# Deploy to staging\n\n## Usage\n\nDeploy the current branch to the staging environment.\n'
     );
     write(
-      settings,
-      '{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"./scripts/lint.sh"}]}]}}'
+      '.claude/skills/test-runner/SKILL.md',
+      '---\nname: test-runner\ndescription: Run tests. Use when testing changes to the application.\n---\n\n# Test the current branch\n\nRun the tests with `npm test` and report any failures.\n'
+    );
+    write(
+      '.claude/agents/deploy-agent.md',
+      '---\nname: deploy-agent\ndescription: Deploy the current branch to staging. Use when deploying a staging build.\nskills: [run-tests]\n---\n\nYou are responsible for deploying the current branch to staging. Check the build and report the deployment status before you finish.\n'
     );
 
-    const { stdout, stderr } = run(1, 'check-all');
+    const { stdout, stderr } = run(1, 'check-all', '--verbose');
     const { children } = parseDocument(read('website/.vitepress/dist/index.html'));
-    const demo = DomUtils.getElementsByClassName('terminal-results', children)[0];
-    assert.ok(demo, 'Homepage has no CLI report');
     const normalize = (s: string) => s.replace(/\d+ms/g, 'Nms').replace(/\s+/g, ' ').trim();
-    const displayed = DomUtils.getElementsByTagName('div', demo.children, false).map((step) =>
-      normalize(step.children.map((node) => DomUtils.textContent(node)).join(' '))
-    );
-    // The CLI interleaves category headings on stderr with findings on stdout.
-    const headings = stderr.trim().split('\n\n');
-    const summary = headings.pop()!;
-    const reports = stdout.trim().split('\n\n');
-    assert.equal(headings.length, reports.length);
-    const expected = reports.map((report, i) => normalize(headings[i] + ' ' + report));
-    expected.push(normalize(summary));
-    assert.deepEqual(displayed, expected);
+    const lines = (s: string) => s.split(/\r?\n/).map(normalize).filter(Boolean);
+    const displayed = DomUtils.findAll(
+      (element) => element.attribs.class?.split(/\s+/).includes('terminal-line') ?? false,
+      children
+    )
+      .map((line) => normalize(DomUtils.textContent(line)))
+      .filter(Boolean);
     const transcript = examples('website/.vitepress/dist/index.md').find(
-      (block) => block.language === 'text' && block.code.includes('claude-md-import-missing')
+      (block) => block.language === 'text' && block.code.includes('skill-overly-generic-name')
     );
     assert.ok(transcript, 'The exported homepage has no CLI report');
-    assert.equal(normalize(transcript.code), expected.join(' '));
+    assert.deepEqual(displayed, lines(transcript.code));
 
-    // The plugin demo repairs the import and rechecks this file, not the whole project.
+    // The CLI writes findings to stdout, interleaved with headings on stderr.
+    // Preserve order within each stream, excluding only the absolute config path.
+    const findings = lines(stdout);
+    const headings = lines(stderr).filter((line) => !line.startsWith('Using config file:'));
+    for (const line of displayed) {
+      if (line === headings[0]) headings.shift();
+      else assert.equal(line, findings.shift());
+    }
+    assert.deepEqual([...headings, ...findings], []);
+
     write('docs/testing.md', '# Testing\nRun npm test.\n');
     write('CLAUDE.md', instruction + '@docs/testing.md\n');
-    const fixed = run(0, 'validate-claude-md');
-    const passed = DomUtils.getElementsByClassName('passed', children)[0];
-    assert.ok(passed, 'Homepage has no follow-up check');
-    assert.equal(normalize(DomUtils.textContent(passed)), normalize(fixed.stdout + fixed.stderr));
+    const fixed = run(0, 'validate-claude-md', '--verbose', '--explain');
+    const passed = 'All checks passed!';
+    assert.ok((fixed.stdout + fixed.stderr).includes(passed));
+    assert.ok(read('website/.vitepress/theme/components/PromptDemo.vue').includes(passed));
   });
 
   project('mixed', ({ file, write, run }) => {
@@ -184,7 +202,8 @@ export function checkScenarios(): void {
     const findings = start.filter(
       (example) => example.language === 'text' && /\.md \(\d+ (error|warning)\)/.test(example.code)
     );
-    assert.equal(findings.length, 2);
+    assert.equal(findings.length, 1);
+    assert.match(stdout, /claude-md-codex-size/);
     for (const block of findings) assert.ok(stdout.includes(block.code.trim()), block.code);
     const report = JSON.parse(run(1, 'check-all', '--format', 'json', '--no-cache').stdout);
     assert.equal(report.errorCount, 1);
@@ -207,7 +226,7 @@ export function checkScenarios(): void {
   });
 
   project('fixed', ({ write, run }) => {
-    write(config, start.find((sample) => sample.language === 'json')!.code);
+    write(config, targetConfig);
     write('CLAUDE.md', instruction + '@docs/testing.md\n');
     write('docs/testing.md', 'Use npm.\n');
     write('AGENTS.md', instruction);

@@ -1,17 +1,17 @@
 ---
 pageClass: file-reference
-description: Find the paths claudelint searches in Claude Code and Codex projects, including nested packages, shared skills and ignored files.
+description: Find the paths claudelint searches in Claude Code projects, including nested packages, shared skills and ignored files.
 ---
 
-# File discovery
+# File Discovery
 
-Run `npx claudelint check-all` from the project root. Use the table to find where claudelint looks for each file. To check one file type, [choose a validator](/validators/overview#choose-a-validator).
+Run `npx claudelint check-all` from the project root. Use the table to find where claudelint looks for each file. To check one file type, [choose a validator](/validators/overview).
 
-## File type reference
+## File Type Reference
 
 <!--@include: ../data/file-types.md-->
 
-The root is the directory you're checking. Global user files in `~/.claude/` and `~/.codex/` are outside the project check. If a file is missing from the results, check your [targets](/guide/configuration#targets), the path and your [ignore patterns](#ignoring-files).
+The root is the directory you check. Global user files are outside its scope. If a file is missing, check the path and [ignore patterns](#ignoring-files).
 
 ## Monorepo Support
 
@@ -19,7 +19,7 @@ claudelint supports monorepo-style projects where multiple packages each have th
 
 ## Shared Skills
 
-Codex and other Agent Skills clients read project skills from `.agents/skills/`. A common layout keeps each skill there and links `.claude/skills/<name>` (or the whole `.claude/skills` folder) to it for Claude Code. claudelint follows the links and checks each skill once, reporting it at its `.agents/skills/` location.
+You can link `.claude/skills/<name>` to `.agents/skills/<name>`. claudelint follows the link and checks the skill once.
 
 For workspace detection, config inheritance, and per-package validation, see [Monorepo Support](/integrations/monorepos).
 

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -101,19 +101,6 @@ Flag dates older than 90 days:
 ## When Not To Use It
 
 If the skill documentation intentionally tracks a changelog or release history with dates, you may disable this rule for that specific file.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-time-sensitive-content": "warn"
-  }
-}
-```
 
 ## Related Rules
 

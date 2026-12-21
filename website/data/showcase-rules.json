@@ -3,25 +3,25 @@
     "label": "CLAUDE.md",
     "rules": [
       {
-        "id": "claude-md-import-circular",
-        "summary": "Catches files that import each other in a loop.",
+        "id": "claude-md-size",
+        "summary": "Ensures CLAUDE.md files do not exceed the maximum file size limit.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/claude-md/claude-md-import-circular"
+        "link": "/rules/claude-md/claude-md-size"
       },
       {
         "id": "claude-md-import-missing",
-        "summary": "Finds imports that point to missing files.",
+        "summary": "Detects @import directives that reference files which do not exist.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/claude-md/claude-md-import-missing"
       },
       {
-        "id": "claude-md-size",
-        "summary": "Warns when CLAUDE.md reaches your configured size limit.",
+        "id": "claude-md-import-circular",
+        "summary": "Detects circular @import chains between CLAUDE.md files that would cause infinite loops.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/claude-md/claude-md-size"
+        "link": "/rules/claude-md/claude-md-import-circular"
       }
     ]
   },
@@ -30,21 +30,21 @@
     "rules": [
       {
         "id": "skill-dangerous-command",
-        "summary": "Flags shell commands that could delete files or damage your system.",
+        "summary": "Detects dangerous shell commands in skill scripts that could cause system damage or data loss.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/skills/skill-dangerous-command"
       },
       {
         "id": "skill-hardcoded-secrets",
-        "summary": "Finds passwords, tokens, and API keys in skill files.",
+        "summary": "Detects hardcoded API keys, tokens, passwords, and other secrets in skill files.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/skills/skill-hardcoded-secrets"
       },
       {
         "id": "skill-referenced-file-not-found",
-        "summary": "Catches links to missing files in SKILL.md.",
+        "summary": "Detects references to missing files in SKILL.md.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/skills/skill-referenced-file-not-found"
@@ -52,25 +52,25 @@
     ]
   },
   {
-    "label": "Subagents",
+    "label": "Agents",
     "rules": [
       {
         "id": "agent-description",
-        "summary": "Flags descriptions shorter than 10 characters.",
+        "summary": "Validates that agent descriptions meet minimum length requirements.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/agents/agent-description"
       },
       {
         "id": "agent-model",
-        "summary": "Catches unrecognized model names and IDs.",
+        "summary": "Validates that the agent model field is a recognized model name or ID.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/agents/agent-model"
       },
       {
         "id": "agent-skills-not-found",
-        "summary": "Finds skills a subagent names but can’t load from disk.",
+        "summary": "Validates that skills referenced in agent frontmatter exist on disk.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/agents/agent-skills-not-found"
@@ -82,24 +82,24 @@
     "rules": [
       {
         "id": "mcp-invalid-transport",
-        "summary": "Flags unsupported ways to connect to an MCP server.",
+        "summary": "Validates that MCP server transport types are supported values.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/mcp/mcp-invalid-transport"
       },
       {
         "id": "mcp-http-invalid-url",
-        "summary": "Catches malformed URLs for HTTP servers.",
+        "summary": "Validates that MCP HTTP transport URLs are well-formed.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/mcp/mcp-http-invalid-url"
       },
       {
-        "id": "mcp-invalid-env-var",
-        "summary": "Finds mistakes in environment variable references.",
+        "id": "mcp-sse-transport-deprecated",
+        "summary": "Warns when an MCP server uses the deprecated SSE transport type.",
         "severity": "warn",
         "fixable": false,
-        "link": "/rules/mcp/mcp-invalid-env-var"
+        "link": "/rules/mcp/mcp-sse-transport-deprecated"
       }
     ]
   },
@@ -108,24 +108,24 @@
     "rules": [
       {
         "id": "plugin-invalid-version",
-        "summary": "Checks that the plugin version follows semantic versioning.",
+        "summary": "Validates that the plugin version follows semantic versioning format.",
         "severity": "warn",
         "fixable": false,
         "link": "/rules/plugin/plugin-invalid-version"
       },
       {
-        "id": "plugin-manifest-mismatch",
-        "summary": "Finds conflicting names or versions across plugin manifests.",
-        "severity": "error",
-        "fixable": false,
-        "link": "/rules/plugin/plugin-manifest-mismatch"
-      },
-      {
         "id": "plugin-missing-file",
-        "summary": "Catches paths in plugin.json that point to missing files.",
+        "summary": "Validates that files and directories referenced in plugin.json exist on disk.",
         "severity": "error",
         "fixable": false,
         "link": "/rules/plugin/plugin-missing-file"
+      },
+      {
+        "id": "plugin-description-required",
+        "summary": "Warns when plugin.json is missing a description field.",
+        "severity": "warn",
+        "fixable": false,
+        "link": "/rules/plugin/plugin-description-required"
       }
     ]
   }

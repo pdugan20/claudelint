@@ -2,9 +2,9 @@
 description: Run the project's claudelint version in GitHub Actions, GitLab CI or a pre-commit hook. Set a warning threshold and keep the lint result visible.
 ---
 
-# Run claudelint in CI
+# CI/CD Integration Guide
 
-[Install claudelint](/guide/getting-started) as a development dependency. Commit your lockfile and configuration. For Codex instructions, confirm `codex` is in [targets](/guide/configuration#targets). A successful job can still have checked zero files.
+[Install claudelint](/guide/getting-started) as a development dependency. Commit your lockfile and configuration.
 
 ## GitHub Actions
 
@@ -13,7 +13,7 @@ description: Run the project's claudelint version in GitHub Actions, GitLab CI o
 Save this as `.github/workflows/claudelint.yml` in a project with a `package-lock.json`. It checks the full project and fails on errors or warnings. To block merges, select the `claudelint` job as a required check in your repository.
 
 ```yaml
-name: Lint agent files
+name: Lint Claude Code files
 
 on: [push, pull_request]
 
@@ -66,7 +66,7 @@ For a faster optional check on pull requests, fetch the base branch and history.
   run: npx claudelint check-all --since "$BASE_SHA" --format github --max-warnings 0
 ```
 
-Keep the full check for shared configuration, imports and nested instruction files. Changing a root `AGENTS.md` can affect a whole package. A filter limited to Markdown or JSON misses Codex TOML, Claude Approvals YAML and skill scripts.
+Run the full check after changing shared configuration or imports. File filters can miss dependencies outside the changed paths.
 
 ### Selective validators
 

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -69,19 +69,6 @@ Only check consistency when 5 or more files exist:
 ## When Not To Use It
 
 If the skill directory contains files from different ecosystems with established naming conventions (e.g., Python snake_case alongside shell kebab-case), you may disable this rule.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-naming-inconsistent": "warn"
-  }
-}
-```
 
 ## Related Rules
 

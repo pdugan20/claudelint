@@ -2,9 +2,18 @@
 description: "Schema reference for output style YAML frontmatter fields."
 ---
 
-# Claude Code output style frontmatter
+# Output Style Frontmatter
+
+<SchemaRef
+  validator="Output Styles" validator-link="/validators/output-styles"
+  docs="Output styles" docs-link="https://code.claude.com/docs/en/output-styles#frontmatter"
+/>
+
+<llm-only>
 
 [Validator](/validators/output-styles) · [Output styles](https://code.claude.com/docs/en/output-styles#frontmatter)
+
+</llm-only>
 
 See [file discovery](/guide/file-discovery) for project and plugin locations.
 

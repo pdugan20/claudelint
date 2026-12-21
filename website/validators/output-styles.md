@@ -2,22 +2,25 @@
 description: Validate Claude Code output style definitions for name consistency, directory matching, and required guidelines content using claudelint's Output Styles validator.
 ---
 
-# Claude Code output styles
+# Output Styles Validator
 
-Check the frontmatter and body of [output style files](/api/schemas/output-styles). Use a flat file such as `.claude/output-styles/concise.md` or a plugin’s `output-styles/concise.md`.
+The Output Styles validator checks Claude Code output style definitions for name validation and content requirements.
 
-## What it checks
+## What It Checks
 
-The recommended preset leaves style conventions off. You can [set a minimum body length](/rules/output-styles/output-style-body-too-short), ask for a guidelines section or check naming in legacy directories.
+- Markdown frontmatter schema
+- Name and directory consistency
+- Guidelines content requirements
 
 ## Rules
 
 <!--@include: ../data/featured/output-styles.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-output-styles
+npx claudelint validate-output-styles --verbose
 ```
 
 ## See Also

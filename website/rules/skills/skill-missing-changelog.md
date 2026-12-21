@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -42,23 +42,6 @@ Skill directory with CHANGELOG.md
 ## How To Fix
 
 Create a `CHANGELOG.md` file in the skill directory alongside SKILL.md. Follow the [Keep a Changelog](https://keepachangelog.com/) format and document notable changes for each version of the skill.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-missing-changelog": "warn"
-  }
-}
-```
 
 ## Related Rules
 

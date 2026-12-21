@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Agent Plugins manifests](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Agent Plugins manifests](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -47,23 +47,6 @@ The Codex setting under its extension namespace
 ## How To Fix
 
 Fix the spelling, move client-specific settings under `extensions`, or update `$schema` to the version that defines the key.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-portable-manifest-unknown-keys": "off"
-  }
-}
-```
 
 ## Related Rules
 

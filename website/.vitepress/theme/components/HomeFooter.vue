@@ -16,15 +16,13 @@
         <div class="footer-col">
           <p class="footer-heading">Validators</p>
           <ul class="footer-links">
-            <li><a href="/validators/overview">All validators</a></li>
-            <li><a href="/guide/file-discovery">File discovery</a></li>
-            <li><a href="/validators/claude-md">CLAUDE.md and AGENTS.md</a></li>
+            <li><a href="/validators/claude-md">CLAUDE.md</a></li>
             <li><a href="/validators/skills">Skills</a></li>
             <li><a href="/validators/settings">Settings</a></li>
             <li><a href="/validators/hooks">Hooks</a></li>
             <li><a href="/validators/mcp">MCP Servers</a></li>
-            <li><a href="/validators/plugin">Plugin manifests</a></li>
-            <li><a href="/validators/agents">Claude Code subagents</a></li>
+            <li><a href="/validators/plugin">Plugins</a></li>
+            <li><a href="/validators/agents">Agents</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -32,8 +30,8 @@
           <ul class="footer-links">
             <li><a href="/integrations/ci">CI/CD</a></li>
             <li><a href="/integrations/hooks">Claude Code Hooks</a></li>
-            <li><a href="/integrations/npm-scripts">npm scripts</a></li>
-            <li><a href="/integrations/claude-code-plugin">Plugin for Claude Code and Codex</a></li>
+            <li><a href="/integrations/npm-scripts">npm Scripts</a></li>
+            <li><a href="/integrations/claude-code-plugin">Claude Code Plugin</a></li>
             <li><a href="/integrations/monorepos">Monorepos</a></li>
             <li><a href="/integrations/sarif">SARIF</a></li>
           </ul>
@@ -159,6 +157,7 @@ const year = new Date().getFullYear();
 }
 
 .footer-links a {
+  transition: color 0.15s;
   font-size: 0.8125rem;
   color: #a8a69d;
   text-decoration: none;

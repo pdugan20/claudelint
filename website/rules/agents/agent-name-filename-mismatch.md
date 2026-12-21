@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended · [All rules in this category](/rules/overview#agents)
+[Claude Code subagents](/validators/agents) · Enabled in recommended
 
 ## Rule Details
 
@@ -43,23 +43,6 @@ description: Reviews code for quality
 ## How To Fix
 
 Either rename the file to match the agent name, or update the `name` field in frontmatter to match the filename (without the `.md` extension).
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "agent-name-filename-mismatch": "off"
-  }
-}
-```
 
 ## Related Rules
 

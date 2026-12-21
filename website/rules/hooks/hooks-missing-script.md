@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Hook definitions](/validators/hooks) · Enabled in recommended · [All rules in this category](/rules/overview#hooks)
+[Hook definitions](/validators/hooks) · Enabled in recommended
 
 ## Rule Details
 
@@ -55,23 +55,6 @@ Hook referencing an existing script file
 ## How To Fix
 
 Verify the script path is correct and the file exists. Create the missing script file if needed, or update the command to point to the correct location.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "hooks-missing-script": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -2,15 +2,13 @@
 description: Run an optional claudelint check at Claude Code session start. Add it to project settings, preserve existing hooks and verify the command.
 ---
 
-# Run claudelint at Claude Code startup
+# Claude Code Hooks
 
-Use a `SessionStart` hook if your team wants a check when a session opens. To check hook definitions in Claude Code or Codex, see [Validate hooks](/validators/hooks). The [plugin dependency check](/integrations/claude-code-plugin) only checks the installed CLI.
+Use a `SessionStart` hook if your team wants a check when a session opens. The [plugin dependency check](/integrations/claude-code-plugin) only checks the installed CLI.
 
 ## How it works
 
 A project hook lives in `.claude/settings.json`, or `.claude/settings.local.json` for one user. A plugin can ship `hooks/hooks.json` at its root. See [Claude Code hook locations](https://code.claude.com/docs/en/hooks#hook-locations).
-
-Use a command hook to run the same checks as the terminal. To review findings on demand, use the [plugin](/integrations/claude-code-plugin#in-claude-code) and run `/claudelint:validate-all` in a session.
 
 ## Quick setup
 

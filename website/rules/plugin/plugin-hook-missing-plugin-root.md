@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Claude Code plugin files](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -72,26 +72,9 @@ Inline hook command using ${CLAUDE_PLUGIN_ROOT}
 
 Replace relative script paths in inline hook commands with paths that start with ${CLAUDE_PLUGIN_ROOT}. For example, change `./scripts/lint.sh` to `${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh`.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 There is no good reason to disable this. A hook command that omits ${CLAUDE_PLUGIN_ROOT} does not fire, and it fails silently: the plugin loads, the hook never runs, and no error is printed.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-hook-missing-plugin-root": "off"
-  }
-}
-```
 
 ## Related Rules
 

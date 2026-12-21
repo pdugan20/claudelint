@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended
 
 ## Rule Details
 
@@ -47,23 +47,6 @@ examples:
 ## How To Fix
 
 Change the `examples` field to a YAML array of strings. Each entry should be a short demonstration of the output style.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-examples": "off"
-  }
-}
-```
 
 ## Related Rules
 

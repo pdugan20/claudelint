@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -90,19 +90,6 @@ Require comments for any script longer than 5 lines:
 ## When Not To Use It
 
 Disable this rule for auto-generated scripts where comments would be immediately overwritten.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-missing-comments": "warn"
-  }
-}
-```
 
 ## Related Rules
 

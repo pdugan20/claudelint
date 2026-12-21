@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -62,26 +62,9 @@ data = json.loads(user_input)
 
 Replace eval/exec with explicit logic. For shell scripts, execute commands directly instead of constructing command strings. For Python, use safe parsers like `json.loads()`, `ast.literal_eval()`, or dedicated libraries for the data format you are processing.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Only disable this rule if you have a well-audited use case where dynamic code execution is strictly necessary and all inputs are thoroughly validated and sanitized.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-eval-usage": "off"
-  }
-}
-```
 
 ## Related Rules
 

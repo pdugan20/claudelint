@@ -2,9 +2,9 @@
 description: Validate .claude/settings.json files for schema compliance, permission rule syntax, environment variable names, and file path references with claudelint.
 ---
 
-# Claude Code settings
+# Settings Validator
 
-Check shared `.claude/settings.json` and local `.claude/settings.local.json` files, including [project hooks](/integrations/hooks). For Codex configuration, see [supported files](/guide/file-discovery).
+The Settings validator checks `.claude/settings.json` files for schema compliance, permission rules, and environment variable configuration.
 
 ## What It Checks
 
@@ -18,17 +18,16 @@ Check shared `.claude/settings.json` and local `.claude/settings.local.json` fil
 
 <!--@include: ../data/featured/settings.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-settings
+npx claudelint validate-settings --verbose
 ```
 
-Add `--verbose` for more detail. To preview automatic fixes across the project, use [`check-all --fix-dry-run`](/guide/auto-fix).
+## Plugin Skill
 
-## Plugin skill
-
-With the [plugin](/integrations/claude-code-plugin) installed, use `/claudelint:validate-settings` in Claude Code or `$validate-settings` in Codex.
+With the [claudelint plugin](/integrations/claude-code-plugin) installed, run `/claudelint:validate-settings` in Claude Code.
 
 ## See Also
 

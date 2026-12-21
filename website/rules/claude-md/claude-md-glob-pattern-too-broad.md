@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Claude Code rules files](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -59,26 +59,9 @@ These guidelines apply to React components.
 
 Replace the broad pattern with a more specific glob that targets the files the rule should apply to. For example, use `src/**/*.ts` for all TypeScript files or `src/components/**/*.tsx` for React components.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule if you intentionally want a rule file to apply to every file in the project. In that case, consider placing the content in the main CLAUDE.md instead.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-glob-pattern-too-broad": "off"
-  }
-}
-```
 
 ## Related Rules
 

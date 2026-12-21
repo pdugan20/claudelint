@@ -1,8 +1,51 @@
 {
+  "/api/overview": {
+    "api-reference": ["node-js-api"]
+  },
+  "/api/schemas": {
+    "configuration-schemas": ["file-schemas"],
+    "quick-reference": ["codex-and-shared-formats"]
+  },
+  "/api/schemas/agents": {
+    "agent-frontmatter": ["claude-code-subagent-frontmatter"]
+  },
+  "/api/schemas/hooks": {
+    "hooks-configuration": ["claude-code-plugin-hooks"]
+  },
+  "/api/schemas/lsp": {
+    "lsp-configuration": ["claude-code-language-servers"]
+  },
+  "/api/schemas/marketplace": {
+    "marketplace-metadata": ["claude-code-marketplace-metadata"]
+  },
+  "/api/schemas/mcp": {
+    "mcp-configuration": ["claude-code-mcp-configuration"]
+  },
+  "/api/schemas/output-styles": {
+    "output-style-frontmatter": ["claude-code-output-style-frontmatter"]
+  },
+  "/api/schemas/plugin": {
+    "plugin-manifest": ["claude-code-plugin-manifest"]
+  },
+  "/api/schemas/rules": {
+    "rules-file-frontmatter": ["claude-code-path-scoped-instructions"]
+  },
+  "/api/schemas/settings": {
+    "settings": ["claude-code-settings"]
+  },
+  "/api/schemas/skills": {
+    "skill-md-frontmatter": ["claude-code-skill-md-frontmatter"]
+  },
   "/development/contributing": {
-    "contribute-to-claudelint": ["see-also"],
+    "contribute-to-claudelint": ["contributing", "see-also"],
     "getting-started": ["quality-standards"],
     "contributing-skills": ["submitting-a-skill"]
+  },
+  "/development/custom-rules": {
+    "write-a-custom-rule": ["custom-rules-guide"]
+  },
+  "/development/custom-rules-troubleshooting": {
+    "troubleshoot-a-custom-rule": ["custom-rules-troubleshooting"]
   },
   "/guide/auto-fix": {
     "usage": ["recommended-workflow"],
@@ -11,63 +54,127 @@
   },
   "/guide/getting-started": {
     "getting-started": ["upgrade-to-v1"],
-    "manual-setup": ["_1-install"],
-    "save-a-configuration": ["_2-configure", "check-rules-and-overrides"],
-    "run-your-first-check": ["_3-validate", "compare-the-two-runs"],
     "set-up-with-claude": ["_4-optional-claude-code-plugin"],
+    "run-your-first-check": ["_3-validate", "compare-the-two-runs", "resolve-a-finding"],
+    "save-a-configuration": [
+      "_2-configure",
+      "an-instruction-file-is-too-large",
+      "check-rules-and-overrides",
+      "choose-your-agents"
+    ],
     "next-steps": [
       "_5-optional-sessionstart-hook",
-      "update-scripts-and-ci",
+      "review-fixes-before-saving",
       "update-node-js-integrations",
-      "review-fixes-before-saving"
+      "update-scripts-and-ci"
     ]
   },
   "/guide/inline-disables": {
     "multiple-rules": ["nested-ranges"]
   },
+  "/guide/troubleshooting": {
+    "no-files-checked": ["no-files-checked-or-missing-codex-findings"]
+  },
   "/guide/why-claudelint": {
-    "why-claudelint": ["the-problem", "configuration-sprawl"],
-    "an-import-points-to-the-old-path": ["how-claudelint-helps"],
-    "a-hook-points-to-a-missing-script": ["no-built-in-guardrails"],
-    "what-else-can-i-check": ["what-it-catches", "next-steps"]
+    "no-built-in-guardrails": ["a-hook-points-to-a-missing-script"],
+    "how-claudelint-helps": ["an-import-points-to-the-old-path"],
+    "what-it-catches": ["a-nested-instruction-file-no-longer-fits", "what-else-can-i-check"]
   },
   "/integrations/ci": {
+    "ci-cd-integration-guide": ["run-claudelint-in-ci"],
+    "basic-setup": ["with-claude-code-github-actions"],
     "problem-matcher": ["alternative-annotations"],
     "upload-sarif": ["sarif-upload-code-scanning"],
     "changed-files-only": ["optimizing-ci-runs"],
-    "basic-setup": ["with-claude-code-github-actions"],
     "exit-codes": ["useful-flags"],
     "monitor-rule-thresholds": ["configuration-file", "monitoring-config-drift"]
   },
   "/integrations/claude-code-plugin": {
     "claude-code-plugin": ["plugin-for-claude-code-and-codex"],
-    "in-claude-code": ["from-the-marketplace"],
-    "test-a-local-checkout": ["local-development-testing"],
-    "skills": ["validation", "quality-and-optimization"],
+    "installation": ["in-codex"],
     "prerequisites": ["global-vs-project-install"],
-    "unexpected-findings": ["false-positives"],
+    "in-claude-code": ["from-the-marketplace"],
+    "claude-code-options": ["configuration"],
+    "test-a-local-checkout": ["local-development-testing"],
     "skills-don-t-appear": ["skills-work-in-one-project-but-not-another"],
+    "unexpected-findings": ["false-positives"],
     "npm-package-updates": ["version-mismatch-warning"],
     "plugin-updates": ["auto-update-not-working"]
   },
   "/integrations/hooks": {
-    "manual-setup": ["what-it-looks-like"],
+    "claude-code-hooks": ["run-claudelint-at-claude-code-startup"],
     "how-it-works": ["alternative-prompt-hook"],
+    "manual-setup": ["what-it-looks-like"],
     "the-hook-does-not-run": ["hook-doesn-t-run", "see-also"]
   },
-  "/integrations/overview": {
-    "integrations": ["guides", "integration-options"],
-    "share-checks-with-a-team": ["quick-start-github-actions"]
-  },
   "/integrations/monorepos": {
-    "share-rules-across-packages": ["migration-guide"]
+    "share-rules-across-packages": ["migration-guide"],
+    "faq": [
+      "can-i-disable-an-inherited-rule",
+      "can-i-extend-from-npm-packages",
+      "can-i-override-inherited-rules",
+      "can-i-use-extends-without-workspaces",
+      "can-i-use-workspace-without-a-monorepo",
+      "do-recursive-extends-work",
+      "how-do-ignore-patterns-merge",
+      "what-if-a-package-has-no-config"
+    ]
+  },
+  "/integrations/npm-scripts": {
+    "basic-setup": ["apply-lint-fixes"]
+  },
+  "/integrations/overview": {
+    "integrations": ["guides"],
+    "integration-options": ["resolve-findings", "work-with-an-agent"],
+    "quick-start-github-actions": ["share-checks-with-a-team"]
   },
   "/rules/overview": {
-    "rules-reference": ["severity-levels", "auto-fixable-rules", "see-also"],
-    "claude-md": ["featured-rules"]
+    "featured-rules": [
+      "agents",
+      "approvals",
+      "claude-md",
+      "commands",
+      "hooks",
+      "lsp",
+      "mcp",
+      "output-styles",
+      "plugin",
+      "settings",
+      "skills"
+    ]
+  },
+  "/validators/agents": {
+    "agents-validator": ["claude-code-subagents"]
+  },
+  "/validators/claude-md": {
+    "claude-md-validator": ["instructions-for-claude-code-and-codex"],
+    "agents-md": ["codex"]
+  },
+  "/validators/commands": {
+    "commands-validator": ["claude-code-slash-commands"]
+  },
+  "/validators/hooks": {
+    "hooks-validator": ["claude-code-and-codex"]
+  },
+  "/validators/mcp": {
+    "what-it-checks": ["codex-config-toml"]
+  },
+  "/validators/output-styles": {
+    "output-styles-validator": ["claude-code-output-styles"]
   },
   "/validators/overview": {
     "validators": ["check-a-file"],
-    "choose-a-validator": ["featured-validators"]
+    "featured-validators": ["checking-agents-md", "choose-a-validator", "find-a-file-or-rule"]
+  },
+  "/validators/plugin": {
+    "plugin-validator": ["plugin-manifests"],
+    "what-it-checks": ["portable-and-codex-manifests"],
+    "cli-usage": ["with-claude-plugin-validate"]
+  },
+  "/validators/settings": {
+    "settings-validator": ["claude-code-settings"]
+  },
+  "/validators/skills": {
+    "skills-validator": ["agent-skills-claude-code-and-codex", "skills"]
   }
 }

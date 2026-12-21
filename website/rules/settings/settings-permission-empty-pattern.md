@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code Settings](/validators/settings) · Off in recommended · [All rules in this category](/rules/overview#settings)
+[Claude Code Settings](/validators/settings) · Off in recommended
 
 ## Rule Details
 
@@ -88,19 +88,6 @@ Allow empty inline patterns:
 ## When Not To Use It
 
 Disable this rule or set `allowEmpty: true` if your permission system intentionally uses empty patterns as a wildcard syntax.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "settings-permission-empty-pattern": "warn"
-  }
-}
-```
 
 ## Related Rules
 

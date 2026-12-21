@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Project instructions](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Project instructions](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -41,26 +41,9 @@ Project instructions for Claude Code.
 
 Create a CLAUDE.md file at the project root (or at the path specified in your configuration). Add project-specific instructions that guide Claude Code behavior.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule only if you are intentionally running claudelint against a path that may not yet have a CLAUDE.md file, such as during project scaffolding.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-file-not-found": "off"
-  }
-}
-```
 
 ## Related Rules
 

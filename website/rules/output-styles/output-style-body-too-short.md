@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended
 
 ## Rule Details
 
@@ -90,19 +90,6 @@ Allow shorter body content for simple styles:
 ## When Not To Use It
 
 Disable this rule for intentionally minimal output styles that rely on a short description and a few key directives rather than extensive documentation.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-body-too-short": "warn"
-  }
-}
-```
 
 ## Related Rules
 

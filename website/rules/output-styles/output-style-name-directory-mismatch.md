@@ -12,7 +12,7 @@ Severity: error · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended
 
 ## Rule Details
 
@@ -45,23 +45,6 @@ Output style content here.
 ## How To Fix
 
 Use a flat file in output-styles/ with any frontmatter name. For a legacy nested layout, align the name with its containing directory or disable this convention rule.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-name-directory-mismatch": "error"
-  }
-}
-```
 
 ## Related Rules
 

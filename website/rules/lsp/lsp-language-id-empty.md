@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code LSP](/validators/lsp) · Enabled in recommended · [All rules in this category](/rules/overview#lsp)
+[Claude Code LSP](/validators/lsp) · Enabled in recommended
 
 ## Rule Details
 
@@ -53,23 +53,6 @@ Non-empty language IDs
 ## How To Fix
 
 Provide a valid language ID string for each extension in the `extensionToLanguage` mapping. Common language IDs include `typescript`, `javascript`, `python`, `rust`, `go`, and `java`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "lsp-language-id-empty": "off"
-  }
-}
-```
 
 ## Related Rules
 

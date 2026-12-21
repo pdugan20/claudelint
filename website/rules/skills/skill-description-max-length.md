@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -75,19 +75,6 @@ Enforce a strict 256-character limit:
 ## When Not To Use It
 
 Disable this rule if your skill requires a longer description for adequate trigger phrase coverage and you accept reduced readability in listings.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-description-max-length": "warn"
-  }
-}
-```
 
 ## Related Rules
 

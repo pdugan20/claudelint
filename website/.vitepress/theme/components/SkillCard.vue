@@ -42,12 +42,15 @@ defineProps<{
     box-shadow 0.2s;
 }
 
-.skill-card:hover {
-  border-color: var(--vp-c-border);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .skill-card:hover {
+    border-color: var(--vp-c-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .skill-card-name {
+  overflow-wrap: anywhere;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--vp-c-text-1);

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+[Claude Code LSP](/validators/lsp) · Off in recommended
 
 ## Rule Details
 
@@ -69,19 +69,6 @@ Require server names of at least 3 characters:
 ## When Not To Use It
 
 Disable this rule if you have an established convention using short abbreviations for server names that are well-understood by your team.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "lsp-server-name-too-short": "warn"
-  }
-}
-```
 
 ## Related Rules
 

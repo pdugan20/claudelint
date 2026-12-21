@@ -1,40 +1,158 @@
 ---
-pageClass: file-reference
-description: Choose a claudelint validator by what you want to check. Run one command for instructions, skills, hooks, settings or another file type.
+description: Understand how claudelint organizes validation rules into categories covering CLAUDE.md, skills, settings, hooks, MCP servers, plugins, agents, LSP, and more.
 ---
 
 # Validators
 
-Run `npx claudelint check-all` to check the whole project. To focus on one file type, run its validator from your project root. This command checks skills for broken links and other errors.
+Each validator checks a specific Claude Code file type. Configure them via `.claudelintrc.json`.
 
-```bash
-npx claudelint validate-skills
-```
+## Featured Validators
 
-## Choose a validator
+<div class="validator-grid">
 
-Use `npx claudelint` followed by the command below. Select a validator to see its rules and examples.
+<a href="/validators/claude-md" class="validator-card">
+  <div class="validator-card-title">CLAUDE.md</div>
+  <p class="validator-card-desc">File size limits, <code>@import</code> resolution, path validation, and content structure for project memory files.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="claude-md" /> rules</span>
+    <span class="validator-card-tag">Imports</span>
+  </div>
+</a>
 
-| Validator | What it checks | Command |
-|---|---|---|
-| [Instructions](/validators/claude-md) | Missing imports, circular references and file size limits | `validate-claude-md` |
-| [Skills](/validators/skills) | Frontmatter, referenced files and supporting scripts | `validate-skills` |
-| [Settings](/validators/settings) | Claude Code permissions and project hooks | `validate-settings` |
-| [Hooks](/validators/hooks) | Event names, matchers and missing scripts in plugin and Codex hooks | `validate-hooks` |
-| [MCP servers](/validators/mcp) | Server commands, URLs and transports | `validate-mcp` |
-| [Plugins](/validators/plugin) | Manifest versions and component paths | `validate-plugin` |
-| [Subagents](/validators/agents) | Claude Code agent definitions, models and tool references | `validate-agents` |
-| [Language servers](/validators/lsp) | Language IDs, file extensions and server commands | `validate-lsp` |
-| [Output styles](/validators/output-styles) | Frontmatter and style guidelines | `validate-output-styles` |
-| [Slash commands](/validators/commands) | Legacy command directories | `validate-commands` |
-| [Approvals](/validators/approvals) | Policy and classifier fields | `validate-approvals` |
+<a href="/validators/skills" class="validator-card">
+  <div class="validator-card-title">Skills</div>
+  <p class="validator-card-desc">SKILL.md frontmatter, naming, descriptions, dangerous-command detection, and shell script security.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="skills" /> rules</span>
+    <span class="validator-card-tag">Security</span>
+  </div>
+</a>
 
-## Checking AGENTS.md
+<a href="/validators/settings" class="validator-card">
+  <div class="validator-card-title">Settings</div>
+  <p class="validator-card-desc">Permission rules, environment variables, model names, and hook configuration in <code>settings.json</code>.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="settings" /> rules</span>
+    <span class="validator-card-tag">Permissions</span>
+  </div>
+</a>
 
-Use `npx claudelint validate-claude-md` for both `CLAUDE.md` and [`AGENTS.md`](/validators/claude-md#agents-md). [Enable the Codex target](/guide/configuration#targets) to check Codex's combined instruction limit. The subagent validator checks Claude Code agent definitions.
+<a href="/validators/hooks" class="validator-card">
+  <div class="validator-card-title">Hooks</div>
+  <p class="validator-card-desc">Hook event types, matcher patterns, and command script references in <code>hooks.json</code>.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="hooks" /> rules</span>
+    <span class="validator-card-tag">Events</span>
+  </div>
+</a>
 
-## Find a file or rule
+<a href="/validators/mcp" class="validator-card">
+  <div class="validator-card-title">MCP Servers</div>
+  <p class="validator-card-desc">Transport types (stdio, SSE, HTTP, WebSocket), URLs, and environment variables in <code>.mcp.json</code>.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="mcp" /> rules</span>
+    <span class="validator-card-tag">Transports</span>
+  </div>
+</a>
 
-- [File discovery](/guide/file-discovery) lists the paths claudelint searches and how ignores work.
-- [File schemas](/api/schemas) describe the fields inside each file.
-- [Rules](/rules/overview) explains the rule IDs in your report.
+<a href="/validators/plugin" class="validator-card">
+  <div class="validator-card-title">Plugins</div>
+  <p class="validator-card-desc">Plugin manifest structure, semantic versioning, and references to commands, agents, skills, and hooks.</p>
+  <div class="validator-card-footer">
+    <span class="validator-card-tag"><RuleCount category="plugin" /> rules</span>
+    <span class="validator-card-tag">Manifest</span>
+  </div>
+</a>
+
+</div>
+
+Browse the sidebar for the full list of validators (Agents, LSP, Output Styles, Commands, Approvals), or jump to the [Rules Reference](/rules/overview) for individual rule pages.
+
+<llm-only>
+
+- [agents](/validators/agents) — `npx claudelint validate-agents`
+- [approvals](/validators/approvals) — `npx claudelint validate-approvals`
+- [claude-md](/validators/claude-md) — `npx claudelint validate-claude-md`
+- [commands](/validators/commands) — `npx claudelint validate-commands`
+- [hooks](/validators/hooks) — `npx claudelint validate-hooks`
+- [lsp](/validators/lsp) — `npx claudelint validate-lsp`
+- [mcp](/validators/mcp) — `npx claudelint validate-mcp`
+- [output-styles](/validators/output-styles) — `npx claudelint validate-output-styles`
+- [plugin](/validators/plugin) — `npx claudelint validate-plugin`
+- [settings](/validators/settings) — `npx claudelint validate-settings`
+- [skills](/validators/skills) — `npx claudelint validate-skills`
+
+</llm-only>
+
+<style scoped>
+.validator-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin: 16px 0 32px;
+}
+
+.validator-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  text-decoration: none;
+  color: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .validator-card:hover {
+    border-color: var(--vp-c-border);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+}
+
+.validator-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--vp-c-text-1);
+  margin-bottom: 8px;
+}
+
+.validator-card-desc {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  color: var(--vp-c-text-2);
+  line-height: 1.5;
+  flex-grow: 1;
+}
+
+.validator-card-desc code {
+  font-size: 0.8125rem;
+  padding: 1px 4px;
+  background: var(--vp-c-bg-soft);
+  border-radius: 4px;
+}
+
+.validator-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.validator-card-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 0.75rem;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+}
+
+.dark .validator-card-tag {
+  background: rgba(255, 255, 255, 0.08);
+}
+</style>

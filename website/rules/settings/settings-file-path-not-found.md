@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+[Claude Code Settings](/validators/settings) · Enabled in recommended
 
 ## Rule Details
 
@@ -49,23 +49,6 @@ Settings using variable expansion (skipped)
 ## How To Fix
 
 Verify that the file paths in `settings.json` and `settings.local.json` are correct and the files exist. Check for typos in the path, ensure the file has been created, and confirm the path is relative to the correct base directory.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "settings-file-path-not-found": "off"
-  }
-}
-```
 
 ## Related Rules
 

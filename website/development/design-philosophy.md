@@ -1,16 +1,12 @@
 ---
-description: How claudelint separates shared formats, agent behavior and optional project conventions.
+description: How claudelint separates validation, configuration, and fixes.
 ---
 
-# Design philosophy
+# Design Philosophy
 
-A useful check tells a developer which agent will read a file, what can go wrong and what change would help.
+## Separation of Concerns
 
-## Separation of concerns
-
-Start with the shared format, then check each reader’s behavior. A portable [skill](/validators/skills) has a name and description. Claude Code recognizes extra frontmatter fields. Codex reads optional metadata from `agents/openai.yaml`.
-
-The distinction also matters for instructions. A valid `AGENTS.md` can exceed [Codex’s combined size budget](/rules/claude-md/claude-md-codex-size) because of a file higher in the tree.
+Validators find and parse files. Each rule checks one condition. For example, the [CLAUDE.md validator](/validators/claude-md) resolves imports so individual rules can report [missing files](/rules/claude-md/claude-md-import-missing) and [circular references](/rules/claude-md/claude-md-import-circular).
 
 ## Project-scoped by design
 
@@ -19,7 +15,6 @@ The distinction also matters for instructions. A valid `AGENTS.md` can exceed [C
 ## Guiding principles
 
 - **Separate requirements from conventions.** A missing import breaks a reference. A team might also want a changelog for each skill. The [recommended preset](/guide/configuration) treats these differently.
-- **Explain the reader.** Identify when a check depends on `targets` and when the path already identifies the host.
 - **Keep fixes predictable.** Automate mechanical edits and let users [preview the diff](/guide/auto-fix). Leave decisions about instruction content to the author.
 
 ## See also

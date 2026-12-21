@@ -12,7 +12,7 @@ The Approvals validator checks [Claude Approvals](https://code.claude.com/docs/e
 - Required keys: `version` and `rules` in the file, and `purpose`, `paths`, and a `verdict`, `advisory`, or `findings` on each rule, unless the rule copies them from a local with `use`
 - `claude` and `seats` in a rule's verdict, including that `seats` is refused with `claude: blocks`
 - `paths` patterns, such as a folder written as `dir/` instead of `dir/**`
-- `mode`, `nested` (`overwrite`, `inherit`, or `bypass`), `run`, `max_age`, and the documented size and count limits
+- `mode`, `nested`, and `run` values, `max_age`, and the documented size and count limits
 - Classifier definitions: `version`, `description`, and `model`, a `prompt` key or a `prompt.md` beside `def.yml`, output and input names and values, `tools` entries, and `budget`
 
 Values written as `"@name"` locals are accepted wherever the policy file reference allows them. Conditions in `if`, overrides, and `reuse` are checked for type and length only.
@@ -27,10 +27,11 @@ Values written as `"@name"` locals are accepted wherever the policy file referen
 
 <!--@include: ../data/featured/approvals.md-->
 
-## CLI usage
+## CLI Usage
 
 ```bash
 npx claudelint validate-approvals
+npx claudelint validate-approvals --verbose
 ```
 
 ## See Also

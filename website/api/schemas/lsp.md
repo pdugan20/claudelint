@@ -2,9 +2,18 @@
 description: "Schema reference for .lsp.json language server configuration including commands, extensions, and options."
 ---
 
-# Claude Code language servers
+# LSP Configuration
+
+<SchemaRef
+  validator="LSP" validator-link="/validators/lsp"
+  docs="LSP servers" docs-link="https://code.claude.com/docs/en/plugins/manifest-reference#lspservers"
+/>
+
+<llm-only>
 
 [Validator](/validators/lsp) · [LSP servers](https://code.claude.com/docs/en/plugins/manifest-reference#lspservers)
+
+</llm-only>
 
 See [file discovery](/guide/file-discovery) for project and plugin locations.
 

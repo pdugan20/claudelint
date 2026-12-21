@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -70,19 +70,6 @@ Strict mode: limit to 3 levels of nesting:
 ## When Not To Use It
 
 Keep this rule on, since Claude Code doesn't load files past four hops whatever the configuration. Lower `maxDepth` if you want to keep chains shallower than that.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-import-depth-exceeded": "off"
-  }
-}
-```
 
 ## Related Rules
 

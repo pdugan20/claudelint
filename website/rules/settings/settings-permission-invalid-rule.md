@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended · [All rules in this category](/rules/overview#settings)
+[Claude Code Settings](/validators/settings) · Enabled in recommended
 
 ## Rule Details
 
@@ -55,23 +55,6 @@ Valid permission rules with proper syntax
 ## How To Fix
 
 Ensure each permission rule uses the format "Tool" or "Tool(pattern)". Check for outer parentheses and non-empty values. Remove any trailing or leading whitespace.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "settings-permission-invalid-rule": "off"
-  }
-}
-```
 
 ## Related Rules
 

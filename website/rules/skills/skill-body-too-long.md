@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -83,19 +83,6 @@ Enforce a stricter 300-line limit:
 ## When Not To Use It
 
 Disable this rule if your skill genuinely requires a large inline body and splitting into reference files would harm usability.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-body-too-long": "warn"
-  }
-}
-```
 
 ## Related Rules
 

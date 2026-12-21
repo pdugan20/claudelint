@@ -1,54 +1,45 @@
 ---
-description: Use npm scripts to check project files, preview lint fixes or format files.
+description: Add claudelint to your package.json scripts to lint Claude Code configuration alongside your existing npm workflow.
 ---
 
-# npm scripts
+# npm Scripts
 
-When `init` adds npm scripts, it preserves existing entries with the same names. Check your `package.json` before running a script that can change files.
+Add a check to the `scripts` in your `package.json`. Run `npm run lint:claude` for a report.
 
-## Basic setup
-
-These are the scripts initialization offers.
+## Basic Setup
 
 ```json
 {
   "scripts": {
     "lint:claude": "claudelint check-all",
-    "lint:claude:fix": "claudelint format --fix"
+    "lint:preview": "claudelint check-all --fix-dry-run",
+    "lint:fix": "claudelint check-all --fix"
   }
 }
 ```
 
-Run `npm run lint:claude` for a report. Despite the name, the generated `lint:claude:fix` script runs the **formatter**. Use `npx claudelint format --check` to check formatting without writes.
+Use `npm run lint:preview` to review fixes before applying them with `npm run lint:fix`. The `lint:claude:fix` script from `init` runs the formatter.
 
-## Apply lint fixes
+## With Other Linters
 
-For [rule-specific fixes](/guide/auto-fix), add distinct scripts to the same `scripts` object.
-
-```json
-{
-  "lint:preview": "claudelint check-all --fix-dry-run",
-  "lint:apply": "claudelint check-all --fix"
-}
-```
-
-Run `npm run lint:preview` and review the diff. Use `npm run lint:apply` to write the fixes, then run `npm run lint:claude` again.
-
-## With other linters
-
-If your project has a `lint` script, keep it and add a separate command for the combined check. The second check runs only if the first one passes.
+If you use ESLint and npm-run-all, combine both checks in one script.
 
 ```json
 {
   "scripts": {
-    "lint:claude": "claudelint check-all",
-    "lint:all": "npm run lint && npm run lint:claude"
+    "lint": "npm-run-all --parallel lint:ts lint:claude",
+    "lint:ts": "eslint src --ext .ts",
+    "lint:claude": "claudelint check-all"
   }
 }
 ```
 
-Run `npm run lint:all` locally or in CI. Use `npm run lint:claude` to rerun just the project file checks.
+## Pre-publish Validation
 
-## Pre-publish validation
-
-To check files before publishing an npm package, add `"prepublishOnly": "npm run lint:claude"` to `scripts`. If the project already has a [prepublishOnly script](https://docs.npmjs.com/cli/v11/using-npm/scripts/#life-cycle-scripts), append `&& npm run lint:claude` to it. Test the lint command on its own without publishing.
+```json
+{
+  "scripts": {
+    "prepublishOnly": "npm run lint:claude"
+  }
+}
+```

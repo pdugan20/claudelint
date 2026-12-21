@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended
 
 ## Rule Details
 
@@ -52,23 +52,6 @@ description: Produces concise prose with short, direct sentences
 ## How To Fix
 
 Write the description in third person (e.g., "Produces..." not "I produce..."), ensure it is at least 10 characters, and remove any XML tags.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-description": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Agent Plugins manifests](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Agent Plugins manifests](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -56,23 +56,6 @@ A portable manifest with metadata
 ## How To Fix
 
 Fix the field reported. Use the canonical `$schema` identifier for your specification version, and a lowercase hyphenated `name`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-portable-manifest-invalid": "off"
-  }
-}
-```
 
 ## Related Rules
 

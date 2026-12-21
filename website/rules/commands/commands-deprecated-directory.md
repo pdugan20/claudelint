@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Commands](/validators/commands) · Enabled in recommended · [All rules in this category](/rules/overview#commands)
+[Claude Code Commands](/validators/commands) · Enabled in recommended
 
 ## Rule Details
 
@@ -73,26 +73,9 @@ Invoke with `/deploy` to run the deployment pipeline.
 
 For new work, create a `.claude/skills/<skill-name>/` directory with a `SKILL.md` and move command scripts into it. Then remove the old `.claude/commands/` directory. See the [Skills documentation](https://code.claude.com/docs/en/skills) for the full format.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule if you are intentionally maintaining legacy commands alongside skills during a gradual migration.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "commands-deprecated-directory": "off"
-  }
-}
-```
 
 ## Related Rules
 

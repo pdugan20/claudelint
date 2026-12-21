@@ -1,12 +1,12 @@
 <template>
   <div class="code-tabs">
-    <div class="code-tabs-nav" role="tablist">
+    <div class="code-tabs-nav" role="group" aria-label="Package manager">
       <button
         v-for="(tab, index) in tabs"
         :key="tab.label"
         :class="['code-tabs-tab', { active: activeTab === index }]"
-        role="tab"
-        :aria-selected="activeTab === index"
+        type="button"
+        :aria-pressed="activeTab === index"
         @click="activeTab = index"
       >
         {{ tab.label }}
@@ -18,10 +18,9 @@
         v-show="activeTab === index"
         :key="tab.label"
         class="code-tabs-panel"
-        role="tabpanel"
       >
         <div class="code-tabs-code">
-          <button class="code-tabs-copy" title="Copy" @click="copy(tab.code)">
+          <button type="button" class="code-tabs-copy" title="Copy" @click="copy(tab.code)">
             {{ copied === index ? 'Copied!' : 'Copy' }}
           </button>
           <pre><code>{{ tab.code }}</code></pre>
@@ -34,7 +33,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-const props = defineProps<{
+defineProps<{
   tabs: Array<{ label: string; code: string }>;
 }>();
 
@@ -78,13 +77,19 @@ function copy(text: string) {
     border-color 0.2s;
 }
 
-.code-tabs-tab:hover {
-  color: var(--vp-c-text-1);
+@media (hover: hover) and (pointer: fine) {
+  .code-tabs-tab:hover {
+    color: var(--vp-c-text-1);
+  }
 }
 
 .code-tabs-tab.active {
   color: var(--vp-c-brand-1);
   border-bottom-color: var(--vp-c-brand-1);
+}
+
+.code-tabs-nav:has(:focus-visible) .code-tabs-tab {
+  transition: none;
 }
 
 .code-tabs-content {
@@ -123,7 +128,19 @@ function copy(text: string) {
   transition: opacity 0.2s;
 }
 
-.code-tabs-code:hover .code-tabs-copy {
+@media (hover: hover) and (pointer: fine) {
+  .code-tabs-code:hover .code-tabs-copy {
+    opacity: 1;
+  }
+}
+.code-tabs-copy:focus-visible {
+  transition: none;
   opacity: 1;
+}
+
+@media (hover: none) {
+  .code-tabs-copy {
+    opacity: 1;
+  }
 }
 </style>

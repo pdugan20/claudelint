@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended · [All rules in this category](/rules/overview#mcp)
+[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
 
 ## Rule Details
 
@@ -65,26 +65,9 @@ Server using WebSocket transport
 
 Change the server type from "sse" to "http" and update the url to point to the HTTP streamable endpoint. Alternatively, use "ws" if the server supports it.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 Disable this rule if you are intentionally targeting an MCP server that only supports the SSE transport and cannot be upgraded.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "mcp-sse-transport-deprecated": "off"
-  }
-}
-```
 
 ## Related Rules
 

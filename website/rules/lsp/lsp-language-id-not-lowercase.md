@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code LSP](/validators/lsp) · Off in recommended · [All rules in this category](/rules/overview#lsp)
+[Claude Code LSP](/validators/lsp) · Off in recommended
 
 ## Rule Details
 
@@ -53,23 +53,6 @@ Lowercase language IDs
 ## How To Fix
 
 Convert all language ID values to lowercase. For example, change `"TypeScript"` to `"typescript"` and `"Python"` to `"python"`.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "lsp-language-id-not-lowercase": "warn"
-  }
-}
-```
 
 ## Related Rules
 

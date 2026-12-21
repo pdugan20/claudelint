@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended · [All rules in this category](/rules/overview#output-styles)
+[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended
 
 ## Rule Details
 
@@ -52,23 +52,6 @@ description: A concise prose style
 ## How To Fix
 
 Rename the output style to use only lowercase letters and hyphens. Keep it under 64 characters and remove any XML tags.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "output-style-name": "off"
-  }
-}
-```
 
 ## Related Rules
 

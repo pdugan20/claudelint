@@ -2,11 +2,18 @@
 description: "Schema reference for plugin.json manifest files including all component paths and author fields."
 ---
 
-# Claude Code plugin manifest
+# Plugin Manifest
+
+<SchemaRef
+  validator="Plugin" validator-link="/validators/plugin"
+  docs="Plugin manifest schema" docs-link="https://code.claude.com/docs/en/plugins/manifest-reference#manifest-file"
+/>
+
+<llm-only>
 
 [Validator](/validators/plugin) · [Plugin manifest schema](https://code.claude.com/docs/en/plugins/manifest-reference#manifest-file)
 
-For a root `plugin.json` or `.codex-plugin/plugin.json`, see [portable and Codex manifests](/validators/plugin#portable-and-codex-manifests).
+</llm-only>
 
 The `plugin.json` file lives in the `.claude-plugin/` directory and declares the plugin's components.
 

@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -104,19 +104,6 @@ Enforce a strict 10-line limit:
 ## When Not To Use It
 
 Disable this rule if your skill requires inline code blocks that cannot be meaningfully extracted into separate reference files.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-body-long-code-block": "warn"
-  }
-}
-```
 
 ## Related Rules
 

@@ -2,11 +2,21 @@
 description: 'Schema reference for settings.json including permissions, attribution, and sandbox configuration.'
 ---
 
-# Claude Code settings
+# Settings
+
+<SchemaRef
+  validator="Settings" validator-link="/validators/settings"
+  docs="Settings" docs-link="https://code.claude.com/docs/en/settings-reference"
+  schema="settings.json" schema-link="https://json.schemastore.org/claude-code-settings.json"
+/>
+
+<llm-only>
 
 [Validator](/validators/settings) · [Settings](https://code.claude.com/docs/en/settings-reference) · [JSON Schema](https://json.schemastore.org/claude-code-settings.json)
 
-claudelint checks project and local settings. See [project hooks](/integrations/hooks) to run checks at session start. [Codex configuration](/api/schemas#codex-and-shared-formats) has separate checks.
+</llm-only>
+
+claudelint checks project and local settings. See [project hooks](/integrations/hooks) to run checks at session start.
 
 The `settings.json` file configures Claude Code behavior. It can be located at `~/.claude/settings.json` (global), `.claude/settings.json` (project), or `.claude/settings.local.json` (local, gitignored).
 
@@ -117,125 +127,125 @@ The schema checks the shape of each setting. Claude Code only applies some setti
 | `allowedProviders` | string[] | no | Managed provider allowlist: `anthropic`, `bedrock`, `vertex`, `foundry`, `anthropicAws`, `mantle`, `customEndpoint`, `gateway` |
 | `gatewayInternalNetworks` | string[] | no | At most four nonoverlapping public IPv4 CIDRs, /8–/32, from device-managed settings |
 | `$schema`                         | string  | No       | —                                                                                                    |
-| `advisorModel`                    | string  | No       | Model for the server-side advisor tool. Accepts a model alias such as `"opus"`, `"sonnet"`, or `"fab |
-| `agent`                           | string  | No       | Run the main thread as a named subagent, and set the default agent for sessions dispatched from `cla |
-| `agentPushNotifEnabled`           | boolean | No       | **Default**: `false`. When Remote Control is connected, allow Claude to send proactive push notifica |
-| `allowAllClaudeAiMcps`            | boolean | No       | (Managed settings only) Load claude.ai connectors alongside a deployed `managed-mcp.json`, which oth |
-| `allowManagedHooksOnly`           | boolean | No       | (Managed settings only) Only managed hooks, SDK hooks, and hooks from plugins force-enabled in manag |
+| `advisorModel`                    | string  | No       | Model the advisor tool uses to answer Claude's questions                                             |
+| `agent`                           | string  | No       | Named subagent to use for the main session                                                           |
+| `agentPushNotifEnabled`           | boolean | No       | Let Claude send push notifications through Remote Control                                            |
+| `allowAllClaudeAiMcps`            | boolean | No       | Load claude.ai connectors alongside `managed-mcp.json` (managed only)                                |
+| `allowManagedHooksOnly`           | boolean | No       | Run only managed hooks, SDK hooks and hooks from plugins the organization requires                   |
 | `allowManagedMcpServersOnly`      | boolean | No       | Treated as `true`                                                                                    |
-| `allowManagedPermissionRulesOnly` | boolean | No       | (Managed settings only) Prevent user and project settings from defining `allow`, `ask`, or `deny` pe |
-| `allowedChannelPlugins`           | array   | No       | (Managed settings only) Allowlist of channel plugins that may push messages. Replaces the default An |
-| `allowedHttpHookUrls`             | array   | No       | Allowlist of URL patterns that HTTP hooks may target. Supports `*` as a wildcard. When set, hooks wi |
-| `allowedMcpServers`               | array   | No       | Enforced as an empty allowlist, so no MCP servers are admitted until the value is fixed. An individu |
+| `allowManagedPermissionRulesOnly` | boolean | No       | Accept `allow`, `ask` and `deny` rules only from managed settings                                    |
+| `allowedChannelPlugins`           | array   | No       | Replace the default list of channel plugins allowed to send messages (managed only)                  |
+| `allowedHttpHookUrls`             | array   | No       | URL patterns HTTP hooks can call. Use `*` as a wildcard                                              |
+| `allowedMcpServers`               | array   | No       | MCP servers users can add                                                                            |
 | `alwaysThinkingEnabled`           | boolean | No       | Enable extended thinking by default for all sessions. Typically configured via the `/config` command |
-| `apiKeyHelper`                    | string  | No       | Custom command, run through the system shell (`/bin/sh` on macOS and Linux, `cmd` on Windows), to ge |
-| `askUserQuestionTimeout`          | string  | No       | **Default**: `"never"`. Idle time before an unanswered `AskUserQuestion` dialog auto-continues with  |
+| `apiKeyHelper`                    | string  | No       | Shell command that returns an API credential                                                         |
+| `askUserQuestionTimeout`          | string  | No       | Idle time before an unanswered `AskUserQuestion` dialog continues (default `"never"`)                |
 | `attribution`                     | object  | No       | Customize attribution for git commits and pull requests. See Attribution settings                    |
-| `autoCompactEnabled`              | boolean | No       | **Default**: `true`. Automatically compact the conversation when context approaches the limit. Appea |
-| `autoMemoryDirectory`             | string  | No       | Custom directory for auto memory storage. Accepts an absolute path or a `~/`-prefixed path. From pro |
-| `autoMemoryEnabled`               | boolean | No       | **Default**: `true`. Enable auto memory. When `false`, Claude does not read from or write to the aut |
-| `autoMode`                        | object  | No       | Customize what the auto mode classifier blocks and allows. Contains `environment`, `allow`, `soft_de |
-| `autoScrollEnabled`               | boolean | No       | **Default**: `true`. In fullscreen rendering, follow new output to the bottom of the conversation. A |
-| `autoUpdatesChannel`              | string  | No       | **Default**: `"latest"`. Release channel to follow for updates. Use `"stable"` for a version that is |
-| `availableModels`                 | array   | No       | Enforced as an empty allowlist, so only the Default model is available until the value is fixed. An  |
-| `awaySummaryEnabled`              | boolean | No       | Show a one-line session recap when you return to the terminal after a few minutes away. Set to `fals |
+| `autoCompactEnabled`              | boolean | No       | Compact conversations near the context limit (default `true`)                                        |
+| `autoMemoryDirectory`             | string  | No       | Directory for auto memory, specified as an absolute path or a path starting with `~/`                |
+| `autoMemoryEnabled`               | boolean | No       | Let Claude read and write auto memory (default `true`)                                               |
+| `autoMode`                        | object  | No       | Rules for what the auto mode classifier allows or blocks                                             |
+| `autoScrollEnabled`               | boolean | No       | Follow new output in fullscreen mode (default `true`)                                                |
+| `autoUpdatesChannel`              | string  | No       | Update channel, either `"latest"` (default) or `"stable"`                                            |
+| `availableModels`                 | array   | No       | Models users can select                                                                              |
+| `awaySummaryEnabled`              | boolean | No       | Show a one-line session recap when you return to the terminal after a few minutes away               |
 | `awsAuthRefresh`                  | string  | No       | Custom script that modifies the `.aws` directory (see advanced credential configuration)             |
 | `awsCredentialExport`             | string  | No       | Custom script that outputs JSON with AWS credentials (see advanced credential configuration)         |
-| `axScreenReader`                  | boolean | No       | Render screen-reader friendly output: flat text without decorative borders or animations. Screen-rea |
-| `blockedMarketplaces`             | array   | No       | (Managed settings only) Blocklist of marketplace sources. Enforced on marketplace add and on plugin  |
-| `browserExternalPageTools`        | string  | No       | (Managed settings only) Set to `"disabled"` to prevent Claude from using tools to read or act on ext |
-| `channelsEnabled`                 | boolean | No       | (Managed settings only) Allow channels for the organization. On claude.ai Team and Enterprise plans, |
-| `claudeMd`                        | string  | No       | (Managed settings only) CLAUDE.md-style instructions injected as organization-managed memory. Only h |
-| `claudeMdExcludes`                | array   | No       | Glob patterns or absolute paths of `CLAUDE.md` files to skip when loading memory. Patterns match aga |
-| `cleanupPeriodDays`               | number  | No       | **Default**: `30` days, minimum `1`. Claude Code deletes session files and other application data ol |
-| `companyAnnouncements`            | array   | No       | Announcement to display to users at startup. If multiple announcements are provided, they will be cy |
-| `defaultShell`                    | string  | No       | **Default**: `"bash"`, or `"powershell"` on Windows when Bash isn't available. Default shell for inp |
-| `deniedMcpServers`                | array   | No       | An individual invalid entry is stripped and the valid subset is enforced. A wholly invalid value is  |
-| `disableAgentView`                | boolean | No       | Set to `true` to turn off background agents and agent view: `claude agents`, `--bg`, `/background`,  |
+| `axScreenReader`                  | boolean | No       | Use plain text without decorative borders or animations for screen readers                           |
+| `blockedMarketplaces`             | array   | No       | Marketplace sources the organization blocks (managed only)                                           |
+| `browserExternalPageTools`        | string  | No       | Set to `"disabled"` to prevent tools from reading or acting on external pages (managed only)         |
+| `channelsEnabled`                 | boolean | No       | Allow channels for the organization (managed only)                                                   |
+| `claudeMd`                        | string  | No       | Organization-wide `CLAUDE.md` instructions from managed settings                                     |
+| `claudeMdExcludes`                | array   | No       | Glob patterns or absolute paths of `CLAUDE.md` files to skip when loading memory                     |
+| `cleanupPeriodDays`               | number  | No       | Days to keep session files before deleting them (default `30`, minimum `1`)                          |
+| `companyAnnouncements`            | array   | No       | Announcements to rotate through at startup                                                           |
+| `defaultShell`                    | string  | No       | Shell for `!` commands, either `"bash"` or `"powershell"`                                            |
+| `deniedMcpServers`                | array   | No       | MCP servers to block by URL, command or name                                                         |
+| `disableAgentView`                | boolean | No       | Turn off background agents and agent view                                                            |
 | `disableAllHooks`                 | boolean | No       | Disable all hooks and any custom status line                                                         |
-| `disableArtifact`                 | boolean | No       | Set to `true` to disable the Artifact tool, which publishes session output as a private web page on  |
-| `disableAutoMode`                 | string  | No       | Set to `"disable"` to prevent auto mode from being activated. Removes `auto` from the `Shift+Tab` cy |
-| `disableBundledSkills`            | boolean | No       | Set to `true` to disable the skills and workflows included with Claude Code: bundled skills and work |
-| `disableClaudeAiConnectors`       | boolean | No       | Disable claude.ai MCP connectors so they are not auto-fetched or connected. Set in any settings scop |
-| `disableDeepLinkRegistration`     | string  | No       | Set to `"disable"` to prevent Claude Code from registering the `claude-cli://` protocol handler with |
-| `disableRemoteControl`            | boolean | No       | Disable Remote Control: blocks `claude remote-control`, the `--remote-control` flag, auto-start, and |
-| `disableSideloadFlags`            | boolean | No       | (Managed settings only) Reject the `--plugin-dir`, `--plugin-url`, `--agents`, and `--mcp-config` CL |
-| `disableSkillShellExecution`      | boolean | No       | Disable inline shell execution for `` !`...` `` and ` ```! ` blocks in skills and custom commands fr |
-| `disableWorkflows`                | boolean | No       | **Default**: `false`. Disable dynamic workflows and the bundled workflow commands. Equivalent to set |
+| `disableArtifact`                 | boolean | No       | Disable the Artifact tool. This setting is deprecated in favor of `enableArtifact`                   |
+| `disableAutoMode`                 | string  | No       | Set to `"disable"` to prevent auto mode from starting                                                |
+| `disableBundledSkills`            | boolean | No       | Turn off the skills and workflows bundled with Claude Code                                           |
+| `disableClaudeAiConnectors`       | boolean | No       | Prevent Claude Code from fetching or connecting to claude.ai MCP connectors                          |
+| `disableDeepLinkRegistration`     | string  | No       | Set to `"disable"` to prevent registration of the `claude-cli://` protocol handler                   |
+| `disableRemoteControl`            | boolean | No       | Block Remote Control, including automatic connections at startup                                     |
+| `disableSideloadFlags`            | boolean | No       | Reject `--plugin-dir`, `--plugin-url`, `--agents` and `--mcp-config` at startup (managed only)       |
+| `disableSkillShellExecution`      | boolean | No       | Prevent skills and custom commands from running inline shell commands                                |
+| `disableWorkflows`                | boolean | No       | Disable dynamic workflows and bundled workflow commands (default `false`)                            |
 | `disabledMcpjsonServers`          | array   | No       | List of specific MCP servers from `.mcp.json` files to reject                                        |
-| `editorMode`                      | string  | No       | **Default**: `"normal"`. Key binding mode for the input prompt: `"normal"` or `"vim"`. Appears in `/ |
-| `effortLevel`                     | string  | No       | Persist the effort level across sessions. Accepts `"low"`, `"medium"`, `"high"`, or `"xhigh"`. Writt |
-| `enableAllProjectMcpServers`      | boolean | No       | Automatically approve all MCP servers defined in project `.mcp.json` files. As of v2.1.196, `claude  |
-| `enableArtifact`                  | boolean | No       | Enable or disable the Artifact tool for this user. When unset, the default follows the feature's ava |
-| `enabledMcpjsonServers`           | array   | No       | List of specific MCP servers from `.mcp.json` files to approve. As of v2.1.196, `claude mcp list` an |
+| `editorMode`                      | string  | No       | Input key bindings, either `"normal"` (default) or `"vim"`                                           |
+| `effortLevel`                     | string  | No       | Default effort level for models without a saved preference                                           |
+| `enableAllProjectMcpServers`      | boolean | No       | Automatically approve all MCP servers in project `.mcp.json` files                                   |
+| `enableArtifact`                  | boolean | No       | Set to `false` to turn off the Artifact tool                                                         |
+| `enabledMcpjsonServers`           | array   | No       | Specific MCP servers to approve from project `.mcp.json` files                                       |
 | `enabledPlugins`                  | object  | No       | —                                                                                                    |
 | `enforceAvailableModels`          | boolean | No       | Treated as `true`. Applies in v2.1.175 and later                                                     |
-| `env`                             | object  | No       | Environment variables applied to every session and to subprocesses Claude Code spawns from it. As of |
+| `env`                             | object  | No       | Environment variables for each session and its subprocesses                                          |
 | `extraKnownMarketplaces`          | object  | No       | —                                                                                                    |
-| `fallbackModel`                   | array   | No       | Fallback model(s) to try in order when the primary model is overloaded or unavailable. Claude Code s |
-| `fastModePerSessionOptIn`         | boolean | No       | When `true`, fast mode does not persist across sessions. Each session starts with fast mode off, req |
-| `feedbackSurveyRate`              | number  | No       | Probability (0–1) that the session quality survey appears when eligible. Set to `0` to suppress enti |
-| `fileCheckpointingEnabled`        | boolean | No       | **Default**: `true`. Snapshot files before each edit so `/rewind` can restore them. Appears in `/con |
+| `fallbackModel`                   | array   | No       | Backup models to try in order when the primary model is overloaded or unavailable                    |
+| `fastModePerSessionOptIn`         | boolean | No       | Require users to turn on fast mode separately for each session                                       |
+| `feedbackSurveyRate`              | number  | No       | Probability of showing the session quality survey, from `0` (never) to `1` (whenever eligible)       |
+| `fileCheckpointingEnabled`        | boolean | No       | Save a copy of each file before editing so `/rewind` can restore it (default `true`)                 |
 | `fileSuggestion`                  | object  | No       | Configure a custom script for `@` file autocomplete. See File suggestion settings                    |
-| `footerLinksRegexes`              | array   | No       | Render extra clickable badges in the footer when a regex matches turn output. Each entry has a `patt |
-| `forceLoginGatewayUrl`            | string  | No       | Pre-fills and locks the gateway URL on the `/login` Cloud gateway screen. Either this key or `forceL |
-| `forceLoginMethod`                | string  | No       | Use `claudeai` to restrict login to Claude.ai accounts, `console` to restrict login to Claude Consol |
+| `footerLinksRegexes`              | array   | No       | Patterns that turn matching text in Claude's output into links in the footer                         |
+| `forceLoginGatewayUrl`            | string  | No       | Set and lock the gateway URL on the `/login` screen                                                  |
+| `forceLoginMethod`                | string  | No       | Restrict sign-in to `"claudeai"`, `"console"` or `"gateway"`                                         |
 | `forceLoginOrgUUID`               | string \| string[] | No       | No organization is permitted to log in until the value is fixed                                      |
-| `forceRemoteSettingsRefresh`      | boolean | No       | (Managed settings only) Block CLI startup until remote managed settings are freshly fetched from the |
-| `gcpAuthRefresh`                  | string  | No       | Custom script that refreshes GCP Application Default Credentials when they expire or cannot be loade |
+| `forceRemoteSettingsRefresh`      | boolean | No       | Wait for fresh remote settings before starting the CLI (managed only)                                |
+| `gcpAuthRefresh`                  | string  | No       | Command to refresh Google Cloud Application Default Credentials                                      |
 | `hooks`                           | object  | No       | Configure custom commands to run at lifecycle events. See hooks documentation for format             |
-| `httpHookAllowedEnvVars`          | array   | No       | Allowlist of environment variable names HTTP hooks may interpolate into headers. When set, each hook |
-| `includeGitInstructions`          | boolean | No       | **Default**: `true`. Include built-in commit and PR workflow instructions and the git status snapsho |
-| `inputNeededNotifEnabled`         | boolean | No       | **Default**: `false`. When Remote Control is connected, send a push notification to your phone when  |
-| `language`                        | string  | No       | Configure Claude's preferred response language (e.g., `"japanese"`, `"spanish"`, `"french"`). Claude |
-| `minimumVersion`                  | string  | No       | Floor that prevents background auto-updates and `claude update` from installing a version below this |
-| `model`                           | string  | No       | Override the default model to use for Claude Code. `--model` and `ANTHROPIC_MODEL` override this for |
+| `httpHookAllowedEnvVars`          | array   | No       | Environment variables HTTP hooks can use in request headers                                          |
+| `includeGitInstructions`          | boolean | No       | Include built-in commit and pull request instructions and a Git status snapshot (default `true`)     |
+| `inputNeededNotifEnabled`         | boolean | No       | Send a push notification through Remote Control when Claude needs your input                         |
+| `language`                        | string  | No       | Preferred language for Claude's responses                                                            |
+| `minimumVersion`                  | string  | No       | Oldest version that automatic updates and `claude update` can install                                |
+| `model`                           | string  | No       | Default model unless overridden by `--model` or `ANTHROPIC_MODEL`                                    |
 | `modelOverrides`                  | object  | No       | Map Anthropic model IDs to provider-specific model IDs such as Amazon Bedrock inference profile ARNs |
-| `otelHeadersHelper`               | string  | No       | Script to generate dynamic OpenTelemetry headers. Runs at startup and periodically. Set the refresh  |
+| `otelHeadersHelper`               | string  | No       | Command that generates OpenTelemetry headers at startup and at regular intervals                     |
 | `outputStyle`                     | string  | No       | Configure an output style to adjust the system prompt. See output styles documentation               |
-| `parentSettingsBehavior`          | string  | No       | (Managed settings only) **Default**: `"first-wins"`. Controls whether managed settings supplied prog |
+| `parentSettingsBehavior`          | string  | No       | How managed settings combine with policies from an SDK or IDE host (default `"first-wins"`)          |
 | `permissions`                     | object  | No       | See table below for structure of permissions                                                         |
-| `plansDirectory`                  | string  | No       | **Default**: `~/.claude/plans`. Customize where plan files are stored. Path is relative to project r |
+| `plansDirectory`                  | string  | No       | Directory for plan files (default `~/.claude/plans`). Relative paths start at the project root       |
 | `pluginSuggestionMarketplaces`    | array   | No       | (Managed settings only) Marketplace names whose plugins can appear as contextual install suggestions |
-| `pluginTrustMessage`              | string  | No       | (Managed settings only) Custom message appended to the plugin trust warning shown before installatio |
-| `policyHelper`                    | object  | No       | Admin-deployed executable that computes managed settings dynamically at startup. Only honored from M |
-| `prUrlTemplate`                   | string  | No       | URL template for the PR badge shown in the footer and in tool-result summaries. Substitutes `{host}` |
-| `preferredNotifChannel`           | string  | No       | **Default**: `"auto"`. Method for task-complete and permission-prompt notifications: `"auto"`, `"ter |
+| `pluginTrustMessage`              | string  | No       | Text to append to the plugin trust warning before installation (managed only)                        |
+| `policyHelper`                    | object  | No       | Administrator-provided program that computes managed settings at startup                             |
+| `prUrlTemplate`                   | string  | No       | URL template for pull request links in the footer and tool results                                   |
+| `preferredNotifChannel`           | string  | No       | How to notify you when a task finishes or Claude needs permission (default `"auto"`)                 |
 | `prefersReducedMotion`            | boolean | No       | Reduce or disable UI animations (spinners, shimmer, flash effects) for accessibility                 |
-| `remoteControlAtStartup`          | boolean | No       | Connect Remote Control automatically when each interactive session starts, instead of waiting for `/ |
-| `requiredMaximumVersion`          | string  | No       | Managed settings only. Maximum Claude Code version allowed to start. If the running version is newer |
-| `requiredMinimumVersion`          | string  | No       | Managed settings only. Minimum Claude Code version required to start. If the running version is olde |
-| `respectGitignore`                | boolean | No       | **Default**: `true`. Control whether the `@` file picker respects `.gitignore` patterns. When `true` |
-| `respondToBashCommands`           | boolean | No       | **Default**: `true`. Whether Claude responds after an input-box `!` shell command runs. Set to `fals |
+| `remoteControlAtStartup`          | boolean | No       | Connect Remote Control automatically when an interactive session starts                              |
+| `requiredMaximumVersion`          | string  | No       | Newest Claude Code version allowed to start (managed only)                                           |
+| `requiredMinimumVersion`          | string  | No       | Oldest Claude Code version allowed to start (managed only)                                           |
+| `respectGitignore`                | boolean | No       | Apply `.gitignore` patterns in the `@` file picker (default `true`)                                  |
+| `respondToBashCommands`           | boolean | No       | Let Claude respond after you run a shell command with `!` (default `true`)                           |
 | `sandbox`                         | object  | No       | —                                                                                                    |
-| `showClearContextOnPlanAccept`    | boolean | No       | **Default**: `false`. Show the "clear context" option on the plan accept screen. Set to `true` to re |
-| `showThinkingSummaries`           | boolean | No       | **Default**: `false`. Show extended thinking summaries in interactive sessions. When unset or `false |
-| `showTurnDuration`                | boolean | No       | **Default**: `true`. Show turn duration messages after responses, e.g. "Cooked for 1m 6s". Appears i |
-| `skillListingBudgetFraction`      | number  | No       | **Default**: `0.01`. Fraction of the model's context window reserved for the skill listing Claude se |
-| `skillListingMaxDescChars`        | number  | No       | **Default**: `1536`. Per-skill character cap on the combined `description` and `when_to_use` text in |
-| `skillOverrides`                  | object  | No       | Per-skill visibility overrides keyed by skill name. Value is `"on"`, `"name-only"`, `"user-invocable |
-| `skipWebFetchPreflight`           | boolean | No       | Skip the WebFetch domain safety check that sends each requested hostname to `api.anthropic.com` befo |
-| `spinnerTipsEnabled`              | boolean | No       | **Default**: `true`. Show tips in the spinner while Claude is working. Set to `false` to disable tip |
-| `spinnerTipsOverride`             | object  | No       | Override spinner tips with custom strings. `tips`: array of tip strings. `excludeDefault`: if `true` |
-| `spinnerVerbs`                    | object  | No       | Customize the action verbs shown while a turn is in progress. Set `mode` to `"replace"` to use only  |
-| `sshConfigs`                      | array   | No       | SSH connections to show in the Desktop environment dropdown. Each entry requires `id`, `name`, and ` |
-| `statusLine`                      | object  | No       | Configure a custom status line to display context. The object's optional `padding`, `refreshInterval |
-| `strictKnownMarketplaces`         | array   | No       | (Managed settings only) Allowlist of plugin marketplace sources. Undefined = no restrictions, empty  |
-| `strictPluginOnlyCustomization`   | array   | No       | (Managed settings only) Block skills, agents, hooks, and MCP servers from user and project sources,  |
+| `showClearContextOnPlanAccept`    | boolean | No       | Show the option to clear context when accepting a plan (default `false`)                             |
+| `showThinkingSummaries`           | boolean | No       | Show extended thinking summaries in interactive sessions (default `false`)                           |
+| `showTurnDuration`                | boolean | No       | Show how long each response took (default `true`)                                                    |
+| `skillListingBudgetFraction`      | number  | No       | Fraction of the context window reserved for the skill list (default `0.01`)                          |
+| `skillListingMaxDescChars`        | number  | No       | Character limit for each skill's combined `description` and `when_to_use` text (default `1536`)      |
+| `skillOverrides`                  | object  | No       | Choose which skills Claude can see and which users can invoke with a slash command                   |
+| `skipWebFetchPreflight`           | boolean | No       | Skip the WebFetch domain check that sends the requested hostname to `api.anthropic.com`              |
+| `spinnerTipsEnabled`              | boolean | No       | Show tips while Claude works (default `true`)                                                        |
+| `spinnerTipsOverride`             | object  | No       | Add custom spinner tips or replace the built-in tips                                                 |
+| `spinnerVerbs`                    | object  | No       | Add or replace the action verbs shown while Claude works                                             |
+| `sshConfigs`                      | array   | No       | SSH connections to list in the Desktop environment menu                                              |
+| `statusLine`                      | object  | No       | Command that displays a custom status line below the prompt                                          |
+| `strictKnownMarketplaces`         | array   | No       | Marketplace sources users can add and install plugins from (managed only)                            |
+| `strictPluginOnlyCustomization`   | array   | No       | Block user and project skills, agents, hooks and MCP servers (managed only)                          |
 | `syntaxHighlightingDisabled`      | boolean | No       | Disable syntax highlighting in diffs, code blocks, and file previews                                 |
-| `teammateMode`                    | string  | No       | **Default**: `in-process`. How agent team teammates display: `in-process`, `auto` (split panes when  |
-| `terminalProgressBarEnabled`      | boolean | No       | **Default**: `true`. Show the terminal progress bar in supported terminals: ConEmu, Ghostty 1.2.0+,  |
-| `theme`                           | string  | No       | **Default**: `"dark"`. Color theme for the interface: `"auto"`, `"dark"`, `"light"`, `"dark-daltoniz |
-| `tui`                             | string  | No       | Terminal UI renderer. Use `"fullscreen"` for the flicker-free alt-screen renderer with virtualized s |
-| `ultracode`                       | boolean | No       | Turn on ultracode for the current session. This key isn't read from `settings.json`. Set it through  |
-| `useAutoModeDuringPlan`           | boolean | No       | **Default**: `true`. Whether plan mode uses auto mode semantics when auto mode is available. Not rea |
-| `verbose`                         | boolean | No       | **Default**: `false`. Show full tool output instead of truncated summaries. Appears in `/config` as  |
-| `viewMode`                        | string  | No       | Default transcript view mode on startup: `"default"`, `"verbose"`, or `"focus"`. Overrides the stick |
-| `voice`                           | object  | No       | Voice dictation settings: `enabled` turns dictation on, `mode` selects `"hold"` or `"tap"`, and `aut |
+| `teammateMode`                    | string  | No       | How to display agent teammates (default `"in-process"`)                                              |
+| `terminalProgressBarEnabled`      | boolean | No       | Show a progress bar in supported terminals (default `true`)                                          |
+| `theme`                           | string  | No       | Interface color theme, such as `"auto"`, `"light"` or `"dark"`                                       |
+| `tui`                             | string  | No       | Terminal renderer, either `"fullscreen"` or `"default"`                                              |
+| `ultracode`                       | boolean | No       | Let Claude plan a workflow for each substantial task automatically                                   |
+| `useAutoModeDuringPlan`           | boolean | No       | Let the auto mode classifier review shell commands in plan mode when available (default `true`)      |
+| `verbose`                         | boolean | No       | Show full tool output (default `false`). The `viewMode` setting takes precedence                     |
+| `viewMode`                        | string  | No       | Transcript view at startup (`"default"`, `"verbose"` or `"focus"`)                                   |
+| `voice`                           | object  | No       | Enable voice dictation and select `"hold"` or `"tap"` mode                                           |
 | `voiceEnabled`                    | boolean | No       | Legacy alias for `voice.enabled`. Prefer the `voice` object                                          |
-| `wheelScrollAccelerationEnabled`  | boolean | No       | **Default**: `true`. In fullscreen rendering, accelerate mouse-wheel scroll speed during fast scroll |
-| `workflowKeywordTriggerEnabled`   | boolean | No       | **Default**: `true`. Whether the keyword `ultracode` in a prompt triggers a dynamic workflow. Set to |
-| `wslInheritsWindowsSettings`      | boolean | No       | (Windows managed settings only) When `true`, Claude Code on WSL reads managed settings from the Wind |
+| `wheelScrollAccelerationEnabled`  | boolean | No       | Speed up mouse wheel scrolling during fast scrolls in fullscreen mode (default `true`)               |
+| `workflowKeywordTriggerEnabled`   | boolean | No       | Let the word `ultracode` in a prompt start a dynamic workflow (default `true`)                       |
+| `wslInheritsWindowsSettings`      | boolean | No       | Read Windows managed settings in WSL (Windows managed settings only)                                 |
 | `autoCompactWindow` | number | no | Context window used for auto-compaction, 100000 to 1000000 tokens |
 | `autoContinueAtUsageLimit` | boolean | no | Continue automatically when a usage limit resets |
 | `bashOutputMaxChars` | number | no | Positive integer limit for Bash output; runtime clamps to its supported range |

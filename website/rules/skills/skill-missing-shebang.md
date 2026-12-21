@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: yes · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -48,23 +48,6 @@ exit 0
 ## How To Fix
 
 Add a shebang line as the very first line of your shell script. The recommended shebang is `#!/usr/bin/env bash` for portability. Alternatively, run the auto-fixer which will prepend it automatically.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-missing-shebang": "warn"
-  }
-}
-```
 
 ## Related Rules
 

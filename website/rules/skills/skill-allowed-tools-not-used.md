@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -59,23 +59,6 @@ Use `Read` to inspect configuration files.
 ## How To Fix
 
 Remove unused tools from the `allowed-tools` list, or add instructions in the skill body that reference the tool so the AI model knows when and how to use it.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-allowed-tools-not-used": "warn"
-  }
-}
-```
 
 ## Related Rules
 

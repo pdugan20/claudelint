@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Enabled in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Enabled in recommended
 
 ## Rule Details
 
@@ -55,23 +55,6 @@ description: Runs linting on the project
 ## How To Fix
 
 Add an `agent` field to your SKILL.md frontmatter specifying which agent to use. If you do not need a separate agent process, remove the `context` field entirely.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-agent": "off"
-  }
-}
-```
 
 ## Related Rules
 

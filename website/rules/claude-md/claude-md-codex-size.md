@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Codex instructions](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Codex instructions](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -73,19 +73,6 @@ Match a Codex configuration with project_doc_max_bytes = 65536:
 ## When Not To Use It
 
 Turn it off if your team doesn't use Codex. It only runs when Codex is in `targets`.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-codex-size": "off"
-  }
-}
-```
 
 ## Related Rules
 

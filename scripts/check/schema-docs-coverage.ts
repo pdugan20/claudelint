@@ -66,12 +66,12 @@ const SCHEMA_TO_DOC: Record<string, string> = {
 // Claude Code reference. Every new schema file needs an explicit destination.
 const schemaFiles: Record<string, [string, string]> = {
   'agent-frontmatter': ['api/schemas/agents', 'frontmatter'],
-  'agent-plugin-manifest': ['validators/plugin', 'plugin.json'],
+  'agent-plugin-manifest': ['api/schemas/plugin', 'plugin.json'],
   approvals: ['validators/approvals', 'classifier'],
-  'codex-config': ['validators/mcp', '.codex/config.toml'],
-  'codex-hooks': ['validators/hooks', '.codex/hooks.json'],
-  'codex-plugin-manifest': ['validators/plugin', '.codex-plugin/plugin.json'],
-  'codex-skill-metadata': ['validators/skills', 'agents/openai.yaml'],
+  'codex-config': ['guide/configuration', '.codex/config.toml'],
+  'codex-hooks': ['guide/configuration', '.codex/hooks.json'],
+  'codex-plugin-manifest': ['guide/configuration', '.codex-plugin/plugin.json'],
+  'codex-skill-metadata': ['guide/configuration', 'agents/openai.yaml'],
   // The network list is a settings field, not a separate user file.
   'gateway-networks': ['api/schemas/settings', 'gatewayInternalNetworks'],
   'lsp-config': ['api/schemas/lsp', '.lsp.json'],

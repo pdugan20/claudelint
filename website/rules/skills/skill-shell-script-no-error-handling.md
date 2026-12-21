@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: yes · Configurable: no
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -54,23 +54,6 @@ npm run build
 ## How To Fix
 
 Add `set -euo pipefail` immediately after the shebang line. This causes the script to exit on any command failure (`-e`), undefined variable usage (`-u`), and pipe failures (`-o pipefail`). The auto-fixer inserts this line automatically.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-shell-script-no-error-handling": "warn"
-  }
-}
-```
 
 ## Related Rules
 

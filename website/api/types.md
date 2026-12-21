@@ -236,7 +236,7 @@ interface ClaudeLintConfig {
   reportUnusedDisableDirectives?: boolean;
   maxWarnings?: number;
   instructionFiles?: 'claude-md-or-agents-md' | 'claude-md-and-agents-md';
-  targets?: TargetAgent[]; // 'claude-code' | 'codex'
+  targets?: TargetAgent[];
 }
 ```
 
@@ -249,8 +249,8 @@ interface ClaudeLintConfig {
 | `output` | `object` | Output settings: `format` (built-in name), `verbose`, `color`, `collapseRepetitive` |
 | `reportUnusedDisableDirectives` | `boolean` | Warn about unused disable comments |
 | `maxWarnings` | `number` | Maximum warnings allowed by `check-all` before exit code 1 |
-| `instructionFiles` | `string` | How Claude Code uses [AGENTS.md](/validators/claude-md#agents-md) alongside CLAUDE.md. Codex selects its own instruction chain. |
-| `targets` | `TargetAgent[]` | [Instruction readers](/guide/configuration#targets). Defaults to `["claude-code"]`. Add `"codex"` for Codex instruction checks. |
+| `instructionFiles` | `string` | How Claude Code uses [AGENTS.md](/validators/claude-md#agents-md) alongside CLAUDE.md. |
+| `targets` | `TargetAgent[]` | [Instruction readers](/guide/configuration#targets). Defaults to `["claude-code"]`. |
 
 **Example:**
 
@@ -259,7 +259,6 @@ import type { ClaudeLintConfig } from 'claude-code-lint';
 
 const config: ClaudeLintConfig = {
   extends: 'claudelint:recommended',
-  targets: ['claude-code', 'codex'],
   rules: {
     'claude-md-size': 'warn',
     'skill-missing-examples': 'error',

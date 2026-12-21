@@ -12,7 +12,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Claude Code rules files](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -48,26 +48,9 @@ Component guidelines here.
 
 Replace all backslashes (`\`) with forward slashes (`/`) in the `paths` array of your rule file frontmatter. Forward slashes work correctly on all operating systems.
 
-## Options
-
-This rule does not have any configuration options.
-
 ## When Not To Use It
 
 There is no reason to disable this rule. Backslashes in glob patterns are always incorrect.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-glob-pattern-backslash": "off"
-  }
-}
-```
 
 ## Related Rules
 

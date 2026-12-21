@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended · [All rules in this category](/rules/overview#claude-md)
+[Claude Code rules files](/validators/claude-md) · Enabled in recommended
 
 ## Rule Details
 
@@ -68,19 +68,6 @@ Allow up to 50 symlink hops:
 ## When Not To Use It
 
 Disable this rule only if your project does not use symlinks for any imported files.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "claude-md-rules-circular-symlink": "off"
-  }
-}
-```
 
 ## Related Rules
 

@@ -10,13 +10,9 @@
     ]
   },
   {
-    "text": "CLAUDE.md and AGENTS.md",
+    "text": "CLAUDE.md",
     "collapsed": true,
     "items": [
-      {
-        "text": "claude-md-codex-size",
-        "link": "/rules/claude-md/claude-md-codex-size"
-      },
       {
         "text": "claude-md-content-too-many-sections",
         "link": "/rules/claude-md/claude-md-content-too-many-sections"
@@ -76,6 +72,10 @@
       {
         "text": "claude-md-size",
         "link": "/rules/claude-md/claude-md-size"
+      },
+      {
+        "text": "claude-md-codex-size",
+        "link": "/rules/claude-md/claude-md-codex-size"
       }
     ]
   },
@@ -200,14 +200,6 @@
         "link": "/rules/skills/skill-naming-inconsistent"
       },
       {
-        "text": "skill-openai-yaml-invalid",
-        "link": "/rules/skills/skill-openai-yaml-invalid"
-      },
-      {
-        "text": "skill-openai-yaml-unknown-keys",
-        "link": "/rules/skills/skill-openai-yaml-unknown-keys"
-      },
-      {
         "text": "skill-overly-generic-name",
         "link": "/rules/skills/skill-overly-generic-name"
       },
@@ -262,6 +254,14 @@
       {
         "text": "skill-xml-tags-anywhere",
         "link": "/rules/skills/skill-xml-tags-anywhere"
+      },
+      {
+        "text": "skill-openai-yaml-invalid",
+        "link": "/rules/skills/skill-openai-yaml-invalid"
+      },
+      {
+        "text": "skill-openai-yaml-unknown-keys",
+        "link": "/rules/skills/skill-openai-yaml-unknown-keys"
       }
     ]
   },
@@ -322,14 +322,6 @@
     "collapsed": true,
     "items": [
       {
-        "text": "mcp-codex-server-invalid",
-        "link": "/rules/mcp/mcp-codex-server-invalid"
-      },
-      {
-        "text": "mcp-codex-server-unknown-keys",
-        "link": "/rules/mcp/mcp-codex-server-unknown-keys"
-      },
-      {
         "text": "mcp-http-empty-url",
         "link": "/rules/mcp/mcp-http-empty-url"
       },
@@ -372,6 +364,14 @@
       {
         "text": "mcp-websocket-invalid-url",
         "link": "/rules/mcp/mcp-websocket-invalid-url"
+      },
+      {
+        "text": "mcp-codex-server-invalid",
+        "link": "/rules/mcp/mcp-codex-server-invalid"
+      },
+      {
+        "text": "mcp-codex-server-unknown-keys",
+        "link": "/rules/mcp/mcp-codex-server-unknown-keys"
       }
     ]
   },
@@ -379,14 +379,6 @@
     "text": "Plugin",
     "collapsed": true,
     "items": [
-      {
-        "text": "plugin-codex-manifest-invalid",
-        "link": "/rules/plugin/plugin-codex-manifest-invalid"
-      },
-      {
-        "text": "plugin-codex-paths-invalid",
-        "link": "/rules/plugin/plugin-codex-paths-invalid"
-      },
       {
         "text": "plugin-commands-deprecated",
         "link": "/rules/plugin/plugin-commands-deprecated"
@@ -462,11 +454,19 @@
       {
         "text": "plugin-version-required",
         "link": "/rules/plugin/plugin-version-required"
+      },
+      {
+        "text": "plugin-codex-manifest-invalid",
+        "link": "/rules/plugin/plugin-codex-manifest-invalid"
+      },
+      {
+        "text": "plugin-codex-paths-invalid",
+        "link": "/rules/plugin/plugin-codex-paths-invalid"
       }
     ]
   },
   {
-    "text": "Claude Code subagents",
+    "text": "Agents",
     "collapsed": true,
     "items": [
       {

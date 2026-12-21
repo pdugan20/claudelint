@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code, Codex and portable manifests](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Claude Code, Codex and portable manifests](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -49,23 +49,6 @@ A plugin can ship a portable root `plugin.json` (Agent Plugins), `.claude-plugin
 ## How To Fix
 
 Update every manifest to the same value, ideally from one script that bumps them together.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-manifest-mismatch": "off"
-  }
-}
-```
 
 ## Related Rules
 

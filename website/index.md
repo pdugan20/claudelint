@@ -1,14 +1,14 @@
 ---
 layout: home
 titleTemplate: The linter for Claude Code
-description: Catch broken imports, hooks, and skill references before you commit. Also works with Codex.
+description: Validate, optimize, and improve CLAUDE.md, skills, settings, hooks, and the rest of your Claude Code configuration.
 
 hero:
-  text: "The linter for Claude\u00A0Code"
-  tagline: Catch broken CLAUDE.md imports, misconfigured hooks, and missing skill dependencies before you commit.
+  text: The linter for Claude Code
+  tagline: Validate, optimize, and improve CLAUDE.md, skills, settings, hooks, and the rest of your Claude Code configuration.
   actions:
     - theme: brand
-      text: Get started
+      text: Get Started
       link: /guide/getting-started
     - theme: alt
       text: View on GitHub
@@ -20,55 +20,67 @@ hero:
 
 # claudelint
 
-The linter for Claude Code. Catch broken CLAUDE.md imports, misconfigured hooks, and missing skill dependencies before you commit.
+The linter for Claude Code. Validate CLAUDE.md, skills, settings, hooks, and the rest of your Claude Code configuration.
 
-Install with `npm install --save-dev claude-code-lint` and run `npx claudelint check-all` from your project root. Claude Code is the default. [Get started](/guide/getting-started) or [check an existing project with an agent](https://claudelint.com/setup-guide.md).
+[Get Started](/guide/getting-started) · [View on GitHub](https://github.com/pdugan20/claudelint)
+
+```bash
+npm install --save-dev claude-code-lint
+npx claudelint check-all --verbose
+```
 
 ## What it catches
 
-For example, `npx claudelint check-all` can find three broken paths in one run.
-
 ```text
-claude-md (21ms)
+claude-md (1 file)
+  CLAUDE.md
+
+skills (2 files)
+  .claude/skills/deploy/SKILL.md
+  .claude/skills/test-runner/SKILL.md
+
+agents (1 file)
+  .claude/agents/deploy-agent.md
+
+Skipped (8):
+  output-styles  no output styles
+  lsp            no lsp.json
+  settings       no settings.json
+  hooks          no hooks.json
+  mcp            no .mcp.json
+  plugin         no plugin.json
+  commands       no .claude/commands/
+  approvals      no approvals.yml
+Problems:
+
+claude-md (32ms)
 
 CLAUDE.md (1 error)
-  2  error  Imported file not found: testing.md  claude-md-import-missing
+  3  error  npm script "format" is referenced but does not exist in package.json  claude-md-npm-script-not-found
 
-skills (16ms)
+skills (31ms)
 
-.claude/skills/deploy-staging/SKILL.md (1 error)
-  10  error  Referenced file not found: checklist.md  skill-referenced-file-not-found
+.claude/skills/deploy/SKILL.md (2 warnings)
+  3  warning  Description missing trigger phrases  skill-description-missing-trigger
+  2  warning  Name "deploy" is too generic  skill-overly-generic-name
 
-settings (13ms)
+.claude/skills/test-runner/SKILL.md (1 warning)
+  0  warning  Missing usage/instructions section  skill-body-missing-usage-section
 
-.claude/settings.json (1 error)
-  0  error  Hook script not found: ./scripts/lint.sh  hooks-missing-script
+agents (18ms)
 
-Checked 3 files across 3 categories (claude-md, skills, settings) in 28ms.
-3 problems (3 errors, 0 warnings)
+.claude/agents/deploy-agent.md (1 error)
+  0  error  Referenced skill not found: run-tests  agent-skills-not-found
+
+Checked 4 files across 3 categories (claude-md, skills, agents) in 46ms.
+5 problems (2 errors, 3 warnings)
+
+Timing:
+  claude-md  32ms
+  skills     31ms
+  agents     18ms
 ```
 
-If the testing guide moved to `docs/`, replace `@testing.md` with `@docs/testing.md` on line 2. Run `npx claudelint validate-claude-md` to verify that fix. Run the full check again after fixing the skill and hook.
-
-- [Missing imports](/rules/claude-md/claude-md-import-missing) in CLAUDE.md, [missing files in skill links](/rules/skills/skill-referenced-file-not-found), and [missing hook scripts](/rules/hooks/hooks-missing-script).
-- [Oversized instructions](/rules/claude-md/claude-md-size), circular imports, hardcoded secrets, and errors in subagents, MCP servers, and plugins.
-
-[Install the Claude Code plugin](/integrations/claude-code-plugin#in-claude-code) to run `/claudelint:validate-instructions`, check a skill with `/claudelint:validate-skills`, or reorganize CLAUDE.md with `/claudelint:optimize-instructions`.
-
-## Codex
-
-[Enable the Codex target](/guide/configuration#targets) to check AGENTS.md on its own or alongside CLAUDE.md. The same CLI checks skills, hooks, MCP servers, and plugins.
-
-Codex combines instructions from the project root to the working directory. For example, a 24 KiB AGENTS.md and a 12 KiB src/AGENTS.md total 36 KiB for work in src/. claudelint warns when they exceed the [default 32 KiB limit](/rules/claude-md/claude-md-codex-size).
-
-[Install the plugin in Codex](/integrations/claude-code-plugin#in-codex) to run `$validate-instructions`.
-
-## Reference
-
-- [Find a supported file](/guide/file-discovery)
-- [Look up a rule ID](/rules/overview)
-- [Read the CLI reference](/guide/cli-reference)
-- [Integrate with the Node.js API](/api/overview)
-- [View on GitHub](https://github.com/pdugan20/claudelint)
+[Browse the rules](/rules/overview). The [Claude Code plugin](/integrations/claude-code-plugin) can restructure CLAUDE.md files, diagnose skills and walk you through fixes.
 
 </llm-only>

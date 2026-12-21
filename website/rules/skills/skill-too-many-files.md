@@ -12,7 +12,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 </llm-only>
 
-[Skill files](/validators/skills) · Off in recommended · [All rules in this category](/rules/overview#skills)
+[Skill files](/validators/skills) · Off in recommended
 
 ## Rule Details
 
@@ -93,19 +93,6 @@ Allow up to 15 root-level files before warning:
 ## When Not To Use It
 
 If the skill intentionally provides many standalone scripts that are each invoked independently, you may increase the threshold or disable this rule.
-
-## Configure this rule
-
-To enable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "skill-too-many-files": "warn"
-  }
-}
-```
 
 ## Related Rules
 

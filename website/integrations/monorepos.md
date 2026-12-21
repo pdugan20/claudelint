@@ -8,18 +8,7 @@ A root check discovers nested files. Select a workspace when you want to run a c
 
 ## File discovery
 
-Suppose your only instruction files are `CLAUDE.md` at the root and `packages/web/AGENTS.md`. The root file prevents Claude Code's default fallback to `AGENTS.md`. Initialization looks for Codex signals at the root, so it can miss a nested-only setup.
-
-For both readers, set [targets](/guide/configuration#targets) in the shared configuration and make sure any package configuration inherits them.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "targets": ["claude-code", "codex"]
-}
-```
-
-Run `npx claudelint check-all` from the root to cover both paths. [File discovery](/guide/file-discovery#file-type-reference) also finds nested `.agents/skills/` and `.claude/skills/` directories. A package-only check can leave root files outside its scope.
+Run `npx claudelint check-all` from the root to include nested `CLAUDE.md` files and skills. See [File Discovery](/guide/file-discovery) for supported paths.
 
 ## Quick Start
 
@@ -283,37 +272,56 @@ Run `npx claudelint check-all --workspaces` from the root and compare the findin
 
 ## FAQ
 
-### Can I use extends without workspaces?
+<script setup>
+const faqItems = [
+  { q: "Can I use extends without workspaces?", a: "Yes. Config inheritance works in any repository, not just monorepos." },
+  { q: "Can I extend from npm packages?", a: "Yes. Install the package and reference it by name in your config." },
+  { q: "Do recursive extends work?", a: "Yes. Configs can extend other configs that also use extends. Circular dependencies are detected and prevented." },
+  { q: "Can I override inherited rules?", a: "Yes. Rules in the child config always override rules from extended configs." },
+  { q: "What if a package has no config?", a: "claudelint searches up the directory tree for the nearest .claudelintrc.json file, just like ESLint." },
+  { q: "Can I use --workspace without a monorepo?", a: "No. The --workspace and --workspaces flags require a workspace configuration (pnpm-workspace.yaml or package.json workspaces)." },
+  { q: "How do ignore patterns merge?", a: "Ignore patterns are concatenated and deduplicated. Both parent and child patterns apply." },
+  { q: "Can I disable an inherited rule?", a: "Yes. Set it to \"off\" in the child config." },
+]
+</script>
+
+<FaqList variant="divider" :items="faqItems" />
+
+<llm-only>
+
+Can I use extends without workspaces?
 
 Yes. Config inheritance works in any repository, not just monorepos.
 
-### Can I extend from npm packages?
+Can I extend from npm packages?
 
 Yes. Install the package and reference it by name in your config.
 
-### Do recursive extends work?
+Do recursive extends work?
 
 Yes. Configs can extend other configs that also use extends. Circular dependencies are detected and prevented.
 
-### Can I override inherited rules?
+Can I override inherited rules?
 
 Yes. Rules in the child config always override rules from extended configs.
 
-### What if a package has no config?
+What if a package has no config?
 
 claudelint searches up the directory tree for the nearest .claudelintrc.json file, just like ESLint.
 
-### Can I use --workspace without a monorepo?
+Can I use --workspace without a monorepo?
 
 No. The --workspace and --workspaces flags require a workspace configuration (pnpm-workspace.yaml or package.json workspaces).
 
-### How do ignore patterns merge?
+How do ignore patterns merge?
 
 Ignore patterns are concatenated and deduplicated. Both parent and child patterns apply.
 
-### Can I disable an inherited rule?
+Can I disable an inherited rule?
 
 Yes. Set it to "off" in the child config.
+
+</llm-only>
 
 ## Related Documentation
 

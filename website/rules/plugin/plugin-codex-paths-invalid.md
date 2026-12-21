@@ -12,7 +12,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Codex plugin manifests](/validators/plugin) · Enabled in recommended · [All rules in this category](/rules/overview#plugin)
+[Codex plugin manifests](/validators/plugin) · Enabled in recommended
 
 ## Rule Details
 
@@ -45,23 +45,6 @@ Paths from the plugin root
 ## How To Fix
 
 Write the path from the plugin root with a leading ./, and keep the file inside the plugin. In .codex-plugin/plugin.json, the plugin root is the folder above .codex-plugin/.
-
-## Options
-
-This rule does not have any configuration options.
-
-## Configure this rule
-
-To disable this rule, merge this [rule setting](/guide/configuration#rules) into your configuration. Keep your existing preset.
-
-```json
-{
-  "extends": "claudelint:recommended",
-  "rules": {
-    "plugin-codex-paths-invalid": "off"
-  }
-}
-```
 
 ## Related Rules
 
