@@ -155,22 +155,6 @@ const SCHEMA_RULES: SchemaRuleConfig[] = [
     schemaName: 'AgentFrontmatterSchema',
     schemaValidation: 'Array of strings',
   },
-  {
-    id: 'agent-events',
-    name: 'Agent Events Format',
-    description: 'Agent events must be an array with maximum 3 event names',
-    category: 'agents',
-    schemaName: 'AgentFrontmatterWithRefinements',
-    schemaValidation: 'Array of strings, max 3 items refinement',
-  },
-  {
-    id: 'agent-hooks',
-    name: 'Agent Hooks Format',
-    description: 'Agent hooks must be an object with event name keys',
-    category: 'agents',
-    schemaName: 'AgentFrontmatterSchema',
-    schemaValidation: 'SettingsHooksSchema object',
-  },
 
   // Claude MD rules
   {
@@ -202,14 +186,6 @@ const SCHEMA_RULES: SchemaRuleConfig[] = [
     category: 'output-styles',
     schemaName: 'OutputStyleFrontmatterSchema',
     schemaValidation: 'min(10), noXMLTags(), thirdPerson()',
-  },
-  {
-    id: 'output-style-examples',
-    name: 'Output Style Examples Format',
-    description: 'Output style examples must be an array of strings',
-    category: 'output-styles',
-    schemaName: 'OutputStyleFrontmatterSchema',
-    schemaValidation: 'Array of strings',
   },
 ];
 

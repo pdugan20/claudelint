@@ -3,12 +3,15 @@
  *
  * Agent hooks must be an object with event name keys
  *
- * Uses thin wrapper pattern: delegates to AgentFrontmatterSchema.shape.hooks for validation
+ * Check the nested schema before validating handler fields.
  */
 
 import { Rule, RuleContext } from '../../types/rule';
 import { AgentFrontmatterSchema } from '../../schemas/agent-frontmatter.schema';
 import { extractFrontmatter, getFrontmatterFieldLine } from '../../utils/formats/markdown';
+import { validateSettingsHooks } from '../../utils/validators/helpers';
+
+const hooksSchema = AgentFrontmatterSchema.shape.hooks.unwrap().strict();
 
 export const rule: Rule = {
   meta: {
@@ -60,25 +63,31 @@ export const rule: Rule = {
       howToFix:
         'Nest each handler under the matcher group’s `hooks` key. Give command handlers a ' +
         '`type` of `command` and a command to run.',
-      relatedRules: ['agent-hooks-invalid-schema', 'hooks-invalid-event'],
+      relatedRules: ['hooks-invalid-event'],
     },
   },
   validate: (context: RuleContext) => {
     const { frontmatter } = extractFrontmatter(context.fileContent);
 
-    if (!frontmatter || !frontmatter.hooks) {
+    if (!frontmatter || frontmatter.hooks === undefined) {
       return;
     }
 
-    const hooksSchema = AgentFrontmatterSchema.shape.hooks;
+    const line = getFrontmatterFieldLine(context.fileContent, 'hooks');
     const result = hooksSchema.safeParse(frontmatter.hooks);
 
     if (!result.success) {
-      const line = getFrontmatterFieldLine(context.fileContent, 'hooks');
-      context.report({
-        message: result.error.issues[0].message,
-        line,
-      });
+      const issue = result.error.issues[0];
+      const message =
+        issue.code === 'unrecognized_keys'
+          ? `Unknown hook event: ${issue.keys.join(', ')}`
+          : issue.message;
+      context.report({ message, line });
+      return;
+    }
+
+    for (const issue of validateSettingsHooks(result.data)) {
+      context.report({ message: issue.message, line });
     }
   },
 };

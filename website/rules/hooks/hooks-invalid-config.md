@@ -80,7 +80,6 @@ Supply the fields for the handler type. Use `command` for a command hook, `url` 
 
 ## Related Rules
 
-- [`agent-hooks-invalid-schema`](/rules/agents/agent-hooks-invalid-schema)
 - [`agent-hooks`](/rules/agents/agent-hooks)
 
 ## Resources

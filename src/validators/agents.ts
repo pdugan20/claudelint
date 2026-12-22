@@ -2,11 +2,14 @@ import { FileValidator, ValidationResult, BaseValidatorOptions } from './file-va
 import { findAgentFiles } from '../utils/filesystem/files';
 import { AgentFrontmatterWithRefinements } from '../schemas/agent-frontmatter.schema';
 import { basename } from 'path';
-import { validateSettingsHooks } from '../utils/validators/helpers';
 import { ValidatorRegistry } from '../utils/validators/factory';
 
 // Auto-register all rules
 import '../rules';
+
+// The agent-hooks rule owns nested schema and handler errors so severity and
+// disable directives apply even when a matcher group is malformed.
+const agentSchema = AgentFrontmatterWithRefinements.omit({ hooks: true });
 
 /**
  * Options specific to Agents validator
@@ -74,19 +77,7 @@ export class AgentsValidator extends FileValidator {
     // Read content
     const content = await this.readContent(filePath);
 
-    await this.validateMarkdown(
-      'Agents',
-      filePath,
-      content,
-      AgentFrontmatterWithRefinements,
-      'agent',
-      (data) => {
-        if (!data.hooks) return;
-        for (const issue of validateSettingsHooks(data.hooks)) {
-          this.report(issue.message, filePath, undefined, issue.ruleId);
-        }
-      }
-    );
+    await this.validateMarkdown('Agents', filePath, content, agentSchema, 'agent');
   }
 }
 

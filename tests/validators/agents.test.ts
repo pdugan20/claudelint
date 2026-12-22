@@ -48,6 +48,63 @@ This is the system prompt for the agent with enough content to pass the body len
     return agentFile;
   }
 
+  describe('agent hooks', () => {
+    const missingCommand = { PreToolUse: [{ hooks: [{ type: 'command' }] }] };
+    const agent = { name: 'test-agent', description: 'Test agent for validation' };
+
+    it.each([
+      [null, 'expected object'],
+      [false, 'expected object'],
+      [{ PreToolUse: [{}] }, 'expected array'],
+      [{ UnknownEvent: 42 }, 'Unknown hook event'],
+      [missingCommand, 'must have "command"'],
+      [{ Stop: [{ hooks: [{ type: 'agent' }] }] }, 'must have "prompt"'],
+      [
+        { Stop: [{ hooks: [{ type: 'command', command: 'echo ok', timeout: 0 }] }] },
+        'Must be positive',
+      ],
+      [
+        { Stop: [{ hooks: [{ type: 'command', command: 'echo ok', prompt: 'stop' }] }] },
+        'multiple handler fields',
+      ],
+    ] as const)('reports %j exactly once under agent-hooks', async (hooks, message) => {
+      await createAgent('test-agent', { ...agent, hooks });
+      const result = await new AgentsValidator({ path: getTestDir() }).validate();
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          ruleId: 'agent-hooks',
+          line: 4,
+          message: expect.stringContaining(message),
+        }),
+      ]);
+      expect(result.deprecatedRulesUsed).toBeUndefined();
+    });
+
+    it('respects configured severity and disables both structural and handler checks', async () => {
+      await createAgent('test-agent', { ...agent, hooks: missingCommand });
+      const validate = (severity: 'off' | 'warn') =>
+        new AgentsValidator({
+          path: getTestDir(),
+          config: { rules: { 'agent-hooks': severity } },
+        }).validate();
+      const result = await validate('warn');
+      expect(result.errors).toEqual([]);
+      expect(result.warnings).toContainEqual(expect.objectContaining({ ruleId: 'agent-hooks' }));
+      expect((await validate('off')).errors).toEqual([]);
+      await createAgent('test-agent', { ...agent, hooks: { Stop: 1 } });
+      expect((await validate('off')).errors).toEqual([]);
+    });
+
+    it('leaves other schema checks active when hook validation is disabled', async () => {
+      await createAgent('test-agent', { ...agent, hooks: false, model: 42 });
+      const result = await new AgentsValidator({
+        path: getTestDir(),
+        config: { rules: { 'agent-hooks': 'off' } },
+      }).validate();
+      expect(result.warnings).toContainEqual(expect.objectContaining({ ruleId: 'agent-model' }));
+    });
+  });
+
   describe('Orchestration', () => {
     it('should validate valid agent', async () => {
       await createAgent('test-agent', {

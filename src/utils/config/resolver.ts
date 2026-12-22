@@ -297,9 +297,9 @@ export class ConfigResolver {
     const config = this.resolveForFile(filePath).get(ruleId);
 
     if (!config) {
-      // Not configured = use default from registry (enabled if rule exists)
+      // Honor rules that are off by default.
       const rule = RuleRegistry.get(ruleId);
-      return rule !== undefined;
+      return rule !== undefined && rule.severity !== 'off';
     }
 
     return config.severity !== 'off';

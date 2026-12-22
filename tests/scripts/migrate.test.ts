@@ -2,6 +2,7 @@
  * Tests for migration script
  */
 
+import '../../src/rules';
 import { writeFile, readFile } from 'fs/promises';
 import { join } from 'path';
 import { migrateConfig } from '../../src/utils/migrate/update-configs';
@@ -11,25 +12,22 @@ describe('Migration Script', () => {
   const { getTestDir } = setupTestDir('migrate-test');
 
   describe('migrateConfig', () => {
-    it('should replace single deprecated rule with replacement', async () => {
-      // Note: We don't have actual deprecated rules in the codebase yet
-      // This test demonstrates the expected behavior
-      const testDir = getTestDir();
-      const configPath = join(testDir, '.claudelintrc.json');
-      const config = {
-        rules: {
-          'claude-md-size': 'error',
-        },
-      };
-
-      await writeFile(configPath, JSON.stringify(config, null, 2));
-
-      const result = migrateConfig(configPath, false);
-
-      // For now, since we have no deprecated rules, this should succeed with no changes
-      expect(result.success).toBe(true);
-      expect(result.changes.length).toBe(0);
-    });
+    it.each([undefined, 'off', 'warn'])(
+      'preserves an existing agent-hooks setting of %s',
+      async (existing) => {
+        const configPath = join(getTestDir(), '.claudelintrc.json');
+        const rules = { 'agent-hooks-invalid-schema': 'error', 'agent-hooks': existing };
+        await writeFile(configPath, JSON.stringify({ rules }));
+        const result = migrateConfig(configPath);
+        expect(result.success).toBe(true);
+        expect(result.changes).toEqual([
+          expect.objectContaining({ action: 'replaced', newRuleId: 'agent-hooks' }),
+        ]);
+        expect(JSON.parse(await readFile(configPath, 'utf8')).rules).toEqual({
+          'agent-hooks': existing ?? 'error',
+        });
+      }
+    );
 
     it('should handle dry-run mode', async () => {
       const testDir = getTestDir();

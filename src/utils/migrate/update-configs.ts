@@ -92,7 +92,8 @@ export function migrateConfig(configPath: string, dryRun = false): MigrationResu
         // Single replacement - auto-replace
         const newRuleId = replacements[0];
         delete newRules[ruleId];
-        newRules[newRuleId] = ruleConfig;
+        // An explicit setting on the active rule takes precedence over its legacy ID.
+        newRules[newRuleId] ??= ruleConfig;
         hasChanges = true;
 
         result.changes.push({

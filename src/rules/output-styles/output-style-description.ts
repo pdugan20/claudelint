@@ -46,7 +46,7 @@ export const rule: Rule = {
         ],
       },
       howToFix: 'Write `description` as a single string or omit the field.',
-      relatedRules: ['output-style-name', 'output-style-examples'],
+      relatedRules: ['output-style-name'],
     },
   },
   validate: () => {
