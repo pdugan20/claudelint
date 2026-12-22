@@ -1,10 +1,10 @@
 ---
-description: "Output style name must be lowercase-with-hyphens, under 64 characters, with no XML tags"
+description: "Output style name must be a string when specified"
 ---
 
 # output-style-name
 
-<RuleHeader description="Output style name must be lowercase-with-hyphens, under 64 characters, with no XML tags" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
+<RuleHeader description="Output style name must be a string when specified" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
 
 <llm-only>
 
@@ -16,42 +16,31 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates the `name` field in output style frontmatter. The name must be lowercase with hyphens (e.g., `concise-prose`), under 64 characters, and must not contain XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which applies `lowercaseHyphens()`, `max(64)`, and `noXMLTags()` validators.
+An output style can supply a display name in the `name` field. The field is optional and accepts a string, including spaces and uppercase letters. Lists and mappings are invalid. The separate directory-matching rule covers legacy layouts.
 
 ### Incorrect
 
-Output style with uppercase name
+A list in the `name` field
 
 ```markdown
 ---
-name: ConciseProse
-description: A concise prose style
----
-```
-
-Output style with spaces in name
-
-```markdown
----
-name: concise prose
-description: A concise prose style
+name: [concise, prose]
 ---
 ```
 
 ### Correct
 
-Output style with valid lowercase-hyphen name
+A valid string
 
 ```markdown
 ---
-name: concise-prose
-description: A concise prose style
+name: Concise Prose
 ---
 ```
 
 ## How To Fix
 
-Rename the output style to use only lowercase letters and hyphens. Keep it under 64 characters and remove any XML tags.
+Write `name` as a single string or omit the field.
 
 ## Related Rules
 

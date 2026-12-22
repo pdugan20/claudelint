@@ -1,10 +1,10 @@
 ---
-description: "Hook configuration must be valid"
+description: "Hook handlers must match the format their agent supports"
 ---
 
 # hooks-invalid-config
 
-<RuleHeader description="Hook configuration must be valid" severity="error" :fixable="false" :configurable="false" category="Hooks" />
+<RuleHeader description="Hook handlers must match the format their agent supports" severity="error" :fixable="false" :configurable="false" category="Hooks" />
 
 <llm-only>
 
@@ -16,53 +16,33 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates the structure of hook definitions inside settings files. It checks that each hook handler has a recognized type, includes the required field for its type, does not specify multiple handler fields simultaneously, and has a valid timeout value if one is provided. Both prompt and agent hooks use the `prompt` field. Malformed hook configurations will cause runtime errors when Claude Code attempts to execute them. Files only Codex reads, `.codex/hooks.json`, the inline `[hooks]` tables in `.codex/config.toml` and the hooks a Codex plugin bundles, are checked against Codex's hook format instead: each event holds a list of matcher groups, handlers are `command` (with `command`) or `mcp_tool` (with `server` and `tool`), `prompt` and `agent` handlers are reported because Codex skips them, timeouts are positive seconds, `SessionEnd` and `Interrupt` command hooks allow at most 3 seconds, and `SessionEnd` has no `mcp_tool` hooks.
+Each event needs a list of matcher groups. Timeouts must be positive.
+
+**Claude Code** — Use at most one of `command`, `url` or `prompt` per handler. Both `prompt` and `agent` hooks use `prompt`. Shared plugin files follow these checks.
+
+**Codex** — Codex-only files support `command` and `mcp_tool`. Command hooks for `SessionEnd` and `Interrupt` allow at most three seconds. `SessionEnd` excludes `mcp_tool`.
 
 ### Incorrect
 
-Hook with invalid type
+Claude Code command with a second handler field
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "*",
-      "hooks": [{
-        "type": "invalid",
-        "command": "echo hello"
-      }]
+      "hooks": [{"type": "command", "command": "echo check", "prompt": "Review"}]
     }]
   }
 }
 ```
 
-Hook missing required command field
+Codex skips prompt handlers in `.codex/hooks.json`
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "*",
-      "hooks": [{
-        "type": "command"
-      }]
-    }]
-  }
-}
-```
-
-Hook with multiple handler fields
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [{
-      "matcher": "*",
-      "hooks": [{
-        "type": "command",
-        "command": "echo hello",
-        "prompt": "also do this"
-      }]
+      "hooks": [{"type": "prompt", "prompt": "Review"}]
     }]
   }
 }
@@ -70,34 +50,25 @@ Hook with multiple handler fields
 
 ### Correct
 
-Valid command hook
+Claude Code command with a single handler field
 
 ```json
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "Bash",
-      "hooks": [{
-        "type": "command",
-        "command": "echo Pre-tool check"
-      }]
+      "hooks": [{"type": "command", "command": "echo check"}]
     }]
   }
 }
 ```
 
-Valid prompt hook with timeout
+Codex command handler in `.codex/hooks.json`
 
 ```json
 {
   "hooks": {
-    "PostToolUse": [{
-      "matcher": "Write",
-      "hooks": [{
-        "type": "prompt",
-        "prompt": "Review the written file",
-        "timeout": 30000
-      }]
+    "PreToolUse": [{
+      "hooks": [{"type": "command", "command": "echo check"}]
     }]
   }
 }
@@ -105,7 +76,7 @@ Valid prompt hook with timeout
 
 ## How To Fix
 
-Ensure each hook has a valid `type` (command, http, prompt, or agent) and includes the corresponding handler field. Remove any extra handler fields so only one is present. If a timeout is specified, ensure it is a positive number.
+Supply the fields for the handler type. Use `command` for a command hook, `url` for HTTP, and both `server` and `tool` for a Codex MCP hook.
 
 ## Related Rules
 

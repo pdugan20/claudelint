@@ -28,16 +28,10 @@ export const rule: Rule = {
       rationale:
         'Malformed hook objects cause runtime errors when the agent framework tries to register event handlers.',
       details:
-        'This rule enforces that the `hooks` field in agent markdown ' +
-        'frontmatter is a valid object keyed by event names. The ' +
-        'supported event names are PreToolUse, PostToolUse, ' +
-        'PostToolUseFailure, PermissionRequest, UserPromptSubmit, ' +
-        'Notification, Stop, SubagentStart, SubagentStop, PreCompact, ' +
-        'SessionStart, SessionEnd, TeammateIdle, and TaskCompleted. ' +
-        'Each key maps to an array of hook matchers. Validation is ' +
-        'delegated to the AgentFrontmatterSchema.shape.hooks Zod ' +
-        'schema. Correctly structured hooks allow the agent ' +
-        'framework to register event handlers at runtime.',
+        'In agent frontmatter, `hooks` maps [event ' +
+        'names](https://claudelint.com/api/schemas#hook-events) to lists of matcher groups. ' +
+        'Each group contains its own `hooks` list of handlers. For example, a `PreToolUse` ' +
+        'group can match `Bash` and run a command before the tool starts.',
       examples: {
         incorrect: [
           {
@@ -57,20 +51,15 @@ export const rule: Rule = {
         ],
         correct: [
           {
-            description: 'Hooks as an object with event name keys',
-            code:
-              '---\nname: build-agent\n' +
-              'description: Runs build pipelines\n' +
-              'hooks:\n  PreToolUse:\n' +
-              '    - matcher: Bash\n' +
-              '      command: echo "pre-check"\n---',
+            description: 'Command nested inside a matcher group',
+            code: '---\nname: build-agent\ndescription: Runs build pipelines\nhooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n        - type: command\n          command: echo "pre-check"\n---',
+            language: 'yaml',
           },
         ],
       },
       howToFix:
-        'Reformat the `hooks` field as an object where each key is ' +
-        'a valid event name (PreToolUse, PostToolUse, etc.) and ' +
-        'each value is an array of hook matcher objects.',
+        'Nest each handler under the matcher group’s `hooks` key. Give command handlers a ' +
+        '`type` of `command` and a command to run.',
       relatedRules: ['agent-hooks-invalid-schema', 'hooks-invalid-event'],
     },
   },

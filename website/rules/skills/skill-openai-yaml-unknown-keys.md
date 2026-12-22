@@ -16,7 +16,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Codex's docs describe these keys in `agents/openai.yaml`: `interface` (`display_name`, `short_description`, `icon_small`, `icon_large`, `brand_color`, `default_prompt`), `policy` (`allow_implicit_invocation`) and `dependencies.tools` entries (`type`, `value`, `description`, `transport`, `url`). This rule reports any other key, at any depth, so a typo such as `allow_implicit_invokation` is caught.
+An unknown key in `agents/openai.yaml` can leave a skill setting unused. claudelint checks keys at every level, including `interface`, `policy` and each entry in `dependencies.tools`. For example, `allow_implicit_invokation` is a misspelling of `allow_implicit_invocation`.
 
 ### Incorrect
 
@@ -43,6 +43,10 @@ Correct the spelling, or remove the key if ChatGPT and Codex do not support it.
 ## Related Rules
 
 - [`skill-openai-yaml-invalid`](/rules/skills/skill-openai-yaml-invalid)
+
+## Further Reading
+
+- [Codex skill metadata](https://learn.chatgpt.com/docs/build-skills)
 
 ## Resources
 

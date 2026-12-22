@@ -1,10 +1,10 @@
 ---
-description: "Skills with unscoped Bash should set disable-model-invocation to control auto-invocation"
+description: "Skills with unrestricted Bash access should require explicit invocation"
 ---
 
 # skill-side-effects-without-disable-model
 
-<RuleHeader description="Skills with unscoped Bash should set disable-model-invocation to control auto-invocation" severity="warn" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="Skills with unrestricted Bash access should require explicit invocation" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,13 +16,9 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Claude Code has three permission tiers: read-only tools (Read, Grep, Glob) require no approval; file modification tools (Edit, Write) require per-session approval; and Bash commands require explicit approval (permanent per project once granted). When a skill lists tools in `allowed-tools`, those tools are auto-approved without prompts while the skill is active.
+A skill that lists `Bash` or `Bash(*)` in `allowed-tools` can run arbitrary shell commands while active. claudelint warns if Claude Code can invoke that skill automatically.
 
-Unscoped `Bash` (or `Bash(*)`) in `allowed-tools` means Claude can execute any shell command without asking — including commands that reach outside the project directory, modify system state, or make network requests. This is the only tool that can escape Claude Code's working directory sandbox.
-
-Setting `disable-model-invocation: true` prevents Claude from auto-invoking the skill, requiring the user to explicitly type `/skill-name`. The official docs recommend this for "workflows with side effects or that you want to control timing, like /commit, /deploy, or /send-slack-message."
-
-Scoped Bash like `Bash(claudelint:*)` or `Bash(npm run *)` already restricts which commands can run, so it does not trigger this rule. Edit, Write, and other built-in tools are confined to the working directory by Claude Code's security architecture.
+A scoped entry such as `Bash(npm run *)` limits which commands the skill can run and passes this check.
 
 ### Incorrect
 
@@ -75,36 +71,9 @@ allowed-tools:
 ---
 ```
 
-Edit and Write — confined to working directory by Claude Code
-
-```yaml
----
-name: optimize-config
-description: Optimizes project config
-allowed-tools:
-  - Bash(claudelint:*)
-  - Read
-  - Edit
-  - Write
----
-```
-
-Read-only tools — no approval required regardless
-
-```yaml
----
-name: analyze-code
-description: Analyzes source code
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
----
-```
-
 ## How To Fix
 
-Either scope Bash to specific commands (e.g., `Bash(npm run *)`) or add `disable-model-invocation: true` to require explicit user invocation with `/skill-name`.
+Restrict `Bash` to the commands the skill needs, or set `disable-model-invocation: true` so users start it explicitly with `/skill-name`.
 
 ## Related Rules
 

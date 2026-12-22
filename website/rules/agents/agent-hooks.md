@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule enforces that the `hooks` field in agent markdown frontmatter is a valid object keyed by event names. The supported event names are PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, UserPromptSubmit, Notification, Stop, SubagentStart, SubagentStop, PreCompact, SessionStart, SessionEnd, TeammateIdle, and TaskCompleted. Each key maps to an array of hook matchers. Validation is delegated to the AgentFrontmatterSchema.shape.hooks Zod schema. Correctly structured hooks allow the agent framework to register event handlers at runtime.
+In agent frontmatter, `hooks` maps [event names](https://claudelint.com/api/schemas#hook-events) to lists of matcher groups. Each group contains its own `hooks` list of handlers. For example, a `PreToolUse` group can match `Bash` and run a command before the tool starts.
 
 ### Incorrect
 
@@ -44,7 +44,7 @@ hooks: PreToolUse
 
 ### Correct
 
-Hooks as an object with event name keys
+Command nested inside a matcher group
 
 ```yaml
 ---
@@ -53,13 +53,15 @@ description: Runs build pipelines
 hooks:
   PreToolUse:
     - matcher: Bash
-      command: echo "pre-check"
+      hooks:
+        - type: command
+          command: echo "pre-check"
 ---
 ```
 
 ## How To Fix
 
-Reformat the `hooks` field as an object where each key is a valid event name (PreToolUse, PostToolUse, etc.) and each value is an array of hook matcher objects.
+Nest each handler under the matcher group’s `hooks` key. Give command handlers a `type` of `command` and a command to run.
 
 ## Related Rules
 

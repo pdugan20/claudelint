@@ -14,7 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-version',
     name: 'Skill Version Format',
-    description: 'Skill version must follow semantic versioning format (e.g., 1.0.0)',
+    description: 'Skill versions must follow semantic versioning',
     category: 'Skills',
     severity: 'error',
     fixable: false,
@@ -28,24 +28,19 @@ export const rule: Rule = {
       rationale:
         'Non-semver versions break automated version comparison and dependency resolution.',
       details:
-        "The `version` frontmatter field communicates the skill's release state to users. When present, " +
-        'it must follow semantic versioning format (e.g., `1.0.0`, `0.3.1`). This rule delegates to ' +
-        'the skill frontmatter Zod schema for validation. Invalid version strings prevent proper ' +
-        'version tracking and dependency resolution. The field is optional; this rule only fires ' +
-        'when it is present but malformed.',
+        'The optional `version` field in `SKILL.md` uses semantic versioning. A complete ' +
+        'version includes major, minor and patch numbers. A prerelease suffix such as ' +
+        '`-beta.1` is valid. A leading `v` or a missing patch number triggers an error.',
       examples: {
         incorrect: [
           {
-            description: 'Version missing patch number',
-            code: '---\nname: deploy-app\nversion: 1.0\n---',
+            description: 'Version missing the patch number',
+            code: '---\nname: deploy-app\nversion: "1.0"\n---',
+            language: 'yaml',
           },
           {
-            description: 'Version with non-numeric components',
+            description: 'Version with a leading v',
             code: '---\nname: deploy-app\nversion: v1.0.0\n---',
-          },
-          {
-            description: 'Arbitrary string as version',
-            code: '---\nname: deploy-app\nversion: latest\n---',
           },
         ],
         correct: [
@@ -54,18 +49,13 @@ export const rule: Rule = {
             code: '---\nname: deploy-app\nversion: 1.0.0\n---',
           },
           {
-            description: 'Pre-release semantic version',
-            code: '---\nname: deploy-app\nversion: 0.3.1\n---',
-          },
-          {
-            description: 'No version field (version is optional)',
-            code: '---\nname: deploy-app\ndescription: Deploys the application\n---',
+            description: 'Prerelease version',
+            code: '---\nname: deploy-app\nversion: 0.3.1-beta.1\n---',
+            language: 'yaml',
           },
         ],
       },
-      howToFix:
-        'Set the `version` field to a valid semantic version string in `MAJOR.MINOR.PATCH` format ' +
-        '(e.g., `1.0.0`). Do not include a "v" prefix or use partial version numbers.',
+      howToFix: 'Use a complete version such as `1.0.0` or omit the field.',
       relatedRules: ['skill-name', 'skill-model'],
     },
   },

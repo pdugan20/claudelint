@@ -1,10 +1,10 @@
 ---
-description: "Skill name must be lowercase-with-hyphens, under 64 characters, with no XML tags or reserved words"
+description: "Skill names allow up to 64 lowercase letters, digits and hyphens"
 ---
 
 # skill-name
 
-<RuleHeader description="Skill name must be lowercase-with-hyphens, under 64 characters, with no XML tags or reserved words" severity="error" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="Skill names allow up to 64 lowercase letters, digits and hyphens" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,23 +16,15 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Skill names serve as identifiers throughout the Claude Code ecosystem. This rule validates that the `name` field in SKILL.md frontmatter follows a strict format: lowercase letters and hyphens only, no longer than 64 characters, and free of XML tags or reserved words. Consistent naming prevents conflicts and ensures skills are discoverable and portable across projects.
+The `name` field in `SKILL.md` accepts lowercase letters, digits and hyphens, up to 64 characters. Spaces, underscores and XML tags are invalid. The reserved words `claude` and `anthropic` are also rejected when they appear inside a longer name.
 
 ### Incorrect
 
-Name with uppercase letters
+Name with uppercase letters and a space
 
 ```yaml
 ---
 name: My-Skill
----
-```
-
-Name with spaces
-
-```yaml
----
-name: my skill name
 ---
 ```
 
@@ -54,17 +46,17 @@ name: deploy-to-staging
 ---
 ```
 
-Short single-word name
+Name with a digit
 
 ```yaml
 ---
-name: lint
+name: lint-v2
 ---
 ```
 
 ## How To Fix
 
-Rename the skill to use only lowercase letters and hyphens. Remove any uppercase letters, spaces, underscores, or special characters. Ensure the name is under 64 characters.
+Replace spaces with hyphens, lowercase the name and remove reserved words. Keep the result within 64 characters.
 
 ## Related Rules
 

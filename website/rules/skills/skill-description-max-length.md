@@ -16,27 +16,27 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-Long descriptions reduce readability in skill listings and menus. This rule checks the `description` field in SKILL.md frontmatter and reports when it exceeds the configurable maximum character count (default: 1024). Descriptions should be concise summaries; detailed documentation belongs in the body or reference files.
+A skill description longer than `maxLength` characters triggers a warning. The default is 1,024. This limit applies only to the `description` field in `SKILL.md` frontmatter. A shorter description is easier to scan in skill listings.
 
 ### Incorrect
 
-Description exceeding 1024 characters
+Over the limit with `maxLength` set to 40
 
-```yaml
+```markdown
 ---
-name: deploy
-description: This is an extremely long description that goes on and on about every detail of the deployment process including all edge cases, error handling, rollback procedures, monitoring setup, and more until it far exceeds the maximum allowed length...
+name: release-check
+description: Deploys the latest release to the staging environment after running tests.
 ---
 ```
 
 ### Correct
 
-Concise description within the limit
+Within the limit with `maxLength` set to 40
 
-```yaml
+```markdown
 ---
-name: deploy
-description: Deploys the application to the specified environment with rollback support
+name: release-check
+description: Deploys a release to staging.
 ---
 ```
 

@@ -21,8 +21,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-side-effects-without-disable-model',
     name: 'Skill Side Effects Without Disable Model',
-    description:
-      'Skills with unscoped Bash should set disable-model-invocation to control auto-invocation',
+    description: 'Skills with unrestricted Bash access should require explicit invocation',
     category: 'Skills',
     severity: 'warn',
     fixable: false,
@@ -40,22 +39,11 @@ export const rule: Rule = {
         "Edit and Write are confined to the working directory by Claude Code's security model. " +
         'Read, Grep, and Glob are read-only tools that require no approval regardless.',
       details:
-        'Claude Code has three permission tiers: read-only tools (Read, Grep, Glob) require no ' +
-        'approval; file modification tools (Edit, Write) require per-session approval; and Bash ' +
-        'commands require explicit approval (permanent per project once granted). When a skill ' +
-        'lists tools in `allowed-tools`, those tools are auto-approved without prompts while the ' +
-        'skill is active.\n\n' +
-        'Unscoped `Bash` (or `Bash(*)`) in `allowed-tools` means Claude can execute any shell ' +
-        'command without asking — including commands that reach outside the project directory, ' +
-        'modify system state, or make network requests. This is the only tool that can escape ' +
-        "Claude Code's working directory sandbox.\n\n" +
-        'Setting `disable-model-invocation: true` prevents Claude from auto-invoking the skill, ' +
-        'requiring the user to explicitly type `/skill-name`. The official docs recommend this for ' +
-        '"workflows with side effects or that you want to control timing, like /commit, /deploy, ' +
-        'or /send-slack-message."\n\n' +
-        'Scoped Bash like `Bash(claudelint:*)` or `Bash(npm run *)` already restricts which commands ' +
-        'can run, so it does not trigger this rule. Edit, Write, and other built-in tools are ' +
-        "confined to the working directory by Claude Code's security architecture.",
+        'A skill that lists `Bash` or `Bash(*)` in `allowed-tools` can run arbitrary shell ' +
+        'commands while active. claudelint warns if Claude Code can invoke that skill ' +
+        'automatically.\n\n' +
+        'A scoped entry such as `Bash(npm run *)` limits which commands the skill can run and ' +
+        'passes this check.',
       examples: {
         incorrect: [
           {
@@ -74,34 +62,17 @@ export const rule: Rule = {
         correct: [
           {
             description: 'Unscoped Bash with disable-model-invocation',
-            code:
-              '---\nname: deploy-app\ndescription: Deploys the application\n' +
-              'disable-model-invocation: true\n' +
-              'allowed-tools:\n  - Bash\n  - Read\n---',
+            code: '---\nname: deploy-app\ndescription: Deploys the application\ndisable-model-invocation: true\nallowed-tools:\n  - Bash\n  - Read\n---',
           },
           {
             description: 'Scoped Bash — restricted to specific commands',
-            code:
-              '---\nname: lint-code\ndescription: Runs the linter\n' +
-              'allowed-tools:\n  - Bash(npm run lint*)\n---',
-          },
-          {
-            description: 'Edit and Write — confined to working directory by Claude Code',
-            code:
-              '---\nname: optimize-config\ndescription: Optimizes project config\n' +
-              'allowed-tools:\n  - Bash(claudelint:*)\n  - Read\n  - Edit\n  - Write\n---',
-          },
-          {
-            description: 'Read-only tools — no approval required regardless',
-            code:
-              '---\nname: analyze-code\ndescription: Analyzes source code\n' +
-              'allowed-tools:\n  - Read\n  - Glob\n  - Grep\n---',
+            code: '---\nname: lint-code\ndescription: Runs the linter\nallowed-tools:\n  - Bash(npm run lint*)\n---',
           },
         ],
       },
       howToFix:
-        'Either scope Bash to specific commands (e.g., `Bash(npm run *)`) or add ' +
-        '`disable-model-invocation: true` to require explicit user invocation with `/skill-name`.',
+        'Restrict `Bash` to the commands the skill needs, or set `disable-model-invocation: ' +
+        'true` so users start it explicitly with `/skill-name`.',
       relatedRules: ['skill-allowed-tools', 'skill-dangerous-command'],
     },
   },

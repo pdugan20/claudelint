@@ -1,10 +1,10 @@
 ---
-description: "Plugin description is recommended and should not be empty"
+description: "Plugin manifests should include a nonblank description"
 ---
 
 # plugin-description-required
 
-<RuleHeader description="Plugin description is recommended and should not be empty" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
+<RuleHeader description="Plugin manifests should include a nonblank description" severity="warn" :fixable="false" :configurable="false" category="Plugin" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-The description field in plugin.json tells users what the plugin does. This rule checks that the field is present, is a string, and is not empty or whitespace-only. While only `name` is strictly required by Claude Code, a clear description is strongly recommended for plugin discoverability and for users evaluating whether to install the plugin.
+Claude Code can load a plugin without a description. claudelint recommends one so readers can tell what the plugin does before installing it. A missing `description`, a non-string value or a string containing only whitespace triggers a warning.
 
 ### Incorrect
 
@@ -26,16 +26,6 @@ Plugin with a missing description
 {
   "name": "my-plugin",
   "version": "1.0.0"
-}
-```
-
-Plugin with an empty description
-
-```json
-{
-  "name": "my-plugin",
-  "version": "1.0.0",
-  "description": ""
 }
 ```
 
@@ -63,7 +53,7 @@ Plugin with a meaningful description
 
 ## How To Fix
 
-Add a description field with a clear, concise summary of what the plugin provides. Aim for one to two sentences that help users understand the plugin's purpose. While optional per the spec, it is strongly recommended.
+Add a short `description` to `plugin.json` that explains what the plugin provides.
 
 ## Related Rules
 

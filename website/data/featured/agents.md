@@ -4,7 +4,7 @@ This validator includes 12 rules.
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">
 
-<RuleCard rule-id="agent-name" description="Agent name must be lowercase-with-hyphens, under 64 characters, with no XML tags" category="Agents" link="/rules/agents/agent-name" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+<RuleCard rule-id="agent-name" description="Agent names allow up to 64 lowercase letters, digits and hyphens" category="Agents" link="/rules/agents/agent-name" severity="error" :fixable="false" :configurable="false" :recommended="true" />
 
 <RuleCard rule-id="agent-name-filename-mismatch" description="Agent name must match filename" category="Agents" link="/rules/agents/agent-name-filename-mismatch" severity="error" :fixable="false" :configurable="false" :recommended="true" />
 

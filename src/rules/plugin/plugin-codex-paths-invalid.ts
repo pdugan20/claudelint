@@ -63,7 +63,8 @@ export const rule: Rule = {
     id: 'plugin-codex-paths-invalid',
     name: 'Plugin Codex Paths Invalid',
     description:
-      "A path in a plugin's Codex settings does not start with ./, leaves the plugin or is missing",
+      'Codex plugin paths must start with ./ and point to existing files or folders inside ' +
+      'the plugin',
     category: 'Plugin',
     severity: 'error',
     fixable: false,
@@ -77,14 +78,11 @@ export const rule: Rule = {
       rationale:
         'Codex resolves these paths from the plugin root, so a wrong path drops the skills, apps, hooks or icons it names.',
       details:
-        "Paths in a plugin's OpenAI-specific settings are relative to the plugin root and start " +
-        'with `./`. That holds for the `extensions["com.openai"]` object in the root ' +
-        '`plugin.json` and for `.codex-plugin/plugin.json`, whose paths also resolve from the ' +
-        'plugin root, the folder that holds `.codex-plugin/`. This rule checks `skills`, ' +
-        '`mcpServers`, `apps`, `onboardingSkill`, each path in `hooks`, and the icon, logo ' +
-        'and screenshot paths in `interface`. Each path must start with `./`, stay inside the ' +
-        'plugin root after symlinks are followed, and exist. Values with a URL scheme, such as ' +
-        '`https://`, are skipped.',
+        'Paths in `.codex-plugin/plugin.json` and `extensions["com.openai"]` resolve from the ' +
+        'plugin root, the directory containing `.codex-plugin/`.\n\n' +
+        'The check covers skills, MCP servers, apps, onboarding skills, hook paths and ' +
+        'interface images. Local paths must start with `./`, exist and stay inside the plugin ' +
+        'after resolving symlinks. URLs are skipped.',
       examples: {
         incorrect: [
           {
@@ -104,8 +102,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Write the path from the plugin root with a leading ./, and keep the file inside the ' +
-        'plugin. In .codex-plugin/plugin.json, the plugin root is the folder above .codex-plugin/.',
+        'Write the path from the plugin root, starting with `./`. Verify the file or directory ' +
+        'exists and any symlink resolves inside the plugin.',
       relatedRules: ['plugin-codex-manifest-invalid', 'plugin-missing-file'],
       furtherReading: [
         {

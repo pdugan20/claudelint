@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-A custom classifier lives in `.claude/classifiers/<name>/def.yml`. This rule checks the definition against the [classifier reference](https://code.claude.com/docs/en/approvals-classifiers#classifier-definition-file-keys): the required `version`, `description`, and `model`, a `prompt` key or a `prompt.md` beside `def.yml`, output names and values, input ranges and `merge` values, the `tools` entries, and `budget`. It also checks the 64 KiB size limit. A definition that reuses a node through a YAML anchor and alias is reported without further checks.
+A classifier’s `.claude/classifiers/<name>/def.yml` needs `version`, `description`, `model` and either a `prompt` field or a sibling `prompt.md`. The definition can be up to 64 KiB.
+
+claudelint checks outputs, input ranges, merge settings, tools and budget. A YAML alias that reuses a node stops further checks.
 
 ### Incorrect
 

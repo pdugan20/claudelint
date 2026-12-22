@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates keys in the `extensionToLanguage` mapping of each LSP server entry in `lsp.json`. File extensions must begin with a dot (e.g., `.ts`, `.py`) to be recognized by the LSP system. Extensions without a leading dot will fail to match files correctly, causing language server features like code completion and diagnostics to not activate.
+In `lsp.json`, each key in `extensionToLanguage` must start with a dot. A key such as `ts` can prevent the language server from matching TypeScript files, so features such as completion and diagnostics may be unavailable.
 
 ### Incorrect
 
@@ -52,7 +52,7 @@ Extension keys with leading dot
 
 ## How To Fix
 
-Add a leading dot to each extension key in the `extensionToLanguage` mapping. For example, change `"ts"` to `".ts"` and `"py"` to `".py"`.
+Add the leading dot to each extension key, for example `.ts` or `.py`.
 
 ## Related Rules
 

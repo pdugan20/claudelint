@@ -1,10 +1,10 @@
 ---
-description: "CLAUDE.md has too many sections making it hard to navigate"
+description: "Instruction file exceeds the configured heading limit"
 ---
 
 # claude-md-content-too-many-sections
 
-<RuleHeader description="CLAUDE.md has too many sections making it hard to navigate" severity="warn" :fixable="false" :configurable="true" category="CLAUDE.md" />
+<RuleHeader description="Instruction file exceeds the configured heading limit" severity="warn" :fixable="false" :configurable="true" category="CLAUDE.md" />
 
 <llm-only>
 
@@ -16,77 +16,22 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-Large CLAUDE.md files with many sections become difficult for both humans and Claude Code to navigate. When the number of markdown headings exceeds the configured threshold (default: 40), this rule warns that the file should be reorganized. Headings inside fenced code examples are excluded from the count. The recommended approach is to move topics into files under `.claude/rules/`, which Claude Code loads without an import. Give a file `paths` frontmatter when its instructions apply to specific files, so it loads only for them. This keeps each file focused and easier to maintain. The rule only checks top-level CLAUDE.md files and the AGENTS.md files Claude Code reads in their place, not files already in the `.claude/rules/` directory.
+More than `maxSections` headings in a `CLAUDE.md` or `AGENTS.md` file trigger a warning. The default is 40. Headings inside fenced code blocks and files under `.claude/rules/` are excluded.
+
+A long list of headings can make project instructions difficult to navigate.
 
 ### Incorrect
 
-A CLAUDE.md with too many sections (over 40 headings)
+Four headings with `maxSections` set to 3
 
 ```markdown
-# Project Instructions
+# Project
 
-## Git Workflow
-...
-
-## Code Style
-...
+## Setup
 
 ## Testing
-...
-
-## API Guidelines
-...
-
-## Database
-...
-
-## Auth
-...
-
-## Logging
-...
-
-## Error Handling
-...
 
 ## Deployment
-...
-
-## Monitoring
-...
-
-## Security
-...
-
-## Performance
-...
-
-## Accessibility
-...
-
-## i18n
-...
-
-## CI/CD
-...
-
-## Docker
-...
-
-## Kubernetes
-...
-
-## AWS
-...
-
-## Terraform
-...
-
-## Documentation
-...
-
-## Reviews
-...
 ```
 
 ### Correct
@@ -110,7 +55,7 @@ Brief project description.
 
 ## How To Fix
 
-Move topics into files in the `.claude/rules/` directory, such as git instructions into `.claude/rules/git.md`. Claude Code loads rules files on its own, so CLAUDE.md doesn't import them. Add `paths` frontmatter to a rules file whose instructions apply only to some files, so it loads only when Claude works with them.
+Move Claude Code topics into separate files in `.claude/rules/`, which load without imports. Add `paths` frontmatter for instructions that apply only to matching files.
 
 ## Options
 

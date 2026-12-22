@@ -16,7 +16,9 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-When a marketplace.json lists plugins with relative path sources (e.g., "./plugins/my-plugin"), this rule checks that the referenced directory exists and contains a .claude-plugin/plugin.json manifest. Relative sources resolve against the marketplace root - the directory containing .claude-plugin/ - not the .claude-plugin/ directory itself, and metadata.pluginRoot is prepended when present. External sources (github, url, npm, pip) are skipped since they cannot be validated locally. Entries with "strict": false are exempt from the plugin.json check - the marketplace entry is the entire definition for those plugins - but the source directory itself must still exist.
+Relative plugin sources in `marketplace.json` resolve from the marketplace root, with `metadata.pluginRoot` prepended when present. Each directory must exist and normally contains `.claude-plugin/plugin.json`.
+
+With `"strict": false`, the marketplace entry supplies the definition, so the directory can omit the manifest. External sources are skipped.
 
 ### Incorrect
 
@@ -54,7 +56,7 @@ Plugin source points to valid plugin directory
 
 ## How To Fix
 
-Ensure relative source paths in plugin entries point to existing directories that contain a .claude-plugin/plugin.json manifest. Create the plugin directory structure or correct the source path.
+Check the directory relative to the marketplace root and any `metadata.pluginRoot` prefix. Restore the missing manifest if the entry requires one.
 
 ## Related Rules
 

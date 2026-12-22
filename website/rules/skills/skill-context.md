@@ -1,10 +1,10 @@
 ---
-description: "Skill context must be \"fork\""
+description: "The optional context field accepts only \"fork\""
 ---
 
 # skill-context
 
-<RuleHeader description="Skill context must be &quot;fork&quot;" severity="error" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="The optional context field accepts only &quot;fork&quot;" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-The `context` field controls how a skill is executed. The only documented value is `fork`, which runs the skill in a separate subagent process. When using `fork`, the `agent` field must also be specified. If you don't need a separate agent, omit the `context` field entirely. This rule delegates to the Zod schema for validation.
+The optional `context` field in `SKILL.md` accepts `fork`, which runs the skill in a separate subagent. A forked skill can name an `agent` or use the default. When `context` is absent, the skill runs in the current conversation.
 
 ### Incorrect
 
@@ -64,7 +64,7 @@ description: Runs linting checks
 
 ## How To Fix
 
-Set the `context` field to `fork` and specify an `agent` field, or omit `context` entirely to run the skill inline in the current conversation.
+Use `context: fork` for a separate subagent or omit `context` to run inline.
 
 ## Related Rules
 

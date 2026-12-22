@@ -16,7 +16,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-Good skill descriptions follow the pattern "[Action Verb] [what it does] [context/technology]". This rule performs two checks: (1) the description must not start with an article, pronoun, or filler word (e.g., "The", "This", "A", "Just"), and (2) the description must contain at least 6 words (configurable via `minWords`) to provide meaningful context.
+A useful skill description starts with an action and names what the skill works on. claudelint flags common opening words such as “The”, “This” and “Just”. It also warns when the description contains fewer than `minWords` words (six by default).
 
 ### Incorrect
 
@@ -60,7 +60,7 @@ description: Validates TypeScript code against project style guidelines
 
 ## How To Fix
 
-Rewrite the description to start with an imperative or third-person action verb (e.g., "Deploy", "Generate", "Validates") and include enough words to describe what the skill does and what technology or domain it targets.
+Start with an action such as “Deploys” or “Validates” and name the task, technology or environment.
 
 ## Options
 

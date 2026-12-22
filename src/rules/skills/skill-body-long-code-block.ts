@@ -40,34 +40,26 @@ export const rule: Rule = {
       rationale:
         'Oversized code blocks bloat the skill payload and waste context window tokens during execution.',
       details:
-        'This rule scans the body of SKILL.md files for fenced code blocks (triple backticks) and ' +
-        'reports any that exceed the maximum line count. Long code blocks inflate the skill file size, ' +
-        'slow down AI model processing, and make the skill harder to maintain. ' +
-        'Large code examples and templates should be moved to separate files in the `references/` directory ' +
-        'and linked from the main SKILL.md for progressive disclosure.',
+        'The limit applies to lines inside each fenced code block in `SKILL.md`. A block ' +
+        'longer than `maxLines` (40 by default) triggers a warning. The opening and closing ' +
+        'fences do not count.',
       examples: {
         incorrect: [
           {
-            description: 'Code block exceeding the default 40-line limit',
-            code:
-              '---\nname: setup\ndescription: Sets up the development environment\n---\n\n## Usage\n\n' +
-              '```bash\n# Line 1\n# Line 2\n# ...\n# Line 25\n```',
+            description: 'Over the limit with `maxLines` set to 2',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\n```bash\nnpm ci\nnpm test\nnpm run build\n```',
             language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'Short code block within the limit',
-            code:
-              '---\nname: setup\ndescription: Sets up the development environment\n---\n\n## Usage\n\n' +
-              '```bash\nnpm install\nnpm run build\n```',
+            description: 'Within the limit with `maxLines` set to 2',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\n```bash\nnpm ci\nnpm test\n```',
             language: 'markdown',
           },
           {
             description: 'Long code moved to a reference file',
-            code:
-              '---\nname: setup\ndescription: Sets up the development environment\n---\n\n## Usage\n\n' +
-              'See [full setup script](references/setup.sh) for the complete configuration.',
+            code: '---\nname: setup\ndescription: Sets up the development environment\n---\n\n## Usage\n\nSee [full setup script](references/setup.sh) for the complete configuration.',
             language: 'markdown',
           },
         ],

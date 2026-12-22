@@ -22,7 +22,7 @@ export const rule: Rule = {
   meta: {
     id: 'hooks-invalid-config',
     name: 'Hooks Invalid Config',
-    description: 'Hook configuration must be valid',
+    description: 'Hook handlers must match the format their agent supports',
     category: 'Hooks',
     severity: 'error',
     fixable: false,
@@ -35,110 +35,41 @@ export const rule: Rule = {
       rationale:
         'Malformed hook configs cause runtime errors when Claude Code tries to execute them.',
       details:
-        'This rule validates the structure of hook definitions inside settings files. ' +
-        'It checks that each hook handler has a recognized type, ' +
-        'includes the required field for its type, does not specify multiple handler fields ' +
-        'simultaneously, and has a valid timeout value if one is provided. ' +
-        'Both prompt and agent hooks use the `prompt` field. ' +
-        'Malformed hook configurations will cause runtime errors when Claude Code ' +
-        'attempts to execute them. Files only Codex reads, `.codex/hooks.json`, the inline ' +
-        '`[hooks]` tables in `.codex/config.toml` and the hooks a Codex plugin bundles, are ' +
-        "checked against Codex's hook format instead: each event " +
-        'holds a list of matcher groups, handlers are `command` (with `command`) or ' +
-        '`mcp_tool` (with `server` and `tool`), `prompt` and `agent` handlers are reported ' +
-        'because Codex skips them, timeouts are positive seconds, `SessionEnd` and `Interrupt` ' +
-        'command hooks allow at most 3 seconds, and `SessionEnd` has no `mcp_tool` hooks.',
+        'Each event needs a list of matcher groups. Timeouts must be positive.\n\n' +
+        '**Claude Code** — Use at most one of `command`, `url` or `prompt` per handler. Both ' +
+        '`prompt` and `agent` hooks use `prompt`. Shared plugin files follow these checks.\n\n' +
+        '**Codex** — Codex-only files support `command` and `mcp_tool`. Command hooks for ' +
+        '`SessionEnd` and `Interrupt` allow at most three seconds. `SessionEnd` excludes ' +
+        '`mcp_tool`.',
       examples: {
         incorrect: [
           {
-            description: 'Hook with invalid type',
-            code:
-              '{\n' +
-              '  "hooks": {\n' +
-              '    "PreToolUse": [{\n' +
-              '      "matcher": "*",\n' +
-              '      "hooks": [{\n' +
-              '        "type": "invalid",\n' +
-              '        "command": "echo hello"\n' +
-              '      }]\n' +
-              '    }]\n' +
-              '  }\n' +
-              '}',
+            description: 'Claude Code command with a second handler field',
+            code: '{\n  "hooks": {\n    "PreToolUse": [{\n      "hooks": [{"type": "command", "command": "echo check", "prompt": "Review"}]\n    }]\n  }\n}',
             language: 'json',
           },
           {
-            description: 'Hook missing required command field',
-            code:
-              '{\n' +
-              '  "hooks": {\n' +
-              '    "PreToolUse": [{\n' +
-              '      "matcher": "*",\n' +
-              '      "hooks": [{\n' +
-              '        "type": "command"\n' +
-              '      }]\n' +
-              '    }]\n' +
-              '  }\n' +
-              '}',
-            language: 'json',
-          },
-          {
-            description: 'Hook with multiple handler fields',
-            code:
-              '{\n' +
-              '  "hooks": {\n' +
-              '    "PreToolUse": [{\n' +
-              '      "matcher": "*",\n' +
-              '      "hooks": [{\n' +
-              '        "type": "command",\n' +
-              '        "command": "echo hello",\n' +
-              '        "prompt": "also do this"\n' +
-              '      }]\n' +
-              '    }]\n' +
-              '  }\n' +
-              '}',
+            description: 'Codex skips prompt handlers in `.codex/hooks.json`',
+            code: '{\n  "hooks": {\n    "PreToolUse": [{\n      "hooks": [{"type": "prompt", "prompt": "Review"}]\n    }]\n  }\n}',
             language: 'json',
           },
         ],
         correct: [
           {
-            description: 'Valid command hook',
-            code:
-              '{\n' +
-              '  "hooks": {\n' +
-              '    "PreToolUse": [{\n' +
-              '      "matcher": "Bash",\n' +
-              '      "hooks": [{\n' +
-              '        "type": "command",\n' +
-              '        "command": "echo Pre-tool check"\n' +
-              '      }]\n' +
-              '    }]\n' +
-              '  }\n' +
-              '}',
+            description: 'Claude Code command with a single handler field',
+            code: '{\n  "hooks": {\n    "PreToolUse": [{\n      "hooks": [{"type": "command", "command": "echo check"}]\n    }]\n  }\n}',
             language: 'json',
           },
           {
-            description: 'Valid prompt hook with timeout',
-            code:
-              '{\n' +
-              '  "hooks": {\n' +
-              '    "PostToolUse": [{\n' +
-              '      "matcher": "Write",\n' +
-              '      "hooks": [{\n' +
-              '        "type": "prompt",\n' +
-              '        "prompt": "Review the written file",\n' +
-              '        "timeout": 30000\n' +
-              '      }]\n' +
-              '    }]\n' +
-              '  }\n' +
-              '}',
+            description: 'Codex command handler in `.codex/hooks.json`',
+            code: '{\n  "hooks": {\n    "PreToolUse": [{\n      "hooks": [{"type": "command", "command": "echo check"}]\n    }]\n  }\n}',
             language: 'json',
           },
         ],
       },
       howToFix:
-        'Ensure each hook has a valid `type` (command, http, prompt, or agent) and includes ' +
-        'the corresponding handler field. Remove any extra handler fields so only one ' +
-        'is present. If a timeout is specified, ensure it is a positive number.',
+        'Supply the fields for the handler type. Use `command` for a command hook, `url` for ' +
+        'HTTP, and both `server` and `tool` for a Codex MCP hook.',
       relatedRules: ['agent-hooks-invalid-schema', 'agent-hooks'],
     },
   },

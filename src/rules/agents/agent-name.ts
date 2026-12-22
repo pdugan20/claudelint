@@ -14,7 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'agent-name',
     name: 'Agent Name Format',
-    description: 'Agent name must be lowercase-with-hyphens, under 64 characters, with no XML tags',
+    description: 'Agent names allow up to 64 lowercase letters, digits and hyphens',
     category: 'Agents',
     severity: 'error',
     fixable: false,
@@ -27,10 +27,10 @@ export const rule: Rule = {
       rationale:
         'Inconsistent naming breaks agent discovery and conflicts with reserved syntax in the agent framework.',
       details:
-        'This rule enforces naming constraints on the name field in agent markdown frontmatter. The ' +
-        'name must be lowercase with hyphens, under 64 characters, and must not contain XML tags. ' +
-        'Validation is delegated to the AgentFrontmatterSchema.shape.name Zod schema. Consistent ' +
-        'naming ensures agents are easily discoverable and avoids conflicts with reserved syntax.',
+        'The `name` in agent frontmatter accepts lowercase letters, digits and hyphens, up to ' +
+        '64 characters. Uppercase letters, spaces, underscores and XML tags trigger an error. ' +
+        'The separate `agent-name-filename-mismatch` rule checks whether the name matches the ' +
+        'filename.',
       examples: {
         incorrect: [
           {
@@ -53,8 +53,7 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Rename the agent to use only lowercase letters, digits, and hyphens. Ensure the name is ' +
-        'under 64 characters and does not include any XML-style tags.',
+        'Use lowercase letters, digits and hyphens. Shorten the name to 64 characters or fewer.',
       relatedRules: ['agent-description'],
     },
   },

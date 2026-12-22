@@ -1,10 +1,10 @@
 ---
-description: "Agent tools must be an array of tool names, cannot be used with disallowed-tools"
+description: "The tools field accepts a string or a list of tool names"
 ---
 
 # agent-tools
 
-<RuleHeader description="Agent tools must be an array of tool names, cannot be used with disallowed-tools" severity="error" :fixable="false" :configurable="false" category="Agents" />
+<RuleHeader description="The tools field accepts a string or a list of tool names" severity="error" :fixable="false" :configurable="false" category="Agents" />
 
 <llm-only>
 
@@ -16,11 +16,23 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule enforces two constraints on the `tools` field in agent markdown frontmatter. First, `tools` must be a valid array of strings representing tool names the agent is allowed to use. Second, `tools` and `disallowedTools` are mutually exclusive -- specifying both is an error. Array validation is delegated to AgentFrontmatterSchema.shape.tools, while cross-field validation uses AgentFrontmatterWithRefinements. This prevents conflicting tool access configurations.
+An agent’s `tools` field accepts a string of tool names or a YAML list of strings. You can also set `disallowedTools`. Claude Code removes excluded tools first, so a tool listed in both fields remains unavailable.
 
 ### Incorrect
 
-Tools as a single string instead of array
+A number in a tool list
+
+```yaml
+---
+name: code-agent
+description: Writes and edits code
+tools: [Bash, 42]
+---
+```
+
+### Correct
+
+One allowed tool
 
 ```yaml
 ---
@@ -30,7 +42,7 @@ tools: Bash
 ---
 ```
 
-Both tools and disallowedTools specified
+An allowlist with an explicit exclusion
 
 ```yaml
 ---
@@ -44,35 +56,9 @@ disallowedTools:
 ---
 ```
 
-### Correct
-
-Tools as a valid array of tool names
-
-```yaml
----
-name: code-agent
-description: Writes and edits code
-tools:
-  - Bash
-  - Edit
-  - Read
----
-```
-
-Using disallowedTools alone (without tools)
-
-```yaml
----
-name: safe-agent
-description: Agent with restricted access
-disallowedTools:
-  - Bash
----
-```
-
 ## How To Fix
 
-Ensure `tools` is a YAML array of strings. If you need to restrict certain tools, use either `tools` (allowlist) or `disallowedTools` (blocklist), but not both.
+Use a tool name, a comma-separated string or a YAML list of names. Remove any non-string entries.
 
 ## Related Rules
 

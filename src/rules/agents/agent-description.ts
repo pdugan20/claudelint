@@ -27,10 +27,10 @@ export const rule: Rule = {
       rationale:
         'Short descriptions make it hard for users to understand agent purpose when browsing.',
       details:
-        'This rule enforces a minimum length on the description field in agent markdown frontmatter. The ' +
-        'description must be at least 10 characters. Validation is delegated to the ' +
-        'AgentFrontmatterSchema.shape.description Zod schema. Agent descriptions may include XML-style ' +
-        'tags like `<example>` and `<commentary>` which are conventional for trigger matching.',
+        'An agent’s `description` in Markdown frontmatter needs at least 10 characters. Claude ' +
+        'Code uses this text to decide when to delegate a task. Agent descriptions may include ' +
+        'XML-style tags such as `<example>` and `<commentary>` to illustrate when the agent ' +
+        'should run.',
       examples: {
         incorrect: [
           {

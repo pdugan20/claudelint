@@ -18,7 +18,7 @@ export const rule: Rule = {
   meta: {
     id: 'settings-file-path-not-found',
     name: 'Settings File Path Not Found',
-    description: 'Referenced file path does not exist',
+    description: 'The apiKeyHelper path must point to an existing file',
     category: 'Settings',
     severity: 'warn',
     fixable: false,
@@ -32,11 +32,11 @@ export const rule: Rule = {
       rationale:
         'Missing file paths cause runtime errors when Claude Code attempts to load the referenced resource.',
       details:
-        'This rule validates that the `apiKeyHelper` path in `settings.json` and `settings.local.json` points to a file ' +
-        'that actually exists on disk when the helper is a plain path. Shell command lines and commands on PATH are skipped. Project-relative paths resolve from the project root. ' +
-        'Missing files will cause runtime errors when Claude Code tries to use them. ' +
-        'Paths containing variable expansion syntax (e.g., `${HOME}/...`) or home expansion (`~/...`) are skipped ' +
-        'since they cannot be resolved statically.',
+        'When `apiKeyHelper` in `settings.json` or `settings.local.json` is a plain path, it ' +
+        'must point to an existing file. Relative paths in project settings resolve from the ' +
+        'project root.\n\n' +
+        'Shell commands, executables on `PATH`, variable expansions and paths starting with ' +
+        '`~/` are skipped.',
       examples: {
         incorrect: [
           {
@@ -59,9 +59,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Verify that the file paths in `settings.json` and `settings.local.json` are correct and the files exist. ' +
-        'Check for typos in the path, ensure the file has been created, and confirm the ' +
-        'path is relative to the correct base directory.',
+        'Check the helper path from the project root. Correct the filename or restore the ' +
+        'missing file.',
       relatedRules: ['settings-invalid-env-var', 'settings-permission-empty-pattern'],
     },
   },

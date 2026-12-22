@@ -1,10 +1,10 @@
 ---
-description: "Referenced file path does not exist"
+description: "The apiKeyHelper path must point to an existing file"
 ---
 
 # settings-file-path-not-found
 
-<RuleHeader description="Referenced file path does not exist" severity="warn" :fixable="false" :configurable="false" category="Settings" />
+<RuleHeader description="The apiKeyHelper path must point to an existing file" severity="warn" :fixable="false" :configurable="false" category="Settings" />
 
 <llm-only>
 
@@ -16,7 +16,9 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates that the `apiKeyHelper` path in `settings.json` and `settings.local.json` points to a file that actually exists on disk when the helper is a plain path. Shell command lines and commands on PATH are skipped. Project-relative paths resolve from the project root. Missing files will cause runtime errors when Claude Code tries to use them. Paths containing variable expansion syntax (e.g., `${HOME}/...`) or home expansion (`~/...`) are skipped since they cannot be resolved statically.
+When `apiKeyHelper` in `settings.json` or `settings.local.json` is a plain path, it must point to an existing file. Relative paths in project settings resolve from the project root.
+
+Shell commands, executables on `PATH`, variable expansions and paths starting with `~/` are skipped.
 
 ### Incorrect
 
@@ -48,7 +50,7 @@ Settings using variable expansion (skipped)
 
 ## How To Fix
 
-Verify that the file paths in `settings.json` and `settings.local.json` are correct and the files exist. Check for typos in the path, ensure the file has been created, and confirm the path is relative to the correct base directory.
+Check the helper path from the project root. Correct the filename or restore the missing file.
 
 ## Related Rules
 

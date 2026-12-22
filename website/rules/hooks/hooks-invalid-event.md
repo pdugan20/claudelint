@@ -1,10 +1,10 @@
 ---
-description: "Hook events must be valid event names"
+description: "Hook event names must match events the agent supports"
 ---
 
 # hooks-invalid-event
 
-<RuleHeader description="Hook events must be valid event names" severity="warn" :fixable="false" :configurable="false" category="Hooks" />
+<RuleHeader description="Hook event names must match events the agent supports" severity="warn" :fixable="false" :configurable="false" category="Hooks" />
 
 <llm-only>
 
@@ -16,7 +16,13 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates that the keys in the hooks object of `hooks/hooks.json`, `.claude/settings.json`, and `.claude/settings.local.json` correspond to recognized hook events. Files only Codex reads, `.codex/hooks.json`, the inline `[hooks]` tables in `.codex/config.toml` and the hooks a Codex plugin bundles, are checked against Codex's events: SessionStart, SessionEnd, SubagentStart, PreToolUse, PermissionRequest, PostToolUse, PreModelRequest, PostModelRequest, PreCompact, PostCompact, UserPromptSubmit, SubagentStop, Stop and Interrupt. A plugin that ships both a Claude Code and a Codex manifest shares hooks/hooks.json, so an event either agent runs is accepted there. Claude Code also supports Interrupt when an interruption ends the main turn. See the [Claude Code event list](https://claudelint.com/api/schemas#hook-events).
+A misspelled event never triggers its hook.
+
+**Claude Code** — Settings files use [Claude Code events](https://claudelint.com/api/schemas#hook-events), including `Interrupt` when an interruption ends the main turn.
+
+**Codex** — Codex-only files use [Codex events](https://learn.chatgpt.com/docs/hooks#hooks).
+
+A plugin with both manifests can use events supported by either agent in its shared `hooks/hooks.json`.
 
 ### Incorrect
 
@@ -48,7 +54,7 @@ Hook using a valid event name
 
 ## How To Fix
 
-Check the event spelling and capitalization against the event list for the agent that reads this file.
+Check spelling and capitalization against the event list for the agent that reads the file.
 
 ## Related Rules
 

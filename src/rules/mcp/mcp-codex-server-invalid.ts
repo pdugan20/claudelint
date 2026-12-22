@@ -21,7 +21,7 @@ export const rule: Rule = {
   meta: {
     id: 'mcp-codex-server-invalid',
     name: 'MCP Codex Server Invalid',
-    description: 'An MCP server in .codex/config.toml has a wrong type or mixes transports',
+    description: 'Codex MCP servers must use valid settings for a single transport',
     category: 'MCP',
     severity: 'error',
     fixable: false,
@@ -35,18 +35,12 @@ export const rule: Rule = {
       rationale:
         'Codex fails to load a server whose settings have the wrong type, and ignores settings for the transport the server does not use.',
       details:
-        'Codex configures MCP servers in `[mcp_servers.<id>]` tables of `.codex/config.toml`. A ' +
-        'stdio server sets `command`, and can add `args`, `env`, `env_vars` and `cwd`. A ' +
-        'streamable HTTP server sets `url`, and can add `auth`, `oauth`, `bearer_token_env_var`, ' +
-        'the header settings, `scopes` and `oauth_resource`. This rule checks each documented ' +
-        'setting\'s type and allowed values, such as `auth = "oauth" | "chatgpt"` and ' +
-        '`default_tools_approval_mode = "auto" | "prompt" | "writes" | "approve"`. It reports a ' +
-        'server with both `command` and `url`, a setting for the other transport, and an ' +
-        'empty `oauth.client_id` or `oauth.client_secret` next to a secret. Settings that can ' +
-        'come from your user config are not required here: a project config can switch on a ' +
-        'server with only `enabled = true`, or add a client secret for a client ID set in your ' +
-        'user config, and Codex merges the layers. The file is checked ' +
-        'whenever it exists, whatever your `targets`, since only Codex reads it.',
+        'In `.codex/config.toml`, each `[mcp_servers.<id>]` table must use valid setting types ' +
+        'and values. Stdio servers use `command`. HTTP servers use `url`. Mixing transports or ' +
+        'their settings produces an error.\n\n' +
+        'Codex merges user and project settings, so `enabled = true` can stand alone. An OAuth ' +
+        'client secret must be nonempty. A client ID may be inherited, but an explicitly empty ' +
+        'ID alongside a secret is invalid.',
       examples: {
         incorrect: [
           {
@@ -80,8 +74,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Fix the reported value, keep one of command or url, and remove settings for the transport ' +
-        'the server does not use.',
+        'Correct the reported value and remove settings for the other transport. For example, ' +
+        'use `args` with `command` and `bearer_token_env_var` with `url`.',
       relatedRules: ['mcp-codex-server-unknown-keys', 'mcp-invalid-transport'],
       furtherReading: [
         {

@@ -14,7 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-context',
     name: 'Skill Context Mode',
-    description: 'Skill context must be "fork"',
+    description: 'The optional context field accepts only "fork"',
     category: 'Skills',
     severity: 'error',
     fixable: false,
@@ -27,10 +27,9 @@ export const rule: Rule = {
       rationale:
         'An invalid context mode causes a runtime error when Claude Code tries to execute the skill.',
       details:
-        'The `context` field controls how a skill is executed. The only documented value is ' +
-        '`fork`, which runs the skill in a separate subagent process. When using `fork`, the `agent` ' +
-        "field must also be specified. If you don't need a separate agent, omit the `context` field entirely. " +
-        'This rule delegates to the Zod schema for validation.',
+        'The optional `context` field in `SKILL.md` accepts `fork`, which runs the skill in a ' +
+        'separate subagent. A forked skill can name an `agent` or use the default. When ' +
+        '`context` is absent, the skill runs in the current conversation.',
       examples: {
         incorrect: [
           {
@@ -53,9 +52,7 @@ export const rule: Rule = {
           },
         ],
       },
-      howToFix:
-        'Set the `context` field to `fork` and specify an `agent` field, or omit `context` entirely ' +
-        'to run the skill inline in the current conversation.',
+      howToFix: 'Use `context: fork` for a separate subagent or omit `context` to run inline.',
       relatedRules: ['skill-agent'],
     },
   },

@@ -1,10 +1,10 @@
 ---
-description: "Skill allowed-tools must be an array of tool names"
+description: "The allowed-tools field accepts a string or a list of strings"
 ---
 
 # skill-allowed-tools
 
-<RuleHeader description="Skill allowed-tools must be an array of tool names" severity="error" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="The allowed-tools field accepts a string or a list of strings" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,11 +16,23 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates that the `allowed-tools` frontmatter field is an array of valid tool name strings. Malformed values (e.g., a single string or non-string entries) will cause validation errors. The rule delegates to the Zod schema for format validation.
+The optional `allowed-tools` field in `SKILL.md` accepts a string or a YAML list of strings. A single tool such as `Bash` is valid. A mapping or a list containing numbers or booleans fails the format check.
 
 ### Incorrect
 
-allowed-tools is not an array
+Mapping where a tool name or list is expected
+
+```yaml
+---
+name: deploy
+description: Deploys the app
+allowed-tools: {Bash: true}
+---
+```
+
+### Correct
+
+One tool as a string
 
 ```yaml
 ---
@@ -29,8 +41,6 @@ description: Deploys the app
 allowed-tools: Bash
 ---
 ```
-
-### Correct
 
 Valid allowed-tools array
 
@@ -47,7 +57,7 @@ allowed-tools:
 
 ## How To Fix
 
-Ensure `allowed-tools` is a YAML array of tool name strings.
+Write a single tool name as a string or list the tools as separate YAML strings.
 
 ## Related Rules
 

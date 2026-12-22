@@ -16,12 +16,11 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Accepted keys depend on the `targets` in your configuration:
+All targets accept [Agent Skills fields](https://agentskills.io/specification) such as `name`, `description` and `allowed-tools`. claudelint also accepts `version` and `tags`.
 
-- **Every target**: the [Agent Skills specification](https://agentskills.io/specification) fields `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`, plus claudelint's own `version` and `tags`.
-- **Claude Code**: also Claude Code's fields, such as `argument-hint`, `disable-model-invocation`, `user-invocable`, `model`, `context`, `agent`, `effort`, `hooks`, `paths` and `shell`.
+**Claude Code** — Including `"claude-code"` in `targets` enables extra keys such as `argument-hint`, `model` and `hooks`.
 
-Codex reads only the specification's fields. When Codex is the only target, a Claude Code field is reported as one Codex ignores. Any other key is reported as unknown: agents ignore it, so a typo in a field name goes unnoticed and the intended setting never takes effect.
+**Codex** — With only `"codex"` selected, claudelint flags Claude Code extensions because Codex ignores them. Unrecognized keys can hide spelling mistakes.
 
 ### Incorrect
 
@@ -71,7 +70,7 @@ metadata:
 
 ## How To Fix
 
-Check for typos in the field name. Move custom values under `metadata`. For a Claude Code field in a skill for Codex, remove it, or add "claude-code" to `targets` if the skill is also used in Claude Code.
+Correct misspelled keys and move custom values under `metadata`. Remove Claude Code extensions from Codex-only skills, or include `"claude-code"` in `targets` for shared skills.
 
 ## Related Rules
 

@@ -1,10 +1,10 @@
 ---
-description: "Skill version must follow semantic versioning format (e.g., 1.0.0)"
+description: "Skill versions must follow semantic versioning"
 ---
 
 # skill-version
 
-<RuleHeader description="Skill version must follow semantic versioning format (e.g., 1.0.0)" severity="error" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="Skill versions must follow semantic versioning" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,34 +16,25 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-The `version` frontmatter field communicates the skill's release state to users. When present, it must follow semantic versioning format (e.g., `1.0.0`, `0.3.1`). This rule delegates to the skill frontmatter Zod schema for validation. Invalid version strings prevent proper version tracking and dependency resolution. The field is optional; this rule only fires when it is present but malformed.
+The optional `version` field in `SKILL.md` uses semantic versioning. A complete version includes major, minor and patch numbers. A prerelease suffix such as `-beta.1` is valid. A leading `v` or a missing patch number triggers an error.
 
 ### Incorrect
 
-Version missing patch number
+Version missing the patch number
 
 ```yaml
 ---
 name: deploy-app
-version: 1.0
+version: "1.0"
 ---
 ```
 
-Version with non-numeric components
+Version with a leading v
 
 ```yaml
 ---
 name: deploy-app
 version: v1.0.0
----
-```
-
-Arbitrary string as version
-
-```yaml
----
-name: deploy-app
-version: latest
 ---
 ```
 
@@ -58,27 +49,18 @@ version: 1.0.0
 ---
 ```
 
-Pre-release semantic version
+Prerelease version
 
 ```yaml
 ---
 name: deploy-app
-version: 0.3.1
----
-```
-
-No version field (version is optional)
-
-```yaml
----
-name: deploy-app
-description: Deploys the application
+version: 0.3.1-beta.1
 ---
 ```
 
 ## How To Fix
 
-Set the `version` field to a valid semantic version string in `MAJOR.MINOR.PATCH` format (e.g., `1.0.0`). Do not include a "v" prefix or use partial version numbers.
+Use a complete version such as `1.0.0` or omit the field.
 
 ## Related Rules
 

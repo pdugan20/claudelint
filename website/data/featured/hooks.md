@@ -6,9 +6,9 @@ This validator includes 4 rules.
 
 <RuleCard rule-id="hooks-missing-script" description="Hook scripts must reference existing files" category="Hooks" link="/rules/hooks/hooks-missing-script" severity="error" :fixable="false" :configurable="false" :recommended="true" />
 
-<RuleCard rule-id="hooks-invalid-event" description="Hook events must be valid event names" category="Hooks" link="/rules/hooks/hooks-invalid-event" severity="warning" :fixable="false" :configurable="false" :recommended="true" />
+<RuleCard rule-id="hooks-invalid-event" description="Hook event names must match events the agent supports" category="Hooks" link="/rules/hooks/hooks-invalid-event" severity="warning" :fixable="false" :configurable="false" :recommended="true" />
 
-<RuleCard rule-id="hooks-invalid-config" description="Hook configuration must be valid" category="Hooks" link="/rules/hooks/hooks-invalid-config" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+<RuleCard rule-id="hooks-invalid-config" description="Hook handlers must match the format their agent supports" category="Hooks" link="/rules/hooks/hooks-invalid-config" severity="error" :fixable="false" :configurable="false" :recommended="true" />
 
 </div>
 

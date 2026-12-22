@@ -12,7 +12,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-paths',
     name: 'Claude MD Paths Format',
-    description: 'Claude MD paths must be a non-empty array with at least one path pattern',
+    description: 'Rule file paths must be a non-empty list of non-empty strings',
     category: 'CLAUDE.md',
     severity: 'error',
     fixable: false,
@@ -26,13 +26,10 @@ export const rule: Rule = {
       rationale:
         'An invalid paths field prevents the rule from matching any files, silently disabling the scoped rule.',
       details:
-        'Rule files in `.claude/rules/` use YAML frontmatter to declare which file paths the rule ' +
-        'applies to via the `paths` field. When present, this field must be a non-empty array ' +
-        'where each element is a non-empty string (typically a glob pattern). This rule checks ' +
-        'three conditions: (1) `paths` must be an array, not a string or other type; (2) the ' +
-        'array must contain at least one entry; (3) each entry must be a non-empty string. If ' +
-        '`paths` is not present at all, the rule passes silently since paths are optional in ' +
-        'some configurations.',
+        'The optional `paths` field in `.claude/rules/` frontmatter determines which files a ' +
+        'rule applies to. When specified, it must contain a non-empty array of non-empty ' +
+        'strings, typically glob patterns.\n\n' +
+        'Files without `paths` pass this check.',
       examples: {
         incorrect: [
           {
@@ -66,12 +63,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Ensure the `paths` field in your frontmatter is a YAML array with at least one ' +
-        'non-empty string entry. Each entry should be a valid glob pattern describing the files ' +
-        'the rule applies to.',
-      whenNotToUse:
-        'There is no reason to disable this rule. Malformed paths always indicate a configuration ' +
-        'error that should be corrected.',
+        'List each pattern as a YAML array item under `paths`. Remove blank entries or omit ' +
+        '`paths` if the rule applies everywhere.',
       relatedRules: ['claude-md-glob-pattern-backslash', 'claude-md-glob-pattern-too-broad'],
     },
   },

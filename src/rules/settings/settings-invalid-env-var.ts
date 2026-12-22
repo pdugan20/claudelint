@@ -18,7 +18,7 @@ export const rule: Rule = {
   meta: {
     id: 'settings-invalid-env-var',
     name: 'Settings Invalid Env Var',
-    description: 'Environment variables must follow naming conventions',
+    description: 'Settings environment variables need valid names and nonblank values',
     category: 'Settings',
     severity: 'warn',
     fixable: false,
@@ -31,12 +31,11 @@ export const rule: Rule = {
       rationale:
         'Malformed env var names fail silently at runtime; hardcoded secrets risk accidental exposure in version control.',
       details:
-        'This rule checks the `env` object in `settings.json` and `settings.local.json` for three issues: ' +
-        '(1) environment variable names that do not follow the `UPPER_CASE_WITH_UNDERSCORES` ' +
-        'convention (must start with a letter and contain only uppercase letters, digits, ' +
-        'and underscores), (2) empty or whitespace-only values, and (3) potential hardcoded ' +
-        'secrets in variables whose names contain "secret", "key", "token", or "password". ' +
-        'Secrets should use variable expansion syntax instead of plain text values.',
+        'In `settings.json` and `settings.local.json`, `env` names must start with an ' +
+        'uppercase letter or underscore. Later characters may also include digits. Blank ' +
+        'values trigger a warning.\n\n' +
+        'For names containing `secret`, `key`, `token` or `password`, literal values longer ' +
+        'than ten characters can trigger a possible-secret warning.',
       examples: {
         incorrect: [
           {
@@ -76,9 +75,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Rename environment variables to use `UPPER_CASE_WITH_UNDERSCORES` format. ' +
-        'Remove or provide values for empty entries. For sensitive values, use variable ' +
-        'expansion syntax like `${SYSTEM_ENV_VAR}` instead of hardcoding secrets.',
+        'Use uppercase names with underscores and remove or fill blank entries. Reference ' +
+        'sensitive values through an environment variable such as `${SYSTEM_ENV_VAR}`.',
       relatedRules: ['settings-file-path-not-found', 'settings-permission-empty-pattern'],
     },
   },

@@ -19,7 +19,7 @@ export const rule: Rule = {
   meta: {
     id: 'plugin-json-wrong-location',
     name: 'Plugin JSON Wrong Location',
-    description: 'plugin.json must be in .claude-plugin/ directory, not at repository root',
+    description: 'The Claude Code plugin manifest belongs at .claude-plugin/plugin.json',
     category: 'Plugin',
     severity: 'error',
     fixable: false,
@@ -32,48 +32,31 @@ export const rule: Rule = {
       rationale:
         'A misplaced plugin.json is not discovered by Claude Code, making the plugin invisible.',
       details:
-        'The plugin.json manifest must be located at .claude-plugin/plugin.json for Claude Code ' +
-        'to discover the plugin. Placing it at the repository root or any other location will ' +
-        'cause the plugin to not be recognized. This rule checks whether the file path includes ' +
-        'the .claude-plugin/ directory segment. A root plugin.json whose `$schema` is the Agent ' +
-        'Plugins portable manifest schema, and a Codex manifest at .codex-plugin/plugin.json, ' +
-        'are separate plugin formats and are not reported.',
+        'Claude Code discovers a plugin through `.claude-plugin/plugin.json`. A Claude Code ' +
+        'manifest at the plugin root goes undiscovered.\n\n' +
+        'A root `plugin.json` with an Agent Plugins `$schema` is a valid portable manifest. ' +
+        'Codex also accepts a separate manifest at `.codex-plugin/plugin.json`. Both locations ' +
+        'are exempt from this check.',
       examples: {
         incorrect: [
           {
-            description: 'plugin.json placed at the repository root',
-            code:
-              'my-plugin/\n' +
-              '  plugin.json        <-- wrong location\n' +
-              '  .claude/\n' +
-              '    skills/',
-          },
-          {
-            description:
-              'Portable Agent Plugins manifest at the root, beside the Claude Code manifest',
-            code:
-              'my-plugin/\n' +
-              '  plugin.json        <-- declares https://agent-plugins.org/schemas/... as $schema\n' +
-              '  .claude-plugin/\n' +
-              '    plugin.json\n' +
-              '  skills/',
+            description: 'Claude Code manifest placed at the plugin root',
+            code: 'my-plugin/\n  plugin.json        <-- wrong location\n  .claude/\n    skills/',
           },
         ],
         correct: [
           {
             description: 'plugin.json inside .claude-plugin/ directory',
-            code:
-              'my-plugin/\n' +
-              '  .claude-plugin/\n' +
-              '    plugin.json      <-- correct location\n' +
-              '  .claude/\n' +
-              '    skills/',
+            code: 'my-plugin/\n  .claude-plugin/\n    plugin.json      <-- correct location\n  .claude/\n    skills/',
+          },
+          {
+            description:
+              'Portable Agent Plugins manifest at the root, beside the Claude Code manifest',
+            code: 'my-plugin/\n  plugin.json        <-- declares https://agent-plugins.org/schemas/... as $schema\n  .claude-plugin/\n    plugin.json\n  skills/',
           },
         ],
       },
-      howToFix:
-        'Move plugin.json to the .claude-plugin/ directory at the root of your plugin repository ' +
-        'so it resides at .claude-plugin/plugin.json.',
+      howToFix: 'Move the Claude Code manifest to `.claude-plugin/plugin.json` at the plugin root.',
       relatedRules: ['plugin-components-wrong-location'],
     },
   },

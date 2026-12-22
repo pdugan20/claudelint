@@ -32,21 +32,22 @@ export const rule: Rule = {
       rationale:
         'Long descriptions are truncated in skill listings and menus, hiding important context.',
       details:
-        'Long descriptions reduce readability in skill listings and menus. ' +
-        'This rule checks the `description` field in SKILL.md frontmatter and reports when it exceeds ' +
-        'the configurable maximum character count (default: 1024). ' +
-        'Descriptions should be concise summaries; detailed documentation belongs in the body or reference files.',
+        'A skill description longer than `maxLength` characters triggers a warning. The ' +
+        'default is 1,024. This limit applies only to the `description` field in `SKILL.md` ' +
+        'frontmatter. A shorter description is easier to scan in skill listings.',
       examples: {
         incorrect: [
           {
-            description: 'Description exceeding 1024 characters',
-            code: '---\nname: deploy\ndescription: This is an extremely long description that goes on and on about every detail of the deployment process including all edge cases, error handling, rollback procedures, monitoring setup, and more until it far exceeds the maximum allowed length...\n---',
+            description: 'Over the limit with `maxLength` set to 40',
+            code: '---\nname: release-check\ndescription: Deploys the latest release to the staging environment after running tests.\n---',
+            language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'Concise description within the limit',
-            code: '---\nname: deploy\ndescription: Deploys the application to the specified environment with rollback support\n---',
+            description: 'Within the limit with `maxLength` set to 40',
+            code: '---\nname: release-check\ndescription: Deploys a release to staging.\n---',
+            language: 'markdown',
           },
         ],
       },

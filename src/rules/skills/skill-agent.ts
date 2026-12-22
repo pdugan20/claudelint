@@ -14,8 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-agent',
     name: 'Skill Agent Requirement',
-    description:
-      'When skill context is "fork", agent field is required to specify which agent to use',
+    description: 'The optional agent field in SKILL.md must be a string',
     category: 'Skills',
     severity: 'error',
     fixable: false,
@@ -28,15 +27,15 @@ export const rule: Rule = {
       rationale:
         'A fork-mode skill without an agent field has no subagent to delegate to, causing a runtime failure.',
       details:
-        'When a skill sets `context: fork`, it runs in a separate agent process. ' +
-        'The `agent` field must be specified to tell the system which agent to use for the forked context. ' +
-        'Without this field, the system cannot determine which agent should handle the skill execution. ' +
-        'This rule performs cross-field validation between `context` and `agent` to catch this misconfiguration.',
+        'A skill can set `context: fork` to run in a separate subagent. The optional `agent` ' +
+        'field selects which subagent to use. When supplied, it must be a string. A YAML list ' +
+        'is invalid even if it contains only one name.',
       examples: {
         incorrect: [
           {
-            description: 'Fork context without agent field',
-            code: '---\nname: deploy\ndescription: Deploys the app to production\ncontext: fork\n---',
+            description: 'A list of agents',
+            code: '---\nname: deploy\ndescription: Deploys the application\ncontext: fork\nagent: [reviewer]\n---',
+            language: 'yaml',
           },
         ],
         correct: [
@@ -45,14 +44,12 @@ export const rule: Rule = {
             code: '---\nname: deploy\ndescription: Deploys the app to production\ncontext: fork\nagent: deploy-agent\n---',
           },
           {
-            description: 'No context field does not require agent',
-            code: '---\nname: lint\ndescription: Runs linting on the project\n---',
+            description: 'Forked skill using the default agent',
+            code: '---\nname: deploy\ndescription: Deploys the app to production\ncontext: fork\n---',
           },
         ],
       },
-      howToFix:
-        'Add an `agent` field to your SKILL.md frontmatter specifying which agent to use. ' +
-        'If you do not need a separate agent process, remove the `context` field entirely.',
+      howToFix: 'Set `agent` to one subagent name or omit it to use the default.',
       relatedRules: ['skill-context'],
     },
   },

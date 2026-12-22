@@ -1,10 +1,10 @@
 ---
-description: "Skill description should include trigger phrases so the model knows when to load the skill"
+description: "Skill descriptions should explain when to use the skill"
 ---
 
 # skill-description-missing-trigger
 
-<RuleHeader description="Skill description should include trigger phrases so the model knows when to load the skill" severity="warn" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="Skill descriptions should explain when to use the skill" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Per the Anthropic skills guide, descriptions should include trigger phrases such as "Use when...", "Use for...", "Use this to...", or quoted trigger words so the AI model can determine when to automatically load and invoke the skill. Without trigger phrases, the model may not activate the skill at the right time. The rule checks for common trigger patterns including "use when", "use for", "use this", "use to", and quoted phrases.
+A trigger phrase tells the model when to use a skill. claudelint looks for phrases such as “Use when”, “Use for” or “Use this” in the `description` field. A quoted phrase can also identify a request that should activate the skill.
 
 ### Incorrect
 
@@ -49,18 +49,9 @@ description: Deploys the application. Responds to "deploy", "ship", or "release"
 ---
 ```
 
-Description with "Use for" trigger phrase
-
-```yaml
----
-name: lint
-description: Use for validating code style and catching common errors
----
-```
-
 ## How To Fix
 
-Add trigger phrases to the description. Use patterns like "Use when the user asks to...", "Use for validating...", or include quoted trigger words that should activate the skill.
+Add a short sentence describing the request that should activate the skill, or quote the words users are likely to type.
 
 ## Related Rules
 

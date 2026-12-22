@@ -1,10 +1,10 @@
 ---
-description: "When skill context is \"fork\", agent field is required to specify which agent to use"
+description: "The optional agent field in SKILL.md must be a string"
 ---
 
 # skill-agent
 
-<RuleHeader description="When skill context is &quot;fork&quot;, agent field is required to specify which agent to use" severity="error" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="The optional agent field in SKILL.md must be a string" severity="error" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,17 +16,18 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-When a skill sets `context: fork`, it runs in a separate agent process. The `agent` field must be specified to tell the system which agent to use for the forked context. Without this field, the system cannot determine which agent should handle the skill execution. This rule performs cross-field validation between `context` and `agent` to catch this misconfiguration.
+A skill can set `context: fork` to run in a separate subagent. The optional `agent` field selects which subagent to use. When supplied, it must be a string. A YAML list is invalid even if it contains only one name.
 
 ### Incorrect
 
-Fork context without agent field
+A list of agents
 
 ```yaml
 ---
 name: deploy
-description: Deploys the app to production
+description: Deploys the application
 context: fork
+agent: [reviewer]
 ---
 ```
 
@@ -43,18 +44,19 @@ agent: deploy-agent
 ---
 ```
 
-No context field does not require agent
+Forked skill using the default agent
 
 ```yaml
 ---
-name: lint
-description: Runs linting on the project
+name: deploy
+description: Deploys the app to production
+context: fork
 ---
 ```
 
 ## How To Fix
 
-Add an `agent` field to your SKILL.md frontmatter specifying which agent to use. If you do not need a separate agent process, remove the `context` field entirely.
+Set `agent` to one subagent name or omit it to use the default.
 
 ## Related Rules
 

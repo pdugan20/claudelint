@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates that tool names used in the permissions.allow, permissions.deny, and permissions.ask arrays in settings.json and settings.local.json are recognized Claude Code tools. Valid tools include Bash, Edit, Glob, Grep, Read, Write, and others, as well as MCP server references prefixed with mcp__. Deny and ask lists also accept tool-name globs; allow globs must name a literal MCP server. Cd is accepted as the permission target for /cd. Using an invalid tool name means the permission rule will have no effect, which can leave unintended access open or block expected functionality.
+In `settings.json` and `settings.local.json`, permission entries use Claude Code tool names, MCP references or `Cd` for `/cd`. A misspelled name can leave a permission ineffective.
+
+`deny` and `ask` accept tool-name globs. In `allow`, a glob must identify a specific MCP server, as in `mcp__docs__*`.
 
 ### Incorrect
 
@@ -44,7 +46,7 @@ Permission using valid tool names
 
 ## How To Fix
 
-Check the tool name against the list of valid tools: Agent, Artifact, AskUserQuestion, Bash, CodeHost, CronCreate, CronDelete, CronList, Edit, EndConversation, EnterPlanMode, EnterWorktree, ExitPlanMode, ExitWorktree, Glob, Grep, ListAgents, ListMcpResourcesTool, ListPlugins, ListSkills, LSP, McpEvents, Monitor, NotebookEdit, PowerShell, propose_skills, PushNotification, Read, ReadMcpResourceTool, RemoteTrigger, REPL, ReportFindings, ScheduleWakeup, SearchPlugins, SearchSkills, SendFeedback, SendMessage, SendUserFile, ShareOnboardingGuide, Skill, SuggestPluginInstall, SuggestSkills, TaskCreate, TaskGet, TaskList, SubagentHandback, TaskOutput, TaskStop, TaskUpdate, TodoWrite, ToolSearch, WaitForMcpServers, WebFetch, WebSearch, Workflow, Write, McpTaskCheck, SavePlugin, Task, SlashCommand. For MCP servers, use the mcp__ prefix followed by the server name.
+Check spelling and capitalization against the [tool names reference](https://claudelint.com/api/schemas#tool-names). For an MCP server, prefix its name with `mcp__`.
 
 ## Related Rules
 

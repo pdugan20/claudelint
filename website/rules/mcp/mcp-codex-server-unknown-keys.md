@@ -1,10 +1,10 @@
 ---
-description: "An MCP server in .codex/config.toml has a setting Codex does not define"
+description: "Codex MCP server settings contain an unrecognized key"
 ---
 
 # mcp-codex-server-unknown-keys
 
-<RuleHeader description="An MCP server in .codex/config.toml has a setting Codex does not define" severity="warn" :fixable="false" :configurable="false" category="MCP" />
+<RuleHeader description="Codex MCP server settings contain an unrecognized key" severity="warn" :fixable="false" :configurable="false" category="MCP" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule compares each `[mcp_servers.<id>]` table, its `oauth` table and each `tools.<tool>` table with the settings Codex documents. Settings from Claude Code's `.mcp.json` often look right but differ, for example `headers`, which is `http_headers` in Codex, and `type`, which Codex infers from `command` or `url`.
+Codex checks cover each `[mcp_servers.<id>]` table, its `oauth` settings and each `tools.<tool>` table. An unfamiliar key often comes from copying a Claude Code configuration. Codex uses `http_headers` for HTTP headers and infers the transport from `command` or `url`.
 
 ### Incorrect
 
@@ -41,7 +41,7 @@ http_headers = { "X-Team" = "design" }
 
 ## How To Fix
 
-Rename the setting to Codex's name, or remove it if Codex has no equivalent.
+Rename `headers` to `http_headers` and remove an explicit `type`. For other keys, check the Codex configuration reference.
 
 ## Related Rules
 

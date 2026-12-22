@@ -1,10 +1,10 @@
 ---
-description: "Skill name should be specific and descriptive, not just generic keywords or single-word verbs"
+description: "Skill names should identify a specific task or target"
 ---
 
 # skill-overly-generic-name
 
-<RuleHeader description="Skill name should be specific and descriptive, not just generic keywords or single-word verbs" severity="warn" :fixable="false" :configurable="false" category="Skills" />
+<RuleHeader description="Skill names should identify a specific task or target" severity="warn" :fixable="false" :configurable="false" category="Skills" />
 
 <llm-only>
 
@@ -16,7 +16,7 @@ Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Skill names should clearly describe their functionality. Names that consist entirely of generic keywords (e.g., "utils", "helper", "manager") or are single-word verbs (e.g., "build", "deploy", "test") do not communicate the skill's purpose. This rule checks for names composed solely of generic keywords like "helper", "util", "tool", "service", "core", or single-word action verbs like "format", "validate", "deploy". Based on the Anthropic Skills Guide recommendation to avoid generic names.
+A name such as `deploy` gives little indication of what the skill deploys. claudelint flags single verbs from its generic verb list and names made entirely of generic terms, such as `helper-utils`. Adding a target or task makes the name easier to recognize.
 
 ### Incorrect
 
@@ -35,15 +35,6 @@ Name composed only of generic keywords
 ---
 name: helper-utils
 description: Helper utilities
----
-```
-
-Another generic-only name
-
-```yaml
----
-name: tool
-description: A useful tool
 ---
 ```
 
@@ -69,7 +60,7 @@ description: Formats SQL query files
 
 ## How To Fix
 
-Add descriptive words to the skill name that indicate its specific functionality. For example, change "deploy" to "deploy-staging" or "utils" to "string-utils".
+Name the target or task. For example, rename `deploy` to `deploy-staging` or `utils` to `string-utils`.
 
 ## Related Rules
 

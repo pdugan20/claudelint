@@ -13,8 +13,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-description-missing-trigger',
     name: 'Skill Description Missing Trigger',
-    description:
-      'Skill description should include trigger phrases so the model knows when to load the skill',
+    description: 'Skill descriptions should explain when to use the skill',
     category: 'Skills',
     severity: 'warn',
     fixable: false,
@@ -28,11 +27,9 @@ export const rule: Rule = {
       rationale:
         'Without trigger phrases, Claude Code cannot match user requests to the skill, making it undiscoverable.',
       details:
-        'Per the Anthropic skills guide, descriptions should include trigger phrases such as ' +
-        '"Use when...", "Use for...", "Use this to...", or quoted trigger words so the AI model can ' +
-        'determine when to automatically load and invoke the skill. Without trigger phrases, the model ' +
-        'may not activate the skill at the right time. The rule checks for common trigger patterns ' +
-        'including "use when", "use for", "use this", "use to", and quoted phrases.',
+        'A trigger phrase tells the model when to use a skill. claudelint looks for phrases ' +
+        'such as “Use when”, “Use for” or “Use this” in the `description` field. A quoted ' +
+        'phrase can also identify a request that should activate the skill.',
       examples: {
         incorrect: [
           {
@@ -49,15 +46,11 @@ export const rule: Rule = {
             description: 'Description with quoted trigger phrases',
             code: '---\nname: deploy\ndescription: Deploys the application. Responds to "deploy", "ship", or "release" commands.\n---',
           },
-          {
-            description: 'Description with "Use for" trigger phrase',
-            code: '---\nname: lint\ndescription: Use for validating code style and catching common errors\n---',
-          },
         ],
       },
       howToFix:
-        'Add trigger phrases to the description. Use patterns like "Use when the user asks to...", ' +
-        '"Use for validating...", or include quoted trigger words that should activate the skill.',
+        'Add a short sentence describing the request that should activate the skill, or quote ' +
+        'the words users are likely to type.',
       relatedRules: ['skill-description', 'skill-description-quality'],
     },
   },

@@ -35,17 +35,12 @@ export const rule: Rule = {
       rationale:
         'Claude Approvals refuses a policy file it cannot read, and the **Claude Approvals** check then fails or applies the earlier rules.',
       details:
-        'A policy file, `.claude/approvals.yml`, tells Claude Approvals who has to approve a pull ' +
-        'request. This rule parses the file and checks it against the ' +
-        '[policy file reference](https://code.claude.com/docs/en/approvals-policy): the top-level ' +
-        'and rule keys, `verdict`, `override`, `findings`, and `reuse` shapes, the `mode`, ' +
-        '`nested`, and `run` values, and the documented limits on file size, rules, overrides, ' +
-        'patterns, and seats. The file or a rule can set `nested` to `overwrite`, `inherit`, or ' +
-        '`bypass`. Unknown keys are errors, because Approvals refuses them. Values ' +
-        'written as `"@name"` locals, and keys a rule copies with `use`, are accepted. Conditions ' +
-        'are checked for type and length only. A file that reuses a node through a YAML anchor and ' +
-        'alias is reported without further checks, because Approvals warns about aliases and they ' +
-        'can multiply the work of checking the file.',
+        'Claude Approvals rejects unknown keys, missing requirements and out-of-range values ' +
+        'in `.claude/approvals.yml`. claudelint checks policy structure and limits, including ' +
+        'the 448 KiB file limit.\n\n' +
+        'Local `"@name"` references and keys inherited through `use` are allowed. Conditions ' +
+        'are checked only for type and length. A YAML alias that reuses a node stops further ' +
+        'validation.',
       examples: {
         incorrect: [
           {
