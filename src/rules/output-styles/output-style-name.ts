@@ -13,8 +13,7 @@ export const rule: Rule = {
   meta: {
     id: 'output-style-name',
     name: 'Output Style Name Format',
-    description:
-      'Output style name must be lowercase-with-hyphens, under 64 characters, with no XML tags',
+    description: 'Output style name must be a string when specified',
     category: 'OutputStyles',
     severity: 'error',
     fixable: false,
@@ -27,34 +26,26 @@ export const rule: Rule = {
       rationale:
         'Inconsistent naming breaks style references; lowercase-hyphen names match file-system conventions.',
       details:
-        'This rule validates the `name` field in output style frontmatter. The name must be ' +
-        'lowercase with hyphens (e.g., `concise-prose`), under 64 characters, and must not ' +
-        'contain XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which ' +
-        'applies `lowercaseHyphens()`, `max(64)`, and `noXMLTags()` validators.',
+        'An output style can supply a display name in the `name` field. The field is optional ' +
+        'and accepts a string, including spaces and uppercase letters. Lists and mappings are ' +
+        'invalid. The separate directory-matching rule covers legacy layouts.',
       examples: {
         incorrect: [
           {
-            description: 'Output style with uppercase name',
-            code: '---\nname: ConciseProse\ndescription: A concise prose style\n---',
-            language: 'markdown',
-          },
-          {
-            description: 'Output style with spaces in name',
-            code: '---\nname: concise prose\ndescription: A concise prose style\n---',
+            description: 'A list in the `name` field',
+            code: '---\nname: [concise, prose]\n---',
             language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'Output style with valid lowercase-hyphen name',
-            code: '---\nname: concise-prose\ndescription: A concise prose style\n---',
+            description: 'A valid string',
+            code: '---\nname: Concise Prose\n---',
             language: 'markdown',
           },
         ],
       },
-      howToFix:
-        'Rename the output style to use only lowercase letters and hyphens. ' +
-        'Keep it under 64 characters and remove any XML tags.',
+      howToFix: 'Write `name` as a single string or omit the field.',
       relatedRules: ['output-style-description', 'output-style-examples'],
     },
   },

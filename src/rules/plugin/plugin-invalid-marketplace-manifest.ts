@@ -28,10 +28,9 @@ export const rule: Rule = {
       rationale:
         'An invalid marketplace.json prevents plugin discovery and installation via the marketplace system.',
       details:
-        'This rule validates marketplace.json files against the official Claude Code marketplace schema. ' +
-        'A valid marketplace.json requires a name, owner (with name), and plugins array. Each plugin ' +
-        'entry must have a name and source. The rule checks JSON syntax, schema conformance, and that ' +
-        'each plugin entry has the required fields.',
+        'A `marketplace.json` file needs valid JSON, a marketplace `name`, an `owner` object ' +
+        'with a `name`, and a `plugins` array. Each plugin entry needs its own `name` and ' +
+        '`source`. A missing field can prevent Claude Code from reading the marketplace.',
       examples: {
         incorrect: [
           {
@@ -59,9 +58,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Ensure marketplace.json has the required fields: name (string), owner (object with name), ' +
-        'and plugins (array). Each plugin entry needs name and source. See the ' +
-        '[official docs](https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file).',
+        'Correct the reported JSON or field error using the [marketplace file ' +
+        'reference](https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file).',
       relatedRules: ['plugin-marketplace-files-not-found'],
     },
   },

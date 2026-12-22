@@ -8,7 +8,7 @@ This validator includes 45 rules.
 
 <RuleCard rule-id="skill-missing-version" description="Skill frontmatter lacks version field" category="Skills" link="/rules/skills/skill-missing-version" severity="warning" :fixable="false" :configurable="false" :recommended="false" />
 
-<RuleCard rule-id="skill-name" description="Skill name must be lowercase-with-hyphens, under 64 characters, with no XML tags or reserved words" category="Skills" link="/rules/skills/skill-name" severity="error" :fixable="false" :configurable="false" :recommended="true" />
+<RuleCard rule-id="skill-name" description="Skill names allow up to 64 lowercase letters, digits and hyphens" category="Skills" link="/rules/skills/skill-name" severity="error" :fixable="false" :configurable="false" :recommended="true" />
 
 <RuleCard rule-id="skill-missing-shebang" description="Shell script lacks shebang line" category="Skills" link="/rules/skills/skill-missing-shebang" severity="warning" :fixable="true" :configurable="false" :recommended="false" />
 

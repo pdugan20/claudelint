@@ -103,7 +103,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-npm-script-not-found',
     name: 'npm Script Not Found',
-    description: 'npm run script referenced in CLAUDE.md does not exist in package.json',
+    description: 'Referenced npm or pnpm script is missing from the nearest package.json',
     category: 'CLAUDE.md',
     severity: 'error',
     fixable: false,
@@ -117,15 +117,10 @@ export const rule: Rule = {
       rationale:
         'Claude Code will fail at runtime when it tries to execute a non-existent npm script from CLAUDE.md.',
       details:
-        'CLAUDE.md files frequently instruct Claude Code to run npm scripts for testing, linting, ' +
-        'or building. If a referenced script does not exist in the nearest `package.json`, Claude ' +
-        'Code will fail when attempting to run it. This rule extracts all `npm run <script>` ' +
-        'references from the markdown content, locates the nearest `package.json` by walking up ' +
-        'the directory tree, and verifies each referenced script exists in the `scripts` field. ' +
-        'Common causes include typos in script names, renamed scripts, or referencing scripts ' +
-        'from a different package in a monorepo. npm and pnpm run commands accept common flags ' +
-        'before the script name. Workspace, directory, recursive, optional, and unresolved dynamic commands ' +
-        'are skipped because they cannot be checked against the nearest package reliably.',
+        'claudelint checks `npm run` and `pnpm run` commands against the `scripts` object in ' +
+        'the nearest `package.json`. Common flags before the script name are allowed.\n\n' +
+        'Commands that select another directory or workspace, run recursively, use ' +
+        '`--if-present` or compute the script name dynamically are skipped.',
       examples: {
         incorrect: [
           {
@@ -143,9 +138,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Verify the script name matches exactly what is defined in `package.json` scripts. ' +
-        'Check for typos. If the script was renamed, update the reference in CLAUDE.md. If the ' +
-        'script needs to be created, add it to the `scripts` field in `package.json`.',
+        'Match the command to a script in the nearest `package.json`. Update a renamed script ' +
+        'or add the missing entry to `scripts`.',
       whenNotToUse:
         'Disable this rule if your CLAUDE.md references scripts from a different package.json ' +
         'than the nearest one (e.g., in a monorepo where CLAUDE.md is at the root but scripts ' +

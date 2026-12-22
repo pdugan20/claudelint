@@ -4,7 +4,9 @@ description: Validate Claude Code hooks.json files for schema compliance, valid 
 
 # Hooks Validator
 
-The Hooks validator checks hooks configuration files for schema compliance, event validity, and script references. It discovers `hooks/hooks.json` at the plugin root (auto-loaded by Claude Code) and any additional hooks files referenced in plugin.json.
+**Claude Code** — Project hooks live in `.claude/settings.json` and `.claude/settings.local.json`. Plugins can bundle `hooks/hooks.json` or reference extra files in their manifest.
+
+**Codex** — claudelint checks `.codex/hooks.json`, inline `[hooks]` in `.codex/config.toml` and plugin hooks. Codex-specific files are checked regardless of `targets`. A plugin with both manifests can share `hooks/hooks.json`. Its event names can come from either agent, and its handlers follow the Claude Code checks.
 
 ## What It Checks
 

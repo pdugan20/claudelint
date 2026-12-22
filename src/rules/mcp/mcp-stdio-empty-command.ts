@@ -24,10 +24,9 @@ export const rule: Rule = {
       rationale:
         'Without a valid command, the stdio MCP server cannot be started, causing a runtime failure.',
       details:
-        'This rule validates that every MCP server using the stdio transport has a command property ' +
-        'that is present, is a string, and is not empty or whitespace-only. A server is considered ' +
-        'stdio if it has type set to "stdio" or has a command field. Without a valid command, the MCP ' +
-        'server cannot be started, causing a runtime failure when Claude Code tries to connect.',
+        'A server in `.mcp.json` uses the stdio check when it declares `"type": "stdio"` or ' +
+        'includes a `command` field. The command must be a string containing at least one ' +
+        'non-whitespace character so Claude Code can start the server.',
       examples: {
         incorrect: [
           {
@@ -49,9 +48,7 @@ export const rule: Rule = {
           },
         ],
       },
-      howToFix:
-        'Add a non-empty command string to the MCP server configuration. The command should be the ' +
-        'executable that starts the MCP server process (e.g., "npx", "node", "python").',
+      howToFix: 'Set `command` to the executable that starts the server, such as `node` or `npx`.',
       relatedRules: ['mcp-invalid-transport', 'mcp-invalid-env-var'],
     },
   },

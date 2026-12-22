@@ -38,7 +38,7 @@ describe('explain command', () => {
     expect(stdout).toContain('Warns when SKILL.md frontmatter contains keys the project');
 
     // Details
-    expect(stdout).toContain('Accepted keys depend on the');
+    expect(stdout).toContain('All targets accept');
 
     // How to fix
     expect(stdout).toContain('How to fix:');

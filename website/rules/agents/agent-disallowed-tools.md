@@ -1,10 +1,10 @@
 ---
-description: "Agent disallowedTools must be an array of tool names"
+description: "The disallowedTools field accepts a string or a list of tool names"
 ---
 
 # agent-disallowed-tools
 
-<RuleHeader description="Agent disallowedTools must be an array of tool names" severity="error" :fixable="false" :configurable="false" category="Agents" />
+<RuleHeader description="The disallowedTools field accepts a string or a list of tool names" severity="error" :fixable="false" :configurable="false" category="Agents" />
 
 <llm-only>
 
@@ -16,19 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule enforces that the `disallowedTools` field in agent markdown frontmatter is a valid array of strings. Each entry should be a tool name that the agent is prohibited from using. Validation is delegated to the AgentFrontmatterSchema Zod schema. Proper formatting prevents runtime errors when the agent framework parses tool restrictions.
+Use `disallowedTools` in agent frontmatter to exclude tools. A single string, a comma-separated string and a YAML list of strings are valid. If `tools` is also present, exclusions apply first. A number or boolean in the list triggers a format error.
 
 ### Incorrect
-
-disallowedTools as a single string instead of array
-
-```yaml
----
-name: safe-agent
-description: Agent with tool restrictions
-disallowedTools: Bash
----
-```
 
 disallowedTools with non-string entries
 
@@ -44,6 +34,16 @@ disallowedTools:
 
 ### Correct
 
+One excluded tool
+
+```yaml
+---
+name: safe-agent
+description: Agent with tool restrictions
+disallowedTools: Bash
+---
+```
+
 disallowedTools as a valid array of tool names
 
 ```yaml
@@ -58,7 +58,7 @@ disallowedTools:
 
 ## How To Fix
 
-Ensure `disallowedTools` is formatted as a YAML array of strings. Each entry should be a valid tool name like Bash, Write, Edit, or WebFetch.
+Write the excluded tool names as a string or list of strings. Remove entries that are numbers or booleans.
 
 ## Related Rules
 

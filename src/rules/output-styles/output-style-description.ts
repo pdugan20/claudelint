@@ -13,8 +13,7 @@ export const rule: Rule = {
   meta: {
     id: 'output-style-description',
     name: 'Output Style Description Format',
-    description:
-      'Output style description must be at least 10 characters, written in third person, with no XML tags',
+    description: 'Output style description must be a string when specified',
     category: 'OutputStyles',
     severity: 'error',
     fixable: false,
@@ -27,34 +26,26 @@ export const rule: Rule = {
       rationale:
         'Short or first-person descriptions confuse model interpretation; third-person phrasing and minimum length ensure clarity.',
       details:
-        'This rule validates the `description` field in output style frontmatter. The description ' +
-        'must be at least 10 characters long, written in third person, and must not contain ' +
-        'XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which applies ' +
-        '`min(10)`, `noXMLTags()`, and `thirdPerson()` validators.',
+        'The optional `description` field in output style frontmatter accepts a string. A ' +
+        'short phrase or a first-person sentence is valid. A YAML list or mapping triggers a ' +
+        'type error.',
       examples: {
         incorrect: [
           {
-            description: 'Description that is too short',
-            code: '---\nname: concise-prose\ndescription: Brief\n---',
-            language: 'markdown',
-          },
-          {
-            description: 'Description in first person',
-            code: '---\nname: concise-prose\ndescription: I write concise prose with short sentences\n---',
+            description: 'A list in the `description` field',
+            code: '---\ndescription: [brief, direct]\n---',
             language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'Valid third-person description with sufficient length',
-            code: '---\nname: concise-prose\ndescription: Produces concise prose with short, direct sentences\n---',
+            description: 'A valid string',
+            code: '---\ndescription: Brief\n---',
             language: 'markdown',
           },
         ],
       },
-      howToFix:
-        'Write the description in third person (e.g., "Produces..." not "I produce..."), ' +
-        'ensure it is at least 10 characters, and remove any XML tags.',
+      howToFix: 'Write `description` as a single string or omit the field.',
       relatedRules: ['output-style-name', 'output-style-examples'],
     },
   },

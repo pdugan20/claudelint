@@ -33,7 +33,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-size',
     name: 'CLAUDE.md File Size',
-    description: "Instruction file is over Claude Code's per-file size limit",
+    description: 'Claude Code instruction files should stay below the per-file character limit',
     category: 'CLAUDE.md',
     severity: 'warn',
     fixable: false,
@@ -53,18 +53,13 @@ export const rule: Rule = {
       rationale:
         'Claude Code reads only the first 40,000 characters of instruction files that load on demand, and warns about long instruction files at startup.',
       details:
-        'With a 200K context window, Claude Code reads only the first 40,000 characters of a ' +
-        'subdirectory CLAUDE.md or a rules file that loads on demand, and the rest stays out of ' +
-        'context unless Claude chooses to read it. The limit is higher with a 1M context window. ' +
-        'Claude Code also warns at startup and in `/status` when an instruction file is over the ' +
-        'recommended length, and its docs suggest keeping each CLAUDE.md under 200 lines.\n\n' +
-        'This rule counts the characters in the content being linted, including stdin and ' +
-        'unsaved API input, and reports files at or above `maxSize` (40,000 by default). It ' +
-        'checks every CLAUDE.md, CLAUDE.local.md and rules file, and each AGENTS.md claudelint ' +
-        'validates. Codex has its own budget for AGENTS.md: it stops adding project instruction ' +
-        'files once their combined size reaches `project_doc_max_bytes`, 32 KiB by default.\n\n' +
-        "Splitting a file with `@path` imports doesn't help, because imported files load with " +
-        'the file that imports them.',
+        '**Claude Code** — claudelint warns when a `CLAUDE.md`, `CLAUDE.local.md`, rules file ' +
+        'or shared `AGENTS.md` reaches `maxSize` characters, including content supplied ' +
+        'through stdin or the API. The default of 40,000 matches the initial read limit for ' +
+        'files loaded on demand with a 200K context window.\n\n' +
+        '**Codex** — A [separate ' +
+        'rule](https://claudelint.com/rules/claude-md/claude-md-codex-size) checks the ' +
+        'combined size of project instructions in bytes.',
       examples: {
         incorrect: [
           {
@@ -89,11 +84,9 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Move instructions that matter for only part of the codebase into rules files in ' +
-        '`.claude/rules/` with a `paths` field, so they load only when Claude works with ' +
-        'matching files. Trim content Claude can work out from the codebase, such as directory ' +
-        "layouts and dependency lists. Claude Code's `/doctor` command proposes trims for a " +
-        'checked-in CLAUDE.md. Each rules file has its own limit, so keep each one under it too.',
+        'Use `/doctor` to find text to trim, then move area-specific instructions into ' +
+        '`.claude/rules/` files with `paths` frontmatter. Keep each file below the limit. ' +
+        'Files referenced by `@path` still load with the parent.',
       optionExamples: [
         {
           description: 'Warn early, at 30,000 characters',

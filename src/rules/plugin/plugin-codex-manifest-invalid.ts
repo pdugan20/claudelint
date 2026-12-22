@@ -22,7 +22,7 @@ export const rule: Rule = {
   meta: {
     id: 'plugin-codex-manifest-invalid',
     name: 'Plugin Codex Manifest Invalid',
-    description: "A plugin's Codex settings are not valid JSON or have a field of the wrong type",
+    description: 'Codex plugin settings must use valid JSON and field types',
     category: 'Plugin',
     severity: 'error',
     fixable: false,
@@ -36,15 +36,12 @@ export const rule: Rule = {
       rationale:
         'Codex reads these settings for how a plugin appears and which apps, hooks and onboarding skill it loads.',
       details:
-        'Codex reads a plugin\'s OpenAI-specific settings from the `extensions["com.openai"]` ' +
-        'object in the root `plugin.json`, or from `.codex-plugin/plugin.json` in packages ' +
-        'that predate portable manifests. This rule checks that the Codex manifest is a JSON ' +
-        'object and that documented fields have the right types: `skills`, `mcpServers`, ' +
-        '`apps` and `onboardingSkill` are strings, `hooks` is a path, a list of paths, an ' +
-        'inline hooks object or a list of them, and `interface` is an object whose text fields ' +
-        'are strings and whose `defaultPrompt` and `capabilities` are lists of strings. Fields ' +
-        'the documentation does not list are allowed, because published plugins use some. Paths ' +
-        'are checked by `plugin-codex-paths-invalid`.',
+        'Codex reads `extensions["com.openai"]` in the root `plugin.json` or a separate ' +
+        '`.codex-plugin/plugin.json`. Settings must form a JSON object. Unknown keys are ' +
+        'allowed.\n\n' +
+        '`apps` and `onboardingSkill` take strings, as do `skills` and `mcpServers` in the ' +
+        'separate manifest. `hooks` accepts paths or inline objects, singly or in lists. In ' +
+        '`interface`, `defaultPrompt` and `capabilities` take lists of strings.',
       examples: {
         incorrect: [
           {
@@ -65,7 +62,9 @@ export const rule: Rule = {
           },
         ],
       },
-      howToFix: 'Fix the JSON syntax or change the field reported to the documented type.',
+      howToFix:
+        'Fix the JSON syntax or match the reported field to its expected type. For example, ' +
+        'wrap a single `defaultPrompt` in an array.',
       relatedRules: ['plugin-codex-paths-invalid', 'plugin-portable-manifest-invalid'],
       furtherReading: [
         {

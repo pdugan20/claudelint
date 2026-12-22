@@ -16,43 +16,38 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-This rule scans the body of SKILL.md files for fenced code blocks (triple backticks) and reports any that exceed the maximum line count. Long code blocks inflate the skill file size, slow down AI model processing, and make the skill harder to maintain. Large code examples and templates should be moved to separate files in the `references/` directory and linked from the main SKILL.md for progressive disclosure.
+The limit applies to lines inside each fenced code block in `SKILL.md`. A block longer than `maxLines` (40 by default) triggers a warning. The opening and closing fences do not count.
 
 ### Incorrect
 
-Code block exceeding the default 40-line limit
+Over the limit with `maxLines` set to 2
 
 ````markdown
 ---
-name: setup
-description: Sets up the development environment
+name: release-check
+description: Checks a release before publication
 ---
 
-## Usage
-
 ```bash
-# Line 1
-# Line 2
-# ...
-# Line 25
+npm ci
+npm test
+npm run build
 ```
 ````
 
 ### Correct
 
-Short code block within the limit
+Within the limit with `maxLines` set to 2
 
 ````markdown
 ---
-name: setup
-description: Sets up the development environment
+name: release-check
+description: Checks a release before publication
 ---
 
-## Usage
-
 ```bash
-npm install
-npm run build
+npm ci
+npm test
 ```
 ````
 

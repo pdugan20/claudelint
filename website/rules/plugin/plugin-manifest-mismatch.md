@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-A plugin can ship a portable root `plugin.json` (Agent Plugins), `.claude-plugin/plugin.json` for Claude Code and `.codex-plugin/plugin.json` for Codex. They describe one plugin, so their `name` and `version` should match. This rule compares the manifests in each plugin folder. Each manifest reports the fields where it differs from another and names those files, with every value in the fix suggestion, so the mismatch shows up even when you lint only one of the files. A field missing from a manifest is not compared, and a root `plugin.json` counts only when its `$schema` is an Agent Plugins manifest schema. Descriptions are not compared, because publishers often word them for each agent.
+The Claude Code and Codex manifests in a plugin must agree on `name` and `version`. A root `plugin.json` also counts when it declares an Agent Plugins `$schema`.
+
+Checking one manifest compares it with its siblings. Missing fields and descriptions are ignored. The fix suggestion lists the conflicting values.
 
 ### Incorrect
 
@@ -48,7 +50,7 @@ A plugin can ship a portable root `plugin.json` (Agent Plugins), `.claude-plugin
 
 ## How To Fix
 
-Update every manifest to the same value, ideally from one script that bumps them together.
+Use the same name and version in each manifest that declares them. Update versions together in your release script.
 
 ## Related Rules
 

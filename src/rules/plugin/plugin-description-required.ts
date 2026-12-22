@@ -15,7 +15,7 @@ export const rule: Rule = {
   meta: {
     id: 'plugin-description-required',
     name: 'Plugin Description Required',
-    description: 'Plugin description is recommended and should not be empty',
+    description: 'Plugin manifests should include a nonblank description',
     category: 'Plugin',
     severity: 'warn',
     fixable: false,
@@ -28,20 +28,14 @@ export const rule: Rule = {
       rationale:
         'A missing description prevents users from understanding what the plugin does before installing it.',
       details:
-        'The description field in plugin.json tells users what the plugin does. This rule checks ' +
-        'that the field is present, is a string, and is not empty or whitespace-only. While only `name` is ' +
-        'strictly required by Claude Code, a clear description is strongly recommended for plugin ' +
-        'discoverability and for users evaluating whether to install the plugin.',
+        'Claude Code can load a plugin without a description. claudelint recommends one so ' +
+        'readers can tell what the plugin does before installing it. A missing `description`, ' +
+        'a non-string value or a string containing only whitespace triggers a warning.',
       examples: {
         incorrect: [
           {
             description: 'Plugin with a missing description',
             code: '{\n  "name": "my-plugin",\n  "version": "1.0.0"\n}',
-            language: 'json',
-          },
-          {
-            description: 'Plugin with an empty description',
-            code: '{\n  "name": "my-plugin",\n  "version": "1.0.0",\n  "description": ""\n}',
             language: 'json',
           },
           {
@@ -59,9 +53,7 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Add a description field with a clear, concise summary of what the plugin provides. ' +
-        "Aim for one to two sentences that help users understand the plugin's purpose. " +
-        'While optional per the spec, it is strongly recommended.',
+        'Add a short `description` to `plugin.json` that explains what the plugin provides.',
       relatedRules: ['plugin-invalid-version'],
     },
   },

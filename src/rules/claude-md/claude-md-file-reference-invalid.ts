@@ -95,13 +95,11 @@ export const rule: Rule = {
       rationale:
         'Stale file references mislead Claude Code into reading or modifying files that no longer exist.',
       details:
-        'CLAUDE.md files often reference project files using inline code (backticks) or in bash ' +
-        'code blocks. When these file paths point to files that do not exist, the instructions ' +
-        'become misleading -- Claude Code may attempt to read or modify non-existent files. This ' +
-        'rule extracts file-like paths from inline code and bash/shell code blocks, resolves them ' +
-        'relative to the CLAUDE.md location, and verifies they exist on disk. It intelligently ' +
-        'skips leading-slash paths (including HTTP routes), URLs, glob patterns, template variables, version strings, and common non-path ' +
-        'patterns to minimize false positives.',
+        'Relative paths in inline code and Bash or shell code blocks can point to missing ' +
+        'files. claudelint checks both the instruction file’s directory and the project root. ' +
+        'A match in either location passes.\n\n' +
+        'The check skips absolute paths, URLs, globs, template variables, version strings and ' +
+        'common build outputs.',
       examples: {
         incorrect: [
           {
@@ -131,9 +129,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Verify the file path is correct. Check for typos in the filename or directory. If the ' +
-        'file was moved or renamed, update the reference to match the new location. If the file ' +
-        'was intentionally deleted, remove the reference from CLAUDE.md.',
+        'Correct the path relative to the instruction file or project root. Remove references ' +
+        'to files that were intentionally deleted.',
       whenNotToUse:
         'Disable this rule if your CLAUDE.md intentionally references files that will be generated ' +
         'later (e.g., build outputs) or if you reference example paths that are illustrative rather ' +

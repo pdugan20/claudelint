@@ -1,10 +1,10 @@
 ---
-description: "plugin.json must be in .claude-plugin/ directory, not at repository root"
+description: "The Claude Code plugin manifest belongs at .claude-plugin/plugin.json"
 ---
 
 # plugin-json-wrong-location
 
-<RuleHeader description="plugin.json must be in .claude-plugin/ directory, not at repository root" severity="error" :fixable="false" :configurable="false" category="Plugin" />
+<RuleHeader description="The Claude Code plugin manifest belongs at .claude-plugin/plugin.json" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
 <llm-only>
 
@@ -16,27 +16,19 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-The plugin.json manifest must be located at .claude-plugin/plugin.json for Claude Code to discover the plugin. Placing it at the repository root or any other location will cause the plugin to not be recognized. This rule checks whether the file path includes the .claude-plugin/ directory segment. A root plugin.json whose `$schema` is the Agent Plugins portable manifest schema, and a Codex manifest at .codex-plugin/plugin.json, are separate plugin formats and are not reported.
+Claude Code discovers a plugin through `.claude-plugin/plugin.json`. A Claude Code manifest at the plugin root goes undiscovered.
+
+A root `plugin.json` with an Agent Plugins `$schema` is a valid portable manifest. Codex also accepts a separate manifest at `.codex-plugin/plugin.json`. Both locations are exempt from this check.
 
 ### Incorrect
 
-plugin.json placed at the repository root
+Claude Code manifest placed at the plugin root
 
 ```yaml
 my-plugin/
   plugin.json        <-- wrong location
   .claude/
     skills/
-```
-
-Portable Agent Plugins manifest at the root, beside the Claude Code manifest
-
-```yaml
-my-plugin/
-  plugin.json        <-- declares https://agent-plugins.org/schemas/... as $schema
-  .claude-plugin/
-    plugin.json
-  skills/
 ```
 
 ### Correct
@@ -51,9 +43,19 @@ my-plugin/
     skills/
 ```
 
+Portable Agent Plugins manifest at the root, beside the Claude Code manifest
+
+```yaml
+my-plugin/
+  plugin.json        <-- declares https://agent-plugins.org/schemas/... as $schema
+  .claude-plugin/
+    plugin.json
+  skills/
+```
+
 ## How To Fix
 
-Move plugin.json to the .claude-plugin/ directory at the root of your plugin repository so it resides at .claude-plugin/plugin.json.
+Move the Claude Code manifest to `.claude-plugin/plugin.json` at the plugin root.
 
 ## Related Rules
 

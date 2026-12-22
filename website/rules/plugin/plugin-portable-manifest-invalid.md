@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-A portable plugin manifest is a root `plugin.json` whose `$schema` is an Agent Plugins manifest schema, such as `https://agent-plugins.org/schemas/1.1.0/plugin.schema.json`. Codex reads it as the main manifest, and other Agent Plugins clients read it too. This rule checks the manifest against the schema for the version `$schema` names: `name` is required and uses 1 to 64 lowercase letters, digits, hyphens and periods, the metadata fields are strings, `author` has only `name`, `email` and `url`, `keywords` is a list of strings, and each `extensions` entry is an object. A `$schema` for a version newer than claudelint knows is checked against the latest version it knows. Unknown top-level keys are reported separately by `plugin-portable-manifest-unknown-keys`, because the specification has clients ignore them.
+Codex and other Agent Plugins clients read the portable `plugin.json` at the plugin root. Its `$schema` selects the manifest version. For newer versions, claudelint uses the latest schema it supports.
+
+The required `name` accepts 1–64 lowercase letters, digits, hyphens and periods. Validation also covers metadata, `author`, `keywords` and `extensions`. A separate rule reports unknown top-level keys.
 
 ### Incorrect
 
@@ -55,7 +57,7 @@ A portable manifest with metadata
 
 ## How To Fix
 
-Fix the field reported. Use the canonical `$schema` identifier for your specification version, and a lowercase hyphenated `name`.
+Use the canonical `$schema` URL and correct the reported field. For a name error, start and end with a letter or digit and avoid `--` and `..`.
 
 ## Related Rules
 

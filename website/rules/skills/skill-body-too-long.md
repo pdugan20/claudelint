@@ -1,10 +1,10 @@
 ---
-description: "SKILL.md body should not exceed 500 lines"
+description: "SKILL.md body exceeds the configured line limit"
 ---
 
 # skill-body-too-long
 
-<RuleHeader description="SKILL.md body should not exceed 500 lines" severity="warn" :fixable="false" :configurable="true" category="Skills" />
+<RuleHeader description="SKILL.md body exceeds the configured line limit" severity="warn" :fixable="false" :configurable="true" category="Skills" />
 
 <llm-only>
 
@@ -16,36 +16,37 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-This rule checks the body content of SKILL.md files (everything after the YAML frontmatter) and warns when it exceeds a configurable line count threshold. Overly long skill files are harder to maintain and slower for AI models to process. Detailed reference material should be extracted into separate files in a `references/` directory and linked from the main SKILL.md for progressive disclosure.
+The line count starts after the YAML frontmatter in `SKILL.md`. claudelint warns when the body exceeds `maxLines`, which defaults to 500. Moving detailed reference material to linked files keeps the instructions easier to scan.
 
 ### Incorrect
 
-SKILL.md with an excessively long body section
+Over the limit with `maxLines` set to 4
 
-```yaml
+```markdown
 ---
-name: my-skill
+name: release-check
+description: Checks a release before publication
 ---
 
-# My Skill
-
-... (600+ lines of content) ...
+Check the release branch.
+Run the tests.
+Build the package.
+Review the output.
+Publish the package.
+Record the version.
 ```
 
 ### Correct
 
-SKILL.md with a concise body that links to reference files
+Within the limit with `maxLines` set to 4
 
-```yaml
+```markdown
 ---
-name: my-skill
+name: release-check
+description: Checks a release before publication
 ---
 
-# My Skill
-
-Core instructions here.
-
-See [detailed API reference](references/api.md) for more.
+Run the release checklist.
 ```
 
 ## How To Fix

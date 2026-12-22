@@ -1,10 +1,10 @@
 ---
-description: "A path in a plugin's Codex settings does not start with ./, leaves the plugin or is missing"
+description: "Codex plugin paths must start with ./ and point to existing files or folders inside the plugin"
 ---
 
 # plugin-codex-paths-invalid
 
-<RuleHeader description="A path in a plugin's Codex settings does not start with ./, leaves the plugin or is missing" severity="error" :fixable="false" :configurable="false" category="Plugin" />
+<RuleHeader description="Codex plugin paths must start with ./ and point to existing files or folders inside the plugin" severity="error" :fixable="false" :configurable="false" category="Plugin" />
 
 <llm-only>
 
@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-Paths in a plugin's OpenAI-specific settings are relative to the plugin root and start with `./`. That holds for the `extensions["com.openai"]` object in the root `plugin.json` and for `.codex-plugin/plugin.json`, whose paths also resolve from the plugin root, the folder that holds `.codex-plugin/`. This rule checks `skills`, `mcpServers`, `apps`, `onboardingSkill`, each path in `hooks`, and the icon, logo and screenshot paths in `interface`. Each path must start with `./`, stay inside the plugin root after symlinks are followed, and exist. Values with a URL scheme, such as `https://`, are skipped.
+Paths in `.codex-plugin/plugin.json` and `extensions["com.openai"]` resolve from the plugin root, the directory containing `.codex-plugin/`.
+
+The check covers skills, MCP servers, apps, onboarding skills, hook paths and interface images. Local paths must start with `./`, exist and stay inside the plugin after resolving symlinks. URLs are skipped.
 
 ### Incorrect
 
@@ -44,7 +46,7 @@ Paths from the plugin root
 
 ## How To Fix
 
-Write the path from the plugin root with a leading ./, and keep the file inside the plugin. In .codex-plugin/plugin.json, the plugin root is the folder above .codex-plugin/.
+Write the path from the plugin root, starting with `./`. Verify the file or directory exists and any symlink resolves inside the plugin.
 
 ## Related Rules
 

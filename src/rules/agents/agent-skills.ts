@@ -28,13 +28,9 @@ export const rule: Rule = {
       rationale:
         'A malformed skills array prevents the agent framework from correctly resolving and loading skill definitions.',
       details:
-        'This rule enforces that the `skills` field in agent ' +
-        'markdown frontmatter is a valid array of strings. Each ' +
-        'entry should be a skill name corresponding to a directory ' +
-        'under `.claude/skills/`. Validation is delegated to the ' +
-        'AgentFrontmatterSchema.shape.skills Zod schema. Proper ' +
-        'formatting ensures the agent framework can correctly ' +
-        'resolve and load skill definitions.',
+        'The `skills` field in agent frontmatter takes a YAML list of skill names. Each item ' +
+        'must be a string, even if the list contains only one name. The separate ' +
+        '`agent-skills-not-found` rule checks whether the referenced skills exist.',
       examples: {
         incorrect: [
           {
@@ -63,9 +59,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Ensure `skills` is formatted as a YAML array of strings. ' +
-        'Each entry should be the name of a skill directory under ' +
-        '`.claude/skills/`.',
+        'List each skill name under `skills` with a leading dash. Quote names that YAML could ' +
+        'interpret as numbers or booleans.',
       relatedRules: ['agent-skills-not-found'],
     },
   },

@@ -14,7 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-allowed-tools',
     name: 'Skill Allowed Tools Format',
-    description: 'Skill allowed-tools must be an array of tool names',
+    description: 'The allowed-tools field accepts a string or a list of strings',
     category: 'Skills',
     severity: 'error',
     fixable: false,
@@ -27,24 +27,29 @@ export const rule: Rule = {
       rationale:
         'A malformed allowed-tools field is silently ignored, leaving all tools accessible.',
       details:
-        'This rule validates that the `allowed-tools` frontmatter field is an array of valid tool name strings. ' +
-        'Malformed values (e.g., a single string or non-string entries) will cause validation errors. ' +
-        'The rule delegates to the Zod schema for format validation.',
+        'The optional `allowed-tools` field in `SKILL.md` accepts a string or a YAML list of ' +
+        'strings. A single tool such as `Bash` is valid. A mapping or a list containing ' +
+        'numbers or booleans fails the format check.',
       examples: {
         incorrect: [
           {
-            description: 'allowed-tools is not an array',
-            code: '---\nname: deploy\ndescription: Deploys the app\nallowed-tools: Bash\n---',
+            description: 'Mapping where a tool name or list is expected',
+            code: '---\nname: deploy\ndescription: Deploys the app\nallowed-tools: {Bash: true}\n---',
+            language: 'yaml',
           },
         ],
         correct: [
+          {
+            description: 'One tool as a string',
+            code: '---\nname: deploy\ndescription: Deploys the app\nallowed-tools: Bash\n---',
+          },
           {
             description: 'Valid allowed-tools array',
             code: '---\nname: deploy\ndescription: Deploys the app\nallowed-tools:\n  - Bash\n  - Read\n  - Write\n---',
           },
         ],
       },
-      howToFix: 'Ensure `allowed-tools` is a YAML array of tool name strings.',
+      howToFix: 'Write a single tool name as a string or list the tools as separate YAML strings.',
       relatedRules: ['skill-allowed-tools-not-used', 'skill-mcp-tool-qualified-name'],
     },
   },

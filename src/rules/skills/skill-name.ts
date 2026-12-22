@@ -14,8 +14,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-name',
     name: 'Skill Name Format',
-    description:
-      'Skill name must be lowercase-with-hyphens, under 64 characters, with no XML tags or reserved words',
+    description: 'Skill names allow up to 64 lowercase letters, digits and hyphens',
     category: 'Skills',
     severity: 'error',
     fixable: false,
@@ -29,20 +28,14 @@ export const rule: Rule = {
       rationale:
         'Non-standard names break URL generation, directory lookups, and cross-referencing between skills.',
       details:
-        'Skill names serve as identifiers throughout the Claude Code ecosystem. ' +
-        'This rule validates that the `name` field in SKILL.md frontmatter follows a strict format: ' +
-        'lowercase letters and hyphens only, no longer than 64 characters, and free of XML tags or reserved words. ' +
-        'Consistent naming prevents conflicts and ensures skills are discoverable and portable across projects.',
+        'The `name` field in `SKILL.md` accepts lowercase letters, digits and hyphens, up to ' +
+        '64 characters. Spaces, underscores and XML tags are invalid. The reserved words ' +
+        '`claude` and `anthropic` are also rejected when they appear inside a longer name.',
       examples: {
         incorrect: [
           {
-            description: 'Name with uppercase letters',
+            description: 'Name with uppercase letters and a space',
             code: '---\nname: My-Skill\n---',
-            language: 'yaml',
-          },
-          {
-            description: 'Name with spaces',
-            code: '---\nname: my skill name\n---',
             language: 'yaml',
           },
           {
@@ -57,17 +50,12 @@ export const rule: Rule = {
             code: '---\nname: deploy-to-staging\n---',
             language: 'yaml',
           },
-          {
-            description: 'Short single-word name',
-            code: '---\nname: lint\n---',
-            language: 'yaml',
-          },
+          { description: 'Name with a digit', code: '---\nname: lint-v2\n---', language: 'yaml' },
         ],
       },
       howToFix:
-        'Rename the skill to use only lowercase letters and hyphens. ' +
-        'Remove any uppercase letters, spaces, underscores, or special characters. ' +
-        'Ensure the name is under 64 characters.',
+        'Replace spaces with hyphens, lowercase the name and remove reserved words. Keep the ' +
+        'result within 64 characters.',
       relatedRules: ['skill-name-directory-mismatch', 'skill-description'],
     },
   },

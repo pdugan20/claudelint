@@ -20,7 +20,7 @@ export const rule: Rule = {
   meta: {
     id: 'mcp-codex-server-unknown-keys',
     name: 'MCP Codex Server Unknown Keys',
-    description: 'An MCP server in .codex/config.toml has a setting Codex does not define',
+    description: 'Codex MCP server settings contain an unrecognized key',
     category: 'MCP',
     severity: 'warn',
     fixable: false,
@@ -34,10 +34,10 @@ export const rule: Rule = {
       rationale:
         'A misspelled setting, or one copied from a Claude Code .mcp.json such as "headers", has no effect in Codex.',
       details:
-        'This rule compares each `[mcp_servers.<id>]` table, its `oauth` table and each ' +
-        "`tools.<tool>` table with the settings Codex documents. Settings from Claude Code's " +
-        '`.mcp.json` often look right but differ, for example `headers`, which is ' +
-        '`http_headers` in Codex, and `type`, which Codex infers from `command` or `url`.',
+        'Codex checks cover each `[mcp_servers.<id>]` table, its `oauth` settings and each ' +
+        '`tools.<tool>` table. An unfamiliar key often comes from copying a Claude Code ' +
+        'configuration. Codex uses `http_headers` for HTTP headers and infers the transport ' +
+        'from `command` or `url`.',
       examples: {
         incorrect: [
           {
@@ -61,7 +61,9 @@ export const rule: Rule = {
           },
         ],
       },
-      howToFix: "Rename the setting to Codex's name, or remove it if Codex has no equivalent.",
+      howToFix:
+        'Rename `headers` to `http_headers` and remove an explicit `type`. For other keys, ' +
+        'check the Codex configuration reference.',
       relatedRules: ['mcp-codex-server-invalid'],
       furtherReading: [
         {

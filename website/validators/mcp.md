@@ -4,7 +4,9 @@ description: Validate .mcp.json configuration files for transport types, URL for
 
 # MCP Servers Validator
 
-The MCP validator checks `.mcp.json` configuration files for transport types, URLs, environment variables, and server configuration.
+Claude Code defines MCP servers in `.mcp.json`. Codex uses `[mcp_servers.<id>]` tables in `.codex/config.toml`, which claudelint checks whenever the file exists, regardless of `targets`.
+
+For Codex stdio servers, `command` goes with settings such as `args`, `env`, `env_vars` and `cwd`. For HTTP servers, `url` goes with authentication, headers and scopes. See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) for allowed values.
 
 ## What It Checks
 

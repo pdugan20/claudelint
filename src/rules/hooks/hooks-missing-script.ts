@@ -41,39 +41,32 @@ export const rule: Rule = {
       rationale:
         'A missing script causes the hook to fail at runtime, breaking the automation workflow.',
       details:
-        'This rule checks that hook commands pointing to relative script paths (starting with ./ or ../) ' +
-        'reference files that actually exist on disk. In project `.claude/settings.json` and ' +
-        '`.claude/settings.local.json`, paths are checked relative to the project root; ' +
-        'in other hook configuration files, paths are checked relative to the configuration directory. ' +
-        'This is a static check: it cannot account for working-directory changes during a session. ' +
-        'It skips validation for inline shell commands ' +
-        '(containing spaces or shell operators), commands with variable expansions, and absolute paths ' +
-        'or commands expected to be in PATH. A missing script will cause the hook to fail at runtime, ' +
-        'breaking the intended automation workflow. In files Codex reads, the rule also checks ' +
-        'the script a command runs when its path starts with `${PLUGIN_ROOT}` (or ' +
-        '`${CLAUDE_PLUGIN_ROOT}`), against the plugin root, or with ' +
-        '`$(git rev-parse --show-toplevel)`, against the repository root. Only the first such ' +
-        'path before a redirection or pipe is checked, since later paths can be outputs. Relative ' +
-        'paths in Codex hooks are not checked, because Codex runs hooks from the session folder.',
+        '**Claude Code** — claudelint checks standalone `./` and `../` paths from the project ' +
+        'root for project settings, or the configuration directory elsewhere. It skips shell ' +
+        'expressions, absolute paths and commands on `PATH`.\n\n' +
+        '**Codex** — Relative paths depend on the session folder. claudelint checks the first ' +
+        'path rooted at `${PLUGIN_ROOT}` or `${CLAUDE_PLUGIN_ROOT}` in plugins, or `$(git ' +
+        'rev-parse --show-toplevel)` in projects, before any redirection, pipe or command ' +
+        'separator.',
       examples: {
         incorrect: [
           {
-            description: 'Hook referencing a script that does not exist',
+            description: 'Claude Code hook with a missing relative script',
             code: '{\n  "hooks": {\n    "PreToolUse": [\n      {\n        "matcher": "*",\n        "hooks": [{ "type": "command", "command": "./scripts/missing.sh" }]\n      }\n    ]\n  }\n}',
             language: 'json',
           },
         ],
         correct: [
           {
-            description: 'Hook referencing an existing script file',
+            description: 'Claude Code hook with an existing relative script',
             code: '{\n  "hooks": {\n    "PreToolUse": [\n      {\n        "matcher": "*",\n        "hooks": [{ "type": "command", "command": "./scripts/lint.sh" }]\n      }\n    ]\n  }\n}',
             language: 'json',
           },
         ],
       },
       howToFix:
-        'Verify the script path is correct and the file exists. Create the missing script file if ' +
-        'needed, or update the command to point to the correct location.',
+        'Check the script path from the applicable directory. Update the command or create the ' +
+        'missing script.',
       relatedRules: ['hooks-invalid-event'],
     },
   },

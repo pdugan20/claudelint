@@ -33,24 +33,22 @@ export const rule: Rule = {
       rationale:
         'Excessive word counts waste context window tokens and reduce focus on actionable instructions.',
       details:
-        'This rule counts the words in the body of SKILL.md files (everything after the YAML frontmatter) ' +
-        'and warns when the count exceeds a configurable threshold. ' +
-        'Anthropic recommends keeping skills concise so AI models can process them efficiently. ' +
-        'Lengthy content should be moved to reference files for progressive disclosure, ' +
-        'allowing the model to load detailed information only when needed.',
+        'The word count covers the body of `SKILL.md` and excludes YAML frontmatter. More than ' +
+        '`maxWords` words (5,000 by default) trigger a warning. Short instructions leave more ' +
+        'space for the files the skill needs to read.',
       examples: {
         incorrect: [
           {
-            description: 'SKILL.md with a body exceeding 5,000 words',
-            code: '---\nname: my-skill\n---\n\n# My Skill\n\n... (5,000+ words of inline content) ...',
-            language: 'yaml',
+            description: 'Over the limit with `maxWords` set to 8',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\nRun the complete test suite before building the release package.',
+            language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'SKILL.md with concise body and references to external files',
-            code: '---\nname: my-skill\n---\n\n# My Skill\n\nBrief overview and core instructions.\n\nFor details, see [reference docs](references/details.md).',
-            language: 'yaml',
+            description: 'Within the limit with `maxWords` set to 8',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\nTest the project before building the package.',
+            language: 'markdown',
           },
         ],
       },

@@ -16,36 +16,32 @@ Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
 ## Rule Details
 
-This rule counts the words in the body of SKILL.md files (everything after the YAML frontmatter) and warns when the count exceeds a configurable threshold. Anthropic recommends keeping skills concise so AI models can process them efficiently. Lengthy content should be moved to reference files for progressive disclosure, allowing the model to load detailed information only when needed.
+The word count covers the body of `SKILL.md` and excludes YAML frontmatter. More than `maxWords` words (5,000 by default) trigger a warning. Short instructions leave more space for the files the skill needs to read.
 
 ### Incorrect
 
-SKILL.md with a body exceeding 5,000 words
+Over the limit with `maxWords` set to 8
 
-```yaml
+```markdown
 ---
-name: my-skill
+name: release-check
+description: Checks a release before publication
 ---
 
-# My Skill
-
-... (5,000+ words of inline content) ...
+Run the complete test suite before building the release package.
 ```
 
 ### Correct
 
-SKILL.md with concise body and references to external files
+Within the limit with `maxWords` set to 8
 
-```yaml
+```markdown
 ---
-name: my-skill
+name: release-check
+description: Checks a release before publication
 ---
 
-# My Skill
-
-Brief overview and core instructions.
-
-For details, see [reference docs](references/details.md).
+Test the project before building the package.
 ```
 
 ## How To Fix

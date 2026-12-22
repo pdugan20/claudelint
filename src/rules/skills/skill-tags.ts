@@ -28,10 +28,9 @@ export const rule: Rule = {
       rationale:
         'A malformed tags field prevents proper categorization and search in skill listings.',
       details:
-        'The `tags` frontmatter field helps categorize and discover skills. When present, it must be ' +
-        'a YAML array of strings. This rule delegates to the skill frontmatter Zod schema for validation, ' +
-        'reporting the first schema violation found. Invalid tag formats prevent proper skill indexing ' +
-        'and search functionality.',
+        'The optional `tags` field in `SKILL.md` groups related skills. It accepts a YAML list ' +
+        'of strings. A comma-separated string is a single value, and unquoted tags like `true` ' +
+        'or `123` become booleans or numbers in YAML.',
       examples: {
         incorrect: [
           {
@@ -55,8 +54,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Ensure the `tags` field is a YAML array of strings. Each tag should be on its own line ' +
-        'prefixed with `-`. Remove any non-string values from the array.',
+        'Use a list such as `tags: [deployment, testing]`. Quote any tag that YAML would read ' +
+        'as a number or boolean.',
       relatedRules: ['skill-name', 'skill-description'],
     },
   },

@@ -1,10 +1,10 @@
 ---
-description: "npm run script referenced in CLAUDE.md does not exist in package.json"
+description: "Referenced npm or pnpm script is missing from the nearest package.json"
 ---
 
 # claude-md-npm-script-not-found
 
-<RuleHeader description="npm run script referenced in CLAUDE.md does not exist in package.json" severity="error" :fixable="false" :configurable="false" category="CLAUDE.md" />
+<RuleHeader description="Referenced npm or pnpm script is missing from the nearest package.json" severity="error" :fixable="false" :configurable="false" category="CLAUDE.md" />
 
 <llm-only>
 
@@ -16,7 +16,9 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-CLAUDE.md files frequently instruct Claude Code to run npm scripts for testing, linting, or building. If a referenced script does not exist in the nearest `package.json`, Claude Code will fail when attempting to run it. This rule extracts all `npm run <script>` references from the markdown content, locates the nearest `package.json` by walking up the directory tree, and verifies each referenced script exists in the `scripts` field. Common causes include typos in script names, renamed scripts, or referencing scripts from a different package in a monorepo. npm and pnpm run commands accept common flags before the script name. Workspace, directory, recursive, optional, and unresolved dynamic commands are skipped because they cannot be checked against the nearest package reliably.
+claudelint checks `npm run` and `pnpm run` commands against the `scripts` object in the nearest `package.json`. Common flags before the script name are allowed.
+
+Commands that select another directory or workspace, run recursively, use `--if-present` or compute the script name dynamically are skipped.
 
 ### Incorrect
 
@@ -48,7 +50,7 @@ npm run test
 
 ## How To Fix
 
-Verify the script name matches exactly what is defined in `package.json` scripts. Check for typos. If the script was renamed, update the reference in CLAUDE.md. If the script needs to be created, add it to the `scripts` field in `package.json`.
+Match the command to a script in the nearest `package.json`. Update a renamed script or add the missing entry to `scripts`.
 
 ## When Not To Use It
 

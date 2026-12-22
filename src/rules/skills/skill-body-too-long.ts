@@ -23,7 +23,7 @@ export const rule: Rule = {
   meta: {
     id: 'skill-body-too-long',
     name: 'Skill Body Too Long',
-    description: 'SKILL.md body should not exceed 500 lines',
+    description: 'SKILL.md body exceeds the configured line limit',
     category: 'Skills',
     severity: 'warn',
     fixable: false,
@@ -42,24 +42,22 @@ export const rule: Rule = {
       rationale:
         'Overly long skill bodies consume excessive context window space and slow down skill loading.',
       details:
-        'This rule checks the body content of SKILL.md files (everything after the YAML frontmatter) ' +
-        'and warns when it exceeds a configurable line count threshold. ' +
-        'Overly long skill files are harder to maintain and slower for AI models to process. ' +
-        'Detailed reference material should be extracted into separate files in a `references/` directory ' +
-        'and linked from the main SKILL.md for progressive disclosure.',
+        'The line count starts after the YAML frontmatter in `SKILL.md`. claudelint warns when ' +
+        'the body exceeds `maxLines`, which defaults to 500. Moving detailed reference ' +
+        'material to linked files keeps the instructions easier to scan.',
       examples: {
         incorrect: [
           {
-            description: 'SKILL.md with an excessively long body section',
-            code: '---\nname: my-skill\n---\n\n# My Skill\n\n... (600+ lines of content) ...',
-            language: 'yaml',
+            description: 'Over the limit with `maxLines` set to 4',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\nCheck the release branch.\nRun the tests.\nBuild the package.\nReview the output.\nPublish the package.\nRecord the version.',
+            language: 'markdown',
           },
         ],
         correct: [
           {
-            description: 'SKILL.md with a concise body that links to reference files',
-            code: '---\nname: my-skill\n---\n\n# My Skill\n\nCore instructions here.\n\nSee [detailed API reference](references/api.md) for more.',
-            language: 'yaml',
+            description: 'Within the limit with `maxLines` set to 4',
+            code: '---\nname: release-check\ndescription: Checks a release before publication\n---\n\nRun the release checklist.',
+            language: 'markdown',
           },
         ],
       },

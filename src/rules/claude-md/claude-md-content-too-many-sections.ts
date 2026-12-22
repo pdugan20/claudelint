@@ -26,7 +26,7 @@ export const rule: Rule = {
   meta: {
     id: 'claude-md-content-too-many-sections',
     name: 'CLAUDE.md Too Many Sections',
-    description: 'CLAUDE.md has too many sections making it hard to navigate',
+    description: 'Instruction file exceeds the configured heading limit',
     category: 'CLAUDE.md',
     severity: 'warn',
     fixable: false,
@@ -46,28 +46,15 @@ export const rule: Rule = {
       rationale:
         'A bloated CLAUDE.md is hard for both humans and the AI to navigate, reducing instruction effectiveness.',
       details:
-        'Large CLAUDE.md files with many sections become difficult for both humans and Claude Code to ' +
-        'navigate. When the number of markdown headings exceeds the configured threshold (default: 40), ' +
-        'this rule warns that the file should be reorganized. Headings inside fenced code examples ' +
-        'are excluded from the count. The recommended approach is to move topics into files under ' +
-        '`.claude/rules/`, which Claude Code loads without an import. Give a file `paths` ' +
-        'frontmatter when its instructions apply to specific files, so it loads only for them. ' +
-        'This keeps each file focused and easier to maintain. The rule only checks ' +
-        'top-level CLAUDE.md files and the AGENTS.md files Claude Code reads in their place, not ' +
-        'files already in the `.claude/rules/` directory.',
+        'More than `maxSections` headings in a `CLAUDE.md` or `AGENTS.md` file trigger a ' +
+        'warning. The default is 40. Headings inside fenced code blocks and files under ' +
+        '`.claude/rules/` are excluded.\n\n' +
+        'A long list of headings can make project instructions difficult to navigate.',
       examples: {
         incorrect: [
           {
-            description: 'A CLAUDE.md with too many sections (over 40 headings)',
-            code:
-              '# Project Instructions\n\n' +
-              '## Git Workflow\n...\n\n## Code Style\n...\n\n## Testing\n...\n\n' +
-              '## API Guidelines\n...\n\n## Database\n...\n\n## Auth\n...\n\n' +
-              '## Logging\n...\n\n## Error Handling\n...\n\n## Deployment\n...\n\n' +
-              '## Monitoring\n...\n\n## Security\n...\n\n## Performance\n...\n\n' +
-              '## Accessibility\n...\n\n## i18n\n...\n\n## CI/CD\n...\n\n' +
-              '## Docker\n...\n\n## Kubernetes\n...\n\n## AWS\n...\n\n' +
-              '## Terraform\n...\n\n## Documentation\n...\n\n## Reviews\n...',
+            description: 'Four headings with `maxSections` set to 3',
+            code: '# Project\n\n## Setup\n\n## Testing\n\n## Deployment',
             language: 'markdown',
           },
         ],
@@ -86,10 +73,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Move topics into files in the `.claude/rules/` directory, such as git instructions into ' +
-        "`.claude/rules/git.md`. Claude Code loads rules files on its own, so CLAUDE.md doesn't " +
-        'import them. Add `paths` frontmatter to a rules file whose instructions apply only to ' +
-        'some files, so it loads only when Claude works with them.',
+        'Move Claude Code topics into separate files in `.claude/rules/`, which load without ' +
+        'imports. Add `paths` frontmatter for instructions that apply only to matching files.',
       optionExamples: [
         {
           description: 'Allow up to 30 sections before warning',

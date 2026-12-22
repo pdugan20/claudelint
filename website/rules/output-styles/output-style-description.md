@@ -1,10 +1,10 @@
 ---
-description: "Output style description must be at least 10 characters, written in third person, with no XML tags"
+description: "Output style description must be a string when specified"
 ---
 
 # output-style-description
 
-<RuleHeader description="Output style description must be at least 10 characters, written in third person, with no XML tags" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
+<RuleHeader description="Output style description must be a string when specified" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
 
 <llm-only>
 
@@ -16,42 +16,31 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule validates the `description` field in output style frontmatter. The description must be at least 10 characters long, written in third person, and must not contain XML-style tags. This is enforced via the OutputStyleFrontmatterSchema which applies `min(10)`, `noXMLTags()`, and `thirdPerson()` validators.
+The optional `description` field in output style frontmatter accepts a string. A short phrase or a first-person sentence is valid. A YAML list or mapping triggers a type error.
 
 ### Incorrect
 
-Description that is too short
+A list in the `description` field
 
 ```markdown
 ---
-name: concise-prose
-description: Brief
----
-```
-
-Description in first person
-
-```markdown
----
-name: concise-prose
-description: I write concise prose with short sentences
+description: [brief, direct]
 ---
 ```
 
 ### Correct
 
-Valid third-person description with sufficient length
+A valid string
 
 ```markdown
 ---
-name: concise-prose
-description: Produces concise prose with short, direct sentences
+description: Brief
 ---
 ```
 
 ## How To Fix
 
-Write the description in third person (e.g., "Produces..." not "I produce..."), ensure it is at least 10 characters, and remove any XML tags.
+Write `description` as a single string or omit the field.
 
 ## Related Rules
 

@@ -24,7 +24,7 @@ export const rule: Rule = {
   meta: {
     id: 'hooks-invalid-event',
     name: 'Hooks Invalid Event',
-    description: 'Hook events must be valid event names',
+    description: 'Hook event names must match events the agent supports',
     category: 'Hooks',
     severity: 'warn',
     fixable: false,
@@ -37,16 +37,14 @@ export const rule: Rule = {
       rationale:
         'Unrecognized event names mean the hook will never fire, silently failing to provide the intended automation.',
       details:
-        'This rule validates that the keys in the hooks object of `hooks/hooks.json`, ' +
-        '`.claude/settings.json`, and `.claude/settings.local.json` correspond to recognized ' +
-        'hook events. Files only Codex reads, `.codex/hooks.json`, the inline `[hooks]` tables ' +
-        'in `.codex/config.toml` and the hooks a Codex plugin bundles, are checked against ' +
-        "Codex's events: SessionStart, SessionEnd, SubagentStart, " +
-        'PreToolUse, PermissionRequest, PostToolUse, PreModelRequest, PostModelRequest, PreCompact, ' +
-        'PostCompact, UserPromptSubmit, SubagentStop, Stop and Interrupt. A plugin that ships both a ' +
-        'Claude Code and a Codex manifest shares hooks/hooks.json, so an event either agent runs is ' +
-        'accepted there. Claude Code also supports Interrupt when an interruption ends the main ' +
-        'turn. See the [Claude Code event list](https://claudelint.com/api/schemas#hook-events).',
+        'A misspelled event never triggers its hook.\n\n' +
+        '**Claude Code** — Settings files use [Claude Code ' +
+        'events](https://claudelint.com/api/schemas#hook-events), including `Interrupt` when ' +
+        'an interruption ends the main turn.\n\n' +
+        '**Codex** — Codex-only files use [Codex ' +
+        'events](https://learn.chatgpt.com/docs/hooks#hooks).\n\n' +
+        'A plugin with both manifests can use events supported by either agent in its shared ' +
+        '`hooks/hooks.json`.',
       examples: {
         incorrect: [
           {
@@ -64,7 +62,8 @@ export const rule: Rule = {
         ],
       },
       howToFix:
-        'Check the event spelling and capitalization against the event list for the agent that reads this file.',
+        'Check spelling and capitalization against the event list for the agent that reads the ' +
+        'file.',
       relatedRules: ['hooks-missing-script'],
     },
   },
