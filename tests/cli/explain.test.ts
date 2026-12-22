@@ -25,15 +25,19 @@ function runExplain(ruleId: string): { stdout: string; stderr: string; exitCode:
 }
 
 describe('explain command', () => {
-  it('shows inactive compatibility IDs as off in explanations and rule listings', () => {
+  it('explains how to remove an inactive rule', () => {
     const { stdout } = runExplain('agent-events');
     expect(stdout).toMatch(/Severity:\s+off/);
     expect(stdout).toContain('Remove `agent-events`');
+  });
+
+  it('lists inactive rules as off', () => {
     const listing = spawnSync(claudelintBin, ['list-rules', '--category', 'Agents'], {
       cwd: projectRoot,
       encoding: 'utf-8',
     });
-    expect(listing.stdout).toMatch(/off\s+agent-events/);
+    expect(listing.status).toBe(0);
+    expect(listing.stderr).toMatch(/off\s+agent-events/);
   });
 
   it('should print full documentation for a valid rule', () => {
