@@ -71,8 +71,8 @@ unsupported per-project worker option moves to a bounded root worker count.
 
 Retain these intentional deferrals:
 
-- TypeScript 7: current ts-jest requires TypeScript below 7, and TypeScript ESLint
-  requires below 6.1. Upgrade only after compatible lint/test tooling is available.
+- TypeScript 7 for linting: TypeScript ESLint requires below 6.1. Builds and type checks
+  moved to TypeScript 7 later, in PAT-472.
 - Vite 8: VitePress 1.6.4 declares Vite 5; keep the tested Vite 6 override pending a
   supported website migration.
 - Undici 8: release-it 21 depends on Undici 7; retain its compatible patched major.

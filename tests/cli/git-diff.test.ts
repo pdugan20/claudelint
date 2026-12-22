@@ -14,12 +14,12 @@ describe('Git file selection', () => {
     root = realpathSync(getTestDir());
     const env = { ...process.env };
     for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key];
-    jest.replaceProperty(process, 'env', env);
+    vi.spyOn(process, 'env', 'get').mockReturnValue(env);
     mkdirSync(join(root, 'subdir'));
-    jest.spyOn(process, 'cwd').mockReturnValue(join(root, 'subdir'));
+    vi.spyOn(process, 'cwd').mockReturnValue(join(root, 'subdir'));
   });
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   function initializeRepository() {

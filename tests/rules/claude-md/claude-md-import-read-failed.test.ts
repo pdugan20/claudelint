@@ -13,7 +13,7 @@ describe('claude-md-import-read-failed', () => {
   it('distinguishes a failed read from a missing import', async () => {
     const filePath = join(getTestDir(), 'CLAUDE.md');
     await writeFile(join(getTestDir(), 'notes.md'), '# Notes');
-    const read = jest
+    const read = vi
       .spyOn(files, 'readFileContent')
       .mockRejectedValueOnce(new Error('Read failed'));
     try {

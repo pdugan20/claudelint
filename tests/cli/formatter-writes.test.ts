@@ -4,16 +4,16 @@ import { formatPrettier } from '../../src/cli/utils/formatters/prettier';
 import { fixMarkdownlint } from '../../src/cli/utils/formatters/markdownlint';
 import { setupTestDir } from '../helpers/test-utils';
 
-const mockFormat = jest.fn();
-jest.mock('prettier', () => ({
+const mockFormat = vi.hoisted(() => vi.fn());
+vi.mock('prettier', () => ({
   resolveConfig: () => ({}),
   format: (...args: unknown[]) => mockFormat(...args),
 }));
-jest.mock('markdownlint/sync', () => ({
+vi.mock('markdownlint/sync', () => ({
   lint: ({ strings }: { strings?: Record<string, string> }) =>
     strings ? { [Object.keys(strings)[0]]: [{ fixInfo: {} }] } : {},
 }));
-jest.mock('markdownlint', () => ({
+vi.mock('markdownlint', () => ({
   applyFixes: (...args: unknown[]) => mockFormat(...args),
 }));
 

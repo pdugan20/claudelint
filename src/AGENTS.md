@@ -4,14 +4,16 @@
 
 ```bash
 npm run build            # Compile TypeScript to dist/
-npm run dev              # Watch mode (tsc --watch)
-npm test                 # Full Jest suite
-npm run test:watch       # Jest watch mode
+npm run dev              # Watch mode (TypeScript 7 compiler)
+npm test                 # Full Vitest suite
+npm run test:watch       # Vitest watch mode
 npm run test:validators  # Validator tests with coverage
 npm run test:schemas     # Schema tests with coverage
 npm run generate:types   # Regenerate rule index and ID types
 npm run check:self       # Build then run claudelint on itself
 ```
+
+The `typescript7` package is TypeScript 7, which builds and type checks the project. `typescript` stays on 6 for ESLint, ts-node and `scripts/check/api-examples.ts`, so run the npm scripts rather than `npx tsc`.
 
 ## Rule Authoring
 

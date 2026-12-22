@@ -160,7 +160,7 @@ describe('Config edge cases', () => {
   });
 
   it('skips project modules when the caller disables custom rules', () => {
-    const load = jest.spyOn(CustomRuleLoader.prototype, 'loadCustomRulesSync').mockReturnValue([]);
+    const load = vi.spyOn(CustomRuleLoader.prototype, 'loadCustomRulesSync').mockReturnValue([]);
     try {
       loadAndValidateConfig({ config: false, customRules: false });
       expect(load).not.toHaveBeenCalled();

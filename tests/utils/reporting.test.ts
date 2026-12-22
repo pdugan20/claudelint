@@ -1,14 +1,15 @@
+import type { MockInstance } from 'vitest';
 import { Reporter } from '../../src/utils/reporting/reporting';
 import { ValidationResult } from '../../src/validators/file-validator';
 
 describe('Reporter', () => {
   let reporter: Reporter;
-  let consoleLogSpy: jest.SpyInstance;
-  let consoleErrorSpy: jest.SpyInstance;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
 
   beforeEach(() => {
-    consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
-    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+    consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {

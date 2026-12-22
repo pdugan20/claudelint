@@ -3,7 +3,7 @@
  *
  * Captures the public API surface of claude-code-lint. If an export is added,
  * removed, or renamed in src/index.ts, this test will fail. Run
- * `npx jest --updateSnapshot` to accept intentional API surface changes.
+ * `npx vitest run --update` to accept intentional API surface changes.
  */
 
 import * as api from '../../src/index';

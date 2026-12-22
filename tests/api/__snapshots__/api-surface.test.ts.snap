@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Public API surface exports have not changed unexpectedly 1`] = `
+exports[`Public API surface > exports have not changed unexpectedly 1`] = `
 [
   "BUILTIN_FORMATTERS",
   "BaseFormatter",
@@ -17,7 +17,7 @@ exports[`Public API surface exports have not changed unexpectedly 1`] = `
 ]
 `;
 
-exports[`Utils API surface (claude-code-lint/utils) exports have not changed unexpectedly 1`] = `
+exports[`Utils API surface (claude-code-lint/utils) > exports have not changed unexpectedly 1`] = `
 [
   "ENV_VAR_PLACEHOLDER_RE",
   "HEADING_RE",

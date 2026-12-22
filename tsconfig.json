@@ -3,7 +3,7 @@
     "target": "ES2022",
     "module": "node20",
     "lib": ["ES2022"],
-    "types": ["node", "jest"],
+    "types": ["node"],
     "outDir": "./dist",
     "rootDir": "./src",
     "declaration": true,

@@ -32,7 +32,7 @@ const EXEMPT_FILES = new Set([
   'package.json',
   'package-lock.json',
   'tsconfig.json',
-  'jest.config.js',
+  'vitest.config.mts',
   '.eslintrc.json',
   '.prettierrc.json',
   '.gitignore',

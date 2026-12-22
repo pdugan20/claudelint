@@ -201,7 +201,7 @@ fi
 # 12. Validator tests
 if [ "$RUN_VALIDATOR_TESTS" = "1" ]; then
   run_check "Running validator tests"
-  npx jest tests/validators --passWithNoTests || fail_check "Validator tests failed."
+  npx vitest run tests/validators --passWithNoTests || fail_check "Validator tests failed."
   echo ""
 fi
 

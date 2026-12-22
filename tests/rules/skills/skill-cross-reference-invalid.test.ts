@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest';
 /**
  * Tests for skill-cross-reference-invalid rule
  */
@@ -5,16 +6,16 @@
 import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/skills/skill-cross-reference-invalid';
 
-jest.mock('fs', () => {
-  const actual = jest.requireActual('fs');
+vi.mock('fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs')>();
   return {
     ...actual,
-    existsSync: jest.fn(),
+    existsSync: vi.fn(),
   };
 });
 
 import * as fs from 'fs';
-const mockExistsSync = fs.existsSync as jest.MockedFunction<typeof fs.existsSync>;
+const mockExistsSync = fs.existsSync as MockedFunction<typeof fs.existsSync>;
 
 const ruleTester = new ClaudeLintRuleTester();
 

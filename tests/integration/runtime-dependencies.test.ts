@@ -5,7 +5,7 @@ import { join, resolve } from 'path';
 
 const root = resolve(__dirname, '../..');
 
-/** Exercise the emitted Node modules without Jest's module transforms or mocks. */
+/** Exercise the emitted Node modules without Vitest's module transforms or mocks. */
 function run(code: string, args: string[] = []): string {
   return execFileSync(process.execPath, ['-e', code, ...args], {
     cwd: root,

@@ -66,7 +66,7 @@ ignore:
   - "*.config.js"
   - "*.config.ts"
   - ".eslintrc.js"
-  - "jest.config.js"
+  - "vitest.config.mts"
 
 comment:
   layout: "reach,diff,flags,tree,footer"

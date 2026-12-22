@@ -65,7 +65,7 @@ describe('claude-md-import-circular', () => {
     writeFileSync(join(rulesDir, 'b.md'), '@self.md');
     writeFileSync(join(rulesDir, 'c.md'), '@self.md');
     writeFileSync(join(rulesDir, 'self.md'), '@a.md');
-    const read = jest.spyOn(files, 'readFileContent');
+    const read = vi.spyOn(files, 'readFileContent');
     try {
       await ruleTester.run('claude-md-import-circular', rule, {
         valid: [],

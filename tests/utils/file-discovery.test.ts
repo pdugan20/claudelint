@@ -6,6 +6,7 @@
  */
 
 import { writeFile, mkdir, symlink } from 'fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'os';
 import { findAllFormattableFiles } from '../../src/cli/utils/format-files';
 import { basename, join } from 'path';
@@ -150,7 +151,8 @@ describe('Recursive File Discovery', () => {
     });
 
     it("ignores the user's own ~/.claude/CLAUDE.md", async () => {
-      const homedir = jest.spyOn(os, 'homedir').mockReturnValue(getTestDir());
+      const homedir = vi.spyOn(os, 'homedir').mockReturnValue(getTestDir());
+      syncBuiltinESMExports();
       try {
         await writeTree(['.claude/CLAUDE.md', 'project/AGENTS.md']);
 
@@ -158,6 +160,7 @@ describe('Recursive File Discovery', () => {
         expect(files.map((file) => basename(file))).toEqual(['AGENTS.md']);
       } finally {
         homedir.mockRestore();
+        syncBuiltinESMExports();
       }
     });
 

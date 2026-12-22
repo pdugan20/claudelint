@@ -13,7 +13,7 @@ describe('GitHub Actions problem matcher', () => {
   it('captures the actual stylish file header and each following diagnostic', () => {
     const path = 'test files/CLAUDE.md';
     const filename = resolve(path);
-    const output = jest.spyOn(console, 'log').mockImplementation();
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       new Reporter({ color: false }).report(
         {

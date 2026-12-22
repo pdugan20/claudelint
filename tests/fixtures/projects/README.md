@@ -15,7 +15,7 @@ From the repository root, build the CLI and run the [fixture tests](../../integr
 
 ```bash
 npm run build
-npm test -- --runInBand tests/integration/fixture-projects.test.ts
+npm test -- --no-file-parallelism tests/integration/fixture-projects.test.ts
 ```
 
 To inspect an individual result, change to the fixture’s directory. For example, the following check should exit with status 1.

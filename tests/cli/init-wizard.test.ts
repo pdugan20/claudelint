@@ -3,23 +3,23 @@
  */
 
 // Mock ESM modules before importing InitWizard
-jest.mock('inquirer', () => ({
-  default: { prompt: jest.fn().mockResolvedValue({ useDefaults: true }) },
+vi.mock('inquirer', () => ({
+  default: { prompt: vi.fn().mockResolvedValue({ useDefaults: true }) },
   __esModule: true,
 }));
 
 // Mock chalk (ESM-only in v5)
-const identity = (s: string) => s;
-const chalkMock: Record<string, unknown> = {};
-const handler: ProxyHandler<typeof identity> = {
-  get: (_target, _prop) => new Proxy(identity, handler),
-  apply: (_target, _thisArg, args) => args[0],
-};
-const chalkProxy = new Proxy(identity, handler);
-chalkMock.default = chalkProxy;
-chalkMock.__esModule = true;
-jest.mock('chalk', () => chalkMock);
+const chalkMock = vi.hoisted(() => {
+  const identity = (s: string) => s;
+  const handler: ProxyHandler<typeof identity> = {
+    get: () => new Proxy(identity, handler),
+    apply: (_target, _thisArg, args) => args[0],
+  };
+  return { default: new Proxy(identity, handler) };
+});
+vi.mock('chalk', () => chalkMock);
 
+import { syncBuiltinESMExports } from 'node:module';
 import fs, { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
@@ -202,7 +202,7 @@ describe('InitWizard', () => {
       writeFileSync(path, '{}');
       const read = fs.readFileSync;
       let edited = false;
-      const spy = jest
+      const spy = vi
         .spyOn(fs, 'readFileSync')
         .mockImplementation((...args: Parameters<typeof read>) => {
           const contents = read(...args);
@@ -212,6 +212,7 @@ describe('InitWizard', () => {
           }
           return contents;
         });
+      syncBuiltinESMExports();
       try {
         await expect(
           new InitWizard(testDir).run({
@@ -224,6 +225,7 @@ describe('InitWizard', () => {
         expect(existsSync(join(testDir, '.claudelintrc.json'))).toBe(false);
       } finally {
         spy.mockRestore();
+        syncBuiltinESMExports();
       }
     }
   );
@@ -232,7 +234,7 @@ describe('InitWizard', () => {
     it('leaves hooks and scripts untouched when the user declines the optional steps', async () => {
       const {
         default: { prompt },
-      } = jest.requireMock('inquirer');
+      } = vi.mocked(await import('inquirer'), true);
       prompt.mockResolvedValueOnce({
         configStyle: 'strict',
         setupHooks: false,

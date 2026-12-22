@@ -3,8 +3,8 @@ import { verifyConstants } from '../../scripts/verify/claude-constants';
 import { log } from '../../scripts/util/logger';
 
 // The release check is live. The test suite must never call a signed-in CLI.
-jest.mock('node:child_process', () => ({ execFileSync: jest.fn() }));
-const run = jest.mocked(execFileSync);
+vi.mock('node:child_process', () => ({ execFileSync: vi.fn() }));
+const run = vi.mocked(execFileSync);
 const init = { type: 'system', subtype: 'init', tools: ['Bash', 'Read'] };
 const result = {
   type: 'result',
@@ -19,12 +19,12 @@ function respond(...events: unknown[]) {
 
 beforeEach(() => {
   run.mockReset();
-  jest.spyOn(log, 'info').mockImplementation(() => {});
-  jest.spyOn(log, 'pass').mockImplementation(() => {});
+  vi.spyOn(log, 'info').mockImplementation(() => {});
+  vi.spyOn(log, 'pass').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 it('checks both sets in one isolated session even with hundreds of MCP tools', () => {

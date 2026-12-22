@@ -25,7 +25,7 @@ export abstract class BaseFormatter implements Formatter {
 }
 
 // @public
-export const BUILTIN_FORMATTERS: readonly ["stylish", "json", "compact", "sarif", "github"];
+export const BUILTIN_FORMATTERS: readonly ['stylish', 'json', 'compact', 'sarif', 'github'];
 
 // @public (undocumented)
 export type BuiltinFormatterName = (typeof BUILTIN_FORMATTERS)[number];
