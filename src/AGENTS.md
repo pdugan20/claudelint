@@ -117,6 +117,14 @@ Coverage thresholds: 70% branches, 80% functions/lines/statements.
 - `src/utils/` — shared utilities (markdown parsing, frontmatter extraction, etc.)
 - `src/types/` — TypeScript type definitions
 
+## Rule page standards
+
+Follow [the contributor guide](../CONTRIBUTING.md#rule-page-standards). Keep the header within 100 characters.
+Aim for 40–60 words in details and at most 50 in the fix. Explain shared behavior once and label
+Claude Code and Codex differences separately. Pair correct and incorrect examples and test both.
+Run `npm run docs:generate`, `npm run check:rule-docs` and `npm run check:rule-coverage`.
+Review generated changes alongside the source.
+
 ## Rule Message Guidelines
 
 Messages in `context.report({ message })` are shown in the default CLI table. They must be concise problem statements.
@@ -148,9 +156,7 @@ Messages in `context.report({ message })` are shown in the default CLI table. Th
 
 - All rule IDs are kebab-case and prefixed by category: `skill-name`, `hook-event-type`
 - Rules delegate to Zod schemas where possible (thin wrapper pattern).
-  Thin-wrapper rules (e.g., `output-style-name`, `agent-events`) have empty `validate` functions
-  because the schema handles validation. They ARE disableable via config: schema errors with
-  matching rule IDs are deduplicated in `mergeSchemaValidationResult()`, the thin wrapper reports
-  with the ruleId, and `getResult()` respects `severity="off"`.
+  Schema-only fields such as `output-style-name` receive their rule ID through schema
+  validation. Exercise the file validator with `new ClaudeLintRuleTester(new ClaudeLint({ config: {} }))`.
 - `context.report()` takes `{ message, line?, column?, fix? }`
 - Fixable rules must provide a `fix` function in the report

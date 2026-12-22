@@ -1,315 +1,42 @@
-#!/usr/bin/env ts-node
+/** Audit the fields used by the page template, independent of Markdown layout. */
+import type { RuleMetadata } from '../../src/types/rule';
 
-/**
- * Audit rule documentation files for compliance with new template
- *
- * Checks:
- * 1. Metadata badges at top (not bottom table)
- * 2. Line count targets
- * 3. Example count limits
- * 4. Redundant sections
- * 5. Source code links
- * 6. Resource link format (must use "Rule Implementation" and "Rule Tests")
- */
+export function auditRuleDocs(meta: RuleMetadata) {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const { docs, description } = meta;
+  if (!description?.trim()) errors.push('Missing description');
+  else if ([...description].length > 100 || /[\r\n]/.test(description)) {
+    errors.push('Use a single-line description of at most 100 characters');
+  }
+  if (!docs) return { errors: [...errors, 'Missing docs'], warnings };
 
-import * as fs from 'fs';
-import * as path from 'path';
-import { log } from '../util/logger';
+  for (const field of ['summary', 'rationale', 'details', 'howToFix'] as const) {
+    if (!docs[field]?.trim()) errors.push(`Missing docs.${field}`);
+  }
+  if (!docs.relatedRules?.length) errors.push('Missing docs.relatedRules');
 
-interface AuditIssue {
-  file: string;
-  severity: 'error' | 'warning' | 'info';
-  issue: string;
-  line?: number;
+  for (const [field, limit] of [
+    ['details', 80],
+    ['howToFix', 50],
+  ] as const) {
+    const count = docs[field]?.match(/\S+/g)?.length ?? 0;
+    if (count > limit) warnings.push(`docs.${field} has ${count} words (target ${limit})`);
+  }
+
+  // Deprecated IDs have migration guidance but no behavior to demonstrate.
+  for (const kind of ['incorrect', 'correct'] as const) {
+    const samples = docs.examples?.[kind];
+    if (!Array.isArray(samples) || (!meta.deprecated && !samples.length)) {
+      errors.push(`Missing docs.examples.${kind}`);
+      continue;
+    }
+    if (samples.length > 2) warnings.push(`${samples.length} ${kind} examples (target 2)`);
+    for (const [index, sample] of samples.entries()) {
+      if (!sample.description?.trim() || !sample.code?.trim()) {
+        errors.push(`docs.examples.${kind}[${index}] needs a description and code`);
+      }
+    }
+  }
+  return { errors, warnings };
 }
-
-interface AuditResult {
-  file: string;
-  lineCount: number;
-  hasMetadataAtTop: boolean;
-  hasMetadataTable: boolean;
-  exampleCount: {
-    incorrect: number;
-    correct: number;
-  };
-  redundantSections: string[];
-  hasSourceLinks: boolean;
-  complexity: 'simple' | 'complex';
-  issues: AuditIssue[];
-}
-
-function auditRuleDoc(filePath: string): AuditResult {
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const lines = content.split('\n');
-  const lineCount = lines.length;
-
-  const result: AuditResult = {
-    file: path.basename(filePath),
-    lineCount,
-    hasMetadataAtTop: false,
-    hasMetadataTable: false,
-    exampleCount: { incorrect: 0, correct: 0 },
-    redundantSections: [],
-    hasSourceLinks: false,
-    complexity: 'simple',
-    issues: [],
-  };
-
-  // Check for metadata badges at top (within first 10 lines)
-  const topSection = lines.slice(0, 10).join('\n');
-  if (topSection.includes('**Severity**:') || topSection.includes('**Fixable**:')) {
-    result.hasMetadataAtTop = true;
-  }
-
-  // Check for old metadata table format
-  if (content.includes('## Metadata\n\n-')) {
-    result.hasMetadataTable = true;
-  }
-
-  // Count examples
-  let inCodeBlock = false;
-  let lastHeading = '';
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    // Track headings
-    if (line.startsWith('###')) {
-      lastHeading = line.toLowerCase();
-    }
-
-    // Check for redundant sections
-    if (line.startsWith('##')) {
-      const heading = line.toLowerCase();
-      if (heading.includes('benefits of') || heading.includes('why it matters') ||
-          heading.includes('why ') && heading.includes(' matters')) {
-        result.redundantSections.push(line.trim());
-      }
-      if (heading.includes('good directory patterns') || heading.includes('common directory structures')) {
-        result.redundantSections.push(line.trim());
-      }
-      if (heading.includes('migration steps') && !heading.includes('how to fix')) {
-        result.redundantSections.push(line.trim());
-      }
-    }
-
-    // Count examples
-    if (line.startsWith('```')) {
-      inCodeBlock = !inCodeBlock;
-      if (inCodeBlock) {
-        if (lastHeading.includes('incorrect') || lastHeading.includes('violation')) {
-          result.exampleCount.incorrect++;
-        } else if (lastHeading.includes('correct')) {
-          result.exampleCount.correct++;
-        }
-      }
-    }
-  }
-
-  // Check for source code links
-  if (content.includes('Rule Implementation') || content.includes('../../src/validators/')) {
-    result.hasSourceLinks = true;
-  }
-
-  // Check for non-standard Resource link format
-  const hasNonStandardImplementation = /^\- \[Implementation\]/m.test(content);
-  const hasNonStandardTests = /^\- \[Tests\]/m.test(content);
-
-  if (hasNonStandardImplementation || hasNonStandardTests) {
-    const wrongFormats = [];
-    if (hasNonStandardImplementation) wrongFormats.push('[Implementation]');
-    if (hasNonStandardTests) wrongFormats.push('[Tests]');
-
-    result.issues.push({
-      file: result.file,
-      severity: 'error',
-      issue: `Non-standard Resource link format: ${wrongFormats.join(', ')} - should use [Rule Implementation] and [Rule Tests]`,
-    });
-  }
-
-  // Determine complexity (simple heuristic: has options = complex)
-  const hasOptions = content.includes('## Options') &&
-                    !content.includes('does not have any configuration options');
-  result.complexity = hasOptions ? 'complex' : 'simple';
-
-  // Generate issues
-  const target = result.complexity === 'simple' ? 120 : 250;
-
-  if (!result.hasMetadataAtTop) {
-    result.issues.push({
-      file: result.file,
-      severity: 'error',
-      issue: 'Missing metadata badges at top (should be within first 10 lines)',
-    });
-  }
-
-  if (result.hasMetadataTable) {
-    result.issues.push({
-      file: result.file,
-      severity: 'error',
-      issue: 'Uses old metadata table format (## Metadata) - should use badges at top',
-    });
-  }
-
-  if (result.lineCount > target) {
-    const excess = result.lineCount - target;
-    result.issues.push({
-      file: result.file,
-      severity: 'warning',
-      issue: `Exceeds ${result.complexity} rule target of ${target} lines by ${excess} lines (${result.lineCount} total)`,
-    });
-  }
-
-  if (result.exampleCount.incorrect > 2) {
-    result.issues.push({
-      file: result.file,
-      severity: 'warning',
-      issue: `Too many incorrect examples (${result.exampleCount.incorrect}) - maximum 2 recommended`,
-    });
-  }
-
-  if (result.exampleCount.correct > 2) {
-    result.issues.push({
-      file: result.file,
-      severity: 'warning',
-      issue: `Too many correct examples (${result.exampleCount.correct}) - maximum 2 recommended`,
-    });
-  }
-
-  if (result.redundantSections.length > 0) {
-    result.issues.push({
-      file: result.file,
-      severity: 'warning',
-      issue: `Has redundant sections: ${result.redundantSections.join(', ')}`,
-    });
-  }
-
-  if (!result.hasSourceLinks) {
-    result.issues.push({
-      file: result.file,
-      severity: 'info',
-      issue: 'Missing source code links to implementation/tests',
-    });
-  }
-
-  return result;
-}
-
-function main() {
-  const rulesDir = path.join(__dirname, '../../website/rules');
-  const results: AuditResult[] = [];
-
-  // Find all rule docs
-  function findRuleDocs(dir: string): string[] {
-    const files: string[] = [];
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        files.push(...findRuleDocs(fullPath));
-      } else if (entry.name.endsWith('.md') && entry.name !== 'TEMPLATE.md' && entry.name !== 'index.md') {
-        files.push(fullPath);
-      }
-    }
-
-    return files;
-  }
-
-  const ruleDocs = findRuleDocs(rulesDir);
-  log.info(`Auditing ${ruleDocs.length} rule documentation files...`);
-  log.blank();
-
-  // Audit each doc
-  for (const docPath of ruleDocs) {
-    const result = auditRuleDoc(docPath);
-    results.push(result);
-  }
-
-  // Generate report
-  const errors = results.filter(r => r.issues.some(i => i.severity === 'error'));
-  const warnings = results.filter(r => r.issues.some(i => i.severity === 'warning'));
-  const clean = results.filter(r => r.issues.length === 0);
-
-  log.divider();
-  log.bold('AUDIT SUMMARY');
-  log.divider();
-  log.blank();
-  log.info(`Total docs: ${results.length}`);
-  log.info(`Clean: ${clean.length}`);
-  log.info(`With warnings: ${warnings.length}`);
-  log.info(`With errors: ${errors.length}`);
-  log.blank();
-
-  // Line count stats
-  const lineCounts = results.map(r => r.lineCount);
-  const avgLines = lineCounts.reduce((a, b) => a + b, 0) / lineCounts.length;
-  const underTarget = results.filter(r => r.lineCount <= (r.complexity === 'simple' ? 120 : 250));
-  const overTarget = results.filter(r => r.lineCount > (r.complexity === 'simple' ? 120 : 250));
-
-  log.info('LINE COUNT ANALYSIS:');
-  log.info(`  Average: ${Math.round(avgLines)} lines`);
-  log.info(`  Within target: ${underTarget.length} (${Math.round(underTarget.length / results.length * 100)}%)`);
-  log.info(`  Over target: ${overTarget.length} (${Math.round(overTarget.length / results.length * 100)}%)`);
-  log.blank();
-
-  // Metadata analysis
-  const withBadges = results.filter(r => r.hasMetadataAtTop).length;
-  const withTables = results.filter(r => r.hasMetadataTable).length;
-  const withSourceLinks = results.filter(r => r.hasSourceLinks).length;
-
-  log.info('TEMPLATE COMPLIANCE:');
-  log.info(`  With metadata badges (new format): ${withBadges} (${Math.round(withBadges / results.length * 100)}%)`);
-  log.info(`  With metadata table (old format): ${withTables} (${Math.round(withTables / results.length * 100)}%)`);
-  log.info(`  With source code links: ${withSourceLinks} (${Math.round(withSourceLinks / results.length * 100)}%)`);
-  log.blank();
-
-  // Redundant sections
-  const withRedundant = results.filter(r => r.redundantSections.length > 0).length;
-  log.info('REDUNDANT SECTIONS:');
-  log.info(`  Docs with redundant sections: ${withRedundant} (${Math.round(withRedundant / results.length * 100)}%)`);
-  log.blank();
-
-  // Priority list
-  log.divider();
-  log.bold('PRIORITY: DOCS NEEDING UPDATES');
-  log.divider();
-  log.blank();
-
-  // Sort by issue severity and line count
-  const prioritized = results
-    .filter(r => r.issues.length > 0)
-    .sort((a, b) => {
-      // Errors first
-      const aHasError = a.issues.some(i => i.severity === 'error');
-      const bHasError = b.issues.some(i => i.severity === 'error');
-      if (aHasError && !bHasError) return -1;
-      if (!aHasError && bHasError) return 1;
-
-      // Then by line count (most verbose first)
-      return b.lineCount - a.lineCount;
-    });
-
-  for (const result of prioritized) {
-    const target = result.complexity === 'simple' ? 120 : 250;
-    const status = result.lineCount > target ? `${result.lineCount}/${target}` : `${result.lineCount}/${target}`;
-
-    log.info(`${result.file} (${result.complexity}) ${status}`);
-
-    for (const issue of result.issues) {
-      if (issue.severity === 'error') {
-        log.bracket.fail(issue.issue);
-      } else if (issue.severity === 'warning') {
-        log.bracket.warn(issue.issue);
-      } else {
-        log.info(`  [INFO] ${issue.issue}`);
-      }
-    }
-    log.blank();
-  }
-
-  // Exit code
-  process.exit(errors.length > 0 ? 1 : 0);
-}
-
-main();

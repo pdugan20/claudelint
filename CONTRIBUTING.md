@@ -261,6 +261,18 @@ claudelint/
 
 See [the rule system](https://claudelint.com/development/rule-system) for implementation patterns.
 
+### Rule page standards
+
+Write the page in the rule metadata. The generator supplies the title, badges and links.
+
+- Keep `meta.description` on one line, at most 100 characters. State what the rule checks.
+- Aim for 40–60 words in `docs.details`. Shorter is fine for a simple rule. Explain the scope and important exceptions. Describe shared behavior once. When behavior differs, use separate **Claude Code** and **Codex** paragraphs.
+- Give a concrete repair in `docs.howToFix`. Keep option syntax in the options section. Supply `summary`, `rationale` and `relatedRules`.
+- Include a labeled incorrect example and a corresponding correct example. Show the smallest change that fixes the issue. State any nondefault limits or file locations the reader needs.
+- For each active rule, include nonempty `valid` and `invalid` case arrays in `ruleTester.run()` across its test file. Use `new ClaudeLintRuleTester(new ClaudeLint({ config: {} }))` for schema-only diagnostics. For retired IDs, document migration and test configuration compatibility.
+
+Run `npm run check:rule-docs` and `npm run check:rule-coverage`. CI blocks incomplete metadata, long headers, missing cases and stale pages. The audit warns above 80 words for details, 50 for fixes or two examples of either kind. Keep extra examples when they cover distinct behavior. Add self-contained samples to `tests/scripts/rule-examples.test.ts` and use fixtures for multi-file cases.
+
 ## Contributing skills
 
 Plugin skills live in `skills/<name>/SKILL.md`. A repository’s `.agents/skills/` and `.claude/skills/` are for local development.
