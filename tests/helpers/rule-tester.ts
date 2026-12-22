@@ -5,6 +5,7 @@
  * Automatically verifies that rules execute correctly and report expected errors.
  */
 
+import type { ClaudeLint } from '../../src';
 import { Rule, RuleContext, RuleIssue } from '../../src/types/rule';
 
 /**
@@ -53,6 +54,9 @@ interface TestCases {
  * RuleTester for declarative rule testing
  */
 export class ClaudeLintRuleTester {
+  /** Schema-backed fields report through the file validator. */
+  constructor(private readonly validator?: ClaudeLint) {}
+
   /**
    * Run tests for a rule
    *
@@ -104,6 +108,9 @@ export class ClaudeLintRuleTester {
   ): Promise<void> {
     const issues = await this.executeRule(rule, testCase);
 
+    if (!testCase.errors.length)
+      throw new Error(`Rule "${ruleName}" invalid case needs an expected error`);
+
     // Check error count
     if (issues.length !== testCase.errors.length) {
       const actualMessages = issues.map((issue) => issue.message).join('\n  - ');
@@ -150,6 +157,12 @@ export class ClaudeLintRuleTester {
    * Execute a rule and capture reported issues
    */
   private async executeRule(rule: Rule, testCase: BaseTestCase): Promise<RuleIssue[]> {
+    if (this.validator) {
+      const [result] = await this.validator.lintText(testCase.content, { filePath: testCase.filePath });
+      return result.messages
+        .filter((issue) => issue.ruleId === rule.meta.id)
+        .map(({ line, message }) => ({ line, message }));
+    }
     const issues: RuleIssue[] = [];
 
     // Create mock context
