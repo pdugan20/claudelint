@@ -113,7 +113,7 @@ describe('custom-rule-helpers', () => {
       // Bound a regression so a non-advancing search cannot hang the test process.
       const original = String.prototype.indexOf;
       let calls = 0;
-      const spy = jest.spyOn(String.prototype, 'indexOf').mockImplementation(function (
+      const spy = vi.spyOn(String.prototype, 'indexOf').mockImplementation(function (
         this: string,
         needle: string,
         position?: number

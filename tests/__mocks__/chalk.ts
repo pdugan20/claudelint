@@ -1,4 +1,4 @@
-// Mock for chalk to avoid ESM import issues in Jest
+// Plain chalk for every test (aliased in vitest.config.mts), so output has no color codes
 const chalk = {
   red: (str: string) => str,
   yellow: (str: string) => str,

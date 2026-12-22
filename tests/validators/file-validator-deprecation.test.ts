@@ -39,7 +39,7 @@ class TestValidator extends FileValidator {
 describe('FileValidator - Deprecation Tracking', () => {
   beforeEach(() => {
     // Clear any existing test rules
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Deprecated Rule Detection', () => {

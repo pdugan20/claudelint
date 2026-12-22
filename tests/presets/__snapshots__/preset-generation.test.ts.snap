@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`preset generation snapshot stability all.json matches snapshot 1`] = `
+exports[`preset generation > snapshot stability > all.json matches snapshot 1`] = `
 [
   "agent-body-too-short",
   "agent-description",
@@ -137,7 +137,7 @@ exports[`preset generation snapshot stability all.json matches snapshot 1`] = `
 ]
 `;
 
-exports[`preset generation snapshot stability recommended.json matches snapshot 1`] = `
+exports[`preset generation > snapshot stability > recommended.json matches snapshot 1`] = `
 [
   "agent-body-too-short",
   "agent-description",
@@ -274,7 +274,7 @@ exports[`preset generation snapshot stability recommended.json matches snapshot 
 ]
 `;
 
-exports[`preset generation snapshot stability strict.json matches snapshot 1`] = `
+exports[`preset generation > snapshot stability > strict.json matches snapshot 1`] = `
 [
   "agent-body-too-short",
   "agent-description",

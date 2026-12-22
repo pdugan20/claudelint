@@ -1,3 +1,4 @@
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'os';
 import * as files from '../../src/utils/filesystem/files';
 import * as markdown from '../../src/utils/formats/markdown';
@@ -16,8 +17,8 @@ describe('ClaudeMdValidator', () => {
     await writeFile(shared, '@missing.md');
     await writeFile(join(root, 'CLAUDE.md'), '@shared.md');
     await writeFile(join(root, 'CLAUDE.local.md'), '# Second\n@shared.md');
-    const read = jest.spyOn(files, 'readFileContent');
-    const parse = jest.spyOn(markdown, 'extractImportsWithLineNumbers');
+    const read = vi.spyOn(files, 'readFileContent');
+    const parse = vi.spyOn(markdown, 'extractImportsWithLineNumbers');
     try {
       const validator = new ClaudeMdValidator({ projectRoot: root });
       await validator.discoverFiles();
@@ -258,7 +259,8 @@ Content here.`
     });
     it('resolves imports starting at the home directory for all readers', async () => {
       const root = await realpath(getTestDir());
-      const home = jest.spyOn(os, 'homedir').mockReturnValue(root);
+      const home = vi.spyOn(os, 'homedir').mockReturnValue(root);
+      syncBuiltinESMExports();
       try {
         await writeFile(join(root, 'CLAUDE.md'), '@~/AGENTS.md');
         await writeFile(join(root, 'AGENTS.md'), '@missing.md');
@@ -268,6 +270,7 @@ Content here.`
         ]);
       } finally {
         home.mockRestore();
+        syncBuiltinESMExports();
       }
     });
 

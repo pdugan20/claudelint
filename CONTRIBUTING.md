@@ -492,7 +492,7 @@ If your PR changes the public API (adds/removes/modifies exports from `src/index
 
    This regenerates `etc/claude-code-lint.api.md`. Commit the updated report alongside your code changes.
 
-2. **Update the snapshot test** — run `npm test -- -u --testPathPatterns=api-surface` if you intentionally added or removed exports.
+2. **Update the snapshot test** — run `npm test -- tests/api/api-surface.test.ts --update` if you intentionally added or removed exports.
 
 3. **Add JSDoc comments** to any new public exports (enforced by ESLint).
 

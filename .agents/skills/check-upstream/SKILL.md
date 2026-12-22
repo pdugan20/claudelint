@@ -58,7 +58,7 @@ that these tests don't cover.
 ### Step 3: Run the conformance check
 
 Run `npm run check:upstream`, build the CLI, then run
-`npm test -- --runInBand tests/upstream` and `npm run check:schema-docs-coverage`.
+`npm test -- --no-file-parallelism tests/upstream` and `npm run check:schema-docs-coverage`.
 
 `check:upstream` covers hook events. The upstream tests also check tool names, schema
 keys, nested settings paths, field examples without silent stripping, and complete

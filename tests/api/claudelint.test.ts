@@ -84,7 +84,7 @@ describe('ClaudeLint', () => {
       cwd: tempDir,
       config: { targets: ['codex'], rules: { 'claude-md-codex-size': 'warn' } },
     });
-    const discover = jest.spyOn(files, 'findAgentsMdFiles');
+    const discover = vi.spyOn(files, 'findAgentsMdFiles');
     try {
       const check = async () =>
         (await api.lintFiles(['**/AGENTS.md'])).map((r) =>
@@ -112,7 +112,7 @@ describe('ClaudeLint', () => {
       '<!-- claudelint-disable-next-line claude-md-import-missing -->\n@shared.md'
     );
     writeFileSync(join(tempDir, 'CLAUDE.local.md'), '@shared.md');
-    const read = jest.spyOn(files, 'readFileContent');
+    const read = vi.spyOn(files, 'readFileContent');
     try {
       const check = async () =>
         (await api.lintFiles(['CLAUDE*.md'])).flatMap((r) =>
@@ -172,7 +172,7 @@ describe('ClaudeLint', () => {
 
   describe('constructor', () => {
     it('should create instance with default options', () => {
-      const cwd = jest.spyOn(process, 'cwd').mockReturnValue(tempDir);
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(tempDir);
       try {
         expect(new ClaudeLint()).toBeInstanceOf(ClaudeLint);
       } finally {
@@ -211,9 +211,9 @@ describe('ClaudeLint', () => {
     });
 
     it('should accept progress callbacks', () => {
-      const onStart = jest.fn();
-      const onProgress = jest.fn();
-      const onComplete = jest.fn();
+      const onStart = vi.fn();
+      const onProgress = vi.fn();
+      const onComplete = vi.fn();
 
       const linter = new ClaudeLint({
         cwd: tempDir,
@@ -328,9 +328,9 @@ describe('ClaudeLint', () => {
       writeFileSync(join(tempDir, 'file1.md'), '# File 1');
       writeFileSync(join(tempDir, 'file2.md'), '# File 2');
 
-      const onStart = jest.fn();
-      const onProgress = jest.fn();
-      const onComplete = jest.fn();
+      const onStart = vi.fn();
+      const onProgress = vi.fn();
+      const onComplete = vi.fn();
 
       const linter = new ClaudeLint({
         cwd: tempDir,

@@ -138,8 +138,9 @@ exports or intentional invalid fixtures were removed to silence those diagnostic
 
 ## Remaining dependency decisions
 
-- Keep TypeScript 6: `ts-jest@29.4.12` requires `<7`, and TypeScript ESLint 8.70 requires
-  `<6.1.0`. TypeScript 7 needs compatible test/lint tooling before installation.
+- TypeScript 7 builds and type checks the project through the `typescript7` alias, and
+  Vitest replaced Jest and ts-jest (PAT-472). TypeScript 6 stays installed for TypeScript
+  ESLint, which requires `<6.1.0`, and for ts-node and the API example check.
 - Keep VitePress 1.6.4 and its tested Vite 6 override. VitePress still declares Vite 5;
   forcing Vite 8 is a separate compatibility migration, not ordinary lock maintenance.
 - Keep release-it's Undici 7 override. Release-it 21 declares Undici 7.29.0; forcing

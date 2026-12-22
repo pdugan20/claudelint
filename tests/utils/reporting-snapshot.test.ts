@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 /**
  * Reporter Output Snapshot Tests
  *
@@ -10,12 +11,12 @@ import { ValidationResult } from '../../src/validators/file-validator';
 import { join } from 'path';
 
 describe('Reporter snapshot', () => {
-  let consoleLogSpy: jest.SpyInstance;
-  let consoleErrorSpy: jest.SpyInstance;
+  let consoleLogSpy: MockInstance;
+  let consoleErrorSpy: MockInstance;
 
   beforeEach(() => {
-    consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
-    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+    consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {

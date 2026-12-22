@@ -22,7 +22,7 @@ node bin/claudelint validate-plugin
 node bin/claudelint validate-skills --path skills/your-skill
 npm run sync:versions:check
 npm run test:skills:automated
-npm test -- --runInBand tests/skills/metadata.test.ts
+npm test -- --no-file-parallelism tests/skills/metadata.test.ts
 ```
 
 To try the checkout in a Claude Code session, run `claude --plugin-dir .`. Confirm the expected skill appears and try `/claudelint:validate-all`. For a marketplace installation, use the [host instructions](https://claudelint.com/integrations/claude-code-plugin) and record the version you tested. A marketplace copy can differ from your checkout.

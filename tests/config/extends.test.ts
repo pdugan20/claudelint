@@ -168,7 +168,7 @@ describe('loadConfigWithExtends', () => {
     createConfig('left.json', { extends: './base.json', overrides: [second] });
     createConfig('right.json', { extends: './base.json' });
     const entry = createConfig('project.json', { extends: ['./left.json', './right.json'] });
-    const read = jest.spyOn(configFiles, 'loadConfig');
+    const read = vi.spyOn(configFiles, 'loadConfig');
     try {
       const resolved = loadConfigWithExtends(entry);
       expect(read).toHaveBeenCalledTimes(4);
@@ -193,7 +193,7 @@ describe('loadConfigWithExtends', () => {
       parents = next.map((path) => './' + path);
     }
     const entry = createConfig('root.json', { extends: parents });
-    const read = jest.spyOn(configFiles, 'loadConfig');
+    const read = vi.spyOn(configFiles, 'loadConfig');
     try {
       expect(loadConfigWithExtends(entry).overrides).toHaveLength(1);
       expect(read).toHaveBeenCalledTimes(14);

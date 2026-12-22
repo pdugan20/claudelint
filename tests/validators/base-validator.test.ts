@@ -112,7 +112,7 @@ describe('BaseValidator config integration', () => {
       const unrelated = dirs.map((_, i) => join(root, 'src', 'sub-' + i, 'file.ts'));
       const prefixes = new Set(dirs.map((d) => d + sep));
       const validator = scope(unrelated);
-      const comparison = jest.spyOn(String.prototype, 'startsWith');
+      const comparison = vi.spyOn(String.prototype, 'startsWith');
       let checks: number;
       try {
         validator.scopeDirectories(dirs);

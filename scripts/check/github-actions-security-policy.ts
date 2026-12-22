@@ -114,6 +114,16 @@ const RENOVATE_ACTIVATED_CONTRACT = {
       description: 'Runtime and package-manager contracts require exception handling',
       matchManagers: ['npm'],
       matchPackageNames: ['node', 'npm', 'typescript', '@types/node'],
+      groupName: null,
+      dependencyDashboardApproval: true,
+      automerge: false,
+    },
+    {
+      description:
+        'Vitest and its coverage package update together and change native lockfile entries',
+      matchManagers: ['npm'],
+      matchPackageNames: ['vitest', '@vitest/coverage-istanbul'],
+      groupName: 'vitest',
       dependencyDashboardApproval: true,
       automerge: false,
     },

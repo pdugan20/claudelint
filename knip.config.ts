@@ -36,11 +36,6 @@ const config: KnipConfig = {
 
   // Ignore exports used only within the same file (common for utility modules)
   ignoreExportsUsedInFile: true,
-
-  // Plugin configuration
-  jest: {
-    config: ['jest.config.js'],
-  },
 };
 
 export default config;

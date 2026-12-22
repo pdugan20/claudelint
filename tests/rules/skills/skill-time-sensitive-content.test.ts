@@ -106,7 +106,7 @@ describe('skill-time-sensitive-content', () => {
   });
 
   it('counts whole calendar days at the configured threshold', async () => {
-    jest.useFakeTimers().setSystemTime(new Date(2024, 2, 1, 18, 30));
+    vi.useFakeTimers().setSystemTime(new Date(2024, 2, 1, 18, 30));
     try {
       await ruleTester.run('skill-time-sensitive-content', rule, {
         valid: [
@@ -122,7 +122,7 @@ describe('skill-time-sensitive-content', () => {
         ],
       });
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

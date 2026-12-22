@@ -96,7 +96,7 @@ describe('lintText reports real problems', () => {
   it('keeps the package prefix for primary and related files within the workspace', async () => {
     const root = getTestDir();
     const cwd = join(root, 'packages', 'docs');
-    jest.replaceProperty(process, 'env', { ...process.env, GITHUB_WORKSPACE: root });
+    vi.spyOn(process, 'env', 'get').mockReturnValue({ ...process.env, GITHUB_WORKSPACE: root });
     mkdirSync(cwd, { recursive: true });
     const [result] = await lintText('@missing.md', { filePath: join(cwd, 'CLAUDE.md') });
     const message = { ...result.messages[0], importLocation: { file: 'child #1.md', line: 3 } };
@@ -135,10 +135,10 @@ describe('lintText reports real problems', () => {
     );
   });
   beforeEach(() => {
-    jest.spyOn(process, 'cwd').mockReturnValue(getTestDir());
+    vi.spyOn(process, 'cwd').mockReturnValue(getTestDir());
   });
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it.each([
@@ -233,7 +233,7 @@ describe('lintText and lint check the hooks files a Codex plugin names', () => {
 
   beforeEach(() => {
     plugin = mkdtempSync(join(tmpdir(), 'claudelint-api-codex-hooks-'));
-    jest.spyOn(process, 'cwd').mockReturnValue(plugin);
+    vi.spyOn(process, 'cwd').mockReturnValue(plugin);
     mkdirSync(join(plugin, 'hooks'));
     writeFileSync(
       join(plugin, 'plugin.json'),
@@ -246,7 +246,7 @@ describe('lintText and lint check the hooks files a Codex plugin names', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     rmSync(plugin, { recursive: true, force: true });
   });
 

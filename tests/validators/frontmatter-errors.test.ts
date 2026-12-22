@@ -87,7 +87,7 @@ describe('frontmatter validation', () => {
       for (const path of [bad, other]) mkdirSync(dirname(path), { recursive: true });
       writeFileSync(bad, '---\nname: [broken\n---\n');
       writeFileSync(other, content({ ...valid, [file === rule ? 'paths' : 'name']: null }));
-      const cwd = jest.spyOn(process, 'cwd').mockReturnValue(getTestDir());
+      const cwd = vi.spyOn(process, 'cwd').mockReturnValue(getTestDir());
       const validator = new Validator({ config: {} });
       cwd.mockRestore();
       const result = await validator.validate();

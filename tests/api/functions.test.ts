@@ -12,10 +12,10 @@ describe('Functional API', () => {
   let tempDir: string;
   beforeEach(() => {
     tempDir = getTestDir();
-    jest.spyOn(process, 'cwd').mockReturnValue(tempDir);
+    vi.spyOn(process, 'cwd').mockReturnValue(tempDir);
   });
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe('lint', () => {

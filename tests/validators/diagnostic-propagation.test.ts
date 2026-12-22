@@ -89,8 +89,8 @@ describe('Diagnostic Propagation', () => {
       };
 
       // Spy on console methods (excluding console.log which Reporter may use)
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       try {
         const validator = new ClaudeMdValidator({ path: filePath, config });
@@ -122,8 +122,8 @@ describe('Diagnostic Propagation', () => {
         },
       };
 
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       try {
         const validator1 = new ClaudeMdValidator({ path: file1, config });

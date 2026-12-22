@@ -1,15 +1,15 @@
-// Mock for ora to avoid ESM import issues in Jest
+// Silent ora for every test (aliased in vitest.config.mts), so output has no spinner
 const oraMock = {
-  start: jest.fn().mockReturnThis(),
-  stop: jest.fn().mockReturnThis(),
-  succeed: jest.fn().mockReturnThis(),
-  fail: jest.fn().mockReturnThis(),
-  warn: jest.fn().mockReturnThis(),
-  info: jest.fn().mockReturnThis(),
+  start: vi.fn().mockReturnThis(),
+  stop: vi.fn().mockReturnThis(),
+  succeed: vi.fn().mockReturnThis(),
+  fail: vi.fn().mockReturnThis(),
+  warn: vi.fn().mockReturnThis(),
+  info: vi.fn().mockReturnThis(),
   text: '',
 };
 
-const ora = jest.fn(() => oraMock);
+const ora = vi.fn(() => oraMock);
 
 export default ora;
 export type Ora = typeof oraMock;

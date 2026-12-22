@@ -21,7 +21,7 @@ See `src/AGENTS.md` and `website/AGENTS.md` for component-specific guidance.
 ```bash
 npm run build            # Compile TypeScript to dist/
 npm run dev              # Watch mode
-npm test                 # Jest test suite
+npm test                 # Vitest test suite
 npm run lint             # All linters in parallel (TS, Vue, CSS, MD, pkg)
 npm run lint:fix         # Auto-fix all linters
 npm run format:check     # Prettier check
