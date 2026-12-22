@@ -135,7 +135,12 @@ function renderRuleExplanation(meta: RuleMetadata): void {
   }
 
   // Metadata table
-  const severityLabel = meta.severity === 'error' ? chalk.red('error') : chalk.yellow('warning');
+  const severityLabel =
+    meta.severity === 'off'
+      ? chalk.gray('off')
+      : meta.severity === 'error'
+        ? chalk.red('error')
+        : chalk.yellow('warning');
   output.push(`  ${chalk.dim('Severity:')}  ${severityLabel}`);
   output.push(`  ${chalk.dim('Category:')}  ${meta.category}`);
   output.push(`  ${chalk.dim('Fixable:')}   ${meta.fixable ? 'yes' : 'no'}`);

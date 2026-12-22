@@ -25,6 +25,17 @@ function runExplain(ruleId: string): { stdout: string; stderr: string; exitCode:
 }
 
 describe('explain command', () => {
+  it('shows inactive compatibility IDs as off in explanations and rule listings', () => {
+    const { stdout } = runExplain('agent-events');
+    expect(stdout).toMatch(/Severity:\s+off/);
+    expect(stdout).toContain('Remove `agent-events`');
+    const listing = spawnSync(claudelintBin, ['list-rules', '--category', 'Agents'], {
+      cwd: projectRoot,
+      encoding: 'utf-8',
+    });
+    expect(listing.stdout).toMatch(/off\s+agent-events/);
+  });
+
   it('should print full documentation for a valid rule', () => {
     const { stdout, exitCode } = runExplain('skill-frontmatter-unknown-keys');
 
