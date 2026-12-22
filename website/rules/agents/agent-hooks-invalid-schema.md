@@ -1,71 +1,30 @@
 ---
-description: "Hook configuration in agents.json violates schema requirements"
+description: "Deprecated. Use agent-hooks to validate hooks in agent frontmatter."
 ---
 
 # agent-hooks-invalid-schema
 
-<RuleHeader description="Hook configuration in agents.json violates schema requirements" severity="error" :fixable="false" :configurable="false" category="Agents" />
+<RuleHeader description="Deprecated. Use agent-hooks to validate hooks in agent frontmatter." severity="off" :fixable="false" :configurable="false" category="Agents" />
 
 <llm-only>
 
-Severity: error · Recommended: error · Fixable: no · Configurable: no
+Severity: off · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+[Claude Code subagents](/validators/agents) · Off in recommended
 
 ## Rule Details
 
-This rule checks that hooks declared in agents.json have the correct structure and all required fields. Hook objects must include valid event names (e.g., PreToolUse, PostToolUse, SessionStart, TaskCompleted) and properly structured matchers. Validation is performed by AgentsValidator.validateFrontmatter() using the shared validateSettingsHooks() utility. Invalid hook schemas cause runtime failures when the agent framework attempts to register event handlers.
-
-### Incorrect
-
-Hook with missing required command field
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      { "matcher": "Bash" }
-    ]
-  }
-}
-```
-
-Hook with invalid event name
-
-```json
-{
-  "hooks": {
-    "OnStart": [
-      { "matcher": ".*", "command": "echo hi" }
-    ]
-  }
-}
-```
-
-### Correct
-
-Properly structured hook with all required fields
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      { "matcher": "Bash", "command": "echo pre-check" }
-    ]
-  }
-}
-```
+Agent hooks live in Markdown frontmatter. The `agent-hooks` rule checks event names, matcher groups and handler fields together. This legacy ID never ran an independent check. The ID remains available until v2.
 
 ## How To Fix
 
-Ensure each hook entry has a valid event name key (PreToolUse, PostToolUse, PostToolUseFailure, PermissionRequest, UserPromptSubmit, Notification, Stop, SubagentStart, SubagentStop, PreCompact, SessionStart, SessionEnd, TeammateIdle, or TaskCompleted) and that each matcher object includes the required fields.
+Remove `agent-hooks-invalid-schema` from your configuration. To customize hook validation, set the severity of `agent-hooks`. Keep any existing `agent-hooks` setting.
 
 ## Related Rules
 
 - [`agent-hooks`](/rules/agents/agent-hooks)
-- [`hooks-invalid-event`](/rules/hooks/hooks-invalid-event)
 
 ## Resources
 

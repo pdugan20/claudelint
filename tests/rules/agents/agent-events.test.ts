@@ -1,29 +1,16 @@
-/**
- * Tests for agent-events rule
- */
-
-import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
+import '../../../src/rules';
 import { rule } from '../../../src/rules/agents/agent-events';
-
-const ruleTester = new ClaudeLintRuleTester();
+import { validateConfig } from '../../../src/utils/config/types';
 
 describe('agent-events', () => {
-  it('should pass validation tests', async () => {
-    await ruleTester.run('agent-events', rule, {
-      valid: [
-        {
-          content:
-            '---\nname: my-agent\ndescription: Test agent for validation\nevents:\n  - on_error\n---\n# Agent',
-          filePath: '/test/agents/my-agent.md',
-        },
-        {
-          content:
-            '---\nname: my-agent\ndescription: Test agent for validation\nevents:\n  - on_error\n  - on_success\n  - on_timeout\n---\n# Agent',
-          filePath: '/test/agents/my-agent.md',
-        },
-      ],
-
-      invalid: [],
-    });
+  it('accepts the legacy ID and warns only when explicitly enabled', () => {
+    expect(rule.meta.severity).toBe('off');
+    expect(validateConfig({ rules: { 'agent-events': 'off' } })).toEqual([]);
+    expect(validateConfig({ rules: { 'agent-events': 'error' } })).toEqual([
+      expect.objectContaining({
+        severity: 'warning',
+        message: expect.stringContaining('deprecated'),
+      }),
+    ]);
   });
 });

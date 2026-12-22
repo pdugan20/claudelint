@@ -1,52 +1,26 @@
 ---
-description: "Output style examples must be an array of strings"
+description: "Deprecated. Output style frontmatter has no examples field."
 ---
 
 # output-style-examples
 
-<RuleHeader description="Output style examples must be an array of strings" severity="error" :fixable="false" :configurable="false" category="Output Styles" />
+<RuleHeader description="Deprecated. Output style frontmatter has no examples field." severity="off" :fixable="false" :configurable="false" category="Output Styles" />
 
 <llm-only>
 
-Severity: error · Recommended: error · Fixable: no · Configurable: no
+Severity: off · Recommended: off · Fixable: no · Configurable: no
 
 </llm-only>
 
-[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended
+[Claude Code Output Styles](/validators/output-styles) · Off in recommended
 
 ## Rule Details
 
-This rule validates the `examples` field in output style frontmatter. The field must be an array of strings, where each string demonstrates the style in action. This is enforced via the OutputStyleFrontmatterSchema which validates the field as an array of strings.
-
-### Incorrect
-
-Examples as a single string instead of array
-
-```markdown
----
-name: concise-prose
-description: A concise prose style
-examples: "Be brief."
----
-```
-
-### Correct
-
-Examples as an array of strings
-
-```markdown
----
-name: concise-prose
-description: A concise prose style
-examples:
-  - "Use short sentences."
-  - "Lead with the key point."
----
-```
+The output style schema has no `examples` field. This rule never validated examples. You can include examples in the Markdown body of an output style. The ID remains available until v2.
 
 ## How To Fix
 
-Change the `examples` field to a YAML array of strings. Each entry should be a short demonstration of the output style.
+Remove `output-style-examples` from your configuration. No replacement is required.
 
 ## Related Rules
 

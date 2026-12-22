@@ -306,7 +306,7 @@ for (const rule of rules) {
   const status = level === 'off' ? 'Off in recommended' : 'Enabled in recommended';
   const facts = `Severity: ${severity} · Recommended: ${level} · Fixable: ${fixable ? 'yes' : 'no'} · Configurable: ${schema ? 'yes' : 'no'}`;
   const badges = [
-    severity === 'error' ? 'Error' : 'Warning',
+    severity === 'off' ? 'Deprecated' : severity === 'error' ? 'Error' : 'Warning',
     ...(fixable ? ['Fixable'] : []),
     ...(schema ? ['Configurable'] : []),
   ];

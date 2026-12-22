@@ -9,7 +9,7 @@
         severity === 'error' ? 'rule-header-badge-error' : 'rule-header-badge-warning',
       ]"
     >
-      {{ severity === 'error' ? 'Error' : 'Warning' }}
+      {{ severity === 'off' ? 'Deprecated' : severity === 'error' ? 'Error' : 'Warning' }}
     </span>
     <span v-if="fixable" class="rule-header-badge rule-header-badge-fixable"> Fixable </span>
     <span v-if="configurable" class="rule-header-badge rule-header-badge-configurable">
@@ -21,7 +21,7 @@
 <script setup lang="ts">
 defineProps<{
   description: string;
-  severity: 'error' | 'warn' | 'warning';
+  severity: 'error' | 'warn' | 'warning' | 'off';
   fixable: boolean;
   configurable: boolean;
   category: string;

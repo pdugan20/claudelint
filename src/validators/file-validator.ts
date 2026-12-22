@@ -764,9 +764,8 @@ export abstract class FileValidator {
    * ```
    */
   protected isRuleEnabledInConfig(ruleId: RuleId): boolean {
-    // If no config resolver, rule is enabled (default behavior)
     if (!this.configResolver || !this.currentFile) {
-      return true;
+      return RuleRegistry.get(ruleId)?.severity !== 'off';
     }
 
     return this.configResolver.isRuleEnabled(ruleId, this.currentFile);

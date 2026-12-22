@@ -70,7 +70,7 @@ export const rule: Rule = {
       howToFix:
         'Supply the fields for the handler type. Use `command` for a command hook, `url` for ' +
         'HTTP, and both `server` and `tool` for a Codex MCP hook.',
-      relatedRules: ['agent-hooks-invalid-schema', 'agent-hooks'],
+      relatedRules: ['agent-hooks'],
     },
   },
 

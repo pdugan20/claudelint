@@ -1,30 +1,16 @@
-/**
- * Tests for agent-hooks-invalid-schema rule
- */
-
-import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
+import '../../../src/rules';
 import { rule } from '../../../src/rules/agents/agent-hooks-invalid-schema';
-
-const ruleTester = new ClaudeLintRuleTester();
+import { validateConfig } from '../../../src/utils/config/types';
 
 describe('agent-hooks-invalid-schema', () => {
-  it('should pass validation tests', async () => {
-    await ruleTester.run('agent-hooks-invalid-schema', rule, {
-      valid: [
-        // Any content
-        {
-          content: '{}',
-          filePath: '/test/agents.json',
-        },
-      ],
-
-      invalid: [
-        // Note: This rule is a no-op placeholder. The actual validation is implemented
-        // in AgentsValidator.validateFrontmatter() which uses the shared validateSettingsHooks() utility.
-        // This rule exists to document the validation that occurs in the validator,
-        // but the validate function itself does nothing as the work is done elsewhere
-        // in the validation pipeline.
-      ],
-    });
+  it('accepts the legacy ID and warns only when explicitly enabled', () => {
+    expect(rule.meta.severity).toBe('off');
+    expect(validateConfig({ rules: { 'agent-hooks-invalid-schema': 'off' } })).toEqual([]);
+    expect(validateConfig({ rules: { 'agent-hooks-invalid-schema': 'error' } })).toEqual([
+      expect.objectContaining({
+        severity: 'warning',
+        message: expect.stringContaining('agent-hooks'),
+      }),
+    ]);
   });
 });

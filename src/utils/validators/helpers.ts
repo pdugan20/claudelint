@@ -53,22 +53,24 @@ export function hasVariableExpansion(path: string): boolean {
 export function validateSettingsHooks(
   hooks: Record<
     string,
-    Array<{
-      matcher?: string;
-      hooks: Array<{
-        type: string;
-        command?: string;
-        url?: string;
-        prompt?: string;
-        agent?: string;
-        timeout?: number;
-      }>;
-    }>
+    | Array<{
+        matcher?: string;
+        hooks: Array<{
+          type: string;
+          command?: string;
+          url?: string;
+          prompt?: string;
+          agent?: string;
+          timeout?: number;
+        }>;
+      }>
+    | undefined
   >
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
   for (const [eventName, hookMatchers] of Object.entries(hooks)) {
+    if (!hookMatchers) continue;
     // Validate event name
     if (!(VALID_HOOK_EVENTS as readonly string[]).includes(eventName)) {
       issues.push({

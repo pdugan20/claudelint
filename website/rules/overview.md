@@ -204,9 +204,9 @@ npx claudelint check-all --fix
 | [`agent-body-too-short`](/rules/agents/agent-body-too-short) | off | warn | No |
 | [`agent-description`](/rules/agents/agent-description) | error | error | No |
 | [`agent-disallowed-tools`](/rules/agents/agent-disallowed-tools) | error | error | No |
-| [`agent-events`](/rules/agents/agent-events) | error | error | No |
+| [`agent-events`](/rules/agents/agent-events) | off | off | No |
 | [`agent-hooks`](/rules/agents/agent-hooks) | error | error | No |
-| [`agent-hooks-invalid-schema`](/rules/agents/agent-hooks-invalid-schema) | error | error | No |
+| [`agent-hooks-invalid-schema`](/rules/agents/agent-hooks-invalid-schema) | off | off | No |
 | [`agent-model`](/rules/agents/agent-model) | warn | warn | No |
 | [`agent-name`](/rules/agents/agent-name) | error | error | No |
 | [`agent-name-filename-mismatch`](/rules/agents/agent-name-filename-mismatch) | error | error | No |
@@ -231,7 +231,7 @@ npx claudelint check-all --fix
 |---|---|---|---|
 | [`output-style-body-too-short`](/rules/output-styles/output-style-body-too-short) | off | warn | No |
 | [`output-style-description`](/rules/output-styles/output-style-description) | error | error | No |
-| [`output-style-examples`](/rules/output-styles/output-style-examples) | error | error | No |
+| [`output-style-examples`](/rules/output-styles/output-style-examples) | off | off | No |
 | [`output-style-missing-guidelines`](/rules/output-styles/output-style-missing-guidelines) | off | warn | No |
 | [`output-style-name`](/rules/output-styles/output-style-name) | error | error | No |
 | [`output-style-name-directory-mismatch`](/rules/output-styles/output-style-name-directory-mismatch) | off | error | No |

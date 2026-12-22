@@ -65,7 +65,6 @@ Nest each handler under the matcher group’s `hooks` key. Give command handlers
 
 ## Related Rules
 
-- [`agent-hooks-invalid-schema`](/rules/agents/agent-hooks-invalid-schema)
 - [`hooks-invalid-event`](/rules/hooks/hooks-invalid-event)
 
 ## Resources

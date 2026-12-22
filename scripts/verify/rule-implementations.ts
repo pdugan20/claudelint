@@ -37,7 +37,7 @@ function analyzeRule(filePath: string): StubRule | null {
   const category = filePath.split('/rules/')[1]?.split('/')[0] || 'unknown';
 
   // Skip deprecated rules
-  if (content.includes('deprecated: true')) {
+  if (/deprecated:\s*(?:true|\{)/.test(content)) {
     return null;
   }
 

@@ -45,7 +45,6 @@ Write `description` as a single string or omit the field.
 ## Related Rules
 
 - [`output-style-name`](/rules/output-styles/output-style-name)
-- [`output-style-examples`](/rules/output-styles/output-style-examples)
 
 ## Resources
 
