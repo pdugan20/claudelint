@@ -10,9 +10,9 @@ description: "LSP language IDs cannot be empty"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code LSP](/validators/lsp)
 
-[Claude Code LSP](/validators/lsp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

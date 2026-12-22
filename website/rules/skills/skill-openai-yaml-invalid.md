@@ -10,9 +10,9 @@ description: "A skill's agents/openai.yaml is invalid"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex skill metadata](/validators/skills)
 
-[Codex skill metadata](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

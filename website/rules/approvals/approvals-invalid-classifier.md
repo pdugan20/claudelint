@@ -10,9 +10,9 @@ description: "Classifier def.yml must match the Claude Approvals definition form
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Approvals](/validators/approvals)
 
-[Claude Code Approvals](/validators/approvals) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -10,9 +10,9 @@ description: "WebSocket URLs should use ws:// or wss:// protocol"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code MCP servers](/validators/mcp)
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

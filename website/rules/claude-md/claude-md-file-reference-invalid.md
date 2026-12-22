@@ -10,9 +10,9 @@ description: "File path referenced in CLAUDE.md does not exist"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Project instructions](/validators/claude-md)
 
-[Project instructions](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

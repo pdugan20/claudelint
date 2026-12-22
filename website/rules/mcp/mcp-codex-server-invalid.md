@@ -10,9 +10,9 @@ description: "Codex MCP servers must use valid settings for a single transport"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex MCP servers](/validators/mcp)
 
-[Codex MCP servers](/validators/mcp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

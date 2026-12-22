@@ -10,9 +10,9 @@ description: "Inline hook commands must use ${CLAUDE_PLUGIN_ROOT} for portable s
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code plugin files](/validators/plugin)
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

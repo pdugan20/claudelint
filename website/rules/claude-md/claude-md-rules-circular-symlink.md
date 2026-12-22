@@ -10,9 +10,9 @@ description: "Import path contains a circular or excessive symlink chain"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code rules files](/validators/claude-md)
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

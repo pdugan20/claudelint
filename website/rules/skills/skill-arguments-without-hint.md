@@ -10,9 +10,9 @@ description: "Skills using $ARGUMENTS or positional parameters should include an
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

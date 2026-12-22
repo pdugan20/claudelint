@@ -10,9 +10,9 @@ description: "Deprecated. Output style frontmatter has no examples field."
 
 Severity: off · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Output Styles](/validators/output-styles)
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

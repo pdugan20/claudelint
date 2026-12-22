@@ -10,9 +10,9 @@ description: "Output style name must be a string when specified"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Output Styles](/validators/output-styles)
 
-[Claude Code Output Styles](/validators/output-styles) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

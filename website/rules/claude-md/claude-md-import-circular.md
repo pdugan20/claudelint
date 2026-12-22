@@ -10,9 +10,9 @@ description: "Circular import detected between Claude.md files"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Instructions read by Claude Code](/validators/claude-md)
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

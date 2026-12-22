@@ -10,9 +10,9 @@ description: "Skill description must be at least 10 characters, written in third
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

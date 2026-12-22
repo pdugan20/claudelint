@@ -10,9 +10,9 @@ description: "LSP extension mappings must start with a dot"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code LSP](/validators/lsp)
 
-[Claude Code LSP](/validators/lsp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -10,9 +10,9 @@ description: "Path pattern is overly broad"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code rules files](/validators/claude-md)
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

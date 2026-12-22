@@ -10,9 +10,9 @@ description: "Codex plugin paths must start with ./ and point to existing files 
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex plugin manifests](/validators/plugin)
 
-[Codex plugin manifests](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -50,6 +50,7 @@ function pageInfo(file: string) {
   );
   const main = tags('main')[0] ?? byClass('VPHome')[0];
   const bodyLinks = main ? DomUtils.getElementsByTagName('a', main.children) : [];
+  const ruleBadges = byClass('rule-header-badges')[0];
   const text = (node: typeof main) => DomUtils.textContent(node).replace(/\s+/g, ' ').trim();
   return {
     links: tags('a')
@@ -62,6 +63,7 @@ function pageInfo(file: string) {
     bodyLinks: bodyLinks.map((link) => link.attribs.href?.split('#')[0]),
     agentOnly: tags('llm-only').length,
     badges: byClass('rule-header-badge').map(text),
+    afterRuleBadges: ruleBadges && DomUtils.nextElementSibling(ruleBadges)?.attribs.id,
     cards: byClass('rule-card').map((card) => ({
       link: card.attribs.href,
       badges: DomUtils.getElementsByTagName('span', card.children).map(text),
@@ -303,17 +305,14 @@ for (const rule of rules) {
   const route = `/rules/${category}/${id}`;
   const page = pages.get(route);
   const md = exportsByRoute.get(route);
-  const status = level === 'off' ? 'Off in recommended' : 'Enabled in recommended';
   const facts = `Severity: ${severity} · Recommended: ${level} · Fixable: ${fixable ? 'yes' : 'no'} · Configurable: ${schema ? 'yes' : 'no'}`;
   const badges = [
     severity === 'off' ? 'Deprecated' : severity === 'error' ? 'Error' : 'Warning',
     ...(fixable ? ['Fixable'] : []),
     ...(schema ? ['Configurable'] : []),
   ];
-  check(
-    page?.badges.join() === badges.join() && page.text.includes(status),
-    `${id}: incorrect page badges`
-  );
+  check(page?.badges.join() === badges.join(), `${id}: incorrect page badges`);
+  check(page?.afterRuleBadges === 'rule-details', `${id}: expected Rule Details after badges`);
   check(
     md?.includes(facts) && md.includes(`](/validators/${category})`),
     `${id}: incorrect Markdown facts`
@@ -330,7 +329,8 @@ for (const rule of rules) {
   );
   const validator = '/validators/' + category;
   for (const card of pages.get(validator)?.cards.filter((card) => card.link === route) ?? []) {
-    const expected = level === 'off' ? [badges[0], status, ...badges.slice(1)] : badges;
+    const expected =
+      level === 'off' ? [badges[0], 'Off in recommended', ...badges.slice(1)] : badges;
     check(
       !pages.get(validator)?.text.includes(facts),
       `${validator}: duplicate Markdown facts for ${id}`

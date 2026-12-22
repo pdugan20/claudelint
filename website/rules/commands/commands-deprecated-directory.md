@@ -10,9 +10,9 @@ description: "Legacy commands directory; prefer skills for new work"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Commands](/validators/commands)
 
-[Claude Code Commands](/validators/commands) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

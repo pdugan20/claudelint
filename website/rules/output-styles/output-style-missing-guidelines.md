@@ -10,9 +10,9 @@ description: "Output style should include a \"Guidelines\" or \"Format\" section
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Output Styles](/validators/output-styles)
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -10,9 +10,9 @@ description: ".claude/approvals.yml must match the Claude Approvals policy forma
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Approvals](/validators/approvals)
 
-[Claude Code Approvals](/validators/approvals) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

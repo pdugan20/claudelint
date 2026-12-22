@@ -10,9 +10,9 @@ description: "subagentStatusLine is no longer a documented Claude Code setting"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Settings](/validators/settings)
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

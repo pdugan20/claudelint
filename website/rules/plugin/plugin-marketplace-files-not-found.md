@@ -10,9 +10,9 @@ description: "Relative plugin source path does not resolve to a valid plugin dir
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code plugin files](/validators/plugin)
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

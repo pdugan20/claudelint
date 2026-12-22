@@ -10,9 +10,9 @@ description: "The commands field uses the legacy flat-file format"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code plugin files](/validators/plugin)
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

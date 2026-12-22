@@ -10,9 +10,9 @@ description: "Hook event names must match events the agent supports"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Hook definitions](/validators/hooks)
 
-[Hook definitions](/validators/hooks) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

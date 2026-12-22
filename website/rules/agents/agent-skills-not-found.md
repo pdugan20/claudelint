@@ -10,9 +10,9 @@ description: "Referenced skill does not exist in .claude/skills directory"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

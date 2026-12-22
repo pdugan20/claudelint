@@ -119,11 +119,9 @@ export function generateRulePage(meta: RuleMetadata): string {
   );
   parts.push('');
 
-  // Keep the badges accessible to clients that consume the Markdown export.
-  parts.push('<llm-only>', '', ruleFacts(meta), '', '</llm-only>', '');
+  // Keep the validator link and preset information in the Markdown export.
   const scope = `[${scopeLabel(meta)}](/validators/${categoryDir})`;
-  const status = docs.recommended ? 'Enabled in recommended' : 'Off in recommended';
-  parts.push(`${scope} · ${status}`, '');
+  parts.push('<llm-only>', '', ruleFacts(meta), '', scope, '', '</llm-only>', '');
 
   // Rule Details
   parts.push('## Rule Details');

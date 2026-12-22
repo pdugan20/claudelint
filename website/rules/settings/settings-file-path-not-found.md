@@ -10,9 +10,9 @@ description: "The apiKeyHelper path must point to an existing file"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Settings](/validators/settings)
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

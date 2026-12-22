@@ -10,9 +10,9 @@ description: "Skill description should start with an action verb and include suf
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

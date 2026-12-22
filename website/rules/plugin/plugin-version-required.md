@@ -10,9 +10,9 @@ description: "Plugin version is recommended and should not be empty"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code plugin files](/validators/plugin)
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

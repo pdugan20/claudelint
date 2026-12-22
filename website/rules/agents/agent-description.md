@@ -10,9 +10,9 @@ description: "Agent description must be at least 10 characters"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

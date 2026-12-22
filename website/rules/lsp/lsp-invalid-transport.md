@@ -10,9 +10,9 @@ description: "LSP transport type must be \"stdio\" or \"socket\""
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code LSP](/validators/lsp)
 
-[Claude Code LSP](/validators/lsp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

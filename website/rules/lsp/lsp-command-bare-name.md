@@ -10,9 +10,9 @@ description: "LSP server commands should use explicit paths instead of bare name
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code LSP](/validators/lsp)
 
-[Claude Code LSP](/validators/lsp) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

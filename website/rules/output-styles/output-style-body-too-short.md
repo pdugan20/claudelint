@@ -10,9 +10,9 @@ description: "Output style body content should meet minimum length requirements"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code Output Styles](/validators/output-styles)
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

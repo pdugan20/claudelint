@@ -10,9 +10,9 @@ description: "Instruction file exceeds the configured heading limit"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
-</llm-only>
+[Project instructions](/validators/claude-md)
 
-[Project instructions](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

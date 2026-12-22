@@ -10,9 +10,9 @@ description: "Codex MCP server settings contain an unrecognized key"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex MCP servers](/validators/mcp)
 
-[Codex MCP servers](/validators/mcp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

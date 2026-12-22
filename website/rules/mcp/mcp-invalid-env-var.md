@@ -10,9 +10,9 @@ description: "Environment variables must use proper expansion syntax"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code MCP servers](/validators/mcp)
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

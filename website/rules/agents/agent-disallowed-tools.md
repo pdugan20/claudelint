@@ -10,9 +10,9 @@ description: "The disallowedTools field accepts a string or a list of tool names
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

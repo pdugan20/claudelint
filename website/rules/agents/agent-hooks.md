@@ -10,9 +10,9 @@ description: "Agent hooks must be an object with event name keys"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

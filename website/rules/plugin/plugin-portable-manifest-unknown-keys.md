@@ -10,9 +10,9 @@ description: "A portable plugin.json has top-level keys its Agent Plugins versio
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Agent Plugins manifests](/validators/plugin)
 
-[Agent Plugins manifests](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

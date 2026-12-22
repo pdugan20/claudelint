@@ -10,9 +10,9 @@ description: "Path pattern uses backslashes instead of forward slashes"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code rules files](/validators/claude-md)
 
-[Claude Code rules files](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 
