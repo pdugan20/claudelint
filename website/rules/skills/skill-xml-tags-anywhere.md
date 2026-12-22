@@ -10,9 +10,9 @@ description: "XML tags in SKILL.md can cause prompt injection"
 
 Severity: error · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

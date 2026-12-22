@@ -10,9 +10,9 @@ description: "Skill names should identify a specific task or target"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

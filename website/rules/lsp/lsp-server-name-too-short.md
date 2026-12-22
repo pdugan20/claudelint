@@ -10,9 +10,9 @@ description: "LSP server names should be descriptive"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code LSP](/validators/lsp)
 
-[Claude Code LSP](/validators/lsp) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

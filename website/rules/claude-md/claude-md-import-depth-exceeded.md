@@ -10,9 +10,9 @@ description: "Import chain is deeper than Claude Code follows"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: yes
 
-</llm-only>
+[Instructions read by Claude Code](/validators/claude-md)
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

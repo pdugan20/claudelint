@@ -10,9 +10,9 @@ description: "Skill names allow up to 64 lowercase letters, digits and hyphens"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

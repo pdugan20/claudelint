@@ -10,9 +10,9 @@ description: "Plugin name is required and cannot be empty"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code plugin files](/validators/plugin)
 
-[Claude Code plugin files](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

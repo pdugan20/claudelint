@@ -10,9 +10,9 @@ description: "Referenced file in markdown link does not exist"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

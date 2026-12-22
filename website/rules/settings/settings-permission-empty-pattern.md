@@ -10,9 +10,9 @@ description: "Tool(pattern) syntax should not have empty patterns"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code Settings](/validators/settings)
 
-[Claude Code Settings](/validators/settings) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

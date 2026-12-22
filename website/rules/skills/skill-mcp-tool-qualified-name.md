@@ -10,9 +10,9 @@ description: "MCP tools in allowed-tools should use qualified mcp__server__tool 
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

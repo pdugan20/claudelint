@@ -10,9 +10,9 @@ description: "Deprecated. Agent frontmatter has no events field."
 
 Severity: off · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

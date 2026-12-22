@@ -10,9 +10,9 @@ description: "A portable plugin.json does not match the Agent Plugins manifest s
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Agent Plugins manifests](/validators/plugin)
 
-[Agent Plugins manifests](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

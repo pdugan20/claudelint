@@ -10,9 +10,9 @@ description: "The optional context field accepts only \"fork\""
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

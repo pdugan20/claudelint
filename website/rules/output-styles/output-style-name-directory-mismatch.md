@@ -10,9 +10,9 @@ description: "Legacy output style name must match its directory"
 
 Severity: error · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Output Styles](/validators/output-styles)
 
-[Claude Code Output Styles](/validators/output-styles) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

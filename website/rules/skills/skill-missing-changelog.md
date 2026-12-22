@@ -10,9 +10,9 @@ description: "Skill directory lacks CHANGELOG.md"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: no
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -10,9 +10,9 @@ description: "Hook scripts must reference existing files"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Hook definitions](/validators/hooks)
 
-[Hook definitions](/validators/hooks) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

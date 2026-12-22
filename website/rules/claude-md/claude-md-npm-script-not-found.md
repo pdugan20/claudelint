@@ -10,9 +10,9 @@ description: "Referenced npm or pnpm script is missing from the nearest package.
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Project instructions](/validators/claude-md)
 
-[Project instructions](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

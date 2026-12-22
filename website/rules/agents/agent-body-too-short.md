@@ -10,9 +10,9 @@ description: "Agent body content should meet minimum length requirements"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

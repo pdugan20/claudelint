@@ -10,9 +10,9 @@ description: "SKILL.md body exceeds the configured line limit"
 
 Severity: warn · Recommended: off · Fixable: no · Configurable: yes
 
-</llm-only>
+[Skill files](/validators/skills)
 
-[Skill files](/validators/skills) · Off in recommended
+</llm-only>
 
 ## Rule Details
 

@@ -10,9 +10,9 @@ description: "Unknown key in a skill's agents/openai.yaml"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex skill metadata](/validators/skills)
 
-[Codex skill metadata](/validators/skills) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

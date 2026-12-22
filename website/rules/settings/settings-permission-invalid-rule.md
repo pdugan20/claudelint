@@ -10,9 +10,9 @@ description: "Permission rules must use valid Tool(pattern) syntax"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code Settings](/validators/settings)
 
-[Claude Code Settings](/validators/settings) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

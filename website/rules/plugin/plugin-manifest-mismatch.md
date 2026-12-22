@@ -10,9 +10,9 @@ description: "A plugin's manifests disagree on its name or version"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code, Codex and portable manifests](/validators/plugin)
 
-[Claude Code, Codex and portable manifests](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

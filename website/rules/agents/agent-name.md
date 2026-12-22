@@ -10,9 +10,9 @@ description: "Agent names allow up to 64 lowercase letters, digits and hyphens"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code subagents](/validators/agents)
 
-[Claude Code subagents](/validators/agents) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

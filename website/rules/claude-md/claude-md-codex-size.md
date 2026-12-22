@@ -10,9 +10,9 @@ description: "Combined project instructions exceed the Codex size limit"
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
-</llm-only>
+[Codex instructions](/validators/claude-md)
 
-[Codex instructions](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

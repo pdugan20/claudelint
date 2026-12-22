@@ -10,9 +10,9 @@ description: "MCP transport type must be one of the supported values"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Claude Code MCP servers](/validators/mcp)
 
-[Claude Code MCP servers](/validators/mcp) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

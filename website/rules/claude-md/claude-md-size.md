@@ -10,9 +10,9 @@ description: "Claude Code instruction files should stay below the per-file chara
 
 Severity: warn · Recommended: warn · Fixable: no · Configurable: yes
 
-</llm-only>
+[Instructions read by Claude Code](/validators/claude-md)
 
-[Instructions read by Claude Code](/validators/claude-md) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 

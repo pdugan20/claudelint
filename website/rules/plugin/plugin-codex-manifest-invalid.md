@@ -10,9 +10,9 @@ description: "Codex plugin settings must use valid JSON and field types"
 
 Severity: error · Recommended: error · Fixable: no · Configurable: no
 
-</llm-only>
+[Codex plugin manifests](/validators/plugin)
 
-[Codex plugin manifests](/validators/plugin) · Enabled in recommended
+</llm-only>
 
 ## Rule Details
 
