@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rule count: 132
+ * Rule count: 134
  */
 
 /**
@@ -116,6 +116,7 @@ export type RuleId =
   | 'skill-body-missing-usage-section'
   | 'skill-body-too-long'
   | 'skill-body-word-count'
+  | 'skill-command-path-not-found'
   | 'skill-context'
   | 'skill-cross-reference-invalid'
   | 'skill-dangerous-command'
@@ -137,6 +138,7 @@ export type RuleId =
   | 'skill-name'
   | 'skill-name-directory-mismatch'
   | 'skill-naming-inconsistent'
+  | 'skill-npm-script-not-found'
   | 'skill-openai-yaml-invalid'
   | 'skill-openai-yaml-unknown-keys'
   | 'skill-overly-generic-name'
@@ -255,6 +257,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'skill-body-missing-usage-section',
   'skill-body-too-long',
   'skill-body-word-count',
+  'skill-command-path-not-found',
   'skill-context',
   'skill-cross-reference-invalid',
   'skill-dangerous-command',
@@ -276,6 +279,7 @@ export const ALL_RULE_IDS: readonly RuleId[] = [
   'skill-name',
   'skill-name-directory-mismatch',
   'skill-naming-inconsistent',
+  'skill-npm-script-not-found',
   'skill-openai-yaml-invalid',
   'skill-openai-yaml-unknown-keys',
   'skill-overly-generic-name',

@@ -1,5 +1,5 @@
 {
-  "total": 132,
+  "total": 134,
   "categoryCount": 11,
   "categories": {
     "claude-md": {
@@ -8,7 +8,7 @@
     },
     "skills": {
       "display": "Skills",
-      "count": 45
+      "count": 47
     },
     "settings": {
       "display": "Settings",
