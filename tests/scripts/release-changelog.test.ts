@@ -4,11 +4,16 @@ import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import emojiRegex from 'emoji-regex';
 
+// Git sets GIT_DIR for hooks. Left in place, it points these commands at the real repository.
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+);
+
 describe('release changelog configuration', () => {
   let directory: string;
 
   function git(...args: string[]): void {
-    execFileSync('git', args, { cwd: directory, stdio: 'pipe' });
+    execFileSync('git', args, { cwd: directory, env, stdio: 'pipe' });
   }
 
   function commit(message: string): void {
@@ -57,7 +62,7 @@ describe('release changelog configuration', () => {
     `,
           directory,
         ],
-        { cwd: resolve(__dirname, '../..'), encoding: 'utf8' }
+        { cwd: resolve(__dirname, '../..'), env, encoding: 'utf8' }
       )
     );
   }
