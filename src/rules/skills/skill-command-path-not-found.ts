@@ -43,19 +43,25 @@ const cleaned = (token: string): string =>
   token.replace(/^['"(]+|['"),;:]+$/g, '').replace(/(?::\d+(?:-\d+)?|#.*)$/, '');
 
 /** The nearest folder with a .git entry, or else the nearest with a package.json. */
-function findProjectRoot(start: string): string | undefined {
+function findProjectRoot(start: string, dependsOn?: (path: string) => void): string | undefined {
   let packageRoot: string | undefined;
   for (let dir = start; ; dir = dirname(dir)) {
+    dependsOn?.(join(dir, '.git'));
+    dependsOn?.(join(dir, 'package.json'));
     if (existsSync(join(dir, '.git'))) return dir;
     if (!packageRoot && existsSync(join(dir, 'package.json'))) packageRoot = dir;
     if (dirname(dir) === dir) return packageRoot;
   }
 }
 
+/** Drops a trailing shell comment, but keeps a # inside quotes. */
+const withoutComment = (code: string): string =>
+  code.replace(/^((?:[^'"#]|'[^']*'|"[^"]*"|(?<=\S)#)*?)\s#.*$/, '$1');
+
 /** Files a line of shell or an inline code span refers to. */
 function* pathsIn(code: string): Generator<{ path: string; isCommand: boolean }> {
   if (/^\s*#/.test(code) || changesDirectory(code)) return;
-  for (const command of code.split(/&&|\|\||[;|]/)) {
+  for (const command of withoutComment(code).split(/&&|\|\||[;|]/)) {
     const tokens = command
       .trim()
       .replace(/^\$\s+/, '')
@@ -158,7 +164,7 @@ export const rule: Rule = {
     } catch {
       return;
     }
-    const root = findProjectRoot(skillDir);
+    const root = findProjectRoot(skillDir, context.dependsOn);
     if (!root) return;
     const { ignorePaths = [] } = context.options as SkillCommandPathNotFoundOptions;
     const isIgnored = (path: string): boolean =>

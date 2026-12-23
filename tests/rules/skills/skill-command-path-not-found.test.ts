@@ -43,6 +43,7 @@ describe('skill-command-path-not-found', () => {
       bash('cd web && node scripts/build.mjs'),
       bash('cd web\nnode scripts/build.mjs'),
       bash('# node scripts/gone.mjs'),
+      bash('node scripts/check.mjs # replaces scripts/gone.mjs'),
       FRONTMATTER + 'Read `docs/guide.md:12` and `docs/guide.md#setup`.',
       FRONTMATTER + 'Writes `dist/report.json`.',
       FRONTMATTER + 'Other projects keep it in `lib/thing.ts`.',
@@ -65,6 +66,7 @@ describe('skill-command-path-not-found', () => {
           bash('npx tsx --no-warnings scripts/gone.mjs --all'),
           bash('npm test && ./scripts/gone.mjs'),
           FRONTMATTER + 'Run `python3 scripts/gone.mjs`.',
+          bash('echo "a # b" && node scripts/gone.mjs # run it'),
         ].map((content) => ({
           content,
           filePath,
@@ -84,7 +86,7 @@ describe('skill-command-path-not-found', () => {
     });
   });
 
-  it('reruns when the first folder of a path appears', () => {
+  it('reruns when the first folder of a path or a nested repository appears', () => {
     const dependencies = new Set<string>();
     void rule.validate({
       filePath,
@@ -93,7 +95,9 @@ describe('skill-command-path-not-found', () => {
       report: () => undefined,
       dependsOn: (path) => dependencies.add(path),
     });
-    expect([...dependencies].some((path) => path.endsWith(join('', 'lib')))).toBe(true);
+    for (const name of ['lib', '.git', 'package.json']) {
+      expect([...dependencies].some((path) => path.endsWith(name))).toBe(true);
+    }
   });
 
   it('names the file and line for a supporting document', async () => {
