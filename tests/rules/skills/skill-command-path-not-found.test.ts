@@ -41,6 +41,7 @@ describe('skill-command-path-not-found', () => {
       bash('node scripts/<name>.mjs'),
       bash('node "$SCRIPT"'),
       bash('cd web && node scripts/build.mjs'),
+      bash('cd web\nnode scripts/build.mjs'),
       bash('# node scripts/gone.mjs'),
       FRONTMATTER + 'Read `docs/guide.md:12` and `docs/guide.md#setup`.',
       FRONTMATTER + 'Writes `dist/report.json`.',
@@ -81,6 +82,18 @@ describe('skill-command-path-not-found', () => {
         },
       ],
     });
+  });
+
+  it('reruns when the first folder of a path appears', () => {
+    const dependencies = new Set<string>();
+    void rule.validate({
+      filePath,
+      fileContent: FRONTMATTER + 'Read `lib/gone.md`.',
+      options: {},
+      report: () => undefined,
+      dependsOn: (path) => dependencies.add(path),
+    });
+    expect([...dependencies].some((path) => path.endsWith(join('', 'lib')))).toBe(true);
   });
 
   it('names the file and line for a supporting document', async () => {

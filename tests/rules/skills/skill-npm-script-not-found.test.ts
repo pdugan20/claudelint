@@ -33,6 +33,11 @@ describe('skill-npm-script-not-found', () => {
         { filePath, content: FRONTMATTER + 'Run `npm run release:check`.' },
         { filePath, content: FRONTMATTER + 'Run `npm run lint --workspace web`.' },
         { filePath, content: FRONTMATTER + 'Run `npm test`.' },
+        { filePath, content: FRONTMATTER + 'Run `cd web && npm run web:build`.' },
+        {
+          filePath,
+          content: FRONTMATTER + '```bash\ncd web\nnpm run web:build\n```\n\nRun `npm run build`.',
+        },
         {
           filePath: join(root, '.agents/skills/release-check/notes.md'),
           content: 'npm run missing',
@@ -48,6 +53,12 @@ describe('skill-npm-script-not-found', () => {
           filePath,
           content: FRONTMATTER + '```bash\nnpm run build\nnpm run relase:check\n```',
           errors: [{ message: 'npm script "relase:check" does not exist in package.json' }],
+        },
+        {
+          filePath,
+          content:
+            FRONTMATTER + '```bash\ncd web\n```\n\n```bash\nnpm run missing\n```',
+          errors: [{ message: 'npm script "missing" does not exist in package.json' }],
         },
         {
           filePath: join(root, '.claude/skills/release-check/SKILL.md'),

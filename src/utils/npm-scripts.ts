@@ -32,6 +32,11 @@ export function findPackageScripts(
   return null;
 }
 
+/** Whether a line of shell or prose runs cd, so later commands run in another folder. */
+export function changesDirectory(line: string): boolean {
+  return /(?:^|[`;&|(])\s*(?:\$\s+)?cd\s+\S/.test(line);
+}
+
 /**
  * Extract `npm run <script>` references with line numbers from markdown.
  * Skips references inside code block comments (lines starting with #).
@@ -58,8 +63,16 @@ export function extractNpmRunReferences(content: string): Array<{ script: string
   ]);
   const values = new Set(['--loglevel', '--script-shell', '--reporter', '--workspace-concurrency']);
 
+  // After a cd, the script belongs to another package until the code block ends.
+  let isElsewhere = false;
   for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(?:`{3}|~{3})/.test(lines[i])) isElsewhere = false;
     if (/^\s*#/.test(lines[i])) continue;
+    if (changesDirectory(lines[i])) {
+      isElsewhere = /^\s*(?:\$\s+)?cd\s/.test(lines[i]);
+      continue;
+    }
+    if (isElsewhere) continue;
     for (const match of lines[i].matchAll(/(?:^|[\s`;&|])(?:npm|pnpm)(?=\s)/g)) {
       const tail = lines[i].slice(match.index + match[0].length).split(/[`;&|#]/, 1)[0];
       const tokens = (tail.match(/"[^"\n]*"|'[^'\n]*'|[^\s]+/g) ?? []).map((token) =>

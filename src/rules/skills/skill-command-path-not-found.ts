@@ -9,6 +9,7 @@ import { existsSync, realpathSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { z } from 'zod';
 import { markdownLines, unlinkedCodeSpans } from '../../utils/formats/markdown';
+import { changesDirectory } from '../../utils/npm-scripts';
 import { isProjectSkillFile, skillDocuments } from '../../utils/filesystem/skill-documents';
 
 export interface SkillCommandPathNotFoundOptions {
@@ -53,7 +54,7 @@ function findProjectRoot(start: string): string | undefined {
 
 /** Files a line of shell or an inline code span refers to. */
 function* pathsIn(code: string): Generator<{ path: string; isCommand: boolean }> {
-  if (/^\s*#/.test(code) || /(?:^|[;&|]\s*)cd\s/.test(code)) return;
+  if (/^\s*#/.test(code) || changesDirectory(code)) return;
   for (const command of code.split(/&&|\|\||[;|]/)) {
     const tokens = command
       .trim()
@@ -74,10 +75,13 @@ function* pathsIn(code: string): Generator<{ path: string; isCommand: boolean }>
 }
 
 function* codeIn(content: string): Generator<{ code: string; line: number }> {
+  // After a cd, relative paths point somewhere else until the block ends.
+  let isElsewhere = false;
   for (const line of markdownLines(content)) {
-    if (line.kind === 'code' && SHELL_LANGUAGES.has(line.language)) {
-      yield { code: line.code, line: line.number };
-    }
+    if (line.kind !== 'code') isElsewhere = false;
+    if (line.kind !== 'code' || !SHELL_LANGUAGES.has(line.language)) continue;
+    isElsewhere ||= changesDirectory(line.code);
+    if (!isElsewhere) yield { code: line.code, line: line.number };
   }
   for (const { raw, line } of unlinkedCodeSpans(content)) {
     yield { code: raw.replace(/^`+\s?|\s?`+$/g, ''), line };
@@ -172,7 +176,9 @@ export const rule: Rule = {
           candidates.forEach((candidate) => context.dependsOn?.(candidate));
           if (candidates.some((candidate) => existsSync(candidate))) continue;
           const [folder] = path.split('/');
-          if (!isCommand && !bases.some((base) => existsSync(join(base, folder)))) continue;
+          const folders = bases.map((base) => join(base, folder));
+          folders.forEach((path) => context.dependsOn?.(path));
+          if (!isCommand && !folders.some((path) => existsSync(path))) continue;
 
           reported.add(path);
           const isSkillFile = name === 'SKILL.md';
