@@ -95,6 +95,7 @@ npx claudelint check-all --fix
 | [`skill-body-missing-usage-section`](/rules/skills/skill-body-missing-usage-section) | off | warn | No |
 | [`skill-body-too-long`](/rules/skills/skill-body-too-long) | off | warn | No |
 | [`skill-body-word-count`](/rules/skills/skill-body-word-count) | off | warn | No |
+| [`skill-command-path-not-found`](/rules/skills/skill-command-path-not-found) | off | warn | No |
 | [`skill-context`](/rules/skills/skill-context) | error | error | No |
 | [`skill-cross-reference-invalid`](/rules/skills/skill-cross-reference-invalid) | warn | warn | No |
 | [`skill-dangerous-command`](/rules/skills/skill-dangerous-command) | error | error | No |
@@ -116,6 +117,7 @@ npx claudelint check-all --fix
 | [`skill-name`](/rules/skills/skill-name) | error | error | No |
 | [`skill-name-directory-mismatch`](/rules/skills/skill-name-directory-mismatch) | error | error | Yes |
 | [`skill-naming-inconsistent`](/rules/skills/skill-naming-inconsistent) | off | warn | No |
+| [`skill-npm-script-not-found`](/rules/skills/skill-npm-script-not-found) | error | error | No |
 | [`skill-overly-generic-name`](/rules/skills/skill-overly-generic-name) | warn | warn | No |
 | [`skill-path-traversal`](/rules/skills/skill-path-traversal) | warn | warn | No |
 | [`skill-readme-forbidden`](/rules/skills/skill-readme-forbidden) | error | error | No |

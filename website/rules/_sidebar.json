@@ -116,6 +116,10 @@
         "link": "/rules/skills/skill-body-word-count"
       },
       {
+        "text": "skill-command-path-not-found",
+        "link": "/rules/skills/skill-command-path-not-found"
+      },
+      {
         "text": "skill-context",
         "link": "/rules/skills/skill-context"
       },
@@ -198,6 +202,10 @@
       {
         "text": "skill-naming-inconsistent",
         "link": "/rules/skills/skill-naming-inconsistent"
+      },
+      {
+        "text": "skill-npm-script-not-found",
+        "link": "/rules/skills/skill-npm-script-not-found"
       },
       {
         "text": "skill-overly-generic-name",

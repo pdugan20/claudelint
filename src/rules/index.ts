@@ -7,7 +7,7 @@
  * Run 'npm run generate:types' to regenerate
  *
  * @generated
- * Rules registered: 132
+ * Rules registered: 134
  */
 
 import { RuleRegistry } from '../utils/rules/registry';
@@ -108,6 +108,7 @@ import { rule as skill_body_long_code_block_rule } from './skills/skill-body-lon
 import { rule as skill_body_missing_usage_section_rule } from './skills/skill-body-missing-usage-section';
 import { rule as skill_body_too_long_rule } from './skills/skill-body-too-long';
 import { rule as skill_body_word_count_rule } from './skills/skill-body-word-count';
+import { rule as skill_command_path_not_found_rule } from './skills/skill-command-path-not-found';
 import { rule as skill_context_rule } from './skills/skill-context';
 import { rule as skill_cross_reference_invalid_rule } from './skills/skill-cross-reference-invalid';
 import { rule as skill_dangerous_command_rule } from './skills/skill-dangerous-command';
@@ -129,6 +130,7 @@ import { rule as skill_model_rule } from './skills/skill-model';
 import { rule as skill_name_directory_mismatch_rule } from './skills/skill-name-directory-mismatch';
 import { rule as skill_name_rule } from './skills/skill-name';
 import { rule as skill_naming_inconsistent_rule } from './skills/skill-naming-inconsistent';
+import { rule as skill_npm_script_not_found_rule } from './skills/skill-npm-script-not-found';
 import { rule as skill_openai_yaml_invalid_rule } from './skills/skill-openai-yaml-invalid';
 import { rule as skill_openai_yaml_unknown_keys_rule } from './skills/skill-openai-yaml-unknown-keys';
 import { rule as skill_overly_generic_name_rule } from './skills/skill-overly-generic-name';
@@ -243,6 +245,7 @@ RuleRegistry.register(skill_body_long_code_block_rule);
 RuleRegistry.register(skill_body_missing_usage_section_rule);
 RuleRegistry.register(skill_body_too_long_rule);
 RuleRegistry.register(skill_body_word_count_rule);
+RuleRegistry.register(skill_command_path_not_found_rule);
 RuleRegistry.register(skill_context_rule);
 RuleRegistry.register(skill_cross_reference_invalid_rule);
 RuleRegistry.register(skill_dangerous_command_rule);
@@ -264,6 +267,7 @@ RuleRegistry.register(skill_model_rule);
 RuleRegistry.register(skill_name_directory_mismatch_rule);
 RuleRegistry.register(skill_name_rule);
 RuleRegistry.register(skill_naming_inconsistent_rule);
+RuleRegistry.register(skill_npm_script_not_found_rule);
 RuleRegistry.register(skill_openai_yaml_invalid_rule);
 RuleRegistry.register(skill_openai_yaml_unknown_keys_rule);
 RuleRegistry.register(skill_overly_generic_name_rule);
@@ -378,6 +382,7 @@ export {
   skill_body_missing_usage_section_rule,
   skill_body_too_long_rule,
   skill_body_word_count_rule,
+  skill_command_path_not_found_rule,
   skill_context_rule,
   skill_cross_reference_invalid_rule,
   skill_dangerous_command_rule,
@@ -399,6 +404,7 @@ export {
   skill_name_directory_mismatch_rule,
   skill_name_rule,
   skill_naming_inconsistent_rule,
+  skill_npm_script_not_found_rule,
   skill_openai_yaml_invalid_rule,
   skill_openai_yaml_unknown_keys_rule,
   skill_overly_generic_name_rule,

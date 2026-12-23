@@ -5,6 +5,7 @@
   "description": "Test fixture with all valid config files",
   "scripts": {
     "build": "echo build",
+    "deploy": "echo deploy",
     "test": "echo test"
   }
 }

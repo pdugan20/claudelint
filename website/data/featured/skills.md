@@ -1,6 +1,6 @@
 <!-- markdownlint-disable-file MD041 -->
 
-This validator includes 45 rules.
+This validator includes 47 rules.
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0;">
 
