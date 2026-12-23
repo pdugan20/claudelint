@@ -49,7 +49,7 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `ExitWorktree` | Return from a Git worktree |
 | `Glob` | Find files by name or path |
 | `Grep` | Search file contents |
-| `ListAgents` | List agents and sessions available for messaging |
+| `ListAgents`, `ListConnectors` | List agents and sessions available for messaging |
 | `ListMcpResourcesTool` | List resources from MCP servers |
 | `ListPlugins` | List plugins |
 | `ListSkills` | List skills |
@@ -61,19 +61,19 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `propose_skills` | Suggest skills in a supported session |
 | `PushNotification` | Send a notification |
 | `Read` | Read a file |
-| `ReadMcpResourceTool` | Read an MCP resource |
+| `ReadMcpResourceTool`, `ReadNotifications` | Read an MCP resource |
 | `RemoteTrigger` | Manage remote triggers |
 | `REPL` | Run JavaScript in Code Mode |
 | `ReportFindings` | Report code review findings |
 | `ScheduleWakeup` | Schedule the next session wake-up |
-| `SearchPlugins` | Search for plugins |
+| `SearchMcpRegistry`, `SearchPlugins` | Search for plugins |
 | `SearchSkills` | Search for skills |
 | `SendMessage` | Message another agent or session |
 | `SendUserFile` | Deliver a file to the Claude app |
 | `ShareOnboardingGuide` | Share a setup guide |
 | `Skill` | Run a skill |
 | `SubagentHandback` | Return control from a subagent |
-| `SuggestPluginInstall` | Recommend a plugin |
+| `SuggestConnectors`, `SuggestPluginInstall` | Recommend a plugin |
 | `SuggestSkills` | Recommend skills |
 | `TaskCreate` | Create a task |
 | `TaskGet` | Read a task |

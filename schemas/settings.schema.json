@@ -3719,6 +3719,36 @@
                 "type": "string"
               }
             },
+            "ask": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "access": {
+                        "type": "string",
+                        "const": "write"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "yesLasts": {
+                        "type": "string",
+                        "const": "session"
+                      }
+                    },
+                    "required": ["path"]
+                  }
+                ]
+              }
+            },
             "denyRead": {
               "type": "array",
               "items": {
