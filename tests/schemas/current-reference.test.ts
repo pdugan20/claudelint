@@ -304,6 +304,9 @@ describe('current documented configuration', () => {
             },
           ],
         },
+        filesystem: {
+          ask: ['~/Notes', { path: '~/Reports', access: 'write', yesLasts: 'session' }],
+        },
       },
     };
     expect(SettingsSchema.parse(settings)).toEqual(settings);
@@ -315,6 +318,7 @@ describe('current documented configuration', () => {
           credentials: { files: [{ path: '~/.token', mode: 'mask', injectHosts: true }] },
         },
       },
+      { sandbox: { filesystem: { ask: [{ path: '~/Reports', access: 'read' }] } } },
       { policyHelper: { path: '/opt/policy', timeoutMs: 500 } },
       { modelPricing: { multiplier: 10.1 } },
     ])

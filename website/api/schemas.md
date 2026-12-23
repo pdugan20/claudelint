@@ -50,6 +50,7 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `Glob` | Find files by name or path |
 | `Grep` | Search file contents |
 | `ListAgents` | List agents and sessions available for messaging |
+| `ListConnectors` | List installed connectors |
 | `ListMcpResourcesTool` | List resources from MCP servers |
 | `ListPlugins` | List plugins |
 | `ListSkills` | List skills |
@@ -62,10 +63,12 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `PushNotification` | Send a notification |
 | `Read` | Read a file |
 | `ReadMcpResourceTool` | Read an MCP resource |
+| `ReadNotifications` | Read MCP events and queued notifications |
 | `RemoteTrigger` | Manage remote triggers |
 | `REPL` | Run JavaScript in Code Mode |
 | `ReportFindings` | Report code review findings |
 | `ScheduleWakeup` | Schedule the next session wake-up |
+| `SearchMcpRegistry` | Search for connectors |
 | `SearchPlugins` | Search for plugins |
 | `SearchSkills` | Search for skills |
 | `SendMessage` | Message another agent or session |
@@ -73,6 +76,7 @@ claudelint recognizes these names in tool lists and permission rules. The [Claud
 | `ShareOnboardingGuide` | Share a setup guide |
 | `Skill` | Run a skill |
 | `SubagentHandback` | Return control from a subagent |
+| `SuggestConnectors` | Recommend connectors |
 | `SuggestPluginInstall` | Recommend a plugin |
 | `SuggestSkills` | Recommend skills |
 | `TaskCreate` | Create a task |

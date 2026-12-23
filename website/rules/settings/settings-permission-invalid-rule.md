@@ -16,7 +16,7 @@ Severity: error · Recommended: error · Fixable: no · Configurable: no
 
 ## Rule Details
 
-This rule checks the syntax of permission rule strings in settings.json and settings.local.json. Each rule must be either a plain tool name like "Bash" or a tool name with a pattern like "Bash(npm run *)". It checks the outer delimiter, empty rule strings, and MCP specifiers ignored in settings. Parentheses inside a specifier are literal. Incorrect syntax prevents the permission system from matching commands properly, which can lead to unexpected access behavior.
+This rule checks the syntax of permission rule strings in settings.json and settings.local.json. Each rule must be either a plain tool name like "Bash" or a tool name with a pattern like "Bash(npm run *)". It checks the outer delimiter and empty rule strings. Parentheses inside a specifier are literal. For an MCP tool, only a deny or ask rule can have parentheses. It must name one tool and a parameter, as in "mcp__github__create_pull_request(repo:acme*)", and needs Claude Code 2.1.352 or later. Incorrect syntax prevents the permission system from matching commands properly, which can lead to unexpected access behavior.
 
 ### Incorrect
 

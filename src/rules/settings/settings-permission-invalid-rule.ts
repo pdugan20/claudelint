@@ -17,6 +17,10 @@
 import { Rule } from '../../types/rule';
 import { permissionEntries, parsePermissionRule } from '../../utils/validators/settings';
 
+/** Claude Code matches a parameter only in a deny or ask rule for one MCP tool. */
+const MCP_TOOL = /^mcp__(?!.*\*).+__.+$/;
+const PARAMETER = /^[^:\s]+:.+$/;
+
 /**
  * Validates Tool(pattern) syntax in permission rules
  */
@@ -39,7 +43,9 @@ export const rule: Rule = {
       details:
         'This rule checks the syntax of permission rule strings in settings.json and settings.local.json. Each rule must ' +
         'be either a plain tool name like "Bash" or a tool name with a pattern like "Bash(npm run *)". ' +
-        'It checks the outer delimiter, empty rule strings, and MCP specifiers ignored in settings. Parentheses inside a specifier are literal. Incorrect syntax ' +
+        'It checks the outer delimiter and empty rule strings. Parentheses inside a specifier are literal. ' +
+        'For an MCP tool, only a deny or ask rule can have parentheses. It must name one tool and a parameter, as in ' +
+        '"mcp__github__create_pull_request(repo:acme*)", and needs Claude Code 2.1.352 or later. Incorrect syntax ' +
         'prevents the permission system from matching commands properly, which can lead to unexpected ' +
         'access behavior.',
       examples: {
@@ -79,9 +85,13 @@ export const rule: Rule = {
         context.report({
           message: `Invalid syntax in permissions.${name}: "${ruleString}". ${ruleString.trim() ? 'Unmatched parentheses or invalid outer delimiter' : 'Empty permission rule'}`,
         });
-      } else if (parsed.tool.startsWith('mcp__') && parsed.pattern !== undefined) {
+      } else if (
+        parsed.tool.startsWith('mcp__') &&
+        parsed.pattern !== undefined &&
+        (name === 'allow' || !MCP_TOOL.test(parsed.tool) || !PARAMETER.test(parsed.pattern))
+      ) {
         context.report({
-          message: `MCP permission specifiers are ignored in settings: "${ruleString}"`,
+          message: `MCP permission rule is ignored in settings: "${ruleString}"`,
         });
       }
     }
