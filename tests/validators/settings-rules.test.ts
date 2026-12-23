@@ -75,8 +75,24 @@ describe.each(['settings.json', 'settings.local.json'])('%s semantics', (filenam
       invalid: ['allow', 'deny', 'ask'].map((list) => ({
         filePath,
         content: JSON.stringify({ permissions: { [list]: [' mcp__server__tool(value)'] } }),
-        errors: [{ message: 'MCP permission specifiers are ignored' }],
+        errors: [{ message: 'MCP permission rule is ignored' }],
       })),
+    });
+  });
+
+  it('accepts an MCP parameter rule only for one tool in deny or ask', async () => {
+    const rule = 'mcp__github__create_pull_request(repo:acme-private*)';
+    const settings = (list: string, entry: string) => ({
+      filePath,
+      content: JSON.stringify({ permissions: { [list]: [entry] } }),
+    });
+    await tester.run(syntax.meta.id, syntax, {
+      valid: [settings('deny', rule), settings('ask', rule)],
+      invalid: [
+        settings('allow', rule),
+        settings('deny', 'mcp__github(repo:x)'),
+        settings('deny', 'mcp__github__*(repo:x)'),
+      ].map((entry) => ({ ...entry, errors: [{ message: 'MCP permission rule is ignored' }] })),
     });
   });
 });

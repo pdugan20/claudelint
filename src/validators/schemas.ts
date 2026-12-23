@@ -175,6 +175,19 @@ export const SandboxFilesystemSchema = z.object({
   disabled: z.boolean().optional(),
   allowWrite: z.array(z.string()).optional(),
   denyWrite: z.array(z.string()).optional(),
+  ask: z
+    .array(
+      z.union([
+        z.string(),
+        z.object({
+          path: z.string(),
+          access: z.literal('write').optional(),
+          reason: z.string().optional(),
+          yesLasts: z.literal('session').optional(),
+        }),
+      ])
+    )
+    .optional(),
   denyRead: z.array(z.string()).optional(),
   allowRead: z.array(z.string()).optional(),
   allowManagedReadPathsOnly: z.boolean().optional(),
