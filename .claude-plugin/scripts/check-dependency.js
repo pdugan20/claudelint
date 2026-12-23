@@ -5,7 +5,7 @@ const { execSync } = require('child_process');
 const { getInstalledCli } = require('./resolve-cli');
 const { compareSemver, SEMVER_RE } = require('./semver');
 
-const PLUGIN_VERSION = '1.0.1'; // Updated by sync-versions
+const PLUGIN_VERSION = '1.1.0'; // Updated by sync-versions
 
 /**
  * Determine what action(s) to recommend based on version comparison.

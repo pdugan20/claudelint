@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0](https://github.com/pdugan20/claudelint/compare/v1.0.1...v1.1.0) (2026-12-23)
+
+### Features
+
+* check that skills name npm scripts and files that exist ([#364](https://github.com/pdugan20/claudelint/issues/364)) ([48cd7a4](https://github.com/pdugan20/claudelint/commit/48cd7a4df3cc0673a02a39e90e6e14f363c296a7))
+
+### Bug Fixes
+
+* consolidate agent hook validation and deprecate three inactive rules ([#358](https://github.com/pdugan20/claudelint/issues/358)) ([361e6a1](https://github.com/pdugan20/claudelint/commit/361e6a1d50d2df16a2765cbc9ade1b533bbe9f26))
+* **deps:** update dependency prettier to v3.10.3 ([#349](https://github.com/pdugan20/claudelint/issues/349)) ([ed06dec](https://github.com/pdugan20/claudelint/commit/ed06dec0dfe0ee0dc60e0c9f8bd7dff6f547b4fb))
+* match current Claude Code permission and sandbox settings ([#365](https://github.com/pdugan20/claudelint/issues/365)) ([b98f311](https://github.com/pdugan20/claudelint/commit/b98f3114b777d9432c465ba435e4123fd7fc5083))
+* run the installed CLI, accept two permissions and speed up Claude checks ([#347](https://github.com/pdugan20/claudelint/issues/347)) ([cad5238](https://github.com/pdugan20/claudelint/commit/cad52382dbd445fee8097b043126ef53f21fe2ab))
+
+### Documentation
+
+* remove the validator and preset row from rule pages ([#363](https://github.com/pdugan20/claudelint/issues/363)) ([fe79255](https://github.com/pdugan20/claudelint/commit/fe792551dda6eefbb3b2b7e003b17894746af1de))
+* restore the Claude Code homepage and simplify the first check ([#348](https://github.com/pdugan20/claudelint/issues/348)) ([d81699b](https://github.com/pdugan20/claudelint/commit/d81699b909359048b200dd8fc6c9c50047227a32))
+* restore the Claude Code site and fix clipped settings descriptions ([#350](https://github.com/pdugan20/claudelint/issues/350)) ([8d86e36](https://github.com/pdugan20/claudelint/commit/8d86e3642c6dec6a87b1bb1edb4373e17ce9363e))
+* restore the project and Claude Code plugin READMEs ([#353](https://github.com/pdugan20/claudelint/issues/353)) ([aa5a033](https://github.com/pdugan20/claudelint/commit/aa5a033b6b9345a24413d281745ebc7130f71396))
+* standardize rule descriptions and correct examples ([#357](https://github.com/pdugan20/claudelint/issues/357)) ([5dd04fa](https://github.com/pdugan20/claudelint/commit/5dd04fa0b15d632943247c1a8067d8813ad50d0e))
+
+### Continuous Integration
+
+* enforce rule documentation standards and test coverage ([#359](https://github.com/pdugan20/claudelint/issues/359)) ([6994533](https://github.com/pdugan20/claudelint/commit/69945332ed805cd59188183dd32b602aabc66880))
+* stop running the integration tests twice (PAT-436) ([#354](https://github.com/pdugan20/claudelint/issues/354)) ([ed2a548](https://github.com/pdugan20/claudelint/commit/ed2a548860406a7da22881dcb8244460411fa242))
+* watch scheduled workflows (PAT-450) ([#351](https://github.com/pdugan20/claudelint/issues/351)) ([c3d4cab](https://github.com/pdugan20/claudelint/commit/c3d4cabe4be5d2e3504d5f32e4493fa4382e19d6))
+
 ## [1.0.1](https://github.com/pdugan20/claudelint/compare/v1.0.0...v1.0.1) (2026-12-20)
 
 ### Bug Fixes
