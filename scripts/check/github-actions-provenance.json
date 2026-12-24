@@ -40,7 +40,7 @@
     "sha": "19c335e7695ba922de938806dd129f0a9b992644"
   },
   "pdugan20/.github/.github/workflows/hygiene.yml": {
-    "version": "v1.4.0",
+    "version": "v1.6.0",
     "sha": "4ebafa22556380cb39f49c40fecccb7deb82ab7d"
   },
   "pdugan20/.github/actions/schedule-watch": {
