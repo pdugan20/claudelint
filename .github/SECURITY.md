@@ -31,7 +31,8 @@ accessing or modifying data that isn't yours while testing.
 claudelint is a static analysis tool that:
 
 - Reads and validates configuration files (CLAUDE.md, JSON, YAML)
-- Does not execute user code
+- Does not run commands or scripts found in the files it checks
+- Runs a project's own rule modules from `.claudelint/rules/`, and any custom formatter you pass. Review them first, or use `--no-custom-rules` on a project you don't trust
 - Does not make network requests (except for optional external validators)
 - Does not modify files unless explicitly using the `--fix` flag
 
@@ -40,3 +41,5 @@ Relevant risks include:
 - **Path traversal** through untrusted `@import` directives
 - **Resource exhaustion** from extremely large YAML or JSON files
 - **ReDoS** in regular-expression validators
+
+The [threat model](../docs/security/threat-model.md) lists the trust boundaries and required controls.
