@@ -33,6 +33,8 @@ npm run docs:build       # Production website build
 
 ## Code Review Rules
 
+- Flag changes that break a required control in [the threat model](docs/security/threat-model.md),
+  or that add a boundary it doesn't describe.
 - Flag a new or changed lint rule that lacks focused valid/invalid fixtures, stable rule
   metadata, generated documentation, and registry/type regeneration.
 - Flag hand-edits to generated registries, rule docs, sidebar data, statistics, or the
