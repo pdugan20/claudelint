@@ -1,4 +1,5 @@
 import '../../../src/rules';
+import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
 import { rule } from '../../../src/rules/skills/skill-missing-comments';
 import { ConfigResolver } from '../../../src/utils/config/resolver';
 import { validateConfig } from '../../../src/utils/config/types';
@@ -14,6 +15,13 @@ describe('skill-missing-comments', () => {
         message: expect.stringContaining('deprecated'),
       }),
     ]);
+  });
+
+  it('no longer reports a long script without comments', async () => {
+    await new ClaudeLintRuleTester().run('skill-missing-comments', rule, {
+      valid: [{ content: '#!/bin/bash\n' + 'ls -la\n'.repeat(15), filePath: '/test/a.sh' }],
+      invalid: [],
+    });
   });
 
   it('keeps a config that sets the old minLines option working', () => {
