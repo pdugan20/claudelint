@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.1](https://github.com/pdugan20/claudelint/compare/v1.1.0...v1.1.1) (2026-12-29)
+
+### Bug Fixes
+
+* deprecate skill-missing-comments ([#375](https://github.com/pdugan20/claudelint/issues/375)) ([d815114](https://github.com/pdugan20/claudelint/commit/d815114ea36b7f2765fb2fc349f97396d3eabf76))
+* stop npx from downloading an unrelated claudelint package ([#376](https://github.com/pdugan20/claudelint/issues/376)) ([bdbbe47](https://github.com/pdugan20/claudelint/commit/bdbbe47ef36dab4bdbb029c9fb239f9baf9b8c6d))
+
+### Documentation
+
+* add a threat model and correct the security policy (PAT-546) ([#370](https://github.com/pdugan20/claudelint/issues/370)) ([2257dc2](https://github.com/pdugan20/claudelint/commit/2257dc24501a8b18bb0003579d6aae1bb79d71cb))
+
+### Continuous Integration
+
+* check skill list size (PAT-490) ([#367](https://github.com/pdugan20/claudelint/issues/367)) ([f5583ab](https://github.com/pdugan20/claudelint/commit/f5583ab31c87900ea1a6964ba19baada1673fdff))
+
 ## [1.1.0](https://github.com/pdugan20/claudelint/compare/v1.0.1...v1.1.0) (2026-12-23)
 
 ### Features
