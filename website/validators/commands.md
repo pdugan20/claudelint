@@ -17,8 +17,8 @@ The migration check flags command directories so you can decide when to move a c
 ## CLI Usage
 
 ```bash
-npx claudelint validate-commands
-npx claudelint validate-commands --verbose
+npx --no claudelint validate-commands
+npx --no claudelint validate-commands --verbose
 ```
 
 ## See Also

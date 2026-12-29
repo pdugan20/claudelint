@@ -23,8 +23,8 @@ The Plugin validator checks `.claude-plugin/plugin.json` manifest files for sche
 ## CLI Usage
 
 ```bash
-npx claudelint validate-plugin
-npx claudelint validate-plugin --verbose
+npx --no claudelint validate-plugin
+npx --no claudelint validate-plugin --verbose
 ```
 
 ## Plugin Skill

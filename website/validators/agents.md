@@ -24,8 +24,8 @@ The Agents validator checks Claude Code agent definitions for correctness, inclu
 ## CLI Usage
 
 ```bash
-npx claudelint validate-agents
-npx claudelint validate-agents --verbose
+npx --no claudelint validate-agents
+npx --no claudelint validate-agents --verbose
 ```
 
 ## See Also

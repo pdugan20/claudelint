@@ -117,7 +117,7 @@ List the changes since the last release.
 From the root of the test project, run the command that discovers and registers custom rules.
 
 ```bash
-npx claudelint check-all --verbose --no-cache
+npx --no claudelint check-all --verbose --no-cache
 ```
 
 Look for `require-skill-see-also` and `Missing ## See Also section`. Add a `## See Also` heading and a reference to a related skill. Run the check again and confirm that the warning disappears.

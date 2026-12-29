@@ -40,7 +40,7 @@ Each file can be valid on its own. A JSON parser won’t tell you that a hook sc
 Run the same check locally and [in CI](/integrations/ci) to catch issues in the change that introduced them.
 
 ```bash
-npx claudelint check-all
+npx --no claudelint check-all
 ```
 
 ## What It Catches

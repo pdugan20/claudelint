@@ -5,7 +5,7 @@ description: Find the paths claudelint searches in Claude Code projects, includi
 
 # File Discovery
 
-Run `npx claudelint check-all` from the project root. Use the table to find where claudelint looks for each file. To check one file type, [choose a validator](/validators/overview).
+Run `npx --no claudelint check-all` from the project root. Use the table to find where claudelint looks for each file. To check one file type, [choose a validator](/validators/overview).
 
 ## File Type Reference
 

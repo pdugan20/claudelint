@@ -41,7 +41,7 @@ With Yarn, run `yarn add --dev claude-code-lint`. With pnpm, run `pnpm add --sav
 ### 2. Validate {#run-your-first-check}
 
 ```bash
-npx claudelint check-all
+npx --no claudelint check-all
 ```
 
 The summary shows how many files claudelint checked. If it reports `Checked 0 files`, check [file discovery](/guide/file-discovery).
@@ -60,7 +60,7 @@ If you moved `testing.md` into `docs/`, change the import on line 2 to `@docs/te
 The first check works without a configuration file. To create one in a new project, run the following command.
 
 ```bash
-npx claudelint init --yes
+npx --no claudelint init --yes
 ```
 
 Review the new `.claudelintrc.json`, `.claudelintignore`, and any changes to `package.json`. See [Configuration](/guide/configuration) to customize the rules.

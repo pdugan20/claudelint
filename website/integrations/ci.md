@@ -30,7 +30,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx claudelint check-all --format github --max-warnings 0
+      - run: npx --no claudelint check-all --format github --max-warnings 0
 ```
 
 The `github` formatter produces annotations directly. If you also use Claude Code for pull request reviews, keep this job independent so every pull request gets the same checks.
@@ -42,7 +42,7 @@ To keep the usual terminal report and add annotations, copy the [claudelint prob
 ```yaml
 - name: Register the claudelint matcher
   run: echo "::add-matcher::.github/claudelint-problem-matcher.json"
-- run: npx claudelint check-all --format stylish --no-color --max-warnings 0
+- run: npx --no claudelint check-all --format stylish --no-color --max-warnings 0
 ```
 
 The [GitHub Actions matcher](https://github.com/actions/toolkit/blob/main/docs/problem-matchers.md) reads the filename and the findings that follow it. Disabling color keeps the text predictable.
@@ -63,18 +63,18 @@ For a faster optional check on pull requests, fetch the base branch and history.
 - name: Check changes since the pull request base
   env:
     BASE_SHA: ${{ github.event.pull_request.base.sha }}
-  run: npx claudelint check-all --since "$BASE_SHA" --format github --max-warnings 0
+  run: npx --no claudelint check-all --since "$BASE_SHA" --format github --max-warnings 0
 ```
 
 Run the full check after changing shared configuration or imports. File filters can miss dependencies outside the changed paths.
 
 ### Selective validators
 
-Run `npx claudelint validate-approvals` to check [policies and classifiers](/validators/approvals) alone. See [file discovery](/guide/file-discovery) for the full list and [exit codes](/guide/cli-reference#exit-codes) for warning behavior.
+Run `npx --no claudelint validate-approvals` to check [policies and classifiers](/validators/approvals) alone. See [file discovery](/guide/file-discovery) for the full list and [exit codes](/guide/cli-reference#exit-codes) for warning behavior.
 
 ### Caching
 
-The example caches npm downloads. `check-all` uses its own local result cache. For a fresh comparison, run `npx claudelint check-all --no-cache`. [How cache invalidation works](/development/internals).
+The example caches npm downloads. `check-all` uses its own local result cache. For a fresh comparison, run `npx --no claudelint check-all --no-cache`. [How cache invalidation works](/development/internals).
 
 ## GitLab CI
 
@@ -85,7 +85,7 @@ claudelint:
   image: node:24
   script:
     - npm ci
-    - npx claudelint check-all --max-warnings 0
+    - npx --no claudelint check-all --max-warnings 0
 ```
 
 ## Git hooks
@@ -135,7 +135,7 @@ Use `--max-warnings 0` to fail on the first warning. Omit it to allow warnings. 
 
 ### Monitor rule thresholds
 
-To flag long skills for review without failing the job, run `npx claudelint check-all` with this `.claudelintrc.json`.
+To flag long skills for review without failing the job, run `npx --no claudelint check-all` with this `.claudelintrc.json`.
 
 ```json
 {
@@ -149,7 +149,7 @@ To flag long skills for review without failing the job, run `npx claudelint chec
 }
 ```
 
-Run `npx claudelint validate-config` to check the file, then run the job's command locally. A skill body longer than 600 lines should produce a warning.
+Run `npx --no claudelint validate-config` to check the file, then run the job's command locally. A skill body longer than 600 lines should produce a warning.
 
 ## Monorepo support
 

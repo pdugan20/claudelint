@@ -19,8 +19,8 @@ The Output Styles validator checks Claude Code output style definitions for name
 ## CLI Usage
 
 ```bash
-npx claudelint validate-output-styles
-npx claudelint validate-output-styles --verbose
+npx --no claudelint validate-output-styles
+npx --no claudelint validate-output-styles --verbose
 ```
 
 ## See Also

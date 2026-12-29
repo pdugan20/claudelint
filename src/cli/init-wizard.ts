@@ -521,8 +521,8 @@ export class InitWizard {
     logger.newline();
     logger.detail(`1. Review .claudelintrc.json (${ruleCount} rules available)`);
 
-    logger.detail('2. Check the active targets: npx claudelint print-config --format table');
-    logger.detail('3. Run validation: npx claudelint check-all');
+    logger.detail('2. Check the active targets: npx --no claudelint print-config --format table');
+    logger.detail('3. Run validation: npx --no claudelint check-all');
     logger.info('Setup for Claude Code and Codex: https://claudelint.com/guide/getting-started');
     logger.newline();
   }

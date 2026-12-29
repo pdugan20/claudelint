@@ -4,7 +4,11 @@ description: Complete reference for all claudelint CLI commands, flags, options,
 
 # CLI Reference
 
-Run commands from the project root. For a local install, use `npx claudelint`.
+Run commands from the project root. For a local install, use `npx --no claudelint`.
+
+The npm package is `claude-code-lint`, and `claudelint` is the command it installs. Keep `--no`, which makes `npx` stop if claudelint isn't installed. Without it, `npx` would try to download a different package named `claudelint`.
+
+To use a flag without a command, run `npm exec --no -- claudelint --version`. After `npx --no`, npm reads that flag as its own.
 
 ## Table of Contents
 

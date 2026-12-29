@@ -21,8 +21,8 @@ The LSP validator checks Language Server Protocol configuration files for transp
 ## CLI Usage
 
 ```bash
-npx claudelint validate-lsp
-npx claudelint validate-lsp --verbose
+npx --no claudelint validate-lsp
+npx --no claudelint validate-lsp --verbose
 ```
 
 ## See Also

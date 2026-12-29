@@ -26,7 +26,7 @@ Keep the [required lint job](/integrations/ci#basic-setup). To publish findings 
 
 ```yaml
 - name: Generate SARIF even when lint finds issues
-  run: npx claudelint check-all --format sarif > results.sarif
+  run: npx --no claudelint check-all --format sarif > results.sarif
   continue-on-error: true
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v4
@@ -50,7 +50,7 @@ code results.sarif
 
 ## Output structure
 
-Read `runs[0].tool.driver` for tool metadata and `runs[0].results` for findings. The report format version is `2.1.0`. For an exact CLI version on older builds that report `0.0.0`, run `npx claudelint --version`.
+Read `runs[0].tool.driver` for tool metadata and `runs[0].results` for findings. The report format version is `2.1.0`. For an exact CLI version on older builds that report `0.0.0`, run `npm exec --no -- claudelint --version`.
 
 The [missing import example](/guide/getting-started#resolve-a-finding) produces this entry in `runs[0].results`.
 

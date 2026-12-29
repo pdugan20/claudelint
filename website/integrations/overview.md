@@ -98,7 +98,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx claudelint check-all --format github --max-warnings 0
+      - run: npx --no claudelint check-all --format github --max-warnings 0
 ```
 
 See the [CI/CD guide](/integrations/ci) for problem matchers, SARIF upload, and other CI systems.

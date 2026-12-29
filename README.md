@@ -25,8 +25,8 @@ Or install as a project dependency and run the CLI with `npx`.
 
 ```bash
 npm install --save-dev claude-code-lint
-npx claudelint init  # Optional
-npx claudelint check-all
+npx --no claudelint init  # Optional
+npx --no claudelint check-all
 ```
 
 ### Claude Code Plugin

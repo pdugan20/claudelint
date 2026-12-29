@@ -188,7 +188,7 @@ Check the path in the proposed command against the installation you trust. If yo
 
 ### Unexpected findings
 
-Compare the working directory, CLI version, and configuration with CI. To investigate one rule, run `npx claudelint check-all --explain` and look up its ID in the [rules index](/rules/overview). For missing files, check [ignore patterns](/guide/file-discovery#ignoring-files).
+Compare the working directory, CLI version, and configuration with CI. To investigate one rule, run `npx --no claudelint check-all --explain` and look up its ID in the [rules index](/rules/overview). For missing files, check [ignore patterns](/guide/file-discovery#ignoring-files).
 
 ## Keeping up to date
 

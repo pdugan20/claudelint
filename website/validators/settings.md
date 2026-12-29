@@ -21,8 +21,8 @@ The Settings validator checks `.claude/settings.json` files for schema complianc
 ## CLI Usage
 
 ```bash
-npx claudelint validate-settings
-npx claudelint validate-settings --verbose
+npx --no claudelint validate-settings
+npx --no claudelint validate-settings --verbose
 ```
 
 ## Plugin Skill

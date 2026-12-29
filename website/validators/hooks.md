@@ -23,8 +23,8 @@ description: Validate Claude Code hooks.json files for schema compliance, valid 
 ## CLI Usage
 
 ```bash
-npx claudelint validate-hooks
-npx claudelint validate-hooks --verbose
+npx --no claudelint validate-hooks
+npx --no claudelint validate-hooks --verbose
 ```
 
 ## Plugin Skill

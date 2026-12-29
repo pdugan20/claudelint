@@ -16,5 +16,5 @@ console.log('  Load the plugin with:');
 console.log(chalk.cyan('    claude --plugin-dir ./node_modules/claude-code-lint'));
 console.log('');
 console.log('  Or see full options:');
-console.log(chalk.cyan('    npx claudelint install-plugin'));
+console.log(chalk.cyan('    npx --no claudelint install-plugin'));
 console.log('');

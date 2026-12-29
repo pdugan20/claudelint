@@ -30,8 +30,8 @@ Values written as `"@name"` locals are accepted wherever the policy file referen
 ## CLI Usage
 
 ```bash
-npx claudelint validate-approvals
-npx claudelint validate-approvals --verbose
+npx --no claudelint validate-approvals
+npx --no claudelint validate-approvals --verbose
 ```
 
 ## See Also

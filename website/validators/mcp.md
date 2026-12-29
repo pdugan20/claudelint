@@ -23,8 +23,8 @@ For Codex stdio servers, `command` goes with settings such as `args`, `env`, `en
 ## CLI Usage
 
 ```bash
-npx claudelint validate-mcp
-npx claudelint validate-mcp --verbose
+npx --no claudelint validate-mcp
+npx --no claudelint validate-mcp --verbose
 ```
 
 ## Plugin Skill
