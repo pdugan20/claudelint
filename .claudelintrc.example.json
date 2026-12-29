@@ -4,7 +4,6 @@
     "claude-md-import-missing": "error",
     "claude-md-import-circular": "error",
     "skill-missing-shebang": "warn",
-    "skill-missing-comments": "warn",
     "skill-dangerous-command": "error",
     "skill-eval-usage": "error",
     "skill-path-traversal": "error",

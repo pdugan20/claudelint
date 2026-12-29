@@ -109,7 +109,7 @@
     "skill-hardcoded-secrets": "error",
     "skill-mcp-tool-qualified-name": "warn",
     "skill-missing-changelog": "warn",
-    "skill-missing-comments": "warn",
+    "skill-missing-comments": "off",
     "skill-missing-examples": "warn",
     "skill-missing-shebang": "warn",
     "skill-missing-version": "warn",

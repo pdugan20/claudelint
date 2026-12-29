@@ -1,64 +1,28 @@
-/**
- * Tests for skill-missing-comments rule
- */
-
-import { ClaudeLintRuleTester } from '../../helpers/rule-tester';
+import '../../../src/rules';
 import { rule } from '../../../src/rules/skills/skill-missing-comments';
-
-const ruleTester = new ClaudeLintRuleTester();
+import { ConfigResolver } from '../../../src/utils/config/resolver';
+import { validateConfig } from '../../../src/utils/config/types';
+import type { DiagnosticCollector } from '../../../src/utils/diagnostics';
 
 describe('skill-missing-comments', () => {
-  it('should pass validation tests', async () => {
-    await ruleTester.run('skill-missing-comments', rule, {
-      valid: [
-        // Short script (less than 10 lines)
-        {
-          content: '#!/bin/bash\necho "Hello"\nls',
-          filePath: '/test/script.sh',
-        },
+  it('accepts the legacy ID and warns only when explicitly enabled', () => {
+    expect(rule.meta.severity).toBe('off');
+    expect(validateConfig({ rules: { 'skill-missing-comments': 'off' } })).toEqual([]);
+    expect(validateConfig({ rules: { 'skill-missing-comments': 'error' } })).toEqual([
+      expect.objectContaining({
+        severity: 'warning',
+        message: expect.stringContaining('deprecated'),
+      }),
+    ]);
+  });
 
-        // Script with comments
-        {
-          content: '#!/bin/bash\n# This script does something\necho "Line 1"\necho "Line 2"\necho "Line 3"\necho "Line 4"\necho "Line 5"\necho "Line 6"\necho "Line 7"\necho "Line 8"\necho "Line 9"\necho "Line 10"\n# Another comment\necho "Line 11"',
-          filePath: '/test/script.sh',
-        },
-
-        // Not a shell script
-        {
-          content: 'import os\n' + 'print("Line")\n'.repeat(20),
-          filePath: '/test/script.py',
-        },
-
-        // Empty lines don't count
-        {
-          content: '#!/bin/bash\n\n\n\necho "test"\n\n\n',
-          filePath: '/test/script.sh',
-        },
-      ],
-
-      invalid: [
-        // Long script without comments (more than 10 non-empty lines, only shebang)
-        {
-          content: '#!/bin/bash\necho "Line 1"\necho "Line 2"\necho "Line 3"\necho "Line 4"\necho "Line 5"\necho "Line 6"\necho "Line 7"\necho "Line 8"\necho "Line 9"\necho "Line 10"\necho "Line 11"',
-          filePath: '/test/script.sh',
-          errors: [
-            {
-              message: 'No comments in',
-            },
-          ],
-        },
-
-        // Long script with only shebang
-        {
-          content: '#!/bin/bash\n' + 'ls -la\n'.repeat(15),
-          filePath: '/test/long-script.sh',
-          errors: [
-            {
-              message: 'No comments in',
-            },
-          ],
-        },
-      ],
-    });
+  it('keeps a config that sets the old minLines option working', () => {
+    const warn = vi.fn();
+    const resolver = new ConfigResolver(
+      { rules: { 'skill-missing-comments': { severity: 'warn', options: { minLines: 20 } } } },
+      { warn } as unknown as DiagnosticCollector
+    );
+    expect(resolver.isRuleEnabled('skill-missing-comments', 'scripts/a.sh')).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
