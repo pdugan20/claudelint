@@ -109,7 +109,7 @@ npx claudelint check-all --fix
 | [`skill-hardcoded-secrets`](/rules/skills/skill-hardcoded-secrets) | error | error | No |
 | [`skill-mcp-tool-qualified-name`](/rules/skills/skill-mcp-tool-qualified-name) | off | warn | No |
 | [`skill-missing-changelog`](/rules/skills/skill-missing-changelog) | off | warn | No |
-| [`skill-missing-comments`](/rules/skills/skill-missing-comments) | off | warn | No |
+| [`skill-missing-comments`](/rules/skills/skill-missing-comments) | off | off | No |
 | [`skill-missing-examples`](/rules/skills/skill-missing-examples) | off | warn | No |
 | [`skill-missing-shebang`](/rules/skills/skill-missing-shebang) | off | warn | Yes |
 | [`skill-missing-version`](/rules/skills/skill-missing-version) | off | warn | No |

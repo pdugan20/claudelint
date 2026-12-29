@@ -1,7 +1,7 @@
 ---
 name: validate-skills
 description: Validates Agent Skills for Claude Code and Codex for schema, naming, documentation, and security. Use when user asks to "check my skill", "validate skill syntax", "why isn't my skill loading", "skill errors", or "dangerous command detected". Validates SKILL.md frontmatter, agents/openai.yaml, allowed-tools, file references, directory organization, and the scripts beside SKILL.md and in scripts/.
-version: 1.1.1
+version: 1.1.2
 argument-hint: "[flags]"
 allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/scripts/resolve-cli.js" --json)
@@ -129,7 +129,6 @@ node "<verified-cli>" validate-skills --skill my-skill
 ### Best Practices
 
 - Warns if shell scripts lack shebang (#!/bin/bash)
-- Warns if scripts have no explanatory comments
 - Detects inconsistent naming conventions
 
 ### Security
