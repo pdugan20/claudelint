@@ -11,14 +11,14 @@ Start with a known input. The [quick start](/development/custom-rules#testing) h
 In a project you trust, run the check from the directory containing `.claudelint/rules/`. Checking a project runs its local rule code.
 
 ```bash
-npx claudelint check-all --verbose --no-cache
+npx --no claudelint check-all --verbose --no-cache
 ```
 
 Read the load messages before looking at the findings. Check the extension (`.ts` or `.js`), the named `rule` export and the [metadata category](/development/custom-rules#valid-categories). Test and declaration files are skipped. The internal loader is outside the public API.
 
 ## Rule ID conflicts
 
-Use a unique lowercase, hyphenated ID such as `team-require-owner`. Check built-in IDs with `npx claudelint list-rules` and compare local IDs under `.claudelint/rules/`.
+Use a unique lowercase, hyphenated ID such as `team-require-owner`. Check built-in IDs with `npx --no claudelint list-rules` and compare local IDs under `.claudelint/rules/`.
 
 ## TypeScript errors
 
@@ -48,7 +48,7 @@ Install `claude-code-lint` in the project and import helpers from `claude-code-l
 Set `meta.fixable` to `true`. A `fix` string is a suggestion. To change a file, supply `autoFix` with the rule ID, file path, description, replacement text and a zero-based character range. Check for overlapping edits. [See a complete example](/development/custom-rules-examples#auto-fix).
 
 ```bash
-npx claudelint check-all --fix-dry-run
+npx --no claudelint check-all --fix-dry-run
 ```
 
 ## Regex issues

@@ -129,7 +129,7 @@ A next-line directive covers only the immediately following line. For two findin
 
 ### Check the scope
 
-Remove the directive from a copy of an example and run `npx claudelint check-all --no-cache`. A missing import should produce `claude-md-import-missing`. Restore the directive, add `@still-missing.md` just outside its range and check again. Only the new import should appear.
+Remove the directive from a copy of an example and run `npx --no claudelint check-all --no-cache`. A missing import should produce `claude-md-import-missing`. Restore the directive, add `@still-missing.md` just outside its range and check again. Only the new import should appear.
 
 For troubleshooting inline disables (wrong line numbers, disables not working), see [Troubleshooting](./troubleshooting.md).
 

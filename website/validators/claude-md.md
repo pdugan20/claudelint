@@ -30,8 +30,8 @@ Claude Code can use `AGENTS.md` when no project `CLAUDE.md` applies. See [instru
 ## CLI Usage
 
 ```bash
-npx claudelint validate-claude-md
-npx claudelint validate-claude-md --verbose
+npx --no claudelint validate-claude-md
+npx --no claudelint validate-claude-md --verbose
 ```
 
 ## Plugin Skill

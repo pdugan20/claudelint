@@ -26,7 +26,7 @@ The linter for Claude Code. Validate CLAUDE.md, skills, settings, hooks, and the
 
 ```bash
 npm install --save-dev claude-code-lint
-npx claudelint check-all --verbose
+npx --no claudelint check-all --verbose
 ```
 
 ## What it catches

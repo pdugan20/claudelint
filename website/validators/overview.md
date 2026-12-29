@@ -70,17 +70,17 @@ Browse the sidebar for the full list of validators (Agents, LSP, Output Styles, 
 
 <llm-only>
 
-- [agents](/validators/agents) — `npx claudelint validate-agents`
-- [approvals](/validators/approvals) — `npx claudelint validate-approvals`
-- [claude-md](/validators/claude-md) — `npx claudelint validate-claude-md`
-- [commands](/validators/commands) — `npx claudelint validate-commands`
-- [hooks](/validators/hooks) — `npx claudelint validate-hooks`
-- [lsp](/validators/lsp) — `npx claudelint validate-lsp`
-- [mcp](/validators/mcp) — `npx claudelint validate-mcp`
-- [output-styles](/validators/output-styles) — `npx claudelint validate-output-styles`
-- [plugin](/validators/plugin) — `npx claudelint validate-plugin`
-- [settings](/validators/settings) — `npx claudelint validate-settings`
-- [skills](/validators/skills) — `npx claudelint validate-skills`
+- [agents](/validators/agents) — `npx --no claudelint validate-agents`
+- [approvals](/validators/approvals) — `npx --no claudelint validate-approvals`
+- [claude-md](/validators/claude-md) — `npx --no claudelint validate-claude-md`
+- [commands](/validators/commands) — `npx --no claudelint validate-commands`
+- [hooks](/validators/hooks) — `npx --no claudelint validate-hooks`
+- [lsp](/validators/lsp) — `npx --no claudelint validate-lsp`
+- [mcp](/validators/mcp) — `npx --no claudelint validate-mcp`
+- [output-styles](/validators/output-styles) — `npx --no claudelint validate-output-styles`
+- [plugin](/validators/plugin) — `npx --no claudelint validate-plugin`
+- [settings](/validators/settings) — `npx --no claudelint validate-settings`
+- [skills](/validators/skills) — `npx --no claudelint validate-skills`
 
 </llm-only>
 

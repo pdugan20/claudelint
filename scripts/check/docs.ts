@@ -214,7 +214,7 @@ check(
 );
 check(
   homeExport.includes('npm install --save-dev claude-code-lint') &&
-    homeExport.includes('npx claudelint check-all --verbose'),
+    homeExport.includes('npx --no claudelint check-all --verbose'),
   'The homepage Markdown must include the install and demo commands'
 );
 requireContent('/validators/claude-md', DEFAULT_MAX_SIZE.toLocaleString('en-US'));
@@ -225,7 +225,7 @@ check(
 requireContent(
   '/guide/getting-started',
   'npm install --save-dev claude-code-lint',
-  'npx claudelint check-all',
+  'npx --no claudelint check-all',
   '@docs/testing.md'
 );
 requireContent(
@@ -237,9 +237,9 @@ requireContent(
   '$validate-all'
 );
 const start = pages.get('/guide/getting-started')?.text ?? '';
-const firstCheck = start.indexOf('npx claudelint check-all');
+const firstCheck = start.indexOf('npx --no claudelint check-all');
 check(
-  firstCheck >= 0 && firstCheck < start.indexOf('npx claudelint init'),
+  firstCheck >= 0 && firstCheck < start.indexOf('npx --no claudelint init'),
   'Getting started should demonstrate a check before optional setup'
 );
 requireContent('/integrations/ci', 'lint-staged', '.husky/pre-commit', '::add-matcher::');

@@ -18,7 +18,7 @@ Open `CLAUDE.md` at line 2. A line number of 0 means the finding applies to the 
 
 ### No files checked
 
-Run `npx claudelint check-all --verbose --no-cache` from the project root. Compare skipped validators with [File Discovery](/guide/file-discovery) and check your ignore patterns.
+Run `npx --no claudelint check-all --verbose --no-cache` from the project root. Compare skipped validators with [File Discovery](/guide/file-discovery) and check your ignore patterns.
 
 ## Common Errors by Category
 
@@ -52,7 +52,7 @@ Resolve the path relative to the file that contains the import. If `testing.md` 
 +@docs/testing.md
 ```
 
-Run `npx claudelint validate-claude-md` and check that [claude-md-import-missing](/rules/claude-md/claude-md-import-missing) is gone. If it fails only in CI, check the filename's capitalization and confirm that you committed the file.
+Run `npx --no claudelint validate-claude-md` and check that [claude-md-import-missing](/rules/claude-md/claude-md-import-missing) is gone. If it fails only in CI, check the filename's capitalization and confirm that you committed the file.
 
 ### Circular import detected
 

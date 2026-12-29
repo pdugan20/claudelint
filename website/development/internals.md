@@ -10,7 +10,7 @@ Use this guide to trace a CLI run in the source. For supported commands, flags a
 
 [`check-all`](https://github.com/pdugan20/claudelint/blob/main/src/cli/commands/check-all.ts) reads the enabled validators from the registry. It starts a [`runValidator`](https://github.com/pdugan20/claudelint/blob/main/src/utils/reporting/reporting.ts) call for each and waits for the group with `Promise.all()`. Each call returns a result and duration. The command combines them in registry order.
 
-The summary counts files and categories from each active validator’s scan metadata. A skipped category contributes neither. To investigate a missing file, use `npx claudelint check-all --verbose` and compare the discovered paths with the [file index](/guide/file-discovery).
+The summary counts files and categories from each active validator’s scan metadata. A skipped category contributes neither. To investigate a missing file, use `npx --no claudelint check-all --verbose` and compare the discovered paths with the [file index](/guide/file-discovery).
 
 ## Caching
 

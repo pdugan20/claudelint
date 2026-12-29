@@ -13,7 +13,7 @@ Use the user's requested scope. For a check-only request, skip installation and 
 
 Use Node.js 22.13.0 or later and the project's package manager. For a local npm installation run `npm install --save-dev claude-code-lint`.
 
-The first Claude Code check works without a configuration file. Only initialize when the user wants a **new** configuration. Run `npx claudelint init --yes` for the recommended preset or specify `--preset strict` or `--preset all`. Review changes to `.claudelintrc.json`, `.claudelintignore` and npm scripts. Preserve existing settings. Suggest ignoring `.claudelint-cache/` if needed.
+The first Claude Code check works without a configuration file. Only initialize when the user wants a **new** configuration. Run `npx --no claudelint init --yes` for the recommended preset or specify `--preset strict` or `--preset all`. Review changes to `.claudelintrc.json`, `.claudelintignore` and npm scripts. Preserve existing settings. Suggest ignoring `.claudelint-cache/` if needed.
 
 ## Confirm coverage
 

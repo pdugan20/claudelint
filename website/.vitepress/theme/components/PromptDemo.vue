@@ -116,7 +116,7 @@ const scenarios: Scenario[] = [
       },
       {
         type: 'tool',
-        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx claudelint validate-claude-md --verbose --explain 2>&amp;1)',
+        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx --no claudelint validate-claude-md --verbose --explain 2>&amp;1)',
       },
       {
         type: 'output',
@@ -141,7 +141,7 @@ const scenarios: Scenario[] = [
       },
       {
         type: 'tool',
-        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx claudelint validate-skills --verbose --explain 2>&amp;1)',
+        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx --no claudelint validate-skills --verbose --explain 2>&amp;1)',
       },
       {
         type: 'output',
@@ -166,7 +166,7 @@ const scenarios: Scenario[] = [
       },
       {
         type: 'tool',
-        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx claudelint validate-claude-md --verbose --explain 2>&amp;1)',
+        html: '<span class="tool-dot"></span><strong>Bash</strong>(npx --no claudelint validate-claude-md --verbose --explain 2>&amp;1)',
       },
       {
         type: 'output',

@@ -8,7 +8,7 @@ A root check discovers nested files. Select a workspace when you want to run a c
 
 ## File discovery
 
-Run `npx claudelint check-all` from the root to include nested `CLAUDE.md` files and skills. See [File Discovery](/guide/file-discovery) for supported paths.
+Run `npx --no claudelint check-all` from the root to include nested `CLAUDE.md` files and skills. See [File Discovery](/guide/file-discovery) for supported paths.
 
 ## Quick Start
 
@@ -259,7 +259,7 @@ If multiple packages repeat the same rules, move the common settings to the root
 }
 ```
 
-Run `npx claudelint check-all --workspaces` from the root and compare the findings for each package.
+Run `npx --no claudelint check-all --workspaces` from the root and compare the findings for each package.
 
 ## Best Practices
 

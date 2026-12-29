@@ -50,8 +50,8 @@ Change [rule severity](/guide/configuration#rules) in your configuration.
 [Preview fixes](/guide/auto-fix) before applying them.
 
 ```bash
-npx claudelint check-all --fix-dry-run
-npx claudelint check-all --fix
+npx --no claudelint check-all --fix-dry-run
+npx --no claudelint check-all --fix
 ```
 
 ## See Also

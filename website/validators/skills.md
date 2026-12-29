@@ -23,8 +23,8 @@ The Skills validator checks Claude Code skill definitions for correctness, secur
 ## CLI Usage
 
 ```bash
-npx claudelint validate-skills
-npx claudelint validate-skills --verbose
+npx --no claudelint validate-skills
+npx --no claudelint validate-skills --verbose
 ```
 
 ## Plugin Skill

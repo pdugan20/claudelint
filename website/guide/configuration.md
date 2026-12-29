@@ -322,7 +322,7 @@ The default target is `["claude-code"]`. To check Codex instructions too, add `t
 }
 ```
 
-Use `["codex"]` for Codex alone. Check the active targets with `npx claudelint print-config --format table`. Initialization can detect both tools at the project root, but a nested `AGENTS.md` alone won’t trigger detection.
+Use `["codex"]` for Codex alone. Check the active targets with `npx --no claudelint print-config --format table`. Initialization can detect both tools at the project root, but a nested `AGENTS.md` alone won’t trigger detection.
 
 In each directory, the first nonempty file wins, `AGENTS.override.md` before `AGENTS.md`. The [size rule](/rules/claude-md/claude-md-codex-size) checks the combined 32 KiB limit.
 
