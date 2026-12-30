@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.2](https://github.com/pdugan20/claudelint/compare/v1.1.1...v1.1.2) (2026-12-30)
+
+### Documentation
+
+* install the plugin from pdugan20/skills (PAT-492) ([#379](https://github.com/pdugan20/claudelint/issues/379)) ([30cb074](https://github.com/pdugan20/claudelint/commit/30cb0742ccf8700fa6e7bf52682bcb3ea7e5db39))
+
 ## [1.1.1](https://github.com/pdugan20/claudelint/compare/v1.1.0...v1.1.1) (2026-12-29)
 
 ### Bug Fixes
