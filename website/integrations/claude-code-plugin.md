@@ -24,7 +24,7 @@ The plugin looks for the project’s CLI first, then a global npm installation. 
 In a Claude Code session, add the marketplace once, then install the plugin.
 
 ```text
-/plugin marketplace add pdugan20/plugins
+/plugin marketplace add pdugan20/skills
 /plugin install claudelint@patrick-plugins
 ```
 
@@ -151,7 +151,7 @@ Choose **User** for your projects, **Local** for just you in this repository or 
     "patrick-plugins": {
       "source": {
         "source": "github",
-        "repo": "pdugan20/plugins"
+        "repo": "pdugan20/skills"
       }
     }
   },
@@ -201,6 +201,12 @@ If the plugin reports a version mismatch, run `npm ls claude-code-lint` from the
 The marketplace plugin and npm package update separately. If a new skill is missing, refresh the marketplace and start a fresh session after updating the plugin.
 
 Run `/plugin marketplace update patrick-plugins`. Check **Installed** in `/plugin` for updates.
+
+If you installed the plugin before December 30, 2026, your marketplace points at `pdugan20/plugins`, which no longer gets updates. Remove it, then [install the plugin](#installation) again.
+
+```text
+/plugin marketplace remove patrick-plugins
+```
 
 ## Uninstalling
 

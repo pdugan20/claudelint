@@ -75,7 +75,7 @@ gh release view v<version>                        # GitHub release exists
 gh release view v<version> --json assets --jq '.assets[].name'   # lists claudelint-plugin.zip
 ```
 
-After the public tag exists and the installation checks pass, follow the [marketplace release instructions](https://github.com/pdugan20/plugins/blob/main/RELEASING.md) to update the Claude Code and Codex source pins. Check the installed version in each host. If either check fails, keep the previous pins until the installation works.
+After the public tag exists and the installation checks pass, update the `claudelint` version in both [marketplace files](https://github.com/pdugan20/skills/blob/main/RELEASING.md) in `pdugan20/skills`. Check the installed version in each host. If either check fails, keep the previous pins until the installation works.
 
 If `dist-tags.latest` did not auto-update (rare but seen with v0.4.0):
 
