@@ -328,4 +328,4 @@ In each directory, the first nonempty file wins, `AGENTS.override.md` before `AG
 
 Checks for [hooks](/rules/hooks/hooks-invalid-config) in `.codex/hooks.json`, hooks and [MCP servers](/rules/mcp/mcp-codex-server-invalid) in `.codex/config.toml`, [plugin manifests](/rules/plugin/plugin-codex-manifest-invalid) in `.codex-plugin/plugin.json` and [skill metadata](/rules/skills/skill-openai-yaml-invalid) in `agents/openai.yaml` run independently of `targets`.
 
-For the optional Codex plugin, run `codex plugin marketplace add pdugan20/plugins` and `codex plugin add claudelint@patrick-plugins`. Use `$validate-all` in a session.
+For the optional Codex plugin, run `codex plugin marketplace add pdugan20/skills` and `codex plugin add claudelint@patrick-plugins`. Use `$validate-all` in a session.

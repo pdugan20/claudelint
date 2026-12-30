@@ -92,7 +92,7 @@ export function registerInstallPluginCommand(program: Command): void {
       logger.detail(chalk.bold('From the marketplace (recommended):'));
       logger.newline();
       logger.detail(`${chalk.dim('1.')} Add the marketplace (one-time):`);
-      logger.detail(chalk.cyan('   /plugin marketplace add pdugan20/plugins'));
+      logger.detail(chalk.cyan('   /plugin marketplace add pdugan20/skills'));
       logger.newline();
       logger.detail(`${chalk.dim('2.')} Install the plugin:`);
       logger.detail(chalk.cyan('   /plugin install claudelint@patrick-plugins'));
@@ -143,7 +143,7 @@ function outputJson(): void {
     },
     plugin: {
       marketplace: {
-        add: '/plugin marketplace add pdugan20/plugins',
+        add: '/plugin marketplace add pdugan20/skills',
         install: '/plugin install claudelint@patrick-plugins',
       },
       development: 'claude --plugin-dir ./node_modules/claude-code-lint',

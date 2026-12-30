@@ -71,7 +71,7 @@ npm install --save-dev claude-code-lint
 1. In Claude Code, add the marketplace once.
 
    ```text
-   /plugin marketplace add pdugan20/plugins
+   /plugin marketplace add pdugan20/skills
    ```
 
 2. Install the plugin.
